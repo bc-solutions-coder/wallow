@@ -252,9 +252,9 @@ public sealed class MfaLockoutServiceTests : IDisposable
 
 
         _redis.StringGetAsync(Arg.Any<RedisKey>(), Arg.Any<CommandFlags>())
-            .Returns<RedisValue>(_ => throw new RedisConnectionException(ConnectionFailureType.UnableToConnect, "Redis down"));
+            .Returns<RedisValue>(_ => throw new RedisConnectionException(ConnectionFailureType.UnableToConnect, CommandFlags.None, "Redis down"));
         _redis.StringSetAsync(Arg.Any<RedisKey>(), Arg.Any<RedisValue>(), Arg.Any<TimeSpan?>(), Arg.Any<bool>(), Arg.Any<When>(), Arg.Any<CommandFlags>())
-            .Returns<bool>(_ => throw new RedisConnectionException(ConnectionFailureType.UnableToConnect, "Redis down"));
+            .Returns<bool>(_ => throw new RedisConnectionException(ConnectionFailureType.UnableToConnect, CommandFlags.None, "Redis down"));
 
 
         MfaLockoutResult result = await _sut.RecordFailureAsync(userId, MaxAttempts, CancellationToken.None);
@@ -269,7 +269,7 @@ public sealed class MfaLockoutServiceTests : IDisposable
         Guid userId = Guid.NewGuid();
 
         _redis.KeyDeleteAsync(Arg.Any<RedisKey>(), Arg.Any<CommandFlags>())
-            .Returns<bool>(_ => throw new RedisConnectionException(ConnectionFailureType.UnableToConnect, "Redis down"));
+            .Returns<bool>(_ => throw new RedisConnectionException(ConnectionFailureType.UnableToConnect, CommandFlags.None, "Redis down"));
 
 
         Func<Task> act = () => _sut.ResetAsync(userId, CancellationToken.None);
