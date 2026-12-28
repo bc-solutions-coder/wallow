@@ -76,8 +76,7 @@ public sealed class UploadFileValidator : AbstractValidator<UploadFileCommand>
     private static bool ContainsPathTraversal(string value)
     {
         return value.Contains("..", StringComparison.Ordinal) ||
-               value.StartsWith('/') ||
-               value.StartsWith('\\') ||
+               value is ['/' or '\\', ..] ||
                (value.Length >= 2 && char.IsLetter(value[0]) && value[1] == ':');
     }
 

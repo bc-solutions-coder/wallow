@@ -30,7 +30,7 @@ modules and screens.
 
 One repo, two toolchains:
 
-- **`api/`** is a .NET 10 modular monolith. Seven modules, each an autonomous bounded context
+- **`api/`** is a .NET 11 modular monolith. Seven modules, each an autonomous bounded context
   owning its own PostgreSQL schema and talking to the others only through integration events.
   The API is headless; the React apps are its only UIs. See [`api/README.md`](api/README.md).
 - **`apps/` + `packages/`** are a pnpm workspace: a TypeScript SDK for same-origin OIDC (the
@@ -47,7 +47,7 @@ New here? Start with the [fork guide](docs/getting-started/fork-guide.md) or the
 
 | Path | What it is |
 |------|------------|
-| `api/` | .NET 10 solution: the API, Aspire host, migrations, seeder, and the seven modules |
+| `api/` | .NET 11 solution: the API, Aspire host, migrations, seeder, and the seven modules |
 | `apps/` | TanStack Start frontends: `wallow-web` (dashboard), `wallow-auth` (login/MFA), `minimal-app` (external relying-party example) |
 | `packages/` | Shared TypeScript packages: SDK, UI catalog, forms, auth, styles, and friends |
 | `docker/` | Compose files for infra, production, and the E2E test stack |
@@ -56,7 +56,7 @@ New here? Start with the [fork guide](docs/getting-started/fork-guide.md) or the
 
 ## Quick start
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download),
+You need the [.NET 11 SDK](https://dotnet.microsoft.com/download),
 [Docker](https://www.docker.com/get-started), and [Node 24](https://nodejs.org/) with pnpm
 (versions pinned in `.nvmrc` and `package.json`).
 

@@ -1,6 +1,6 @@
 # Wallow Platform
 
-Wallow is a .NET 10 modular monolith starter platform with multi-tenancy, Clean Architecture, DDD, CQRS, and Wolverine in-memory messaging, plus a TypeScript BFF SDK and a set of shared frontend packages for building same-origin OIDC frontends. Teams fork and extend this as a base platform.
+Wallow is a .NET 11 modular monolith starter platform with multi-tenancy, Clean Architecture, DDD, CQRS, and Wolverine in-memory messaging, plus a TypeScript BFF SDK and a set of shared frontend packages for building same-origin OIDC frontends. Teams fork and extend this as a base platform.
 
 Each section below is a curated starting point, not a full index — use the sidebar for the complete table of contents.
 

@@ -127,7 +127,7 @@ for trx in "$TRX_DIR"/*.trx; do
 
     # Name the assembly from the TRX's own codeBase. The filename cannot: LogFilePrefix=results
     # yields results_<tfm>_<timestamp>.trx, so every project in a solution-wide run would print as
-    # "net10.0" and the reader could not tell whether Wallow.Api.Tests was among them.
+    # "net11.0" and the reader could not tell whether Wallow.Api.Tests was among them.
     # grep -m1 rather than `| head -1`: under `set -o pipefail`, head closing the pipe SIGPIPEs grep
     # and takes the whole script down with exit 141.
     ASSEMBLY=$(grep -o -m1 'codeBase="[^"]*"' "$trx" 2>/dev/null |

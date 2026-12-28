@@ -76,7 +76,7 @@ Hangfire handles scheduled and recurring background jobs. The API provides a das
 ## Getting Started
 
 ### Prerequisites
-- .NET 10 SDK
+- .NET 11 SDK
 - Node 24 + pnpm (the repo-root scripts below are pnpm scripts)
 - Docker and Docker Compose (for infrastructure)
 

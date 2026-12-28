@@ -34,7 +34,7 @@ interface Step {
 }
 
 const techBadges: readonly string[] = [
-  ".NET 10",
+  ".NET 11",
   "React",
   "PostgreSQL",
   "Wolverine",

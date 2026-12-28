@@ -23,7 +23,7 @@
   <!-- Container image publishing (dotnet publish /t:PublishContainer) -->
   <PropertyGroup>
     <ContainerRepository>wallow-api</ContainerRepository>
-    <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:10.0</ContainerBaseImage>
+    <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:11.0</ContainerBaseImage>
     <ContainerRuntimeIdentifiers>linux-x64;linux-arm64</ContainerRuntimeIdentifiers>
   </PropertyGroup>
 

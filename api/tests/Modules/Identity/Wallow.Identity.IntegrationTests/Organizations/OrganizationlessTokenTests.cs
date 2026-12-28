@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc;
 using Wallow.Shared.Kernel.Errors;
 using Wallow.Tests.Common.Factories;

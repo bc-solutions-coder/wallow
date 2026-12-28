@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Wallow.Shared.Kernel.Settings;
 using Wallow.Tests.Common.Factories;

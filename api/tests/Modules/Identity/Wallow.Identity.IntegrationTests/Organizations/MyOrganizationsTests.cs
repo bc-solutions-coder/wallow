@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using Wallow.Identity.Application.DTOs;
 using Wallow.Tests.Common.Factories;
 using Wallow.Tests.Common.Helpers;

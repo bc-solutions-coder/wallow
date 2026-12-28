@@ -3,7 +3,7 @@
   "isRoot": true,
   "tools": {
     "dotnet-ef": {
-      "version": "10.0.11",
+      "version": "11.0.1",
       "commands": [
         "dotnet-ef"
       ],
@@ -17,14 +17,14 @@
       "rollForward": false
     },
     "ilspycmd": {
-      "version": "11.0.0.9375",
+      "version": "11.1.0.9782",
       "commands": [
         "ilspycmd"
       ],
       "rollForward": false
     },
     "docfx": {
-      "version": "2.78.5",
+      "version": "2.81.0",
       "commands": [
         "docfx"
       ],

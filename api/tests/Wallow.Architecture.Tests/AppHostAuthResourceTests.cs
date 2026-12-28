@@ -112,9 +112,9 @@ public class AppHostAuthResourceTests
             "Directory.Packages.props must declare a PackageVersion for Aspire.Hosting.JavaScript");
 
         entry!.Attribute("Version")?.Value.Should().Be(
-            "13.4.6",
+            "13.6.5",
             "Aspire.Hosting.JavaScript must be pinned in lockstep with the other Aspire.Hosting.* " +
-            "packages at 13.4.6 so the whole Aspire stack stays on one release lineage");
+            "packages at 13.6.5 so the whole Aspire stack stays on one release lineage");
     }
 
     private static string FindApiRoot()

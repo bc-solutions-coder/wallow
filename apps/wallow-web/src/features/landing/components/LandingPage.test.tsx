@@ -20,7 +20,7 @@ import { getStartedHref } from "@shared/lib/site-links";
 const rootedAppIcon = `/${forkBranding.appIcon}`;
 
 const techBadges: readonly string[] = [
-  ".NET 10",
+  ".NET 11",
   "React",
   "PostgreSQL",
   "Wolverine",

@@ -3,7 +3,7 @@
   <PropertyGroup>
     <RootNamespace>Wallow.SeederService</RootNamespace>
     <ContainerRepository>wallow-seeder</ContainerRepository>
-    <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:10.0</ContainerBaseImage>
+    <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:11.0</ContainerBaseImage>
   </PropertyGroup>
 
   <ItemGroup>

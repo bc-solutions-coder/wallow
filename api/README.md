@@ -1,6 +1,6 @@
 # Wallow backend
 
-The .NET 10 solution (`Wallow.slnx`): a modular monolith where each module is an autonomous
+The .NET 11 solution (`Wallow.slnx`): a modular monolith where each module is an autonomous
 bounded context following Clean Architecture. Modules communicate through Wolverine in-memory
 events via `Shared.Contracts`, never direct references. Each module owns its own PostgreSQL
 schema. Tenant isolation is row-level: every tenant-scoped entity carries a `TenantId` enforced
@@ -58,7 +58,7 @@ Deep dives: [Architecture assessment](../docs/architecture/assessment.md) ·
 
 | Purpose | Technology |
 |---------|------------|
-| Framework | .NET 10 |
+| Framework | .NET 11 |
 | Database | PostgreSQL 18 |
 | ORM | EF Core (writes tracked, reads `NoTracking` via `IReadDbContext<T>`) |
 | CQRS & messaging | Wolverine (in-memory) |

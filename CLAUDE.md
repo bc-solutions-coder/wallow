@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Wallow is a **fork-first base platform**: a .NET 10 modular monolith plus a TypeScript BFF SDK
+Wallow is a **fork-first base platform**: a .NET 11 modular monolith plus a TypeScript BFF SDK
 for same-origin OIDC frontends. Teams fork this repo and extend it. Two toolchains: **`api/`**
 (the .NET solution `api/Wallow.slnx` — see `api/CLAUDE.md`) and **`apps/` + `packages/`** (a
 pnpm workspace — see `apps/CLAUDE.md` and each package's own `CLAUDE.md`). **Nested

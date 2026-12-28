@@ -34,8 +34,8 @@ catalogs:
   # failure surfaces as an inexplicable diff between `pnpm typecheck` and an
   # editor. Every workspace member references this, so a bump is one edit here.
   tooling:
-    typescript: 7.0.2
+    typescript: 7.1.2
 
-# The pinned Hey API prerelease requires vulnerable js-yaml 5.2.0.
+# Keep the generator on a patched js-yaml release.
 overrides:
   "@hey-api/json-schema-ref-parser>js-yaml": 5.4.1
