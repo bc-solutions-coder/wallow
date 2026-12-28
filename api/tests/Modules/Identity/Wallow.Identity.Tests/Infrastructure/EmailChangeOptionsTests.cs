@@ -38,13 +38,14 @@ public class EmailChangeOptionsTests
     [InlineData("-1", "01:00:00")]
     [InlineData("3", "00:00:00")]
     [InlineData("3", "-01:00:00")]
-    public void InvalidConfiguration_IsRejected(string cap, string window)
+    public async Task InvalidConfiguration_IsRejected(string cap, string window)
     {
         using ServiceProvider provider = CreateProvider(cap, window);
 
-        Action read = () => provider.GetRequiredService<IStartupValidator>().Validate();
+        Func<Task> read = () => provider.GetRequiredService<IAsyncStartupValidator>()
+            .ValidateAsync(CancellationToken.None);
 
-        read.Should().Throw<OptionsValidationException>();
+        await read.Should().ThrowAsync<OptionsValidationException>();
     }
 
     private static ServiceProvider CreateProvider(string? cap, string? window)
