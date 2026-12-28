@@ -52,8 +52,12 @@ class NpmTests(unittest.TestCase):
                 shutil.copyfile(self.path, destination / 'example-sdk-1.0.0.tgz')
                 return subprocess.CompletedProcess(arguments, 0, json.dumps([{'filename': 'example-sdk-1.0.0.tgz'}]), '')
             if real_dry_run and 'publish' in arguments:
-                result = subprocess.run(arguments + ['--dry-run'], **options)
-                self.assertEqual(json.loads(result.stdout)['integrity'], self.package.integrity)
+                result = subprocess.run(arguments + ['--dry-run', '--offline'], **options)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                report = json.loads(result.stdout)
+                # Newer npm versions key even a single publish report by package name.
+                candidate = report.get('@example/sdk', report)
+                self.assertEqual(candidate['integrity'], self.package.integrity)
                 return result
             code, data = responses.pop(0)
             return subprocess.CompletedProcess(arguments, code, json.dumps(data), '')
