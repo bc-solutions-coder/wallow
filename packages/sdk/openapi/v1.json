@@ -1,5 +1,5 @@
 {
-  "openapi": "3.1.1",
+  "openapi": "3.2.0",
   "info": {
     "title": "Wallow API",
     "description": "A modular monolith API built with Clean Architecture, DDD, and CQRS",
@@ -445,7 +445,7 @@
           }
         ],
         "requestBody": {
-          "description": "Cancels the request.",
+          "description": "Optional PNG, JPEG, or WebP image up to 2 MiB. Replaces the existing logo; use the logo deletion endpoint to remove it.",
           "content": {
             "multipart/form-data": {
               "schema": {
@@ -3202,7 +3202,7 @@
           }
         ],
         "requestBody": {
-          "description": "Cancels the request.",
+          "description": "Client configuration fields to update.",
           "content": {
             "application/json": {
               "schema": {
@@ -12404,7 +12404,7 @@
         "description": "Requires PushConfigWrite in the current tenant and a valid VAPID contact subject. Returns the new key ID\nand public key, retaining previous nonretired keys for existing subscriptions. Rotation preserves the\nconfiguration's enabled state; private keys are never returned.",
         "operationId": "PushConfigurationRotateWebPushKey",
         "requestBody": {
-          "description": "Cancels the request.",
+          "description": "VAPID subject as a mailto address or an HTTPS URI.",
           "content": {
             "application/json": {
               "schema": {
@@ -14003,7 +14003,7 @@
         "description": "Requires StorageWrite and an authenticated user in the current tenant. Accepts multipart content for an\nexisting bucket, validates file signatures and paths, enforces bucket and tenant limits, and scans the\nbytes before storage. Returns the saved file metadata only after the file becomes Available; no\ncompletion request is needed. Empty, disallowed, oversized, or unsafe files are rejected, and an unknown\nbucket returns 404.",
         "operationId": "StorageUpload",
         "requestBody": {
-          "description": "Cancels the request.",
+          "description": "File contents and filename supplied as multipart form data.",
           "content": {
             "multipart/form-data": {
               "schema": {
@@ -18900,13 +18900,16 @@
   ],
   "tags": [
     {
-      "name": "ApiKeys"
-    },
-    {
-      "name": "Organization Client Branding"
+      "name": "API Scopes"
     },
     {
       "name": "Account"
+    },
+    {
+      "name": "Admin - Push Configuration"
+    },
+    {
+      "name": "ApiKeys"
     },
     {
       "name": "Authorize Context"
@@ -18918,6 +18921,9 @@
       "name": "Identity Settings"
     },
     {
+      "name": "Inquiries"
+    },
+    {
       "name": "Invitations"
     },
     {
@@ -18927,16 +18933,25 @@
       "name": "Mfa"
     },
     {
+      "name": "Notification Settings"
+    },
+    {
+      "name": "Notifications"
+    },
+    {
+      "name": "Organization Client Branding"
+    },
+    {
       "name": "Organization Clients"
     },
     {
       "name": "Organizations"
     },
     {
-      "name": "Roles"
+      "name": "Push Devices"
     },
     {
-      "name": "API Scopes"
+      "name": "Roles"
     },
     {
       "name": "Session"
@@ -18945,28 +18960,13 @@
       "name": "Setup"
     },
     {
-      "name": "Users"
-    },
-    {
-      "name": "Inquiries"
-    },
-    {
-      "name": "Notifications"
-    },
-    {
-      "name": "Admin - Push Configuration"
-    },
-    {
-      "name": "Push Devices"
-    },
-    {
-      "name": "Notification Settings"
-    },
-    {
       "name": "Storage"
     },
     {
       "name": "Storage Settings"
+    },
+    {
+      "name": "Users"
     }
   ],
   "servers": [

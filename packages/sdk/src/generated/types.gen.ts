@@ -1702,7 +1702,7 @@ export type OrganizationClientBrandingGetBrandingResponse = OrganizationClientBr
  */
 export type OrganizationClientBrandingUpsertBrandingData = {
   /**
-   * Cancels the request.
+   * Optional PNG, JPEG, or WebP image up to 2 MiB. Replaces the existing logo; use the logo deletion endpoint to remove it.
    */
   body: {
     DisplayName?: string;
@@ -3746,7 +3746,7 @@ export type ClientsGetByIdResponse = ClientsGetByIdResponses[keyof ClientsGetByI
  */
 export type ClientsUpdateData = {
   /**
-   * Cancels the request.
+   * Client configuration fields to update.
    */
   body: UpdateClientRequest;
   path: {
@@ -10683,7 +10683,7 @@ export type PushConfigurationGetWebPushKeysResponse = PushConfigurationGetWebPus
  */
 export type PushConfigurationRotateWebPushKeyData = {
   /**
-   * Cancels the request.
+   * VAPID subject as a mailto address or an HTTPS URI.
    */
   body: RotateWebPushKeyRequest;
   path?: never;
@@ -11919,7 +11919,7 @@ export type StorageGetBucketResponse = StorageGetBucketResponses[keyof StorageGe
  */
 export type StorageUploadData = {
   /**
-   * Cancels the request.
+   * File contents and filename supplied as multipart form data.
    */
   body: {
     file?: IFormFile;
