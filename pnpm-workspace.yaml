@@ -19,15 +19,15 @@ catalogs:
   # Exact pins. App-side runtime singletons: two copies at runtime is a broken app,
   # not a slow one. Bump these together, deliberately, in one commit.
   start:
-    "@tanstack/react-start": 1.168.32
-    "@tanstack/react-router": 1.170.18
-    "@tanstack/react-router-ssr-query": 1.167.1
+    "@tanstack/react-start": 1.170.3
+    "@tanstack/react-router": 1.172.1
+    "@tanstack/react-router-ssr-query": 1.167.4
   # Ranges. What packages/* declare as peers and use in devDependencies.
   react:
     react: ^19.2.7
     react-dom: ^19.2.7
     "@tanstack/react-form": ^1.33.2
-    "@tanstack/react-query": ^5.101.2
+    "@tanstack/react-query": ^5.102.0
     zustand: ^5.0.8
   # Exact pin. The compiler is a build-wide singleton in the way that matters:
   # two members on different tsc versions disagree about what typechecks, and the
@@ -39,3 +39,12 @@ catalogs:
 # Keep the generator on a patched js-yaml release.
 overrides:
   "@hey-api/json-schema-ref-parser>js-yaml": 5.4.1
+  # Minimum safe transitive versions for the CI dependency scan.
+  "brace-expansion@>=5 <5.0.12": 5.1.6
+  "parse5@>=8 <8.1.1": 8.1.1
+  "seroval@<1.6.10": 1.9.11
+  "source-map-js@<1.2.2": 1.3.0
+  "tinypool@>=2 <2.1.2": 2.2.0
+  "undici@>=7 <7.30.1": 7.30.5
+  "ws@>=8 <8.23.0": 8.23.4
+  "zod@>=4 <4.6.6": 4.6.7

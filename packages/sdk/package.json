@@ -94,8 +94,8 @@
     "redis": "^4.7.0",
     "tsx": "^4.19.0",
     "typescript": "catalog:tooling",
-    "vite": "^8.1.4",
-    "vitest": "^4.1.10"
+    "vite": "^8.1.7",
+    "vitest": "^4.1.12"
   },
   "peerDependencies": {
     "@tanstack/react-query": "catalog:react",

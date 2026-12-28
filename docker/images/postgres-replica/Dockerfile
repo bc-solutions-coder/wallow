@@ -1,5 +1,5 @@
 # Rebuild the upstream gosu 1.19 release with a patched Go standard library.
-FROM --platform=$BUILDPLATFORM golang:1.26.8-alpine AS gosu
+FROM --platform=$BUILDPLATFORM golang:1.26.12-alpine AS gosu
 ARG TARGETARCH
 WORKDIR /src
 RUN apk add --no-cache git && \

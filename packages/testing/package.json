@@ -170,9 +170,9 @@
   "dependencies": {
     "@bc-solutions-coder/query": "workspace:*",
     "@bc-solutions-coder/sdk": "workspace:*",
-    "@vitest/browser-playwright": "^4.1.10",
+    "@vitest/browser-playwright": "^4.1.12",
     "playwright": "^1.61.1",
-    "vitest": "^4.1.10",
+    "vitest": "^4.1.12",
     "vitest-browser-react": "^2.2.0"
   },
   "devDependencies": {
@@ -184,7 +184,7 @@
     "react": "catalog:react",
     "react-dom": "catalog:react",
     "typescript": "catalog:tooling",
-    "vite": "^8.1.4"
+    "vite": "^8.1.7"
   },
   "peerDependencies": {
     "@tanstack/react-router": "catalog:start",
