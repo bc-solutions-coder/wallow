@@ -39,7 +39,7 @@ public sealed class AppHostEnvironmentWiringTests : IClassFixture<AppHostFixture
             .BuildAsync(new DistributedApplicationExecutionContext(
                 new DistributedApplicationExecutionContextOptions(DistributedApplicationOperation.Publish)
                 {
-                    ServiceProvider = _fixture.App.Services,
+                    Services = _fixture.App.Services,
                 }));
 
         return result.EnvironmentVariables.ToDictionary();

@@ -4,7 +4,7 @@
 
 ## Prerequisites
 
-- .NET 10 SDK
+- .NET 11 SDK
 - Node 24 (see `.nvmrc`) and pnpm 11.24.0, for the frontend workspace
 - Docker and Docker Compose
 - Rider or Visual Studio 2022+
@@ -628,7 +628,7 @@ public class InquiriesControllerTests : IClassFixture<WallowApiFactory>
 
 | Purpose | Technology |
 |---------|------------|
-| Framework | .NET 10 |
+| Framework | .NET 11 |
 | Database | PostgreSQL 18 |
 | ORM | EF Core |
 | CQRS & Messaging | Wolverine (mediator + in-memory bus) |

@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using Wallow.Tests.Common.Factories;
 
 namespace Wallow.Api.Tests.Integration;

@@ -39,10 +39,10 @@
     "@bc-solutions-coder/config": "workspace:*",
     "@bc-solutions-coder/testing": "workspace:*",
     "@types/node": "^24.0.0",
-    "@vitest/browser-playwright": "^4.1.10",
+    "@vitest/browser-playwright": "^4.1.12",
     "playwright": "^1.61.1",
     "typescript": "catalog:tooling",
-    "vite": "^8.1.4",
-    "vitest": "^4.1.10"
+    "vite": "^8.1.7",
+    "vitest": "^4.1.12"
   }
 }

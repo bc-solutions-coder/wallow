@@ -7,8 +7,8 @@
       "owner": "bc-solutions-coder",
       "reason": "HMAC-SHA1 implements the existing TOTP enrollment contract; algorithm changes require matching prover and enrollment changes.",
       "tracking": "https://github.com/bc-solutions-coder/wallow/issues/281",
-      "created": "2026-09-07T20:10:41Z",
-      "expires": "2026-10-06T20:10:41Z"
+      "created": "2026-12-28T21:31:55Z",
+      "expires": "2027-01-27T21:31:55Z"
     },
     {
       "scanner": "devskim",
@@ -17,8 +17,8 @@
       "owner": "bc-solutions-coder",
       "reason": "The E2E TOTP prover must match the server HMAC-SHA1 enrollment algorithm.",
       "tracking": "https://github.com/bc-solutions-coder/wallow/issues/281",
-      "created": "2026-09-07T20:10:41Z",
-      "expires": "2026-10-06T20:10:41Z"
+      "created": "2026-12-28T21:31:55Z",
+      "expires": "2027-01-27T21:31:55Z"
     },
     {
       "scanner": "devskim",
@@ -27,8 +27,8 @@
       "owner": "bc-solutions-coder",
       "reason": "Published local Garage credential; production Compose supplies separate credentials and uses the Production environment.",
       "tracking": "https://github.com/bc-solutions-coder/wallow/issues/281",
-      "created": "2026-09-07T20:10:41Z",
-      "expires": "2026-10-06T20:10:41Z"
+      "created": "2026-12-28T21:31:55Z",
+      "expires": "2027-01-27T21:31:55Z"
     },
     {
       "scanner": "devskim",
@@ -37,8 +37,8 @@
       "owner": "bc-solutions-coder",
       "reason": "Published Garage credentials for the reviewed local AppHost setup. AppHost does not enforce local-only use; these values must not be used in production.",
       "tracking": "https://github.com/bc-solutions-coder/wallow/issues/281",
-      "created": "2026-09-07T20:10:41Z",
-      "expires": "2026-10-06T20:10:41Z"
+      "created": "2026-12-28T21:31:55Z",
+      "expires": "2027-01-27T21:31:55Z"
     },
     {
       "scanner": "devskim",
@@ -47,8 +47,8 @@
       "owner": "bc-solutions-coder",
       "reason": "ClientProblem and ServerError use a public trace-ID fixture, not an authentication key.",
       "tracking": "https://github.com/bc-solutions-coder/wallow/issues/281",
-      "created": "2026-09-07T20:10:41Z",
-      "expires": "2026-10-06T20:10:41Z"
+      "created": "2026-12-28T21:31:55Z",
+      "expires": "2027-01-27T21:31:55Z"
     },
     {
       "scanner": "devskim",
@@ -57,8 +57,8 @@
       "owner": "bc-solutions-coder",
       "reason": "The story uses a public trace-ID fixture, not an authentication key.",
       "tracking": "https://github.com/bc-solutions-coder/wallow/issues/281",
-      "created": "2026-09-07T20:10:41Z",
-      "expires": "2026-10-06T20:10:41Z"
+      "created": "2026-12-28T21:31:55Z",
+      "expires": "2027-01-27T21:31:55Z"
     },
     {
       "scanner": "devskim",
@@ -67,8 +67,8 @@
       "owner": "bc-solutions-coder",
       "reason": "The test input and expected clipboard value are a public trace-ID fixture.",
       "tracking": "https://github.com/bc-solutions-coder/wallow/issues/281",
-      "created": "2026-09-07T20:10:41Z",
-      "expires": "2026-10-06T20:10:41Z"
+      "created": "2026-12-28T21:31:55Z",
+      "expires": "2027-01-27T21:31:55Z"
     },
     {
       "scanner": "devskim",
@@ -77,8 +77,8 @@
       "owner": "bc-solutions-coder",
       "reason": "last-release-sha is a public Git commit identifier, not authentication material.",
       "tracking": "https://github.com/bc-solutions-coder/wallow/issues/281",
-      "created": "2026-09-07T20:10:41Z",
-      "expires": "2026-10-06T20:10:41Z"
+      "created": "2026-12-28T21:31:55Z",
+      "expires": "2027-01-27T21:31:55Z"
     },
     {
       "scanner": "devskim",
@@ -87,8 +87,8 @@
       "owner": "bc-solutions-coder",
       "reason": "Deterministic public trace-ID fixture supplied in traceparent and asserted in emitted telemetry; this value is not a credential.",
       "tracking": "https://github.com/bc-solutions-coder/wallow/issues/281",
-      "created": "2026-09-07T20:10:41Z",
-      "expires": "2026-10-06T20:10:41Z"
+      "created": "2026-12-28T21:31:55Z",
+      "expires": "2027-01-27T21:31:55Z"
     },
     {
       "scanner": "codeql",
@@ -99,8 +99,8 @@
       "owner": "bc-solutions-coder",
       "reason": "Reviewed consent gate: acceptedTerms determines user agreement, not authentication. A valid protected typed provider state is still required; existing-account linking additionally requires verified email and successful AddLogin. Callback-to-completion and failed-link behavior tests cover these independent checks. Applies only to the reviewed post-fix finding.",
       "tracking": "https://github.com/bc-solutions-coder/wallow/issues/280",
-      "created": "2026-09-07T23:40:22Z",
-      "expires": "2026-10-07T23:40:22Z"
+      "created": "2026-12-28T21:31:55Z",
+      "expires": "2027-01-27T21:31:55Z"
     },
     {
       "scanner": "zizmor",
@@ -110,8 +110,8 @@
       "owner": "bc-solutions-coder",
       "reason": "Protected workflow_run publisher checks same-repository successful main CI, exact attempt, required check and artifact identities. Read-only preparation verifies artifact digests and safe archives. Separate package/image/Pages jobs use minimal job permissions and main-only environments. Production secrets are limited to main Turbo and Release Please. Package lifecycle scripts remain disabled, immutable conflicts fail, and older builds cannot advance current main outputs. Custom receipts and historical recovery are removed under the user-approved simplified scope. Trigger or privilege changes require renewed review.",
       "tracking": "https://github.com/bc-solutions-coder/wallow/issues/283",
-      "created": "2026-09-08T00:02:03Z",
-      "expires": "2026-10-08T00:02:03Z"
+      "created": "2026-12-28T21:31:55Z",
+      "expires": "2027-01-27T21:31:55Z"
     }
   ]
 }

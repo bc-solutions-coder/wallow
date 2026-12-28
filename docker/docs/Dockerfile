@@ -5,7 +5,7 @@ COPY packages/styles/branding.json scripts/generate-docs-theme.mjs ./
 RUN node generate-docs-theme.mjs && \
     mv docfx/templates/wallow/public/main.css /main.css
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0-alpine AS build
 WORKDIR /build
 COPY api/global.json ./
 COPY api/Directory.Build.props api/Directory.Packages.props api/Wallow.slnx api/

@@ -18,7 +18,7 @@ public static partial class FileNameSanitizer
         string normalized = fileName.Replace('\\', '/');
 
 
-        int lastSlash = normalized.LastIndexOf('/');
+        int lastSlash = normalized.AsSpan().LastIndexOf('/');
         string name = lastSlash >= 0 ? normalized[(lastSlash + 1)..] : normalized;
 
         if (string.IsNullOrWhiteSpace(name) || name is "." or "..")

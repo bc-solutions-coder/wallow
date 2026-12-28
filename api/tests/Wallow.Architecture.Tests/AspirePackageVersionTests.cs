@@ -92,7 +92,7 @@ public class AspirePackageVersionTests
 
         string? version = entry!.Attribute("Version")?.Value;
 
-        version.Should().Be("10.8.0",
+        version.Should().Be("11.1.0",
             "Microsoft.Extensions.Http.Resilience version is pinned in lockstep with the Aspire " +
             "ServiceDefaults resilience wiring; bump this guard only when the whole resilience " +
             "family and Aspire.Hosting move together and the suite stays green");

@@ -20,7 +20,7 @@ Your north star is pragmatism. Every architectural decision must serve a practic
 
 ## Wallow Architecture Rules
 
-This codebase is a .NET 10 modular monolith called Wallow. You MUST understand and enforce these structural rules.
+This codebase is a .NET 11 modular monolith called Wallow. You MUST understand and enforce these structural rules.
 
 ### Module Structure
 

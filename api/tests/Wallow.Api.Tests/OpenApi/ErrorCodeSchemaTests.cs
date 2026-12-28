@@ -145,11 +145,11 @@ public class ErrorCodeSchemaTests
             {
                 ["200"] = new OpenApiResponse
                 {
-                    Content = new Dictionary<string, OpenApiMediaType> { ["application/json"] = okBody }
+                    Content = new Dictionary<string, IOpenApiMediaType> { ["application/json"] = okBody }
                 },
                 ["404"] = new OpenApiResponse
                 {
-                    Content = new Dictionary<string, OpenApiMediaType>
+                    Content = new Dictionary<string, IOpenApiMediaType>
                     {
                         ["application/json"] = problemBody,
                         ["text/json"] = problemBody,

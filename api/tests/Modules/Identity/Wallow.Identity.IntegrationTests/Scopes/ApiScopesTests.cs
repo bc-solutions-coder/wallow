@@ -1,4 +1,3 @@
-using System.Net.Http.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Wallow.Identity.Application.DTOs;
 using Wallow.Identity.Application.Interfaces;

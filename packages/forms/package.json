@@ -36,7 +36,7 @@
     "@bc-solutions-coder/query": "workspace:*",
     "@bc-solutions-coder/ui": "workspace:*",
     "@tanstack/react-form": "catalog:react",
-    "zod": "^4.4.3"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@base-ui/react": "^1.8.0",
@@ -52,8 +52,8 @@
     "react-dom": "catalog:react",
     "tailwind-merge": "^3.6.0",
     "typescript": "catalog:tooling",
-    "vite": "^8.1.4",
-    "vitest": "^4.1.10",
+    "vite": "^8.1.7",
+    "vitest": "^4.1.12",
     "vitest-browser-react": "^2.2.0"
   },
   "peerDependencies": {

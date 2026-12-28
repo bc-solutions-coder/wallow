@@ -58,7 +58,7 @@ internal static partial class TelemetryPrivacy
 
             text = EmbeddedUrl().Replace(text, match => Uri.TryCreate(match.Value, UriKind.Absolute, out Uri? uri)
                 ? uri.GetComponents(UriComponents.SchemeAndServer | UriComponents.Path, UriFormat.UriEscaped) : "[redacted]");
-            if (text.StartsWith('/'))
+            if (text is ['/', ..])
             {
                 text = text.Split('?', '#')[0];
             }

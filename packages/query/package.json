@@ -37,7 +37,7 @@
     "@bc-solutions-coder/config": "workspace:*",
     "@types/node": "^24.0.0",
     "typescript": "catalog:tooling",
-    "vite": "^8.1.4",
-    "vitest": "^4.1.10"
+    "vite": "^8.1.7",
+    "vitest": "^4.1.12"
   }
 }

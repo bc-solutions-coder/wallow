@@ -9,6 +9,8 @@ namespace Wallow.Identity.Infrastructure.Handlers;
 /// Records authentication and governance events. WolverineHandler explicitly includes this static handler class.
 /// </summary>
 [WolverineHandler]
+// AuthAuditService creates and saves its own context for each audit record.
+[NonTransactional]
 public static class AuthAuditEventHandlers
 {
     public static Task Handle(UserLoginSucceededEvent message, IAuthAuditService authAuditService)

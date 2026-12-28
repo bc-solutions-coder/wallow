@@ -26,7 +26,7 @@ public sealed class DeviceRegistrationRepository(NotificationsDbContext context)
     {
         TenantId tenantId = TenantScope.Require(context.CurrentTenantId);
         string? subscription = registration.Subscription is null ? null : System.Text.Json.JsonSerializer.Serialize(registration.Subscription, System.Text.Json.JsonSerializerOptions.Web);
-        int affected = await context.Database.ExecuteSqlInterpolatedAsync($"""
+        int affected = await context.Database.ExecuteSqlAsync($"""
             INSERT INTO notifications.device_registrations AS device
                 (id, tenant_id, user_id, platform, token, is_active, registered_at, subscription, signing_key_id)
             VALUES ({registration.Id.Value}, {tenantId.Value}, {registration.UserId.Value},

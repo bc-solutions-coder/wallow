@@ -79,7 +79,7 @@ public class RedisSseDispatcherTests
     public async Task SendToTenantAsync_WhenRedisThrows_DoesNotRethrow()
     {
         _subscriber.PublishAsync(Arg.Any<RedisChannel>(), Arg.Any<RedisValue>(), Arg.Any<CommandFlags>())
-            .ThrowsAsync(new RedisConnectionException(ConnectionFailureType.UnableToConnect, "Connection refused"));
+            .ThrowsAsync(new RedisConnectionException(ConnectionFailureType.UnableToConnect, CommandFlags.None, "Connection refused"));
 
         RealtimeEnvelope envelope = RealtimeEnvelope.Create("Module", "Event", new { Id = 1 });
 
@@ -92,7 +92,7 @@ public class RedisSseDispatcherTests
     public async Task SendToUserAsync_WhenRedisThrows_DoesNotRethrow()
     {
         _subscriber.PublishAsync(Arg.Any<RedisChannel>(), Arg.Any<RedisValue>(), Arg.Any<CommandFlags>())
-            .ThrowsAsync(new RedisConnectionException(ConnectionFailureType.UnableToConnect, "Connection refused"));
+            .ThrowsAsync(new RedisConnectionException(ConnectionFailureType.UnableToConnect, CommandFlags.None, "Connection refused"));
 
         RealtimeEnvelope envelope = RealtimeEnvelope.Create("Module", "Event", new { Id = 1 });
 
@@ -105,7 +105,7 @@ public class RedisSseDispatcherTests
     public async Task SendToTenantPermissionAsync_WhenRedisThrows_DoesNotRethrow()
     {
         _subscriber.PublishAsync(Arg.Any<RedisChannel>(), Arg.Any<RedisValue>(), Arg.Any<CommandFlags>())
-            .ThrowsAsync(new RedisConnectionException(ConnectionFailureType.UnableToConnect, "Connection refused"));
+            .ThrowsAsync(new RedisConnectionException(ConnectionFailureType.UnableToConnect, CommandFlags.None, "Connection refused"));
 
         RealtimeEnvelope envelope = RealtimeEnvelope.Create("Module", "Event", new { Id = 1 });
 
@@ -118,7 +118,7 @@ public class RedisSseDispatcherTests
     public async Task SendToTenantRoleAsync_WhenRedisThrows_DoesNotRethrow()
     {
         _subscriber.PublishAsync(Arg.Any<RedisChannel>(), Arg.Any<RedisValue>(), Arg.Any<CommandFlags>())
-            .ThrowsAsync(new RedisConnectionException(ConnectionFailureType.UnableToConnect, "Connection refused"));
+            .ThrowsAsync(new RedisConnectionException(ConnectionFailureType.UnableToConnect, CommandFlags.None, "Connection refused"));
 
         RealtimeEnvelope envelope = RealtimeEnvelope.Create("Module", "Event", new { Id = 1 });
 

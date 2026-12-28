@@ -7,7 +7,7 @@ import generatorConfig from "../openapi-ts.config";
 //  1. The generator must never again shell out to a post-processor. The
 //     `format: "prettier"` config (removed in 1b1ee705) spawned a Prettier
 //     binary this workspace does not install -- the toolchain is oxc.
-//  2. At the installed @hey-api/openapi-ts 0.99.0 pin, `output.postProcess`
+//  2. In @hey-api/openapi-ts, `output.postProcess`
 //     is the live mechanism and `output.format` is deprecated: setting
 //     `format` at all (even to null) routes through the legacy path that
 //     back-fills `postProcess`. So the invariant is BOTH "postProcess is
