@@ -68,7 +68,7 @@ Application credentials do not grant a user membership.
 
 Use the [SDK installation instructions](typescript-sdk.md#installation) to configure
 GitHub Packages access. Install `@bc-solutions-coder/sdk`,
-`@bc-solutions-coder/api-errors`, and the SDK's supported Redis peer, `redis@^4.7.0`.
+`@bc-solutions-coder/api-errors`, and the SDK's supported Redis peer, `redis@^6.4.0`.
 Pin the Wallow package versions and commit your app's lockfile.
 
 Before choosing versions, check the selected package's release and successful
@@ -86,7 +86,7 @@ package publication before telling consumers to install a new version. See
 | Package or entry | What your app gets | Additional dependency |
 | --- | --- | --- |
 | `@bc-solutions-coder/sdk` | Typed platform operations, browser SDK, login and logout helpers | None |
-| `@bc-solutions-coder/sdk/server` | BFF routes, sessions, refresh, and authenticated API proxy | `redis@^4.7.0` for production sessions |
+| `@bc-solutions-coder/sdk/server` | BFF routes, sessions, refresh, and authenticated API proxy | `redis@^6.4.0` for production sessions |
 | `@bc-solutions-coder/sdk/server/service` | Service-account API client | Redis when using a shared token cache |
 | `@bc-solutions-coder/sdk/server/forwarded` | Trusted-proxy address and origin helpers | None |
 | `@bc-solutions-coder/sdk/server/passthrough` | Session-less reverse proxy | None; this is not the external app BFF |
@@ -165,7 +165,7 @@ pnpm --dir packages/sdk pack --pack-destination /tmp/wallow-packages
 ```
 
 In your app repository, install the two emitted `.tgz` files by their exact paths,
-along with `redis@^4.7.0`, using your package manager. Install both archives in the
+along with `redis@^6.4.0`, using your package manager. Install both archives in the
 same operation. Use `pnpm pack`, which rewrites Wallow's workspace dependency protocols
 and applies its published exports. Import the public package names as usual.
 

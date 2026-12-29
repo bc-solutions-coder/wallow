@@ -6,7 +6,7 @@ import { type RedisLike } from "./types";
 /**
  * Records the calls the adapter forwards to the underlying node-redis client so
  * the option translation ({@link RedisLike} `{ex, nx}` to node-redis
- * `{EX, NX}`) and return-value narrowing can be asserted directly.
+ * `{expiration, condition}`) and return-value narrowing can be asserted directly.
  */
 class RecordingClient implements NodeRedisClient {
   public readonly calls: Array<{ method: string; args: unknown[] }> = [];
@@ -19,7 +19,11 @@ class RecordingClient implements NodeRedisClient {
     return Promise.resolve(this.getReturn);
   }
 
-  set(key: string, value: string, options?: { EX?: number; NX?: boolean }): Promise<string | null> {
+  set(
+    key: string,
+    value: string,
+    options?: { expiration?: { type: "EX"; value: number }; condition?: "NX" },
+  ): Promise<string | null> {
     this.calls.push({ method: "set", args: [key, value, options] });
     return Promise.resolve(this.setReturn);
   }
@@ -55,7 +59,7 @@ class RecordingClient implements NodeRedisClient {
 }
 
 describe("createRedisAdapter", () => {
-  it("set maps {ex, nx} to node-redis {EX, NX} and returns OK on success", async () => {
+  it("set maps {ex, nx} to node-redis {expiration, condition} and returns OK on success", async () => {
     const client: RecordingClient = new RecordingClient();
     const adapter: RedisLike = createRedisAdapter(client);
 
@@ -65,7 +69,12 @@ describe("createRedisAdapter", () => {
     });
 
     expect(result).toBe("OK");
-    expect(client.calls).toEqual([{ method: "set", args: ["k", "v", { EX: 60, NX: true }] }]);
+    expect(client.calls).toEqual([
+      {
+        method: "set",
+        args: ["k", "v", { expiration: { type: "EX", value: 60 }, condition: "NX" }],
+      },
+    ]);
   });
 
   it("set returns null when a conditional NX set is skipped", async () => {
@@ -76,7 +85,7 @@ describe("createRedisAdapter", () => {
     const result: "OK" | null = await adapter.set("k", "v", { nx: true });
 
     expect(result).toBeNull();
-    expect(client.calls[0].args[2]).toEqual({ NX: true });
+    expect(client.calls[0].args[2]).toEqual({ condition: "NX" });
   });
 
   it("set with no options forwards no options object", async () => {

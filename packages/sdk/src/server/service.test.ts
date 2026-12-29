@@ -29,8 +29,8 @@ const { redisCreateClientMock } = vi.hoisted(() => {
     on: vi.fn(),
     connect: vi.fn(() => Promise.resolve()),
     get: (key: string): Promise<string | null> => Promise.resolve(data.get(key) ?? null),
-    set: (key: string, value: string, options?: { NX?: true }): Promise<string | null> => {
-      if (options?.NX === true && data.has(key)) {
+    set: (key: string, value: string, options?: { condition?: "NX" }): Promise<string | null> => {
+      if (options?.condition === "NX" && data.has(key)) {
         return Promise.resolve(null);
       }
       data.set(key, value);

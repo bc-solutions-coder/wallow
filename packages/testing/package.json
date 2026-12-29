@@ -81,7 +81,7 @@
     },
     "./node-async-hooks-browser-shim": {
       "types": "./src/node-async-hooks-browser-shim.ts",
-      "import": "./src/node-async-hooks-browser-shim.ts"
+      "default": "./src/node-async-hooks-browser-shim.ts"
     }
   },
   "publishConfig": {
@@ -156,7 +156,7 @@
       },
       "./node-async-hooks-browser-shim": {
         "types": "./dist/node-async-hooks-browser-shim.d.ts",
-        "import": "./dist/node-async-hooks-browser-shim.js"
+        "default": "./dist/node-async-hooks-browser-shim.js"
       }
     }
   },

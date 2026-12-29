@@ -9,13 +9,12 @@
  * refreshes across processes via a short-lived lock key.
  */
 
-import { defaults, seal, unseal } from "iron-webcrypto";
+import { defaults, seal, unseal } from "iron-webcrypto/legacy";
 
 import { type CookieSecret } from "../config";
 import { sealPassword, unsealPassword } from "../cookie-secret";
 import { randomUrlSafe } from "../pkce";
 import { type BffSession } from "../session";
-import { webCrypto } from "../webcrypto";
 import { type RedisLike, type SessionStore } from "./types";
 
 /** Default session record lifetime when none is supplied: one day. */
@@ -147,7 +146,7 @@ export class ValkeySessionStore implements SessionStore {
   /** Unseal a cookie reference back into its session id, or `null` on failure. */
   private async refToId(ref: string): Promise<string | null> {
     try {
-      const result: unknown = await unseal(webCrypto, ref, unsealPassword(this.password), defaults);
+      const result: unknown = await unseal(ref, unsealPassword(this.password), defaults);
       return result as string;
     } catch {
       return null;
@@ -192,7 +191,7 @@ export class ValkeySessionStore implements SessionStore {
     // pushes its expiry out to the newest record's lifetime.
     await this.client.sadd(this.subjectKey(record.user.sub), id);
     await this.client.expire(this.subjectKey(record.user.sub), this.ttlSeconds);
-    return seal(webCrypto, id, sealPassword(this.password), defaults);
+    return seal(id, sealPassword(this.password), defaults);
   }
 
   /**

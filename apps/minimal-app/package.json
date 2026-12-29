@@ -17,7 +17,7 @@
     "@tanstack/react-start": "catalog:start",
     "react": "catalog:react",
     "react-dom": "catalog:react",
-    "redis": "^4.7.0"
+    "redis": "^6.4.0"
   },
   "devDependencies": {
     "@bc-solutions-coder/config": "workspace:*",

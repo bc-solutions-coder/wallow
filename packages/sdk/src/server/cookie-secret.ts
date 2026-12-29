@@ -8,7 +8,7 @@
  * makes rotation work without the caller ever trying keys in a loop.
  */
 
-import { type Password, type RawPassword } from "iron-webcrypto";
+import { type Password, type password } from "iron-webcrypto/legacy";
 
 import { type CookieSecret } from "./config";
 
@@ -20,7 +20,7 @@ import { type CookieSecret } from "./config";
  * which is exactly what every pre-rotation build wrote and what
  * `DEFAULT_COOKIE_KEY_ID` exists to match.
  */
-export function sealPassword(secret: CookieSecret): RawPassword {
+export function sealPassword(secret: CookieSecret): Password | password.Secret {
   if (typeof secret === "string") {
     return secret;
   }
