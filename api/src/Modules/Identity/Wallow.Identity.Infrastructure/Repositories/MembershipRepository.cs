@@ -60,15 +60,12 @@ public sealed class MembershipRepository(IdentityDbContext context) : IMembershi
 
         List<OrganizationId> typedIds = [.. organizationIds.Select(OrganizationId.Create)];
 
-        List<OrganizationId> active = await context.Memberships
+        return await context.Memberships
             .IgnoreQueryFilters()
             .Where(m => typedIds.Contains(m.OrganizationId) && m.Status == MembershipStatus.Active)
-            .Select(m => m.OrganizationId)
-            .ToListAsync(ct);
-
-        return active
-            .GroupBy(id => id.Value)
-            .ToDictionary(g => g.Key, g => g.Count());
+            .GroupBy(m => m.OrganizationId)
+            .Select(group => new { OrganizationId = group.Key, Count = group.Count() })
+            .ToDictionaryAsync(row => row.OrganizationId.Value, row => row.Count, ct);
     }
 
     public void Add(Membership membership)
