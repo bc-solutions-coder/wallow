@@ -49,7 +49,7 @@
     "@bc-solutions-coder/api-errors": "workspace:*",
     "class-variance-authority": "^0.7.1",
     "sonner": "^2.0.8",
-    "tailwind-merge": "^3.6.0"
+    "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
     "@bc-solutions-coder/config": "workspace:*",
