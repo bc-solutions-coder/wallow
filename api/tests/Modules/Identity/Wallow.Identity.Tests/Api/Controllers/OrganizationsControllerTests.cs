@@ -107,7 +107,7 @@ public class OrganizationsControllerTests
 
         OkObjectResult ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
         ok.Value.Should().BeAssignableTo<IReadOnlyList<OrganizationDto>>().Subject.Should().HaveCount(count);
-        await _orgService.DidNotReceiveWithAnyArgs().GetOrganizationsAsync(default, default, default, default);
+        await _orgService.DidNotReceiveWithAnyArgs().GetOrganizationsAsync(default, default, default, TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -122,7 +122,7 @@ public class OrganizationsControllerTests
 
         result.Result.Should().BeAssignableTo<ObjectResult>();
         _controller.ModelState.IsValid.Should().BeFalse();
-        await _orgService.DidNotReceiveWithAnyArgs().CreateOrganizationAsync(default!, default, default, default, default);
+        await _orgService.DidNotReceiveWithAnyArgs().CreateOrganizationAsync(default!, default, default, default, TestContext.Current.CancellationToken);
     }
 
     #endregion
