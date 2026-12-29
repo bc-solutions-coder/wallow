@@ -79,14 +79,14 @@ container, and in pangolin mode nothing listens externally at all (newt only dia
 
 | Service | Image | Purpose |
 |---------|-------|---------|
-| `caddy` | `caddy:2-alpine` | Reference reverse-proxy ingress (`--profile direct`); owns `:80`/`:443` and routes `/api`, `/auth`, and the catch-all to the three apps (`docker/caddy/Caddyfile.example`) |
+| `caddy` | `caddy:2.11.9-alpine` | Reference reverse-proxy ingress (`--profile direct`); owns `:80`/`:443` and routes `/api`, `/auth`, and the catch-all to the three apps (`docker/caddy/Caddyfile.example`) |
 | `newt` | `fosrl/newt` | Pangolin tunnel client (`--profile pangolin`); reads the Docker socket and applies the `pangolin.*` blueprint labels on the three app services as the Pangolin resource |
 | `wallow-api` | `ghcr.io/bc-solutions-coder/wallow` | REST API, OIDC provider (OpenIddict), SignalR hub, background jobs |
 | `wallow-auth` | `ghcr.io/bc-solutions-coder/wallow-auth` | Node SSR login/register/MFA UI (`apps/wallow-auth`); also a pure reverse proxy for `/v1/**`, `/connect/**`, `/.well-known/**` |
 | `wallow-web` | `ghcr.io/bc-solutions-coder/wallow-web` | Node SSR dashboard + BFF, a confidential OIDC client of the API (`apps/wallow-web`) |
-| `postgres` | `postgres:18-alpine` | Primary database, one schema per module |
+| `postgres` | `postgres:18.7-alpine` | Primary database, one schema per module |
 | `postgres-replica` | `ghcr.io/bc-solutions-coder/wallow-postgres-replica` | Streaming read replica (`ConnectionStrings__ReadReplicaConnection`) |
-| `valkey` | `valkey/valkey:8.1-alpine` | Cache, SignalR backplane, and the wallow-web BFF session store |
+| `valkey` | `valkey/valkey:9.2.2-alpine` | Cache, SignalR backplane, and the wallow-web BFF session store |
 | `garage` | `ghcr.io/bc-solutions-coder/wallow-garage` | S3-compatible object storage |
 
 **One-shot services** (they run, exit, and gate the services that depend on them):

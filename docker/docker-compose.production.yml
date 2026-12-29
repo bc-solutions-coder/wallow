@@ -66,7 +66,7 @@ services:
   # DATABASE (Primary)
   # ============================================
   postgres:
-    image: postgres:18-alpine
+    image: postgres:18.7-alpine
     container_name: ${COMPOSE_PROJECT_NAME:-wallow}-postgres
     command: >
       postgres
@@ -150,7 +150,7 @@ services:
   # CACHE + SIGNALR BACKPLANE (Valkey)
   # ============================================
   valkey:
-    image: valkey/valkey:8.1-alpine
+    image: valkey/valkey:9.2.2-alpine
     container_name: ${COMPOSE_PROJECT_NAME:-wallow}-valkey
     # Fail-closed on VALKEY_PASSWORD here only — see the postgres service for why one
     # site is the whole guarantee. The message avoids ": " because a plain YAML scalar
@@ -175,7 +175,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 256M
+          memory: 512M # Leave room above maxmemory for persistence and allocator overhead.
     logging:
       driver: json-file
       options:
@@ -232,7 +232,7 @@ services:
   # OBSERVABILITY (optional — use --profile observability)
   # ============================================
   alloy:
-    image: grafana/alloy:latest
+    image: grafana/alloy:v1.23.0
     container_name: ${COMPOSE_PROJECT_NAME:-wallow}-alloy
     volumes:
       - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
@@ -252,7 +252,7 @@ services:
         max-file: "5"
 
   grafana-lgtm:
-    image: grafana/otel-lgtm:0.8.1
+    image: grafana/otel-lgtm:0.44.0
     container_name: ${COMPOSE_PROJECT_NAME:-wallow}-grafana-lgtm
     ports:
       - "127.0.0.1:3001:3000"
@@ -355,7 +355,7 @@ services:
   # (UID 1654, the .NET 'app' user). This one-shot service sets ownership so the
   # entrypoint can write OpenIddict certificates to the persistent volume.
   api-cert-init:
-    image: busybox:1.37
+    image: busybox:1.38.0
     volumes:
       - api_certs:/certs
     command: chown -R 1654:1654 /certs
@@ -725,7 +725,7 @@ services:
   # instead? Start neither profile and target the 127.0.0.1 ports the app
   # services publish (API_PORT / AUTH_PORT / WEB_PORT).
   caddy:
-    image: caddy:2-alpine
+    image: caddy:2.11.9-alpine
     container_name: ${COMPOSE_PROJECT_NAME:-wallow}-caddy
     restart: unless-stopped
     security_opt:
@@ -810,7 +810,7 @@ services:
   # same service as its own compose project instead — docker-compose.pangolin.yml
   # (one newt per site, never both; see that file's header).
   newt:
-    image: fosrl/newt:latest
+    image: fosrl/newt:1.23.0
     container_name: ${COMPOSE_PROJECT_NAME:-wallow}-newt
     restart: unless-stopped
     environment:

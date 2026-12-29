@@ -23,7 +23,7 @@
 
 # Node 24 matches the repo's .nvmrc; corepack ships with the image and pins
 # pnpm from the root package.json `packageManager` field (pnpm@11.24.0).
-FROM --platform=$BUILDPLATFORM node:24-slim AS build
+FROM --platform=$BUILDPLATFORM node:24.24.0-slim AS build
 
 RUN corepack enable
 WORKDIR /repo
@@ -98,7 +98,7 @@ RUN pnpm --filter @bc-solutions-coder/wallow-web build
 # bundles every runtime dependency into .output/server (_chunks/, _libs/; no
 # node_modules/ and no native .node addons), so the bundle is the whole app and
 # nothing from the workspace install is needed at runtime.
-FROM node:24-slim
+FROM node:24.24.0-slim
 
 # The bundled server needs Node only; remove unused package managers and their dependencies.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \

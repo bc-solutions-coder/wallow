@@ -4,7 +4,7 @@ namespace Wallow.Tests.Common.Fixtures;
 
 public sealed class DatabaseFixture : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:18-alpine")
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:18.7-alpine")
         .WithDatabase("wallow_test")
         .WithUsername("test")
         .WithPassword("test")

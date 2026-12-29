@@ -4,7 +4,7 @@ namespace Wallow.Tests.Common.Fixtures;
 
 public sealed class RedisFixture : IAsyncLifetime
 {
-    private readonly RedisContainer _redis = new RedisBuilder("valkey/valkey:8-alpine")
+    private readonly RedisContainer _redis = new RedisBuilder("valkey/valkey:9.2.2-alpine")
         .WithCleanUp(true)
         .Build();
 

@@ -38,14 +38,14 @@ public class WallowApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             .WriteTo.Console()
             .CreateLogger();
     }
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:18-alpine")
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:18.7-alpine")
         .WithDatabase("wallow_test")
         .WithUsername("test")
         .WithPassword("test")
         .WithCleanUp(true)
         .Build();
 
-    private readonly RedisContainer _redis = new RedisBuilder("valkey/valkey:8-alpine")
+    private readonly RedisContainer _redis = new RedisBuilder("valkey/valkey:9.2.2-alpine")
         .WithCleanUp(true)
         .Build();
 

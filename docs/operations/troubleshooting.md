@@ -660,8 +660,8 @@ lsof -i :6379
 **Container image not found:**
 ```bash
 # Pull images manually
-docker pull postgres:18-alpine
-docker pull valkey/valkey:8-alpine
+docker pull postgres:18.7-alpine
+docker pull valkey/valkey:9.2.2-alpine
 ```
 
 **Timeout too short:**

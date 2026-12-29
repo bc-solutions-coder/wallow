@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.9-labs
-FROM node:22-alpine AS theme
+FROM node:24.24.0-alpine AS theme
 WORKDIR /build
 COPY packages/styles/branding.json scripts/generate-docs-theme.mjs ./
 RUN node generate-docs-theme.mjs && \
