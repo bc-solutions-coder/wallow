@@ -91,7 +91,7 @@
     "@hey-api/openapi-ts": "0.99.0",
     "@tanstack/react-query": "catalog:react",
     "@types/node": "^24.0.0",
-    "redis": "^4.7.0",
+    "redis": "^6.4.0",
     "tsx": "4.23.16",
     "typescript": "catalog:tooling",
     "vite": "^8.1.7",
@@ -99,7 +99,7 @@
   },
   "peerDependencies": {
     "@tanstack/react-query": "catalog:react",
-    "redis": "^4.7.0"
+    "redis": "^6.4.0"
   },
   "peerDependenciesMeta": {
     "@tanstack/react-query": {
