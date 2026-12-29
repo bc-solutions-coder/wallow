@@ -119,6 +119,12 @@ When extracting a service, account for the middleware that used to run on the in
 Validate the service input before writes, preserve the tenant context and pass the cancellation
 token through. Keep each handler's dependencies within a single module database context.
 
+For example, `EmailVerificationNotificationHandler` renders the verification template and
+calls `IEmailDeliveryService.SendAsync`. The service validates the email, saves a pending
+record, calls the provider and saves the outcome. Other email consumers use the same service.
+The architecture suite checks handler dependencies, direct calls and inline Wolverine
+invocations, including calls through helpers in the same assembly.
+
 ## End-to-End Example
 
 When a user verifies an email address, Inquiries can link existing inquiries independently of

@@ -1,14 +1,13 @@
-using Wallow.Notifications.Application.Channels.InApp.Commands.SendNotification;
+using Wallow.Notifications.Application.Channels.InApp.Delivery;
 using Wallow.Notifications.Application.EventHandlers;
 using Wallow.Notifications.Domain.Enums;
 using Wallow.Shared.Contracts.Inquiries.Events;
-using Wolverine;
 
 namespace Wallow.Notifications.Tests.EventHandlers;
 
 public class InquirySubmittedInAppHandlerTests
 {
-    private readonly IMessageBus _bus = Substitute.For<IMessageBus>();
+    private readonly IInAppNotificationService _delivery = Substitute.For<IInAppNotificationService>();
 
     [Fact]
     public async Task Handle_FansOutInAppNotificationToAllAdminUserIds()
@@ -29,23 +28,20 @@ public class InquirySubmittedInAppHandlerTests
             AdminUserIds = [adminId1, adminId2]
         };
 
-        await InquirySubmittedInAppHandler.Handle(@event, _bus);
+        await InquirySubmittedInAppHandler.Handle(@event, _delivery, TestContext.Current.CancellationToken);
 
-        await _bus.Received(2).InvokeAsync(
-            Arg.Is<SendNotificationCommand>(cmd =>
-                cmd.Type == NotificationType.InquirySubmitted),
-            Arg.Any<CancellationToken>(),
-            Arg.Any<TimeSpan?>());
+        await _delivery.Received(2).SendAsync(
+            Arg.Is<InAppNotification>(request =>
+                request.Type == NotificationType.InquirySubmitted),
+            Arg.Any<CancellationToken>());
 
-        await _bus.Received(1).InvokeAsync(
-            Arg.Is<SendNotificationCommand>(cmd => cmd.UserId == adminId1),
-            Arg.Any<CancellationToken>(),
-            Arg.Any<TimeSpan?>());
+        await _delivery.Received(1).SendAsync(
+            Arg.Is<InAppNotification>(request => request.UserId == adminId1),
+            Arg.Any<CancellationToken>());
 
-        await _bus.Received(1).InvokeAsync(
-            Arg.Is<SendNotificationCommand>(cmd => cmd.UserId == adminId2),
-            Arg.Any<CancellationToken>(),
-            Arg.Any<TimeSpan?>());
+        await _delivery.Received(1).SendAsync(
+            Arg.Is<InAppNotification>(request => request.UserId == adminId2),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -64,12 +60,11 @@ public class InquirySubmittedInAppHandlerTests
             AdminUserIds = []
         };
 
-        await InquirySubmittedInAppHandler.Handle(@event, _bus);
+        await InquirySubmittedInAppHandler.Handle(@event, _delivery, TestContext.Current.CancellationToken);
 
-        await _bus.DidNotReceive().InvokeAsync(
-            Arg.Any<SendNotificationCommand>(),
-            Arg.Any<CancellationToken>(),
-            Arg.Any<TimeSpan?>());
+        await _delivery.DidNotReceive().SendAsync(
+            Arg.Any<InAppNotification>(),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -90,14 +85,13 @@ public class InquirySubmittedInAppHandlerTests
             AdminUserIds = [adminId]
         };
 
-        await InquirySubmittedInAppHandler.Handle(@event, _bus);
+        await InquirySubmittedInAppHandler.Handle(@event, _delivery, TestContext.Current.CancellationToken);
 
-        await _bus.Received(1).InvokeAsync(
-            Arg.Is<SendNotificationCommand>(cmd =>
-                cmd.Title.Contains("Website Redesign") &&
-                cmd.Message.Contains("John Smith") &&
-                cmd.Message.Contains("john@example.com")),
-            Arg.Any<CancellationToken>(),
-            Arg.Any<TimeSpan?>());
+        await _delivery.Received(1).SendAsync(
+            Arg.Is<InAppNotification>(request =>
+                request.Title.Contains("Website Redesign") &&
+                request.Message.Contains("John Smith") &&
+                request.Message.Contains("john@example.com")),
+            Arg.Any<CancellationToken>());
     }
 }

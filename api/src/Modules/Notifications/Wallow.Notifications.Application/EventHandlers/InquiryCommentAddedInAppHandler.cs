@@ -1,14 +1,17 @@
 using Microsoft.Extensions.Logging;
-using Wallow.Notifications.Application.Channels.InApp.Commands.SendNotification;
+using Wallow.Notifications.Application.Channels.InApp.Delivery;
 using Wallow.Notifications.Domain.Enums;
 using Wallow.Shared.Contracts.Inquiries.Events;
-using Wolverine;
 
 namespace Wallow.Notifications.Application.EventHandlers;
 
 public static partial class InquiryCommentAddedInAppHandler
 {
-    public static async Task Handle(InquiryCommentAddedEvent message, IMessageBus bus, ILogger logger)
+    public static async Task Handle(
+        InquiryCommentAddedEvent message,
+        IInAppNotificationService delivery,
+        ILogger logger,
+        CancellationToken cancellationToken)
     {
         if (message.IsInternal)
         {
@@ -22,7 +25,7 @@ public static partial class InquiryCommentAddedInAppHandler
             return;
         }
 
-        SendNotificationCommand command = new(
+        InAppNotification request = new(
             UserId: message.SubmitterUserId.Value,
             Type: NotificationType.InquiryComment,
             Title: $"New comment on your inquiry: {message.InquirySubject}",
@@ -30,9 +33,9 @@ public static partial class InquiryCommentAddedInAppHandler
             ActionUrl: $"/dashboard/inquiries/{message.InquiryId}",
             SourceModule: "Inquiries");
 
-        LogSendingNotification(logger, message.InquiryId, message.SubmitterUserId.Value, command.ActionUrl!);
+        LogSendingNotification(logger, message.InquiryId, message.SubmitterUserId.Value, request.ActionUrl!);
 
-        await bus.InvokeAsync(command);
+        await delivery.SendAsync(request, cancellationToken);
     }
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Skipping inquiry comment notification: comment {CommentId} on inquiry {InquiryId} is internal")]

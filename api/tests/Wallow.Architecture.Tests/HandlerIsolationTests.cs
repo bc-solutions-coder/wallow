@@ -7,33 +7,6 @@ namespace Wallow.Architecture.Tests;
 
 public class HandlerIsolationTests
 {
-    // One inline invocation per caller, including the three that share PlatformSuspensionEmails.
-    // Remove each entry with its migration. Never add an entry for a new handler.
-    private static readonly string[] _remainingCallers =
-    [
-        "AccessRequestedNotificationHandler",
-        "ClientPlatformSuspendedNotificationHandler",
-        "EmailVerificationNotificationHandler",
-        "EmailVerifiedNotificationHandler",
-        "InquiryCommentAddedInAppHandler",
-        "InquiryCommentAddedNotificationHandler",
-        "InquiryStatusChangedNotificationHandler",
-        "InquirySubmittedInAppHandler",
-        "InquirySubmittedNotificationHandler",
-        "InvitationCreatedNotificationHandler",
-        "MagicLinkRequestedNotificationHandler",
-        "OrganizationCreatedNotificationHandler",
-        "OrganizationDeletedNotificationHandler",
-        "OrganizationMemberAddedNotificationHandler",
-        "OrganizationMemberRemovedNotificationHandler",
-        "OrganizationPlatformSuspendedNotificationHandler",
-        "OtpCodeRequestedNotificationHandler",
-        "PasswordChangedNotificationHandler",
-        "PasswordResetNotificationHandler",
-        "UserRegisteredNotificationHandler",
-        "UserRoleChangedNotificationHandler",
-    ];
-
     [Fact]
     public void Handlers_ShouldNotInvokeOtherHandlers()
     {
@@ -58,21 +31,7 @@ public class HandlerIsolationTests
             .Where(method => method.IsConstructor || IsEntryPoint(method))
             .SelectMany(method => Violations(method, handlerNames));
 
-        HashSet<string> remaining = _remainingCallers
-            .Select(name => $"Wallow.Notifications.Application.EventHandlers.{name} invokes Wolverine inline")
-            .ToHashSet(StringComparer.Ordinal);
-        List<string> unexpected = [];
-        foreach (string violation in violations)
-        {
-            // Removing each match also catches a second invocation from the same caller.
-            if (!remaining.Remove(violation))
-            {
-                unexpected.Add(violation);
-            }
-        }
-
-        unexpected.Should().BeEmpty("handlers must share application services instead of invoking handlers");
-        remaining.Should().BeEmpty("migrated callers must be removed from the baseline");
+        violations.Should().BeEmpty("handlers must share application services instead of invoking handlers");
     }
 
     private static IEnumerable<string> Violations(MethodDefinition method, HashSet<string> handlerNames)

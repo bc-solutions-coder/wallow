@@ -1,43 +1,44 @@
-using Wallow.Notifications.Application.Channels.Email.DTOs;
+using FluentValidation;
 using Wallow.Notifications.Application.Channels.Email.Interfaces;
-using Wallow.Notifications.Application.Channels.Email.Mappings;
 using Wallow.Notifications.Application.Preferences.Interfaces;
 using Wallow.Notifications.Domain.Channels.Email.Entities;
 using Wallow.Notifications.Domain.Channels.Email.ValueObjects;
 using Wallow.Notifications.Domain.Preferences;
 using Wallow.Shared.Contracts.Notifications.Email;
 using Wallow.Shared.Kernel.MultiTenancy;
-using Wallow.Shared.Kernel.Results;
 
-namespace Wallow.Notifications.Application.Channels.Email.Commands.SendEmail;
+namespace Wallow.Notifications.Application.Channels.Email.Delivery;
 
-public sealed class SendEmailHandler(
+public sealed class EmailDeliveryService(
+    IValidator<EmailDelivery> validator,
     IEmailMessageRepository emailMessageRepository,
     IEmailService emailService,
     ITenantContext tenantContext,
     TimeProvider timeProvider,
-    INotificationPreferenceChecker preferenceChecker)
+    INotificationPreferenceChecker preferenceChecker) : IEmailDeliveryService
 {
-    public async Task<Result<EmailDto>> Handle(
-        SendEmailCommand command,
+    public async Task SendAsync(
+        EmailDelivery request,
         CancellationToken cancellationToken)
     {
-        if (command.UserId is not null && command.NotificationType is not null)
+        await validator.ValidateAndThrowAsync(request, cancellationToken);
+
+        if (request.UserId is not null && request.NotificationType is not null)
         {
             bool isEnabled = await preferenceChecker.IsChannelEnabledAsync(
-                command.UserId.Value, ChannelType.Email, command.NotificationType, cancellationToken);
+                request.UserId.Value, ChannelType.Email, request.NotificationType, cancellationToken);
 
             if (!isEnabled)
             {
-                return Result.Success<EmailDto>(default!);
+                return;
             }
         }
 
-        EmailAddress to = EmailAddress.Create(command.To);
-        EmailAddress? from = string.IsNullOrWhiteSpace(command.From)
+        EmailAddress to = EmailAddress.Create(request.To);
+        EmailAddress? from = string.IsNullOrWhiteSpace(request.From)
             ? null
-            : EmailAddress.Create(command.From);
-        EmailContent content = EmailContent.Create(command.Subject, command.Body);
+            : EmailAddress.Create(request.From);
+        EmailContent content = EmailContent.Create(request.Subject, request.Body);
 
         EmailMessage emailMessage = EmailMessage.Create(tenantContext.TenantId, to, from, content, timeProvider);
         emailMessageRepository.Add(emailMessage);
@@ -46,10 +47,10 @@ public sealed class SendEmailHandler(
         try
         {
             await emailService.SendAsync(
-                command.To,
-                command.From,
-                command.Subject,
-                command.Body,
+                request.To,
+                request.From,
+                request.Subject,
+                request.Body,
                 cancellationToken);
 
             emailMessage.MarkAsSent(timeProvider);
@@ -60,7 +61,5 @@ public sealed class SendEmailHandler(
         }
 
         await emailMessageRepository.SaveChangesAsync(cancellationToken);
-
-        return Result.Success(emailMessage.ToDto());
     }
 }

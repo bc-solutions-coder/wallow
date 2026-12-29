@@ -1,10 +1,10 @@
 using FluentValidation;
 
-namespace Wallow.Notifications.Application.Channels.Email.Commands.SendEmail;
+namespace Wallow.Notifications.Application.Channels.Email.Delivery;
 
-public sealed class SendEmailValidator : AbstractValidator<SendEmailCommand>
+public sealed class EmailDeliveryValidator : AbstractValidator<EmailDelivery>
 {
-    public SendEmailValidator()
+    public EmailDeliveryValidator()
     {
         RuleFor(x => x.To)
             .NotEmpty().WithMessage("Recipient email is required")

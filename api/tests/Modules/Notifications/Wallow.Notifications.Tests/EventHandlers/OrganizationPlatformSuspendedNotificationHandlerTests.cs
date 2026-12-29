@@ -1,15 +1,14 @@
 using Microsoft.Extensions.Configuration;
-using Wallow.Notifications.Application.Channels.Email.Commands.SendEmail;
+using Wallow.Notifications.Application.Channels.Email.Delivery;
 using Wallow.Notifications.Application.Channels.Email.Interfaces;
 using Wallow.Notifications.Application.EventHandlers;
 using Wallow.Shared.Contracts.Identity.Events;
-using Wolverine;
 
 namespace Wallow.Notifications.Tests.EventHandlers;
 
 public class OrganizationPlatformSuspendedNotificationHandlerTests
 {
-    private readonly IMessageBus _bus = Substitute.For<IMessageBus>();
+    private readonly IEmailDeliveryService _delivery = Substitute.For<IEmailDeliveryService>();
     private readonly IEmailTemplateService _templateService = Substitute.For<IEmailTemplateService>();
 
     public OrganizationPlatformSuspendedNotificationHandlerTests() =>
@@ -22,15 +21,13 @@ public class OrganizationPlatformSuspendedNotificationHandlerTests
     {
         await Handle(Event(["owner@test.com", "ops@test.com"]));
 
-        await _bus.Received(1).InvokeAsync(
-            Arg.Is<SendEmailCommand>(cmd => cmd.To == "owner@test.com"),
-            Arg.Any<CancellationToken>(),
-            Arg.Any<TimeSpan?>());
+        await _delivery.Received(1).SendAsync(
+            Arg.Is<EmailDelivery>(request => request.To == "owner@test.com"),
+            Arg.Any<CancellationToken>());
 
-        await _bus.Received(1).InvokeAsync(
-            Arg.Is<SendEmailCommand>(cmd => cmd.To == "ops@test.com"),
-            Arg.Any<CancellationToken>(),
-            Arg.Any<TimeSpan?>());
+        await _delivery.Received(1).SendAsync(
+            Arg.Is<EmailDelivery>(request => request.To == "ops@test.com"),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -38,8 +35,8 @@ public class OrganizationPlatformSuspendedNotificationHandlerTests
     {
         await Handle(Event([]));
 
-        await _bus.DidNotReceive().InvokeAsync(
-            Arg.Any<SendEmailCommand>(), Arg.Any<CancellationToken>(), Arg.Any<TimeSpan?>());
+        await _delivery.DidNotReceive().SendAsync(
+            Arg.Any<EmailDelivery>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -47,10 +44,9 @@ public class OrganizationPlatformSuspendedNotificationHandlerTests
     {
         await Handle(Event(["owner@test.com"]));
 
-        await _bus.Received(1).InvokeAsync(
-            Arg.Is<SendEmailCommand>(cmd => cmd.Subject.Contains("Contoso", StringComparison.Ordinal)),
-            Arg.Any<CancellationToken>(),
-            Arg.Any<TimeSpan?>());
+        await _delivery.Received(1).SendAsync(
+            Arg.Is<EmailDelivery>(request => request.Subject.Contains("Contoso", StringComparison.Ordinal)),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -100,8 +96,9 @@ public class OrganizationPlatformSuspendedNotificationHandlerTests
         OrganizationPlatformSuspendedNotificationHandler.Handle(
             @event,
             _templateService,
-            _bus,
+            _delivery,
             new ConfigurationBuilder()
                 .AddInMemoryCollection(settings ?? [])
-                .Build());
+                .Build(),
+            TestContext.Current.CancellationToken);
 }

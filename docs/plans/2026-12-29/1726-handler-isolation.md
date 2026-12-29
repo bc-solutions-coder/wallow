@@ -1,10 +1,22 @@
-**status: active**
+**status: completed**
 
 # Keep Wolverine handlers independent
 
-Remove inline handler dispatch from all 21 Notifications consumers. Keep each integration event,
-its independent consumers and the observable delivery behavior. The [messaging rule](../../architecture/messaging.md#handler-isolation)
-applies across the backend.
+All 21 consumers now call scoped channel services. The three internal send commands and
+their handlers had no independent callers and were removed. The services validate typed
+inputs before any side effects. Push delivery and scheduled retries remain asynchronous.
+The [messaging rule](../../architecture/messaging.md#handler-isolation) is enforced by
+`HandlerIsolationTests` with no exceptions.
+
+The migration was implemented in one local change across the six groups below, so no temporary
+forwarding handlers were needed. The original sequence is retained for context.
+
+## Verification results
+
+The .NET 11 Release build passed with zero warnings or errors. Formatting passed for the
+changed C# files. The fast suite passed 4,947 tests with three pre-existing EF Core in-memory
+skips. All 419 integration tests passed, including handler code generation, independent
+inquiry delivery and tenant-scoped welcome SMS persistence with the null provider.
 
 ## Starting point
 

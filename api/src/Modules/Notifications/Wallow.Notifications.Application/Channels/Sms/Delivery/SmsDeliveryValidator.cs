@@ -1,10 +1,10 @@
 using FluentValidation;
 
-namespace Wallow.Notifications.Application.Channels.Sms.Commands.SendSms;
+namespace Wallow.Notifications.Application.Channels.Sms.Delivery;
 
-public sealed class SendSmsValidator : AbstractValidator<SendSmsCommand>
+public sealed class SmsDeliveryValidator : AbstractValidator<SmsDelivery>
 {
-    public SendSmsValidator()
+    public SmsDeliveryValidator()
     {
         RuleFor(x => x.To)
             .NotEmpty().WithMessage("Recipient phone number is required");

@@ -54,8 +54,7 @@ module but the record does not.
   Extract shared work into a module application service and call it directly. Controllers can
   dispatch requests. Handlers can publish integration events and queue independent work such
   as per-device push delivery and delayed retries. Keep validation and tenant checks when
-  removing a message boundary. `HandlerIsolationTests` guards this rule. Remove migrated
-  callers from its temporary list and never add exceptions. See
+  removing a message boundary. `HandlerIsolationTests` guards this rule without exceptions. See
   [handler isolation](../docs/architecture/messaging.md#handler-isolation).
 - **Anything a handler can inject is `public`.** Wolverine's generated handlers construct their
   dependencies inline, and `ServiceLocationPolicy.NotAllowed` turns a non-public concrete type into
@@ -77,7 +76,7 @@ module but the record does not.
   (the OpenIddict manager) is service-located, leaving the chain one visible `DbContext`.
 - **A handler that saves and then dispatches must keep that order.** The transaction middleware
   *adds* a `SaveChangesAsync` postprocessor; it does not remove an explicit save. Do not delete an
-  explicit save on the theory that the postprocessor covers it — `SendNotificationHandler` saves
+  explicit save on the theory that the postprocessor covers it — `InAppNotificationService` saves
   and *then* pushes to realtime; reversing that hands SSE consumers a read-your-writes race. The
   middleware only covers `SaveChangesAsync`: `ExecuteDeleteAsync`/`ExecuteUpdateAsync` bulk
   statements sit outside the handler's unit of work.
