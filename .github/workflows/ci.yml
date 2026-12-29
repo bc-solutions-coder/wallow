@@ -327,6 +327,7 @@ jobs:
           # docker-compose.test.yml wallow-auth service (wallow-auth-react:test) so the
           # e2e job loads this image instead of rebuilding it.
           docker build -f apps/wallow-auth/Dockerfile -t wallow-auth-react:test .
+          docker build --build-arg AUTH_BASE_PATH=/auth -f apps/wallow-auth/Dockerfile -t wallow-auth-path:test .
           # wallow-web is the React BFF (apps/wallow-web/Dockerfile), not Blazor
           # Wallow.Web. The build context is the repo root so the Dockerfile can
           # resolve the @bc-solutions-coder/sdk workspace dependency. Tag matches the
@@ -356,6 +357,7 @@ jobs:
           # subsequent docker save can archive it alongside the .NET images).
           docker buildx build --platform linux/arm64 --load \
             -f apps/wallow-auth/Dockerfile -t wallow-auth-react:test-arm64 .
+          docker buildx build --platform linux/arm64 --load --build-arg AUTH_BASE_PATH=/auth -f apps/wallow-auth/Dockerfile -t wallow-auth-path:test-arm64 .
           # wallow-web arm64 image via buildx (single-platform --load so the
           # subsequent docker save can archive it alongside the .NET images).
           docker buildx build --platform linux/arm64 --load \
@@ -373,7 +375,7 @@ jobs:
           mkdir -p .ci-artifacts/images-app
           docker save \
             wallow-api:test wallow-api:test-arm64 \
-            wallow-auth-react:test wallow-auth-react:test-arm64 \
+            wallow-auth-react:test wallow-auth-react:test-arm64 wallow-auth-path:test wallow-auth-path:test-arm64 \
             wallow-web-react:test wallow-web-react:test-arm64 \
             wallow-bff-example:test \
             wallow-migrations:test wallow-migrations:test-arm64 \

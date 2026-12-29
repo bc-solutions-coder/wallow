@@ -64,6 +64,19 @@
       }
     },
     {
+      "id": "auth-path",
+      "repository_suffix": "-auth-path",
+      "bundle": "app",
+      "component": "platform",
+      "tags": {
+        "linux/amd64": "wallow-auth-path:test",
+        "linux/arm64": "wallow-auth-path:test-arm64"
+      },
+      "build_args": {
+        "AUTH_BASE_PATH": "/auth"
+      }
+    },
+    {
       "id": "web",
       "repository_suffix": "-web",
       "bundle": "app",

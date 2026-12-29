@@ -36,18 +36,18 @@
 # absolute OIDC URLs (authorize, end_session, discovery) from it.
 #
 # Usage — pick exactly ONE edge profile (`direct` or `pangolin`); without a
-# profile the stack starts with no ingress and nothing reaches the apps:
+# profile a host reverse proxy can use the loopback ports:
 #   cd docker
 #   cp .env.production.example .env.production    # edit credentials
 #
 # Direct mode (Caddy owns :80/:443 on this host, provisions TLS itself):
 #   docker compose -f docker-compose.production.yml --env-file .env.production \
-#     --profile direct up --build
+#     --profile direct up -d --no-build
 #
 # Tunnel mode (no open ports; a Pangolin instance terminates TLS and reaches
 # the apps through the newt client — see the newt service below):
 #   docker compose -f docker-compose.production.yml --env-file .env.production \
-#     --profile pangolin up --build
+#     --profile pangolin up -d --no-build
 #
 # With observability (Grafana + Alloy), add: --profile observability
 #   (profiles stack; repeat the flag)
@@ -374,10 +374,7 @@ services:
     # through the Docker socket; inert without --profile pangolin). Tunnel mode
     # uses the SUBDOMAIN topology: each app service declares its OWN resource
     # on its own host, so every app serves at its root and the published
-    # images work as pulled. That is deliberate — tunnel deployments are
-    # typically driven by a pull-only stack manager (Dockhand, Portainer,
-    # Komodo), which cannot run the `up --build` that the path-based /auth
-    # route requires (see the wallow-auth HAZARD below). Set API_PATH_BASE=
+    # images work as pulled. Set API_PATH_BASE=
     # (empty) and API_PUBLIC_URL=https://<PANGOLIN_API_DOMAIN>. No rewrite-*
     # keys: nothing is stripped because nothing is prefixed.
     labels:
@@ -500,29 +497,13 @@ services:
   # WALLOW AUTH
   # ============================================
   wallow-auth:
-    image: ghcr.io/bc-solutions-coder/wallow-auth:${VERSION:-latest}
-    # HAZARD — path-based routing REQUIRES building this image locally.
-    # AUTH_BASE_PATH is a BUILD input: `vite build` bakes the prefix into every
-    # emitted asset URL and into the SSR router basepath, so it cannot be set at
-    # runtime. The published ghcr.io image is built at ROOT (the CI workflow
-    # .github/workflows/deploy.yml passes no AUTH_BASE_PATH, deliberately — the
-    # E2E stack and the subdomain topology both need a root-mounted image), which
-    # means `docker compose pull && up -d` yields an auth container that 404s
-    # behind the /auth ingress route. `up --build` is therefore the documented
-    # invocation for the default path-based topology: it rebuilds this service
-    # with the prefix and tags it over the pulled name.
-    # For subdomain routing, set AUTH_BASE_PATH= (empty) and the pulled image is
-    # correct as-is — no --build needed.
-    build:
-      context: ..
-      dockerfile: apps/wallow-auth/Dockerfile
-      args:
-        AUTH_BASE_PATH: ${AUTH_BASE_PATH-/auth}
+    # Vite embeds the prefix at build time. Empty selects the root image.
+    image: ghcr.io/bc-solutions-coder/wallow-auth${AUTH_BASE_PATH:+-path}:${VERSION:-latest}
     container_name: ${COMPOSE_PROJECT_NAME:-wallow}-auth
     restart: unless-stopped
     # Pangolin blueprint labels — see the wallow-api service. Own resource on
     # its own host: with AUTH_BASE_PATH= (empty) the pulled root-built image is
-    # exactly right and tunnel mode never needs `up --build`. Set
+    # exactly right and tunnel mode never needs `up -d --no-build`. Set
     # AUTH_PUBLIC_URL=https://<PANGOLIN_AUTH_DOMAIN> to match.
     labels:
       pangolin.public-resources.wallow-auth.name: Wallow Auth
