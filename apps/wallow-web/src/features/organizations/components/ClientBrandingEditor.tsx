@@ -14,6 +14,7 @@ import {
   Button,
   Card,
   CardHeader,
+  FailureBanner,
   Input,
   MutedText,
   Text,
@@ -435,7 +436,7 @@ function BrandingForm(props: {
           theme={theme}
           onThemeChange={setTheme}
           hasSavedLogo={typeof saved?.logoUrl === "string"}
-          removingLogo={removeLogo.isPending}
+          removingLogo={removeLogo.isPending || save.isPending}
           onLogoFileChange={setLogoFile}
           onLogoRemove={() => {
             removeLogo.mutate({ path: { orgId, clientId: client.clientId } });
@@ -450,7 +451,7 @@ function BrandingForm(props: {
       ))}
       <EditorActions
         previewHref={`${authUrl()}/login?client_id=${encodeURIComponent(client.clientId)}`}
-        saving={save.isPending}
+        saving={save.isPending || removeLogo.isPending}
         saveDisabled={trimmedName === "" || reserved}
         onSave={onSave}
         onDone={onDone}
@@ -459,12 +460,6 @@ function BrandingForm(props: {
   );
 }
 
-/**
- * The branding editor for one application. Reads the saved branding first so
- * the form opens on what is already there; a failed read (the row is created at
- * registration, so normally only an outage) degrades to editing from the
- * application's own name rather than blocking the screen.
- */
 export function ClientBrandingEditor(props: {
   orgId: string;
   client: OrganizationClientResponse;
@@ -472,15 +467,26 @@ export function ClientBrandingEditor(props: {
 }): ReactElement {
   const { orgId, client, onDone } = props;
   const { sdk } = useRouteContext({ from: "__root__" });
-  // Silent by design: a failed branding read degrades to the editor opening
-  // on the client's defaults, as it does for a client that has never been
-  // branded. Saving still works, and the save is what the user came to do.
   const branding = useQuery(
     organizationClientBrandingGetBrandingOptions({
       client: sdk.client,
       path: { orgId, clientId: client.clientId },
     }),
   );
+  if (branding.isError && branding.data === undefined) {
+    return (
+      <Card data-testid={`${TEST_ID}-card`}>
+        <FailureBanner
+          data-testid={`${TEST_ID}-read-error`}
+          error={branding.error}
+          onRetry={() => branding.refetch()}
+        />
+        <Button type="button" variant="secondary" onClick={onDone}>
+          Close
+        </Button>
+      </Card>
+    );
+  }
   if (branding.isPending) {
     return (
       <Card data-testid={`${TEST_ID}-card`}>

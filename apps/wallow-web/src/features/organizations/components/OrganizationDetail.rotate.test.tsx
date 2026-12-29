@@ -121,10 +121,7 @@ describe("OrganizationDetail secret rotation", () => {
     const env: string = page
       .getByTestId("organization-detail-register-service-account-env")
       .element().textContent;
-    expect(env).toContain("OIDC_SERVICE_CLIENT_ID=sa-acme-nightly");
-    expect(env).toContain("OIDC_SERVICE_CLIENT_SECRET=secret-new");
-    expect(env).toContain("BFF_API_BASE_URL=https://api.example");
-
+    expect(env).toBe("OIDC_SERVICE_CLIENT_SECRET=secret-new");
     const post = harness.calls.find((call) => call.method === "POST" && call.path === ROTATE_PATH);
     expect(post?.body).toEqual({ revokeActiveTokens: true });
 

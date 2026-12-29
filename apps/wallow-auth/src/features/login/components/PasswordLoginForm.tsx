@@ -1,13 +1,13 @@
 import { AppForm, SubmitButton, useAppForm } from "@bc-solutions-coder/forms";
 import { useMutation } from "@bc-solutions-coder/query";
 import { QuietLink } from "@bc-solutions-coder/ui";
-import { toAppHref } from "@shared/lib/base-path";
+import { recoveryHref } from "@shared/lib/recovery-href";
 import { useRouteContext } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { z } from "zod";
 import { accountLoginMutation } from "../api";
 import { BLANK_CREDENTIALS_MESSAGE } from "../auth-result";
-import type { LoginPanelProps } from "../panel";
+import { LOGIN_MUTATION_KEY, type LoginPanelProps } from "../panel";
 
 /**
  * The PASSWORD tab of the login screen (Wallow-vec7.3.11 / 2.8a), ported from the
@@ -51,33 +51,21 @@ type LoginValues = z.infer<typeof loginSchema>;
 /** Unchecked by DEFAULT: a long-lived session is the user's choice, never a screen's. */
 const NO_CREDENTIALS: LoginValues = { email: "", password: "", rememberMe: false };
 
-/**
- * The oracle's forgot-password escape hatch, which shares the password label's
- * line. A real href rather than a router link, like every other anchor in this
- * app — wallow-auth navigates across origins.
- *
- * A module-scope ELEMENT rather than a component rendered inline in the
- * `labelAction` prop: `react/jsx-max-depth` is 2 here and counts a prop's JSX at
- * the depth of the element carrying it, so spelled inline it would sit one level
- * past the budget. It closes over nothing, so hoisting it costs nothing either.
- */
-const FORGOT_PASSWORD_LINK: ReactNode = (
-  <QuietLink href={toAppHref("/forgot-password")} data-testid="login-forgot-password">
-    Forgot password?
-  </QuietLink>
-);
-
 export function PasswordLoginForm({
+  returnUrl,
   onAuthResult,
   onError,
   onFailure,
-}: LoginPanelProps): ReactNode {
+}: LoginPanelProps & { readonly returnUrl?: string }): ReactNode {
   const { sdk } = useRouteContext({ from: "__root__" });
 
   // The generated factory's response type governs, and the narrowing still
   // belongs to the shell — `onAuthResult` takes the RAW body and `../panel`
   // decides, because three of this endpoint's four outcomes are 200s.
-  const mutation = useMutation(accountLoginMutation({ client: sdk.client }));
+  const mutation = useMutation({
+    ...accountLoginMutation({ client: sdk.client }),
+    mutationKey: LOGIN_MUTATION_KEY,
+  });
 
   const form = useAppForm<LoginValues>({
     schema: loginSchema,
@@ -121,6 +109,15 @@ export function PasswordLoginForm({
     },
   });
 
+  const forgotPasswordLink = (
+    <QuietLink
+      href={recoveryHref("/forgot-password", returnUrl)}
+      data-testid="login-forgot-password"
+    >
+      Forgot password?
+    </QuietLink>
+  );
+
   return (
     <AppForm form={form} testIdPrefix="login" className="space-y-4">
       <form.AppField name="email">
@@ -132,7 +129,7 @@ export function PasswordLoginForm({
             label="Password"
             placeholder="Enter your password"
             autoComplete="current-password"
-            labelAction={FORGOT_PASSWORD_LINK}
+            labelAction={forgotPasswordLink}
           />
         )}
       </form.AppField>

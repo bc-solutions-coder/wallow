@@ -146,20 +146,30 @@ public sealed class NotificationRepositoryTests : RepositoryTestBase
         count.Should().Be(2);
     }
 
-    [Fact(Skip = "ExecuteUpdateAsync is not supported by EF Core InMemoryDatabase provider — covered by handler unit tests and API integration tests")]
+    [Fact]
     public async Task MarkAllAsReadAsync_MarksOnlyUnreadNotifications()
     {
         Guid userId = Guid.NewGuid();
-        _repository.Add(CreateNotification(userId: userId, title: "Unread1"));
-        _repository.Add(CreateNotification(userId: userId, title: "Unread2"));
-        _repository.Add(CreateNotification(userId: userId, isRead: true));
+        Notification unread = CreateNotification(userId: userId);
+        Notification alreadyRead = CreateNotification(userId: userId, isRead: true);
+        Notification otherUser = CreateNotification();
+        _repository.Add(unread);
+        _repository.Add(CreateNotification(userId: userId));
+        _repository.Add(alreadyRead);
+        _repository.Add(otherUser);
         await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        Context.ChangeTracker.Clear();
 
-        DateTime readAt = DateTime.UtcNow;
+        DateTime readAt = DateTime.UtcNow.AddMinutes(1);
         await _repository.MarkAllAsReadAsync(userId, readAt, TestContext.Current.CancellationToken);
 
-        int unreadCount = await _repository.GetUnreadCountAsync(userId, TestContext.Current.CancellationToken);
-        unreadCount.Should().Be(0);
+        (await _repository.GetUnreadCountAsync(userId, TestContext.Current.CancellationToken)).Should().Be(0);
+        Notification? updated = await _repository.GetByIdAsync(unread.Id, TestContext.Current.CancellationToken);
+        updated.Should().NotBeNull();
+        updated!.ReadAt.Should().Be(readAt);
+        updated.UpdatedAt.Should().Be(readAt);
+        (await _repository.GetByIdAsync(alreadyRead.Id, TestContext.Current.CancellationToken))!.ReadAt.Should().Be(alreadyRead.ReadAt);
+        (await _repository.GetUnreadCountAsync(otherUser.UserId, TestContext.Current.CancellationToken)).Should().Be(1);
     }
 
     [Fact]

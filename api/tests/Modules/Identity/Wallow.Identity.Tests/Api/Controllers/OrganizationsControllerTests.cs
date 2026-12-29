@@ -49,7 +49,7 @@ public class OrganizationsControllerTests
     public async Task Create_WithValidRequest_ReturnsCreatedAtAction()
     {
         Guid orgId = Guid.NewGuid();
-        CreateOrganizationRequest request = new("Acme Corp", "acme.com");
+        CreateOrganizationRequest request = new("Acme Corp", " ACME.com. ");
         _orgService.CreateOrganizationAsync("Acme Corp", "acme.com", "creator@test.com", _userId, Arg.Any<CancellationToken>())
             .Returns(orgId);
 
@@ -82,13 +82,8 @@ public class OrganizationsControllerTests
     [Fact]
     public async Task GetAll_ReturnsOkFilteredToCurrentTenant()
     {
-        List<OrganizationDto> orgs =
-        [
-            new OrganizationDto(_tenantOrgId, "Tenant Org", "tenant.com", 5),
-            new OrganizationDto(Guid.NewGuid(), "Other Org", "other.com", 3)
-        ];
-        _orgService.GetOrganizationsAsync(null, 0, 20, Arg.Any<CancellationToken>())
-            .Returns(orgs);
+        _orgService.GetOrganizationByIdAsync(_tenantOrgId, Arg.Any<CancellationToken>())
+            .Returns(new OrganizationDto(_tenantOrgId, "Tenant Org", "tenant.com", 5));
 
         ActionResult<IReadOnlyList<OrganizationDto>> result = await _controller.GetAll(null, 0, 20, CancellationToken.None);
 
@@ -98,15 +93,36 @@ public class OrganizationsControllerTests
         response[0].Id.Should().Be(_tenantOrgId);
     }
 
-    [Fact]
-    public async Task GetAll_WithSearchAndPagination_PassesParametersToService()
+    [Theory]
+    [InlineData("Acme", 0, 20, 1)]
+    [InlineData("Other", 0, 20, 0)]
+    [InlineData(null, 1, 20, 0)]
+    [InlineData(null, 0, 0, 0)]
+    public async Task GetAll_PagesOnlyTheResolvedTenant(string? search, int offset, int limit, int count)
     {
-        _orgService.GetOrganizationsAsync(Arg.Any<string?>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns([]);
+        _orgService.GetOrganizationByIdAsync(_tenantOrgId, Arg.Any<CancellationToken>())
+            .Returns(new OrganizationDto(_tenantOrgId, "Acme", null, 5));
 
-        await _controller.GetAll("acme", 10, 50, CancellationToken.None);
+        ActionResult<IReadOnlyList<OrganizationDto>> result = await _controller.GetAll(search, offset, limit, CancellationToken.None);
 
-        await _orgService.Received(1).GetOrganizationsAsync("acme", 10, 50, Arg.Any<CancellationToken>());
+        OkObjectResult ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
+        ok.Value.Should().BeAssignableTo<IReadOnlyList<OrganizationDto>>().Subject.Should().HaveCount(count);
+        await _orgService.DidNotReceiveWithAnyArgs().GetOrganizationsAsync(default, default, default, TestContext.Current.CancellationToken);
+    }
+
+    [Theory]
+    [InlineData("https://example.com")]
+    [InlineData("example..com")]
+    [InlineData("-example.com")]
+    [InlineData("example.123")]
+    [InlineData("host")]
+    public async Task Create_InvalidDomain_RejectsBeforeWriting(string domain)
+    {
+        ActionResult<CreateOrganizationResponse> result = await _controller.Create(new CreateOrganizationRequest("Example", domain), CancellationToken.None);
+
+        result.Result.Should().BeAssignableTo<ObjectResult>();
+        _controller.ModelState.IsValid.Should().BeFalse();
+        await _orgService.DidNotReceiveWithAnyArgs().CreateOrganizationAsync(default!, default, default, default, TestContext.Current.CancellationToken);
     }
 
     #endregion

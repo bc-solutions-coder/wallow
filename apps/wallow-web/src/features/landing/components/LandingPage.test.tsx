@@ -37,7 +37,11 @@ const featureTitles: readonly string[] = [
   "Identity & OAuth",
 ];
 
-const stepTitles: readonly string[] = ["Fork & Clone", "Start Infrastructure", "Run the API"];
+const stepTitles: readonly string[] = [
+  "Install dependencies",
+  "Start infrastructure",
+  "Run the stack",
+];
 
 /** Every `data-testid` match's text, in document order. */
 function textsOf(testId: string): (string | null)[] {
@@ -96,5 +100,10 @@ describe("LandingPage", () => {
     await render(<LandingPage />);
 
     expect(textsOf("home-step-title")).toEqual(stepTitles);
+    expect(Array.from(document.querySelectorAll("code"), (node) => node.textContent)).toEqual([
+      "pnpm install",
+      "pnpm backend:infra",
+      "pnpm backend",
+    ]);
   });
 });

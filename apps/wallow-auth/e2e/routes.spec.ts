@@ -45,6 +45,10 @@ for (const route of routes) {
       FIRST_ERROR_STATUS,
     );
     await expect(page.locator("[data-app-ready='true']")).toBeAttached({ timeout: 15_000 });
+    await expect(page.getByRole("main")).toBeVisible();
+    if (route === "/register") {
+      await expect(page).toHaveTitle(/^Create an account · /u);
+    }
   });
 }
 

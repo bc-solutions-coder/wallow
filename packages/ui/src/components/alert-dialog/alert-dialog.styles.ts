@@ -64,7 +64,7 @@ export type AlertDialogViewportRecipeProps = VariantProps<typeof alertDialogView
  * so it is narrower than a general-purpose dialog.
  */
 export const alertDialogPopupRecipe = cva(
-  "fixed top-1/2 left-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-lg border border-border bg-popover p-6 text-popover-foreground shadow-lg outline-none transition-all duration-150 data-[starting-style]:scale-95 data-[starting-style]:opacity-0 data-[ending-style]:scale-95 data-[ending-style]:opacity-0",
+  "fixed top-1/2 left-1/2 z-50 w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto wrap-anywhere -translate-x-1/2 -translate-y-1/2 rounded-lg border border-border bg-popover p-6 text-popover-foreground shadow-lg outline-none transition-all duration-150 data-[starting-style]:scale-95 data-[starting-style]:opacity-0 data-[ending-style]:scale-95 data-[ending-style]:opacity-0",
 );
 
 /** The popup recipe's variant props, mixed into `AlertDialogPopupProps`. */

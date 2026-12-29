@@ -1,24 +1,6 @@
 /**
- * Member role management for an organization: renders the roster
- * (`member-roles-table` / `member-role-item`) with each active member's
- * roles, a per-role remove action, and a per-row assign-role form.
- *
- * OWN-ORG GATE: `UsersController.AssignRole`/`RemoveRole` write to the
- * CALLER'S AMBIENT tenant, ignoring the `{userId}`'s actual organization — so
- * an operator viewing a foreign org's roster who assigns or removes a role
- * would silently write it into their OWN organization instead, with the
- * backend returning 204 as though it worked. Until that is fixed server-side,
- * this screen refuses to render ANY mutation control unless
- * `organizationsGetAllOptions` — already scoped by the backend to the
- * caller's own memberships — lists `orgId` among them; otherwise it shows
- * `member-roles-foreign-org` and stays read-only.
- *
- * Both mutations sweep `organizationsGetMembersQueryKey` for `orgId`.
- * Removing a role is a plain top-level mutation (parameterless per click,
- * like `MemberList`'s remove); assigning one goes through `useAppForm` +
- * `AppForm` (`testIdPrefix="organization-member-role"`), ONE INSTANCE PER
- * ROW — so `organization-member-role-role-name` is not unique across a
- * multi-member roster, and a spec driving it needs a single-member fixture.
+ * Role writes target the active organization. Only enable them for its roster
+ * and send the expected organization with each write to catch session changes.
  */
 import {
   AppForm,
@@ -53,12 +35,6 @@ import {
   usersRemoveRoleMutation,
 } from "../api";
 
-/**
- * Whether `orgId` is among the organizations `organizationsGetAllOptions`
- * returned for the signed-in operator — which the backend already scopes to
- * the caller's own memberships. See the module doc for why this gates every
- * mutation control on the page.
- */
 function isCallersOwnOrg(orgs: readonly OrganizationDto[] | undefined, orgId: string): boolean {
   return (orgs ?? []).some((org) => org.id === orgId);
 }
@@ -86,17 +62,17 @@ const assignRoleSchema = z.object({
  * `RegisterClientForm` split uses to stay within `react/jsx-max-depth: 2`.
  */
 function AssignRoleForm(props: {
-  client: WallowSdk["client"];
+  assign: ReturnType<typeof usersAssignRoleMutation>;
   roleOptions: readonly SelectFieldOption[];
   userId: string;
   onAssigned: () => void;
 }): ReactNode {
-  const { client, roleOptions, userId, onAssigned } = props;
+  const { assign, roleOptions, userId, onAssigned } = props;
 
   const form = useAppForm({
     schema: assignRoleSchema,
     defaultValues: { roleName: "" },
-    mutation: usersAssignRoleMutation({ client }),
+    mutation: assign,
     toVariables: (values) => ({
       path: { userId },
       body: { roleName: values.roleName },
@@ -109,7 +85,11 @@ function AssignRoleForm(props: {
   });
 
   return (
-    <AppForm form={form} testIdPrefix="organization-member-role" className="flex items-end gap-3">
+    <AppForm
+      form={form}
+      testIdPrefix="organization-member-role"
+      className="flex flex-wrap items-end gap-3"
+    >
       <form.AppField name="roleName">
         {(field) => (
           <field.SelectField label="Role" options={roleOptions} placeholder="Choose a role" />
@@ -178,14 +158,14 @@ function MemberRolesRow(props: {
   member: UserDto;
   isOwnOrg: boolean;
   roleOptions: readonly SelectFieldOption[];
-  client: WallowSdk["client"];
+  assign: ReturnType<typeof usersAssignRoleMutation>;
   onAssigned: () => void;
   onRemove: (userId: string, roleName: string) => void;
 }): ReactNode {
-  const { member, isOwnOrg, roleOptions, client, onAssigned, onRemove } = props;
+  const { member, isOwnOrg, roleOptions, assign, onAssigned, onRemove } = props;
 
   return (
-    <ListRow name="member-role">
+    <ListRow name="member-role" className="flex-wrap gap-3 [overflow-wrap:anywhere]">
       <div>
         <Text as="span" variant="bodySm" color="onCard" weight="medium">
           {member.firstName} {member.lastName}
@@ -204,7 +184,7 @@ function MemberRolesRow(props: {
       </div>
       {isOwnOrg ? (
         <AssignRoleForm
-          client={client}
+          assign={assign}
           roleOptions={roleOptions}
           userId={member.id}
           onAssigned={onAssigned}
@@ -219,11 +199,11 @@ function MemberRolesTable(props: {
   members: readonly UserDto[];
   isOwnOrg: boolean;
   roleOptions: readonly SelectFieldOption[];
-  client: WallowSdk["client"];
+  assign: ReturnType<typeof usersAssignRoleMutation>;
   onAssigned: () => void;
   onRemove: (userId: string, roleName: string) => void;
 }): ReactNode {
-  const { members, isOwnOrg, roleOptions, client, onAssigned, onRemove } = props;
+  const { members, isOwnOrg, roleOptions, assign, onAssigned, onRemove } = props;
 
   if (members.length === 0) {
     return <EmptyState data-testid="member-roles-empty" message="No members yet." />;
@@ -237,7 +217,7 @@ function MemberRolesTable(props: {
           member={member}
           isOwnOrg={isOwnOrg}
           roleOptions={roleOptions}
-          client={client}
+          assign={assign}
           onAssigned={onAssigned}
           onRemove={onRemove}
         />
@@ -259,7 +239,7 @@ function RosterRegion(props: {
   onRetry: () => void;
   isOwnOrg: boolean;
   roleOptions: readonly SelectFieldOption[];
-  client: WallowSdk["client"];
+  assign: ReturnType<typeof usersAssignRoleMutation>;
   onAssigned: () => void;
   onRemove: (userId: string, roleName: string) => void;
 }): ReactNode {
@@ -271,7 +251,7 @@ function RosterRegion(props: {
     onRetry,
     isOwnOrg,
     roleOptions,
-    client,
+    assign,
     onAssigned,
     onRemove,
   } = props;
@@ -295,7 +275,7 @@ function RosterRegion(props: {
       members={members ?? []}
       isOwnOrg={isOwnOrg}
       roleOptions={roleOptions}
-      client={client}
+      assign={assign}
       onAssigned={onAssigned}
       onRemove={onRemove}
     />
@@ -307,25 +287,20 @@ export function MemberRoles(props: { orgId: string }): ReactNode {
   const { sdk } = useRouteContext({ from: "__root__" });
   const queryClient = useQueryClient();
 
-  // The orgs and roles reads stay silent by design: a failed orgs read leaves
-  // the roster read-only (the caller cannot be shown as owning it), and a failed
-  // roles read leaves the assign selects empty. The roster's own read is the
-  // screen's one banner.
   const orgsQuery = useQuery(organizationsGetAllOptions({ client: sdk.client }));
   const membersQuery = useQuery(
     organizationsGetMembersOptions({ client: sdk.client, path: { id: orgId } }),
   );
   const rolesQuery = useQuery(rolesGetRolesOptions({ client: sdk.client }));
 
-  const isOwnOrg: boolean = isCallersOwnOrg(orgsQuery.data, orgId);
+  const isOwnOrg = orgsQuery.isSuccess && isCallersOwnOrg(orgsQuery.data, orgId);
+  const target = { client: sdk.client, query: { expectedOrganizationId: orgId } };
   const roleOptions: readonly SelectFieldOption[] = toRoleOptions(rolesQuery.data);
 
   // A refused role removal is the toast's to show; the roster carries no surface for it.
   const removeRole = useMutation({
-    ...usersRemoveRoleMutation({ client: sdk.client }),
-    onSuccess: (): void => {
-      void queryClient.invalidateQueries(membersOfOperation(sdk.client, orgId));
-    },
+    ...usersRemoveRoleMutation(target),
+    onSuccess: () => queryClient.invalidateQueries(membersOfOperation(sdk.client, orgId)),
   });
 
   return (
@@ -334,28 +309,51 @@ export function MemberRoles(props: { orgId: string }): ReactNode {
         Member roles
       </Text>
 
-      {!orgsQuery.isPending && !isOwnOrg ? (
+      {orgsQuery.isError ? (
+        <FailureBanner
+          data-testid="member-roles-organization-error"
+          error={orgsQuery.error}
+          onRetry={() => orgsQuery.refetch()}
+        />
+      ) : null}
+      {isOwnOrg && rolesQuery.isError ? (
+        <FailureBanner
+          data-testid="member-roles-catalog-error"
+          error={rolesQuery.error}
+          onRetry={() => rolesQuery.refetch()}
+        />
+      ) : null}
+      {orgsQuery.isPending || (isOwnOrg && rolesQuery.isPending) ? (
+        <MutedText>Checking available roles…</MutedText>
+      ) : null}
+      {isOwnOrg && rolesQuery.isSuccess && roleOptions.length === 0 ? (
+        <MutedText>No roles available to assign.</MutedText>
+      ) : null}
+      {orgsQuery.isSuccess && !isOwnOrg ? (
         <MutedText data-testid="member-roles-foreign-org" className="block mb-4">
           You can only manage roles for your own organization.
         </MutedText>
       ) : null}
 
-      <RosterRegion
-        members={membersQuery.data}
-        isPending={membersQuery.isPending}
-        isError={membersQuery.isError}
-        error={membersQuery.error}
-        onRetry={() => membersQuery.refetch()}
-        isOwnOrg={isOwnOrg}
-        roleOptions={roleOptions}
-        client={sdk.client}
-        onAssigned={() => {
-          void queryClient.invalidateQueries(membersOfOperation(sdk.client, orgId));
-        }}
-        onRemove={(userId, roleName) => {
-          removeRole.mutate({ path: { userId, roleName } });
-        }}
-      />
+      <fieldset className="min-w-0" disabled={removeRole.isPending}>
+        <RosterRegion
+          key={orgId}
+          members={membersQuery.data}
+          isPending={membersQuery.isPending}
+          isError={membersQuery.isError}
+          error={membersQuery.error}
+          onRetry={() => membersQuery.refetch()}
+          isOwnOrg={isOwnOrg && rolesQuery.isSuccess && roleOptions.length > 0}
+          roleOptions={roleOptions}
+          assign={usersAssignRoleMutation(target)}
+          onAssigned={() => {
+            void queryClient.invalidateQueries(membersOfOperation(sdk.client, orgId));
+          }}
+          onRemove={(userId, roleName) => {
+            removeRole.mutate({ path: { userId, roleName } });
+          }}
+        />
+      </fieldset>
     </div>
   );
 }

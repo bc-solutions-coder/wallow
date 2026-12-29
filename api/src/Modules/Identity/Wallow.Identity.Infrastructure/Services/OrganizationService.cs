@@ -49,7 +49,8 @@ public sealed partial class OrganizationService(
             name,
             slug,
             createdByUserId,
-            timeProvider);
+            timeProvider,
+            domain);
 
         if (creatorUserId.HasValue)
         {
@@ -350,7 +351,8 @@ public sealed partial class OrganizationService(
                     o.Id.Value,
                     o.Name,
                     o.Slug,
-                    active[o.Id.Value].IsOwner))
+                    active[o.Id.Value].IsOwner,
+                    Domain: o.Domain))
         ];
     }
 
@@ -890,10 +892,11 @@ public sealed partial class OrganizationService(
             .. organizations.Select(o => new OrganizationDto(
                 o.Id.Value,
                 o.Name,
-                null,
+                o.Domain,
                 memberCounts.TryGetValue(o.Id.Value, out int count) ? count : 0,
                 o.PlatformSuspendedAt,
-                o.PlatformSuspensionReason))
+                o.PlatformSuspensionReason,
+                !o.IsActive))
         ];
     }
 

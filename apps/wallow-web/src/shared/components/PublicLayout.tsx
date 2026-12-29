@@ -10,7 +10,7 @@ import { getStartedHref } from "@shared/lib/site-links";
  * PublicLayout (Wallow-ffpq.3.6) — the chrome wrapped around the public
  * marketing page. It renders a top navbar (logo/app-name linking "/",
  * Features/Docs/GitHub links, and a "Get Started" CTA into the BFF login) and a
- * footer ("MIT Licensed", GitHub + Docs links) around its `children`.
+ * footer ("Apache 2.0 Licensed", GitHub + Docs links) around its `children`.
  *
  * All links are plain anchors (not TanStack `Link`s) so the chrome renders
  * standalone under `react-dom/server`/jsdom without a router context — the same
@@ -27,11 +27,11 @@ function HomeLink() {
     <a
       href="/"
       data-testid="public-nav-home"
-      className="flex items-center gap-2 text-foreground font-bold text-xl no-underline"
+      className="flex min-w-0 items-center gap-2 [overflow-wrap:anywhere] text-foreground font-bold text-xl no-underline"
     >
       <img
         src={appIconUrl}
-        alt={forkBranding.appName}
+        alt=""
         className="size-8"
         style={{ shapeRendering: "geometricPrecision" }}
       />
@@ -45,7 +45,7 @@ function NavLinks() {
   const { repositoryUrl, docsUrl }: ForkLinks = forkLinks();
 
   return (
-    <div className="flex items-center gap-6">
+    <div className="order-last flex basis-full flex-wrap items-center justify-center gap-6 sm:order-none sm:basis-auto">
       <a href="/#features" data-testid="public-nav-features" className={navLinkClass}>
         Features
       </a>
@@ -119,7 +119,7 @@ function FooterContent() {
       {/* `onSidebar` because the footer is the page's second inverted band: the
           default `text-foreground` would land dark-on-dark. */}
       <Text as="span" variant="bodySm" color="onSidebar">
-        MIT Licensed
+        Apache 2.0 Licensed
       </Text>
       <FooterLinks />
     </div>
@@ -129,7 +129,7 @@ function FooterContent() {
 export function PublicLayout(props: { children?: ReactNode }) {
   return (
     <div data-testid="public-layout" className="min-h-screen flex flex-col bg-background">
-      <nav className="w-full px-6 py-4 flex items-center justify-between bg-background border-b border-border">
+      <nav className="w-full px-6 py-4 flex flex-wrap gap-4 items-center justify-between bg-background border-b border-border">
         <HomeLink />
         <NavLinks />
         <GetStartedCta />

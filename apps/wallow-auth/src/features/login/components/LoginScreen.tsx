@@ -13,7 +13,8 @@ import {
 } from "../auth-result";
 import { MAGIC_LINK_FAILURE_MESSAGES } from "../magic-link-result";
 import { OTP_FAILURE_MESSAGES } from "../otp-result";
-import type { LoginTab } from "../panel";
+import { LOGIN_MUTATION_KEY, type LoginTab } from "../panel";
+import { useIsMutating } from "@bc-solutions-coder/query";
 import { ExternalProviders } from "./ExternalProviders";
 import { MagicLinkLoginForm } from "./MagicLinkLoginForm";
 import { OtpLoginForm } from "./OtpLoginForm";
@@ -115,7 +116,8 @@ function PasswordResetNotice() {
   return (
     <NoticeBanner data-testid="login-password-reset-notice">
       <Text as="p" variant="bodySm">
-        Your password has been reset. You can now sign in.
+        Your password has been reset. You can now sign in. If you started in another app, reopen it
+        to continue.
       </Text>
     </NoticeBanner>
   );
@@ -213,21 +215,30 @@ function LoginTabs(props: {
     onFailure,
   } = props;
 
+  // The email link belongs to the initial visit. Switching back to this panel
+  // must never auto-redeem it again, even if the first attempt failed.
+  const [initialToken, setInitialToken] = useState(magicLinkToken);
+  const [verifying, setVerifying] = useState(Boolean(magicLinkToken));
+  const sending = useIsMutating({ mutationKey: LOGIN_MUTATION_KEY });
+  const busy = verifying || sending > 0;
+
   return (
     <Tabs.Root
       value={activeTab}
       onValueChange={(value: unknown) => {
-        if (isLoginTab(value)) {
+        if (!busy && isLoginTab(value)) {
+          setInitialToken(undefined);
           onSelect(value);
         }
       }}
     >
-      <Tabs.List>
+      <Tabs.List aria-label="Sign-in method">
         {LOGIN_TABS.map((entry) => (
           <Tabs.Tab
             key={entry.tab}
             value={entry.tab}
-            className="flex-1"
+            disabled={busy && activeTab !== entry.tab}
+            className="flex-1 max-sm:px-1"
             data-testid={`login-tab-${entry.tab}`}
           >
             {entry.label}
@@ -236,7 +247,12 @@ function LoginTabs(props: {
         <Tabs.Indicator />
       </Tabs.List>
       <Tabs.Panel value="password">
-        <PasswordLoginForm onAuthResult={onAuthResult} onError={onError} onFailure={onFailure} />
+        <PasswordLoginForm
+          returnUrl={returnUrl}
+          onAuthResult={onAuthResult}
+          onError={onError}
+          onFailure={onFailure}
+        />
       </Tabs.Panel>
       <Tabs.Panel value="magic-link">
         {/*
@@ -246,7 +262,10 @@ function LoginTabs(props: {
          * See `../panel`.
          */}
         <MagicLinkLoginForm
-          token={magicLinkToken}
+          token={initialToken}
+          onVerified={() => {
+            setVerifying(false);
+          }}
           returnUrl={returnUrl}
           clientId={clientId}
           onAuthResult={onAuthResult}

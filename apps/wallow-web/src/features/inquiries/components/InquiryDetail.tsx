@@ -47,6 +47,7 @@ import { z } from "zod";
 
 import {
   inquiriesAddCommentMutation,
+  inquiriesGetAllQueryKey,
   inquiriesGetByIdOptions,
   inquiriesGetByIdQueryKey,
   inquiriesGetCommentsOptions,
@@ -120,6 +121,7 @@ export function InquiryDetail(props: { inquiryId: string }) {
       <Badge data-testid="inquiry-detail-status">{inquiry.status}</Badge>
 
       <StatusControl
+        key={inquiryId}
         client={sdk.client}
         queryClient={queryClient}
         inquiryId={inquiryId}
@@ -139,15 +141,20 @@ function StatusControl(props: {
   currentStatus: string;
 }) {
   const { client, queryClient, inquiryId, currentStatus } = props;
+  const [draft, setDraft] = useState<string | null>(null);
+  const status = draft ?? currentStatus;
   const mutation = useMutation({
     ...inquiriesUpdateStatusMutation({ client }),
-    onSuccess: (): void => {
-      void queryClient.invalidateQueries(
-        queriesForOperation(inquiriesGetByIdQueryKey({ client, path: { id: inquiryId } })),
-      );
+    onSuccess: async (_, variables) => {
+      const detail = inquiriesGetByIdQueryKey({ client, path: { id: inquiryId } });
+      const list = inquiriesGetAllQueryKey({ client });
+      await Promise.all([
+        queryClient.invalidateQueries(queriesForOperation(detail)),
+        queryClient.invalidateQueries(queriesForOperation(list)),
+      ]);
+      setDraft((next) => (next === variables.body.newStatus ? null : next));
     },
   });
-  const [status, setStatus] = useState<string>(currentStatus);
 
   return (
     <>
@@ -156,16 +163,19 @@ function StatusControl(props: {
         label="Status"
         value={status}
         options={STATUS_OPTIONS}
-        onChange={setStatus}
+        onChange={(next) => {
+          setDraft(next === currentStatus ? null : next);
+        }}
       />
       <Button
         type="button"
+        disabled={status === currentStatus || mutation.isPending}
         data-testid="inquiry-status-submit"
         onClick={() => {
           mutation.mutate({ path: { id: inquiryId }, body: { newStatus: status } });
         }}
       >
-        Update status
+        {mutation.isPending ? "Updating…" : "Update status"}
       </Button>
     </>
   );

@@ -80,14 +80,13 @@ public sealed class TenantPushConfigurationRepositoryTests : RepositoryTestBase
         result.Should().BeNull();
     }
 
-
-
-    [Fact(Skip = "ExecuteDeleteAsync is not supported by EF Core InMemory provider")]
+    [Fact]
     public async Task DeleteByPlatformAsync_RemovesConfiguration()
     {
         await _repository.UpsertAsync(CreateConfiguration(platform: PushPlatform.Fcm), TestContext.Current.CancellationToken);
         await _repository.UpsertAsync(CreateConfiguration(platform: PushPlatform.Apns), TestContext.Current.CancellationToken);
 
+        Context.ChangeTracker.Clear();
         await _repository.DeleteByPlatformAsync(PushPlatform.Fcm, TestContext.Current.CancellationToken);
 
         TenantPushConfiguration? deleted = await _repository.GetByPlatformAsync(PushPlatform.Fcm, TestContext.Current.CancellationToken);
@@ -97,7 +96,7 @@ public sealed class TenantPushConfigurationRepositoryTests : RepositoryTestBase
         remaining.Should().NotBeNull();
     }
 
-    [Fact(Skip = "ExecuteDeleteAsync is not supported by EF Core InMemory provider")]
+    [Fact]
     public async Task DeleteByPlatformAsync_WhenNotExists_DoesNotThrow()
     {
         Func<Task> act = async () => await _repository.DeleteByPlatformAsync(PushPlatform.Fcm);

@@ -38,6 +38,7 @@
 #   E2E_IMAGE_TAG=<tag>     Pin the image tag. Default: `test` when
 #                           E2E_SKIP_IMAGE_BUILD=1 (reuse), else test-<stack id>
 #                           (built per-run, untagged at teardown).
+#   E2E_BROWSER=<engine>    chromium (default), firefox or webkit for all suites.
 #   E2E_SKIP_IMAGE_BUILD=1  Reuse the existing plain :test images instead of
 #                           building any (dotnet publish AND compose --build).
 #                           CI sets this after its image jobs; never set it just
@@ -67,6 +68,13 @@
 
 set -euo pipefail
 
+# Each invocation exercises one engine against its own fresh stack.
+export E2E_BROWSER="${E2E_BROWSER-chromium}"
+case "$E2E_BROWSER" in
+  chromium|firefox|webkit) ;;
+  *) echo "e2e.sh: E2E_BROWSER must be chromium, firefox or webkit." >&2; exit 1 ;;
+esac
+
 command -v python3 > /dev/null 2>&1 \
   || { echo "e2e.sh: python3 is required (free-port allocation, compose-project listing)" >&2; exit 1; }
 
@@ -87,6 +95,11 @@ PROJECT_NAME="wallow-test-${E2E_STACK_ID}"
 # docker/.env, which COMPOSE_PROJECT_NAME-scopes the dev-infra stack) would
 # override the compose file's top-level `name:`.
 COMPOSE=(docker compose --project-name "$PROJECT_NAME" -f "$COMPOSE_FILE")
+
+# Keep private build-network settings off the runtime services.
+if [[ -n "${E2E_BUILD_PROXY_CA:-}" && -z "${E2E_SKIP_IMAGE_BUILD:-}" ]]; then
+  COMPOSE+=(-f "$REPO_ROOT/docker/docker-compose.test.proxy.yml")
+fi
 
 UP_SERVICE="${E2E_UP_SERVICE:-wallow-api}"
 
@@ -340,15 +353,15 @@ done
 E2E_ENV=("E2E_MAILPIT_URL=$MAILPIT_URL" "E2E_AUTH_ORIGIN=$AUTH_ORIGIN")
 if [[ -z "${E2E_BASE_URL:-}" ]]; then
   # Local mode: Playwright's `pnpm dev` webServer serves the app and proxies to
-  # the containerised API. From a cold checkout the workspace deps, the Chromium
+  # the containerised API. From a cold checkout the workspace deps, the selected
   # browser, and the @bc-solutions-coder/sdk dist/ the dev server resolves against
   # may all be missing — provision them. (CI does its own install + browser step
   # and serves the app from a container, so this branch is skipped there.)
   # One `playwright install` covers both apps: they pin the same @playwright/test
   # version, and the browser binaries live in a shared per-version cache.
-  log "Installing workspace deps + Playwright Chromium"
+  log "Installing workspace deps + Playwright $E2E_BROWSER"
   pnpm install --frozen-lockfile
-  pnpm --filter ./apps/wallow-auth exec playwright install chromium
+  pnpm --filter ./apps/wallow-auth exec playwright install "$E2E_BROWSER"
   # Build every workspace package the dev server resolves against (sdk, forms,
   # ui, styles, query, auth, ...): their exports all point at dist/, so any
   # unbuilt dependency surfaces as a Vite import-analysis error overlay that
@@ -370,16 +383,11 @@ else
   E2E_ENV+=("E2E_BASE_URL=$E2E_BASE_URL")
 fi
 
-log "Running the wallow-auth Playwright suite"
+log "Running the wallow-auth Playwright suite ($E2E_BROWSER)"
 env "${E2E_ENV[@]}" pnpm --filter ./apps/wallow-auth test:e2e
 
-# The first-run journey created admin@wallow.dev as owner (admin role) of the
-# seeded organization — the tenant of wallow-web-client, which the wallow-web
-# suites sign into. Re-running the seeder with the admin config restored is
-# convergent: the bootstrap step skips (setup is complete — and would even
-# bootstrap the admin itself had the journey been skipped), while the client
-# sync grants admin@wallow.dev whatever roles seed.json's seedMemberRoles names
-# beyond the one setup gave it.
+# Setup created the seeded organization's owner. Run the seeder again to grant
+# any additional client roles listed in seed.json under seedMemberRoles.
 log "Re-running the seeder to attach the setup-created admin to seeded memberships"
 E2E_SEED_ADMIN_EMAIL="admin@wallow.dev" "${COMPOSE[@]}" run --rm --no-deps wallow-seeder
 
@@ -391,11 +399,11 @@ E2E_SEED_ADMIN_EMAIL="admin@wallow.dev" "${COMPOSE[@]}" run --rm --no-deps wallo
 # and playwright.cross-app.config.ts boots no server of its own. Passing
 # E2E_BASE_URL also stops apps/wallow-web/playwright.config.ts from starting a
 # `pnpm dev` webServer, so the reachability gate hits that same container.
-log "Running the wallow-web Playwright suite"
+log "Running the wallow-web Playwright suite ($E2E_BROWSER)"
 env "E2E_BASE_URL=$WEB_URL" pnpm --filter ./apps/wallow-web test:e2e
 
 # E2E_API_URL is for service-account.spec.ts, which talks to the API's token
 # endpoint directly (no browser origin involved) on this run's API port.
-log "Running the wallow-web cross-app login journey suite"
-env "E2E_BASE_URL=$WEB_URL" "E2E_BFF_EXAMPLE_URL=$BFF_EXAMPLE_URL" "E2E_API_URL=$API_URL" \
+log "Running the wallow-web cross-app login journey suite ($E2E_BROWSER)"
+env E2E_DISPOSABLE_STACK=1 "E2E_BASE_URL=$WEB_URL" "E2E_BFF_EXAMPLE_URL=$BFF_EXAMPLE_URL" "E2E_API_URL=$API_URL" \
   pnpm --filter ./apps/wallow-web test:e2e:cross-app

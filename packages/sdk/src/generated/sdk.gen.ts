@@ -1114,9 +1114,7 @@ export const organizationClientsDisableObservability = <ThrowOnError extends boo
 /**
  * Find the resolved tenant organization.
  *
- * Requires OrganizationsRead. Searches organization names and pages results in name order before retaining only
- * the resolved tenant, so the response contains at most one organization and can be empty. first is the
- * zero-based offset and max is the result limit before this tenant filter.
+ * Requires OrganizationsRead. Filters the resolved tenant by name before applying the offset and limit.
  */
 export const organizationsGetAll = <ThrowOnError extends boolean = true>(options?: Options<OrganizationsGetAllData, ThrowOnError>): RequestResult<OrganizationsGetAllResponses, OrganizationsGetAllErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<OrganizationsGetAllResponses, OrganizationsGetAllErrors, ThrowOnError, 'data'>({
     responseStyle: 'data',

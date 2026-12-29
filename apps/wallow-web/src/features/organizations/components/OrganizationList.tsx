@@ -30,6 +30,7 @@ function OrganizationRow({ org }: { org: OrganizationDto }) {
   return (
     <ListRow
       name="organization"
+      className="flex-wrap gap-3 [overflow-wrap:anywhere]"
       render={<Link to="/dashboard/organizations/$orgId" params={{ orgId: org.id }} />}
     >
       <Text
@@ -52,23 +53,19 @@ function OrganizationRow({ org }: { org: OrganizationDto }) {
           {org.domain}
         </Text>
       )}
+      {org.isArchived ? <Badge variant="warning">Archived</Badge> : null}
       <Badge data-testid="organization-item-members">{org.memberCount}</Badge>
     </ListRow>
   );
 }
 
-/**
- * The no-organizations card. It keeps the list's original sentence, "No
- * organizations yet.", as the card heading rather than rewriting it — a restyle
- * adds chrome, it never drops a text node.
- */
 function OrganizationsEmptyState() {
   return (
     <EmptyState
       data-testid="organizations-empty-state"
       icon="🏢"
-      message="No organizations yet."
-      description="Nothing belongs here yet. Get started by creating your first organization."
+      message="No active organization."
+      description="Switch to a membership in My Organizations or create an organization below."
     />
   );
 }

@@ -23,8 +23,11 @@ type LinkStubProps = {
   onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
 } & Record<string, unknown>;
 
+const hydrated = vi.hoisted(() => vi.fn(() => true));
+
 // The nav's `Link`s need live router context; `Outlet` needs a route match.
 vi.mock("@tanstack/react-router", () => ({
+  useHydrated: hydrated,
   Link: ({ to, children, activeProps: _activeProps, onClick, ...rest }: LinkStubProps) => (
     <a
       href={to}
@@ -189,6 +192,19 @@ describe("DashboardLayout composition", () => {
   beforeEach(async () => {
     useNavStore.setState({ isNavCollapsed: false, isMobileNavOpen: false });
     await page.viewport(...DESKTOP_VIEWPORT);
+  });
+
+  it("enables Sign Out only when it can send the logout request", async () => {
+    hydrated.mockReturnValue(false);
+    try {
+      const view = await render(<DashboardLayout />);
+      await expect.element(page.getByTestId("dashboard-logout-link")).toBeDisabled();
+      hydrated.mockReturnValue(true);
+      await view.rerender(<DashboardLayout />);
+      await expect.element(page.getByTestId("dashboard-logout-link")).toBeEnabled();
+    } finally {
+      hydrated.mockReturnValue(true);
+    }
   });
 
   it("renders a shell root carrying data-testid=dashboard-shell", async () => {

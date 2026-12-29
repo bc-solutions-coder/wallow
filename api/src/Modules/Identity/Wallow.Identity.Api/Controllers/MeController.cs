@@ -34,6 +34,12 @@ public class MeController(IOrganizationService orgService) : ControllerBase
     public async Task<ActionResult<IReadOnlyList<MyOrganizationDto>>> GetOrganizations(CancellationToken ct)
     {
         Guid userId = Guid.Parse(User.GetUserId()!);
-        return Ok(await orgService.GetMyOrganizationsAsync(userId, ct));
+        IReadOnlyList<MyOrganizationDto> memberships = await orgService.GetMyOrganizationsAsync(userId, ct);
+        if (!Guid.TryParse(User.GetTenantId(), out Guid currentId))
+        {
+            return Ok(memberships);
+        }
+
+        return Ok(memberships.Select(org => org with { IsCurrent = org.OrganizationId == currentId }).ToList());
     }
 }

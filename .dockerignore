@@ -16,6 +16,14 @@
 **/docker-compose*
 **/Dockerfile*
 **/node_modules
+**/.output
+**/.nitro
+**/.vite
+**/test-results
+**/playwright-report
+**/coverage
+api/**/bin
+api/**/obj
 **/npm-debug.log
 **/secrets.dev.yaml
 **/values.dev.yaml

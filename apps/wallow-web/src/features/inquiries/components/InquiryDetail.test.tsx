@@ -14,7 +14,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { chooseOption } from "@bc-solutions-coder/testing/catalog-select";
 import { expectSwept } from "@bc-solutions-coder/testing/invalidation";
-import { inquiriesGetByIdQueryKey, inquiriesGetCommentsQueryKey } from "../api";
+import {
+  inquiriesGetAllQueryKey,
+  inquiriesGetByIdQueryKey,
+  inquiriesGetCommentsQueryKey,
+} from "../api";
 import { InquiryDetail } from "./InquiryDetail";
 
 /** The transport backing each render, rebuilt per test. */
@@ -139,6 +143,28 @@ describe("InquiryDetail — status change", () => {
     harness = createSdkHarness();
   });
 
+  it("tracks remote updates until the user drafts a change and blocks repeated saves", async () => {
+    seedLoaded();
+    const { queryClient } = renderWithWallow(<InquiryDetail inquiryId="i1" />, { harness });
+    await awaitLoaded();
+    const submit = page.getByTestId("inquiry-status-submit");
+    await expect.element(submit).toBeDisabled();
+    seedLoaded(twoComments, { "GET /v1/inquiries/i1": { ...inquiry, status: "Reviewed" } });
+    await queryClient.refetchQueries();
+    await expect.element(page.getByTestId("inquiry-status-select")).toMatchTextContent("Reviewed");
+    await chooseOption("inquiry-status-select", "Contacted");
+    seedLoaded(twoComments, { "PATCH /v1/inquiries/i1/status": neverSettles() });
+    await queryClient.refetchQueries();
+    await expect.element(page.getByTestId("inquiry-detail-status")).toMatchTextContent("New");
+    await expect.element(page.getByTestId("inquiry-status-select")).toMatchTextContent("Contacted");
+    await userEvent.click(submit);
+    // React can disable the button before the SDK dispatches the request.
+    await expect
+      .poll(() => harness.calls.filter((call) => call.method === "PATCH"))
+      .toMatchObject([{ path: "/api/v1/inquiries/i1/status", body: { newStatus: "Contacted" } }]);
+    await expect.element(submit).toBeDisabled();
+  });
+
   it("changes status: selects a new status and PATCHes the inquiry status endpoint", async () => {
     seedLoaded();
 
@@ -167,6 +193,7 @@ describe("InquiryDetail — status change", () => {
     await chooseOption("inquiry-status-select", "Reviewed");
     await userEvent.click(page.getByTestId("inquiry-status-submit"));
 
+    await expectSwept(invalidateSpy, inquiriesGetAllQueryKey());
     await expectSwept(invalidateSpy, inquiriesGetByIdQueryKey({ path: { id: "i1" } }));
   });
 

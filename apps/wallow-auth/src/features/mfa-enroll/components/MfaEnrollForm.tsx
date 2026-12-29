@@ -151,12 +151,17 @@ function SecretPanel({
 }) {
   return (
     <div className="text-center space-y-2">
-      <MutedText>Scan this QR code with your authenticator app:</MutedText>
+      {qrUri === null ? null : (
+        <MutedText>Scan this QR code with your authenticator app:</MutedText>
+      )}
       {qrUri === null ? null : <QrPanel qrUri={qrUri} />}
       <Text as="p" variant="caption" color="muted">
-        Or enter this secret manually:
+        {qrUri === null ? "Enter this secret manually:" : "Or enter this secret manually:"}
       </Text>
-      <div className="bg-muted rounded-md p-2 font-mono text-sm" data-testid="mfa-enroll-secret">
+      <div
+        className="bg-muted rounded-md p-2 font-mono text-sm wrap-anywhere"
+        data-testid="mfa-enroll-secret"
+      >
         {secret}
       </div>
     </div>

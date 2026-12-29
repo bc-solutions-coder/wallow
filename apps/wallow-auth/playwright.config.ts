@@ -1,5 +1,10 @@
 import { defineConfig, type PlaywrightTestConfig } from "@playwright/test";
 
+const browserName = process.env.E2E_BROWSER ?? "chromium";
+if (browserName !== "chromium" && browserName !== "firefox" && browserName !== "webkit") {
+  throw new Error("E2E_BROWSER must be chromium, firefox or webkit.");
+}
+
 const DEFAULT_PORT = 3002;
 const port = Number(process.env.PORT ?? DEFAULT_PORT);
 
@@ -33,8 +38,7 @@ const webServer: PlaywrightTestConfig["webServer"] = externalBaseURL
 // The one spec that must run before everything else: against a stack that has
 // no administrator yet (scripts/e2e.sh boots the e2e stack that way), the
 // first-run journey creates the admin@wallow.dev every other spec signs in as.
-// Against an already-seeded backend it skips itself, so the ordering costs a
-// local run nothing.
+// On an already-seeded backend it checks that setup redirects to sign-in.
 const FIRST_RUN_SPEC = /first-run-setup\.spec\.ts/u;
 
 export default defineConfig({
@@ -46,6 +50,7 @@ export default defineConfig({
   fullyParallel: true,
   reporter: "list",
   use: {
+    browserName,
     baseURL: externalBaseURL ?? `http://localhost:${port}`,
     testIdAttribute: "data-testid",
   },

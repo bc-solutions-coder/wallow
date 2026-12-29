@@ -26,7 +26,7 @@ import { StrengthMeter } from "@shared/components/strength-meter";
 import { passwordStrength, type PasswordStrength } from "@shared/lib/password-strength";
 import { AuthScreen } from "@shared/components/auth-screen";
 import { PRIVACY_CONSENT_LABEL, TERMS_CONSENT_LABEL } from "@shared/components/consent-labels";
-import { BASE_PATH } from "@shared/lib/base-path";
+import { BASE_PATH, toAppHref } from "@shared/lib/base-path";
 import { ERROR_HREF, decideReturnUrl } from "@shared/lib/return-url";
 
 /**
@@ -275,7 +275,7 @@ function AlreadyHaveAccount({ returnUrl }: { readonly returnUrl?: string }) {
     <div className="w-full text-center">
       <MutedText>
         Already have an account?{" "}
-        <a href={href} className="text-primary underline-offset-4 hover:underline">
+        <a href={toAppHref(href)} className="text-primary underline-offset-4 hover:underline">
           Sign in
         </a>
       </MutedText>

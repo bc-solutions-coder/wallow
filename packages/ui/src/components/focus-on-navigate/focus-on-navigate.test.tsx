@@ -20,11 +20,11 @@ import { FocusOnNavigate, MAIN_HEADING_SELECTOR } from "./focus-on-navigate";
  * navigate and watch where focus lands. Each route renders a single `<h1>`,
  * exactly as `auth-layout.tsx` does on every screen.
  */
-function buildRouter(initialPath: string): AnyRouter {
+function buildRouter(initialPath: string, headingSelector?: string): AnyRouter {
   const rootRoute = createRootRoute({
     component: () => (
       <>
-        <FocusOnNavigate />
+        <FocusOnNavigate headingSelector={headingSelector} />
         <Outlet />
       </>
     ),
@@ -39,7 +39,14 @@ function buildRouter(initialPath: string): AnyRouter {
   const registerRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/register",
-    component: () => <h1 data-testid="register-heading">Create account</h1>,
+    component: () => (
+      <>
+        <h1 data-testid="register-heading">Create account</h1>
+        <main>
+          <h2 data-testid="task-heading">Registration details</h2>
+        </main>
+      </>
+    ),
   });
 
   const routeTree = rootRoute.addChildren([loginRoute, registerRoute]);
@@ -64,9 +71,16 @@ async function navigateTo(router: AnyRouter, path: string): Promise<void> {
 
 describe("FocusOnNavigate", () => {
   it("pins the main-heading selector to Blazor's `h1`", () => {
-    // The Blazor oracle is `<FocusOnNavigate Selector="h1" />`; the branding
-    // `<h1>` in auth-layout.tsx is the announced landmark on every screen.
     expect(MAIN_HEADING_SELECTOR).toBe("h1");
+  });
+
+  it("can focus the task heading when the first h1 is a brand", async () => {
+    const router = buildRouter("/login", "main h2");
+    render(<RouterProvider router={router} />);
+    await expect.element(page.getByTestId("login-heading")).toBeInTheDocument();
+    await navigateTo(router, "/register");
+    await expect.element(page.getByTestId("task-heading")).toHaveFocus();
+    await expect.element(page.getByTestId("register-heading")).not.toHaveFocus();
   });
 
   it("moves focus to the destination heading on a client-side navigation", async () => {

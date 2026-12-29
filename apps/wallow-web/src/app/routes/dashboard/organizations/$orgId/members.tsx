@@ -37,10 +37,9 @@ export const Route = createFileRoute("/dashboard/organizations/$orgId/members")(
     const members = context.queryClient.ensureQueryData(
       organizationsGetMembersOptions({ client, path: { id: params.orgId } }),
     );
-    const organizations = context.queryClient.ensureQueryData(
-      organizationsGetAllOptions({ client }),
-    );
-    const roles = context.queryClient.ensureQueryData(rolesGetRolesOptions({ client }));
+    // Let the roster render its own retry controls if a supporting read fails.
+    const organizations = context.queryClient.prefetchQuery(organizationsGetAllOptions({ client }));
+    const roles = context.queryClient.prefetchQuery(rolesGetRolesOptions({ client }));
     return notFoundOn404(Promise.all([members, organizations, roles]));
   },
   component: MemberRolesPage,

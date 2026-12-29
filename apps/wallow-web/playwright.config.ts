@@ -1,5 +1,16 @@
 import { defineConfig, type PlaywrightTestConfig } from "@playwright/test";
 
+const selectedBrowser = process.env.E2E_BROWSER ?? "chromium";
+if (
+  selectedBrowser !== "chromium" &&
+  selectedBrowser !== "firefox" &&
+  selectedBrowser !== "webkit"
+) {
+  throw new Error("E2E_BROWSER must be chromium, firefox or webkit.");
+}
+
+export const browserName = selectedBrowser;
+
 const DEFAULT_PORT = 3000;
 const port = Number(process.env.PORT ?? DEFAULT_PORT);
 
@@ -48,6 +59,7 @@ export default defineConfig({
   fullyParallel: true,
   reporter: "list",
   use: {
+    browserName,
     baseURL: externalBaseURL ?? `http://localhost:${port}`,
     testIdAttribute: "data-testid",
   },

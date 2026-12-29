@@ -39,6 +39,75 @@ describe("MyOrganizations", () => {
     harness = createSdkHarness();
   });
 
+  it("distinguishes same-name memberships and only offers a switch to inactive ones", async () => {
+    harness.resolveJson([
+      { organizationId: "a", name: "Acme", slug: "acme", isOwner: true, isCurrent: true },
+      { organizationId: "b", name: "Acme", slug: "acme-west", isOwner: false, isCurrent: false },
+    ]);
+    renderWithWallow(<MyOrganizations />, { harness });
+    await expect.element(page.getByTestId("my-organization-current")).toBeVisible();
+    expect(page.getByTestId("my-organization-switch").elements()).toHaveLength(1);
+    await expect
+      .element(page.getByRole("link", { name: "Switch to Acme (acme-west)" }))
+      .toHaveAttribute("href", "/bff/login?returnTo=%2Fdashboard&organization=b");
+    await expect.element(page.getByRole("button", { name: "Leave Acme (acme)" })).toBeVisible();
+  });
+
+  it("finds a membership by domain while switching by organization ID", async () => {
+    harness.resolveJson([
+      {
+        organizationId: "a",
+        name: "Acme",
+        slug: "acme",
+        domain: null,
+        isCurrent: true,
+        isOwner: false,
+      },
+      {
+        organizationId: "b",
+        name: "Acme",
+        slug: "west",
+        domain: "west.example",
+        isCurrent: false,
+        isOwner: false,
+      },
+    ]);
+    renderWithWallow(<MyOrganizations />, { harness });
+    const search = page.getByRole("searchbox");
+    await userEvent.fill(search, "WEST.EXAMPLE");
+    expect(page.getByTestId("my-organization-item").elements()).toHaveLength(1);
+    expect(page.getByTestId("my-organization-switch").element()).toHaveAttribute(
+      "href",
+      "/bff/login?returnTo=%2Fdashboard&organization=b",
+    );
+    await userEvent.fill(search, "missing.example");
+    await expect.element(page.getByRole("status")).toMatchTextContent("No matching organizations");
+    await userEvent.clear(search);
+    expect(page.getByTestId("my-organization-item").elements()).toHaveLength(2);
+  });
+
+  it("creates a first organization, refreshes memberships and links to the returned id", async () => {
+    routeHarness(harness, {
+      "GET /v1/identity/me/organizations": [],
+      "POST /v1/identity/organizations": { organizationId: "new" },
+    });
+    renderWithWallow(<MyOrganizations />, { harness });
+    await expect.element(page.getByTestId("my-organizations-empty")).toBeVisible();
+    await userEvent.type(page.getByTestId("organization-name"), "Acme");
+    await userEvent.type(page.getByTestId("organization-create-domain"), "ACME.org.");
+    await userEvent.click(page.getByTestId("organization-create-submit"));
+    await expect
+      .element(page.getByRole("link", { name: "Switch to Acme" }))
+      .toHaveAttribute("href", "/bff/login?returnTo=%2Fdashboard&organization=new");
+    expect(harness.calls.find((call) => call.method === "POST")?.body).toEqual({
+      name: "Acme",
+      domain: "acme.org",
+    });
+    await vi.waitFor(() =>
+      expect(harness.calls.filter((call) => call.method === "GET")).toHaveLength(2),
+    );
+  });
+
   it("renders each membership as a my-organization-item, with an owner badge only where isOwner", async () => {
     harness.resolveJson([
       { organizationId: "o1", name: "Acme", slug: "acme", isOwner: true },

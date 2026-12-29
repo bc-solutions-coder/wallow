@@ -31,6 +31,10 @@ public sealed class OrganizationConfiguration : IEntityTypeConfiguration<Organiz
             .HasMaxLength(256)
             .IsRequired();
 
+        builder.Property(e => e.Domain)
+            .HasColumnName("domain")
+            .HasMaxLength(253);
+
         builder.Property(e => e.Slug)
             .HasColumnName("slug")
             .HasMaxLength(256)

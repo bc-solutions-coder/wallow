@@ -49,3 +49,6 @@ export interface LoginPanelProps {
    */
   readonly onFailure: (cause: unknown) => void;
 }
+
+/** Only login form requests should lock method switching. */
+export const LOGIN_MUTATION_KEY = ["login-method"] as const;
