@@ -22,8 +22,8 @@
   "devDependencies": {
     "@bc-solutions-coder/config": "workspace:*",
     "@types/node": "^24.0.0",
-    "@types/react": "^19.2.17",
-    "@types/react-dom": "^19.2.3",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.0.3",
     "nitro": "3.0.260610-beta",
     "typescript": "catalog:tooling",
