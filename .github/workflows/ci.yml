@@ -144,7 +144,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:18-alpine
+        image: postgres:18.7-alpine
         env:
           POSTGRES_USER: wallow
           POSTGRES_PASSWORD: wallow
@@ -158,7 +158,7 @@ jobs:
           persist-credentials: false
       - name: Start Valkey with password
         run: |
-          docker run -d --name valkey -p 6379:6379 valkey/valkey:8-alpine \
+          docker run -d --name valkey -p 6379:6379 valkey/valkey:9.2.2-alpine \
             valkey-server --requirepass WallowTestValkey123! --appendonly yes
           for i in $(seq 1 10); do
             if docker exec valkey valkey-cli -a WallowTestValkey123! ping 2>/dev/null | grep -q PONG; then
@@ -218,7 +218,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:18-alpine
+        image: postgres:18.7-alpine
         env:
           POSTGRES_USER: wallow
           POSTGRES_PASSWORD: wallow
@@ -232,7 +232,7 @@ jobs:
           persist-credentials: false
       - name: Start Valkey with password
         run: |
-          docker run -d --name valkey -p 6379:6379 valkey/valkey:8-alpine \
+          docker run -d --name valkey -p 6379:6379 valkey/valkey:9.2.2-alpine \
             valkey-server --requirepass WallowTestValkey123! --appendonly yes
           for i in $(seq 1 10); do
             if docker exec valkey valkey-cli -a WallowTestValkey123! ping 2>/dev/null | grep -q PONG; then
@@ -642,7 +642,7 @@ jobs:
       contents: read
     services:
       postgres:
-        image: postgres:18-alpine
+        image: postgres:18.7-alpine
         env:
           POSTGRES_USER: wallow
           POSTGRES_PASSWORD: wallow

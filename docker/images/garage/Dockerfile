@@ -1,6 +1,6 @@
-FROM dxflrs/garage:v2.2.0 AS garage
+FROM dxflrs/garage:v2.6.0 AS garage
 
-FROM alpine:3.21
+FROM alpine:3.25.1
 RUN apk upgrade --no-cache && apk add --no-cache gettext
 COPY --from=garage /garage /usr/local/bin/garage
 COPY garage.toml.template /etc/garage/garage.toml.template

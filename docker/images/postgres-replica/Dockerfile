@@ -8,7 +8,7 @@ RUN apk add --no-cache git && \
     git checkout --detach FETCH_HEAD
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH go build -trimpath -o /gosu .
 
-FROM postgres:18-alpine
+FROM postgres:18.7-alpine
 RUN apk upgrade --no-cache
 COPY --from=gosu /gosu /usr/local/bin/gosu
 RUN gosu --version && test "$(gosu postgres id -u)" = "$(id -u postgres)"

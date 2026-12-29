@@ -44,7 +44,7 @@ The `docker-compose.yml` includes a Valkey container with append-only persistenc
 
 ```yaml
 valkey:
-  image: valkey/valkey:8-alpine
+  image: valkey/valkey:9.2.2-alpine
   container_name: ${COMPOSE_PROJECT_NAME:-wallow}-valkey
   command: valkey-server --appendonly yes --requirepass ${VALKEY_PASSWORD} --maxmemory ${VALKEY_MAXMEMORY:-256mb} --maxmemory-policy allkeys-lru
   ports:
@@ -171,7 +171,7 @@ Mock `IDistributedCache` or `IConnectionMultiplexer` using NSubstitute. For dire
 
 ### Integration Tests
 
-Use Testcontainers with the `valkey/valkey:8-alpine` image for integration tests that need a real Valkey instance. The test factory configures `allowAdmin=true` to enable `FlushDatabaseAsync` for state cleanup between tests.
+Use Testcontainers with the `valkey/valkey:9.2.2-alpine` image for integration tests that need a real Valkey instance. The test factory configures `allowAdmin=true` to enable `FlushDatabaseAsync` for state cleanup between tests.
 
 ## Related Documentation
 

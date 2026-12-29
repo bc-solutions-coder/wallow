@@ -6,7 +6,7 @@ services:
   # DATABASE
   # ============================================
   postgres:
-    image: postgres:18-alpine
+    image: postgres:18.7-alpine
     container_name: ${COMPOSE_PROJECT_NAME:-wallow}-postgres
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
@@ -31,7 +31,7 @@ services:
   # EMAIL (Development)
   # ============================================
   mailpit:
-    image: axllent/mailpit:v1.22
+    image: axllent/mailpit:v1.35.1
     container_name: ${COMPOSE_PROJECT_NAME:-wallow}-mailpit
     ports:
       - "127.0.0.1:1025:1025"
@@ -44,7 +44,7 @@ services:
   # CACHE & BACKPLANE (Valkey — Redis-compatible)
   # ============================================
   valkey:
-    image: valkey/valkey:8-alpine
+    image: valkey/valkey:9.2.2-alpine
     container_name: ${COMPOSE_PROJECT_NAME:-wallow}-valkey
     command: valkey-server --appendonly yes --requirepass ${VALKEY_PASSWORD} --maxmemory ${VALKEY_MAXMEMORY:-256mb} --maxmemory-policy allkeys-lru
     ports:
@@ -86,7 +86,7 @@ services:
   # OTLP COLLECTOR (Grafana Alloy)
   # ============================================
   alloy:
-    image: grafana/alloy:latest
+    image: grafana/alloy:v1.23.0
     container_name: ${COMPOSE_PROJECT_NAME:-wallow}-alloy
     ports:
       - "127.0.0.1:4317:4317" # OTLP gRPC
@@ -98,7 +98,7 @@ services:
     restart: unless-stopped
 
   grafana-lgtm:
-    image: grafana/otel-lgtm:0.8.1
+    image: grafana/otel-lgtm:0.44.0
     container_name: ${COMPOSE_PROJECT_NAME:-wallow}-grafana-lgtm
     ports:
       - "127.0.0.1:3001:3000" # Grafana UI
@@ -126,7 +126,7 @@ services:
     build:
       context: ./images/garage
       dockerfile: Dockerfile
-    image: wallow-garage:v2.2.0
+    image: wallow-garage:v2.6.0
     container_name: ${COMPOSE_PROJECT_NAME:-wallow}-garage
     volumes:
       - garage_meta:/var/lib/garage/meta
@@ -160,7 +160,7 @@ services:
   # ANTIVIRUS (ClamAV)
   # ============================================
   clamav:
-    image: clamav/clamav:1.5.2
+    image: clamav/clamav:1.5.5
     platform: linux/amd64
     container_name: ${COMPOSE_PROJECT_NAME:-wallow}-clamav
     ports:

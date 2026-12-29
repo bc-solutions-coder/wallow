@@ -17,7 +17,7 @@
 
 # Node 24 matches the repo's .nvmrc; corepack pins pnpm from the root
 # package.json `packageManager` field.
-FROM --platform=$BUILDPLATFORM node:24-slim AS build
+FROM --platform=$BUILDPLATFORM node:24.24.0-slim AS build
 
 RUN corepack enable
 WORKDIR /repo
@@ -50,7 +50,7 @@ RUN pnpm --filter @bc-solutions-coder/example-minimal-app build
 # Runtime stage — built for the TARGET platform. Nitro's node-server preset
 # bundles every runtime dependency into .output/server, so the bundle is the
 # whole app.
-FROM node:24-slim
+FROM node:24.24.0-slim
 
 # The bundled server needs Node only; remove unused package managers and their dependencies.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \

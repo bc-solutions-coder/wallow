@@ -7,9 +7,11 @@ string wallowWebDir = Path.GetFullPath(Path.Combine(builder.AppHostDirectory, ".
 
 
 IResourceBuilder<PostgresDatabaseResource> postgres = builder.AddPostgres("postgres")
+    .WithImageTag("18.7-alpine")
     .AddDatabase("wallow");
-// Use plain Redis locally so Node clients need no Aspire developer-certificate trust.
+// Use plain Valkey locally so Node clients need no Aspire developer-certificate trust.
 IResourceBuilder<RedisResource> valkey = builder.AddRedis("valkey")
+    .WithImage("valkey/valkey", "9.2.2-alpine")
     .WithoutHttpsCertificate();
 
 // Garage credentials must match the API development storage configuration.
@@ -30,7 +32,7 @@ builder.AddContainer("mailpit", "axllent/mailpit", "v1.22")
     .WithEndpoint(1025, 1025, name: "smtp");
 
 // Start ClamAV locally but omit it from the published manifest.
-builder.AddContainer("clamav", "clamav/clamav", "1.5.2")
+builder.AddContainer("clamav", "clamav/clamav", "1.5.5")
     .WithEndpoint(3310, 3310, name: "clamd")
     .ExcludeFromManifest();
 
