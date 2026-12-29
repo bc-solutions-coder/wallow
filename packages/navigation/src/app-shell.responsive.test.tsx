@@ -112,8 +112,8 @@ describe("the nav across the breakpoint", () => {
     await render(<ShellFixture />);
     await expect.element(page.getByTestId("dashboard-nav-drawer")).toBeInTheDocument();
 
-    await expect.element(page.getByTestId("dashboard-nav-settings")).toHaveTextContent("Settings");
-    await expect.element(page.getByTestId("dashboard-logout-link")).toHaveTextContent("Sign Out");
+    await expect.element(page.getByTestId("dashboard-nav-settings")).toMatchTextContent("Settings");
+    await expect.element(page.getByTestId("dashboard-logout-link")).toMatchTextContent("Sign Out");
   });
 });
 

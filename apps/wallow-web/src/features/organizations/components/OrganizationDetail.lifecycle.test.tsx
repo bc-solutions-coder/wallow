@@ -82,7 +82,7 @@ describe("OrganizationDetail client lifecycle", () => {
 
     const { queryClient } = renderWithWallow(<OrganizationDetail orgId="o1" />, { harness });
     const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
-    await expect.element(page.getByTestId(`${ROW}-item`)).toHaveTextContent("active");
+    await expect.element(page.getByTestId(`${ROW}-item`)).toMatchTextContent("active");
 
     await userEvent.click(page.getByTestId(`${ROW}-suspend`));
 
@@ -99,7 +99,7 @@ describe("OrganizationDetail client lifecycle", () => {
     });
 
     renderWithWallow(<OrganizationDetail orgId="o1" />, { harness });
-    await expect.element(page.getByTestId(`${ROW}-item`)).toHaveTextContent("suspended");
+    await expect.element(page.getByTestId(`${ROW}-item`)).toMatchTextContent("suspended");
     await expect.element(page.getByTestId(`${ROW}-suspend`)).not.toBeInTheDocument();
 
     await userEvent.click(page.getByTestId(`${ROW}-reinstate`));
@@ -192,7 +192,7 @@ describe("OrganizationDetail client lifecycle", () => {
 
     await expect
       .element(page.getByTestId(`${ROW}-delete-error`))
-      .toHaveTextContent("Deletion is not allowed right now.");
+      .toMatchTextContent("Deletion is not allowed right now.");
     await expect.element(page.getByTestId(`${ROW}-delete-popup`)).toBeInTheDocument();
     expect(unhandled).toHaveLength(0);
   });

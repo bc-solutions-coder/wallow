@@ -81,7 +81,7 @@ describe("MyOrganizations", () => {
       "/bff/login?returnTo=%2Fdashboard&organization=b",
     );
     await userEvent.fill(search, "missing.example");
-    await expect.element(page.getByRole("status")).toHaveTextContent("No matching organizations");
+    await expect.element(page.getByRole("status")).toMatchTextContent("No matching organizations");
     await userEvent.clear(search);
     expect(page.getByTestId("my-organization-item").elements()).toHaveLength(2);
   });
@@ -179,7 +179,9 @@ describe("MyOrganizations", () => {
     await expect.element(page.getByTestId("my-organization-leave")).toBeInTheDocument();
     await userEvent.click(page.getByTestId("my-organization-leave"));
 
-    await expect.element(page.getByTestId("my-organization-leave-title")).toHaveTextContent("Acme");
+    await expect
+      .element(page.getByTestId("my-organization-leave-title"))
+      .toMatchTextContent("Acme");
     // Opening the dialog must not itself leave the organization.
     expect(harness.calls.some((call) => call.method === "POST")).toBe(false);
   });
@@ -258,7 +260,7 @@ describe("MyOrganizations", () => {
 
     await expect
       .element(page.getByTestId("my-organizations-leave-error"))
-      .toHaveTextContent("You are the last owner of this organization and cannot leave it.");
+      .toMatchTextContent("You are the last owner of this organization and cannot leave it.");
     await expect.element(page.getByTestId("my-organization-item")).toBeInTheDocument();
     expect(unhandled).toHaveLength(0);
   });

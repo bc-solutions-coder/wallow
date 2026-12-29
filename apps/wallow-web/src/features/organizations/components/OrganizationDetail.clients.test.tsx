@@ -152,18 +152,18 @@ describe("OrganizationDetail client ledgers", () => {
     await expect.element(page.getByTestId("organization-detail-heading")).toBeInTheDocument();
     await expect
       .element(page.getByTestId("organization-detail-applications-heading"))
-      .toHaveTextContent("Applications");
+      .toMatchTextContent("Applications");
     await expect
       .element(page.getByTestId("organization-detail-service-accounts-heading"))
-      .toHaveTextContent("Service accounts");
+      .toMatchTextContent("Service accounts");
 
     const applications = page.getByTestId("organization-detail-application-item");
-    await expect.element(applications).toHaveTextContent("Dashboard");
-    await expect.element(applications).toHaveTextContent("app-acme-dashboard");
+    await expect.element(applications).toMatchTextContent("Dashboard");
+    await expect.element(applications).toMatchTextContent("app-acme-dashboard");
     expect(applications.elements()).toHaveLength(1);
 
     const serviceAccounts = page.getByTestId("organization-detail-service-account-item");
-    await expect.element(serviceAccounts).toHaveTextContent("sa-acme-nightly");
+    await expect.element(serviceAccounts).toMatchTextContent("sa-acme-nightly");
     expect(serviceAccounts.elements()).toHaveLength(1);
   });
 
@@ -234,7 +234,7 @@ describe("OrganizationDetail register-application stepper", () => {
     await expect.element(platformOnly).toHaveAttribute("aria-disabled", "true");
     await expect
       .element(page.getByTestId("organization-detail-register-scope-users-manage-platform-only"))
-      .toHaveTextContent("Platform only");
+      .toMatchTextContent("Platform only");
 
     await userEvent.click(grantable);
     await expect.element(grantable).toHaveAttribute("aria-checked", "true");
@@ -256,10 +256,10 @@ describe("OrganizationDetail register-application stepper", () => {
       .toBeInTheDocument();
     await expect
       .element(page.getByTestId("organization-detail-register-client-id"))
-      .toHaveTextContent("app-acme-dashboard");
+      .toMatchTextContent("app-acme-dashboard");
     await expect
       .element(page.getByTestId("organization-detail-register-client-secret"))
-      .toHaveTextContent("secret-xyz");
+      .toMatchTextContent("secret-xyz");
 
     const env: string = page.getByTestId("organization-detail-register-env").element().textContent;
     expect(env).toContain("OIDC_ISSUER=https://auth.example/auth");
@@ -316,10 +316,10 @@ describe("OrganizationDetail register-application stepper", () => {
       .toMatchObject({ enableObservability: true });
     await expect
       .element(page.getByTestId("organization-detail-register-env"))
-      .toHaveTextContent("WALLOW_TELEMETRY_CREDENTIAL=telemetry-id.server-secret");
+      .toMatchTextContent("WALLOW_TELEMETRY_CREDENTIAL=telemetry-id.server-secret");
     await expect
       .element(page.getByTestId("organization-detail-register-env"))
-      .toHaveTextContent("WALLOW_TELEMETRY_ENDPOINT=https://telemetry.example.com");
+      .toMatchTextContent("WALLOW_TELEMETRY_ENDPOINT=https://telemetry.example.com");
     await expect
       .element(page.getByText("Observability: Pending", { exact: true }))
       .toBeInTheDocument();

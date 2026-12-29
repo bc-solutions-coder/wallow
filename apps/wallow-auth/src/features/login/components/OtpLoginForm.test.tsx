@@ -359,7 +359,7 @@ describe("LoginScreen OTP tab: sending", () => {
     await openOtpTab(user);
     await submitEmail(user, "");
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(BLANK_EMAIL_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(BLANK_EMAIL_MESSAGE);
     expect(callsTo(OTP_SEND_ENDPOINT)).toHaveLength(0);
   });
 
@@ -371,7 +371,7 @@ describe("LoginScreen OTP tab: sending", () => {
     await openOtpTab(user);
     await submitEmail(user, "   ");
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(BLANK_EMAIL_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(BLANK_EMAIL_MESSAGE);
     expect(callsTo(OTP_SEND_ENDPOINT)).toHaveLength(0);
   });
 
@@ -475,7 +475,7 @@ describe("LoginScreen OTP tab: sending", () => {
 
     await openOtpTab(user);
     await submitEmail(user, "");
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(BLANK_EMAIL_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(BLANK_EMAIL_MESSAGE);
 
     await submitEmail(user);
 
@@ -495,7 +495,7 @@ describe("LoginScreen OTP tab: send failures", () => {
     await openOtpTab(user);
     await submitEmail(user);
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(RATE_LIMITED_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(RATE_LIMITED_MESSAGE);
   });
 
   it("keeps the email form up after a send failure so the address can be fixed", async () => {
@@ -521,7 +521,7 @@ describe("LoginScreen OTP tab: send failures", () => {
     await openOtpTab(user);
     await submitEmail(user);
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(UNREACHABLE_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(UNREACHABLE_MESSAGE);
   });
 
   it("reads the model's server-fault copy for a 5xx on send", async () => {
@@ -532,7 +532,7 @@ describe("LoginScreen OTP tab: send failures", () => {
     await openOtpTab(user);
     await submitEmail(user);
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(SERVER_FAULT_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(SERVER_FAULT_MESSAGE);
   });
 
   it("never renders the machine code or the reason phrase on a send failure", async () => {
@@ -557,7 +557,7 @@ describe("LoginScreen OTP tab: send failures", () => {
     await openOtpTab(user);
     await submitEmail(user);
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(GENERIC_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(GENERIC_MESSAGE);
     expect(page.getByTestId("login-otp-code").query()).toBeNull();
   });
 
@@ -571,7 +571,7 @@ describe("LoginScreen OTP tab: send failures", () => {
     await openOtpTab(user);
     await submitEmail(user);
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(GENERIC_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(GENERIC_MESSAGE);
     expect(page.getByTestId("login-otp-code").query()).toBeNull();
   });
 });
@@ -584,7 +584,7 @@ describe("LoginScreen OTP tab: verifying", () => {
     await reachCodeForm(user);
     await submitCode(user, "");
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(BLANK_CODE_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(BLANK_CODE_MESSAGE);
     expect(callsTo(OTP_VERIFY_ENDPOINT)).toHaveLength(0);
   });
 
@@ -595,7 +595,7 @@ describe("LoginScreen OTP tab: verifying", () => {
     await reachCodeForm(user);
     await submitCode(user, "   ");
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(BLANK_CODE_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(BLANK_CODE_MESSAGE);
     expect(callsTo(OTP_VERIFY_ENDPOINT)).toHaveLength(0);
   });
 
@@ -671,7 +671,7 @@ describe("LoginScreen OTP tab: verifying", () => {
 
     await reachCodeForm(user);
     await submitCode(user, "");
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(BLANK_CODE_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(BLANK_CODE_MESSAGE);
 
     await submitCode(user);
 
@@ -761,7 +761,7 @@ describe("LoginScreen OTP tab: verify failures", () => {
     rejectAt(OTP_VERIFY_ENDPOINT, UNAUTHORIZED_STATUS, OTP_INVALID_CODE, "The code is invalid.");
     await submitCode(user);
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(INVALID_CODE_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(INVALID_CODE_MESSAGE);
   });
 
   it("reads the problem's detail for a code on the same 401 it has never heard of", async () => {
@@ -774,7 +774,7 @@ describe("LoginScreen OTP tab: verify failures", () => {
     rejectAt(OTP_VERIFY_ENDPOINT, UNAUTHORIZED_STATUS, UNKNOWN_CODE, UNKNOWN_DETAIL);
     await submitCode(user);
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(UNKNOWN_DETAIL);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(UNKNOWN_DETAIL);
   });
 
   it("keeps the code form up after a bad code so it can be retyped", async () => {
@@ -797,7 +797,7 @@ describe("LoginScreen OTP tab: verify failures", () => {
     failNetworkAt(OTP_VERIFY_ENDPOINT);
     await submitCode(user);
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(UNREACHABLE_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(UNREACHABLE_MESSAGE);
   });
 
   it("reads the model's server-fault copy for a 5xx, never a bad-code sentence", async () => {
@@ -810,7 +810,7 @@ describe("LoginScreen OTP tab: verify failures", () => {
     rejectAt(OTP_VERIFY_ENDPOINT, SERVER_ERROR_STATUS, "Shared.Unexpected", "Object reference.");
     await submitCode(user);
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(SERVER_FAULT_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(SERVER_FAULT_MESSAGE);
   });
 
   it("never renders the machine code, the reason phrase, nor the code itself", async () => {

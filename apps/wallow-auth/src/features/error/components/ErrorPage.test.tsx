@@ -49,13 +49,13 @@ describe("ErrorPage", () => {
 
     await expect
       .element(page.getByTestId("error-heading"))
-      .toHaveTextContent(/something went wrong/iu);
+      .toMatchTextContent(/something went wrong/iu);
   });
 
   it.each(REASONS)("explains the $reason failure", async ({ reason, matches }) => {
     render(<ErrorPage reason={reason} />);
 
-    await expect.element(page.getByTestId("error-message")).toHaveTextContent(matches);
+    await expect.element(page.getByTestId("error-message")).toMatchTextContent(matches);
   });
 
   it("falls back to a generic message for an unrecognised reason", async () => {
@@ -65,7 +65,7 @@ describe("ErrorPage", () => {
 
     await expect
       .element(page.getByTestId("error-message"))
-      .toHaveTextContent(/unexpected error occurred/iu);
+      .toMatchTextContent(/unexpected error occurred/iu);
   });
 
   it("falls back to a generic message when there is no reason at all", async () => {
@@ -73,7 +73,7 @@ describe("ErrorPage", () => {
 
     await expect
       .element(page.getByTestId("error-message"))
-      .toHaveTextContent(/unexpected error occurred/iu);
+      .toMatchTextContent(/unexpected error occurred/iu);
   });
 
   it("never echoes the raw reason into the page", async () => {
@@ -176,7 +176,7 @@ describe("/error route", () => {
     await expect.element(page.getByTestId("error-sign-out-link")).toBeInTheDocument();
     await expect
       .element(page.getByTestId("error-message"))
-      .toHaveTextContent(/don't have access to this application/iu);
+      .toMatchTextContent(/don't have access to this application/iu);
   });
 
   it("reads reason off the query string", () => {

@@ -77,7 +77,7 @@ describe("InquiryDetail status control (catalog Select)", () => {
 
     await chooseOption("inquiry-status-select", "Contacted");
 
-    await expect.element(page.getByTestId("inquiry-status-select")).toHaveTextContent("Contacted");
+    await expect.element(page.getByTestId("inquiry-status-select")).toMatchTextContent("Contacted");
   });
 
   it("closes the listbox once a status is chosen", async () => {

@@ -40,17 +40,17 @@
   },
   "devDependencies": {
     "@bc-solutions-coder/config": "workspace:*",
-    "@playwright/test": "^1.61.1",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^24.0.0",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
-    "@vitest/browser-playwright": "^4.1.12",
+    "@vitest/browser-playwright": "^5.1.2",
     "nitro": "3.0.26122300",
-    "playwright": "^1.61.1",
+    "playwright": "^1.66.1",
     "typescript": "catalog:tooling",
     "vite": "^8.1.7",
-    "vitest": "^4.1.12",
-    "vitest-browser-react": "^2.2.0"
+    "vitest": "^5.1.2",
+    "vitest-browser-react": "^2.3.0"
   }
 }

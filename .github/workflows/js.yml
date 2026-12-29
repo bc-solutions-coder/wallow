@@ -72,9 +72,12 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: browser-failures-${{ github.run_id }}-${{ github.run_attempt }}
+          include-hidden-files: true
           path: |
             packages/**/__screenshots__/**
             apps/**/__screenshots__/**
+            packages/**/.vitest/attachments/failure-screenshots/**/*.png
+            apps/**/.vitest/attachments/failure-screenshots/**/*.png
           if-no-files-found: ignore
           retention-days: 7
       - name: Pack validation candidates once

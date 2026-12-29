@@ -340,13 +340,13 @@ describe("MfaChallengeForm — the backup-code toggle", () => {
 
     await expect
       .element(page.getByTestId("mfa-challenge-toggle-backup"))
-      .toHaveTextContent(/use backup code instead/iu);
+      .toMatchTextContent(/use backup code instead/iu);
 
     await toggleToBackupCode(user);
 
     await expect
       .element(page.getByTestId("mfa-challenge-toggle-backup"))
-      .toHaveTextContent(/use authenticator code instead/iu);
+      .toMatchTextContent(/use authenticator code instead/iu);
   });
 
   it("describes the mode the user is in", async () => {
@@ -402,7 +402,7 @@ describe("MfaChallengeForm — submitting a code", () => {
 
     await expect
       .element(page.getByTestId("mfa-challenge-error"))
-      .toHaveTextContent(/enter the verification code/iu);
+      .toMatchTextContent(/enter the verification code/iu);
     expect(verifyCalls()).toHaveLength(0);
   });
 
@@ -415,7 +415,7 @@ describe("MfaChallengeForm — submitting a code", () => {
 
     await expect
       .element(page.getByTestId("mfa-challenge-error"))
-      .toHaveTextContent(/enter a backup code/iu);
+      .toMatchTextContent(/enter a backup code/iu);
     expect(verifyCalls()).toHaveLength(0);
   });
 
@@ -482,7 +482,9 @@ describe("MfaChallengeForm — submitting a code", () => {
       expect(verifyCalls()).toHaveLength(1);
     });
     await expect.element(page.getByTestId("mfa-challenge-submit")).toBeDisabled();
-    await expect.element(page.getByTestId("mfa-challenge-submit")).toHaveTextContent(/verifying/iu);
+    await expect
+      .element(page.getByTestId("mfa-challenge-submit"))
+      .toMatchTextContent(/verifying/iu);
 
     release();
     await expect.element(page.getByTestId("mfa-challenge-success")).toBeInTheDocument();
@@ -783,7 +785,7 @@ describe("MfaChallengeForm — a rejected code", () => {
 
     await expect
       .element(page.getByTestId("mfa-challenge-error"))
-      .toHaveTextContent(/invalid verification code/iu);
+      .toMatchTextContent(/invalid verification code/iu);
   });
 
   it("names the backup code when a backup code is rejected", async () => {
@@ -796,8 +798,8 @@ describe("MfaChallengeForm — a rejected code", () => {
     await submitCode(user, BACKUP_CODE);
 
     const error = page.getByTestId("mfa-challenge-error");
-    await expect.element(error).toHaveTextContent(/invalid backup code/iu);
-    await expect.element(error).not.toHaveTextContent(/verification code/iu);
+    await expect.element(error).toMatchTextContent(/invalid backup code/iu);
+    await expect.element(error).not.toMatchTextContent(/verification code/iu);
   });
 
   it("tells the user to sign in again when the challenge session is gone", async () => {
@@ -811,8 +813,8 @@ describe("MfaChallengeForm — a rejected code", () => {
     await submitCode(user);
 
     const error = page.getByTestId("mfa-challenge-error");
-    await expect.element(error).toHaveTextContent(/signing in again/iu);
-    await expect.element(error).not.toHaveTextContent(/invalid verification code/iu);
+    await expect.element(error).toMatchTextContent(/signing in again/iu);
+    await expect.element(error).not.toMatchTextContent(/invalid verification code/iu);
   });
 
   it("does not blame the backup code when the challenge session is gone", async () => {
@@ -827,8 +829,8 @@ describe("MfaChallengeForm — a rejected code", () => {
     await submitCode(user, BACKUP_CODE);
 
     const error = page.getByTestId("mfa-challenge-error");
-    await expect.element(error).toHaveTextContent(/signing in again/iu);
-    await expect.element(error).not.toHaveTextContent(/invalid backup code/iu);
+    await expect.element(error).toMatchTextContent(/signing in again/iu);
+    await expect.element(error).not.toMatchTextContent(/invalid backup code/iu);
   });
 
   it("explains the lockout on Mfa.LockedOut", async () => {
@@ -841,8 +843,8 @@ describe("MfaChallengeForm — a rejected code", () => {
     await submitCode(user);
 
     const error = page.getByTestId("mfa-challenge-error");
-    await expect.element(error).toHaveTextContent(/too many failed verification attempts/iu);
-    await expect.element(error).not.toHaveTextContent(/invalid verification code/iu);
+    await expect.element(error).toMatchTextContent(/too many failed verification attempts/iu);
+    await expect.element(error).not.toMatchTextContent(/invalid verification code/iu);
   });
 
   it("reads the problem's detail for a code it does not recognise", async () => {
@@ -856,7 +858,7 @@ describe("MfaChallengeForm — a rejected code", () => {
 
     await expect
       .element(page.getByTestId("mfa-challenge-error"))
-      .toHaveTextContent("Some new user-safe sentence.");
+      .toMatchTextContent("Some new user-safe sentence.");
   });
 
   it("reads the model's server-fault copy for a 5xx, never a wrong-code sentence", async () => {
@@ -868,8 +870,8 @@ describe("MfaChallengeForm — a rejected code", () => {
     await submitCode(user);
 
     const error = page.getByTestId("mfa-challenge-error");
-    await expect.element(error).toHaveTextContent(/something went wrong on our side/iu);
-    await expect.element(error).not.toHaveTextContent(/invalid verification code/iu);
+    await expect.element(error).toMatchTextContent(/something went wrong on our side/iu);
+    await expect.element(error).not.toMatchTextContent(/invalid verification code/iu);
   });
 
   it("does not blame the code for a 401 whose code it does not recognise", async () => {
@@ -883,7 +885,7 @@ describe("MfaChallengeForm — a rejected code", () => {
 
     const error = page.getByTestId("mfa-challenge-error");
     await expect.element(error).toBeInTheDocument();
-    await expect.element(error).not.toHaveTextContent(/invalid verification code/iu);
+    await expect.element(error).not.toMatchTextContent(/invalid verification code/iu);
   });
 
   it("tells the user the server is unreachable when the request never lands", async () => {
@@ -898,8 +900,8 @@ describe("MfaChallengeForm — a rejected code", () => {
     await submitCode(user);
 
     const error = page.getByTestId("mfa-challenge-error");
-    await expect.element(error).toHaveTextContent(/unable to reach the server/iu);
-    await expect.element(error).not.toHaveTextContent(/invalid verification code/iu);
+    await expect.element(error).toMatchTextContent(/unable to reach the server/iu);
+    await expect.element(error).not.toMatchTextContent(/invalid verification code/iu);
   });
 
   it("never leaks the reason phrase or a machine code into the page", async () => {
@@ -919,7 +921,7 @@ describe("MfaChallengeForm — a rejected code", () => {
 
     await expect
       .element(page.getByTestId("mfa-challenge-error"))
-      .toHaveTextContent(/signing in again/iu);
+      .toMatchTextContent(/signing in again/iu);
     expect(page.getByText(/Mfa\.SessionMissing/u).query()).toBeNull();
   });
 

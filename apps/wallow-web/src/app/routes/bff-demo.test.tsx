@@ -83,15 +83,15 @@ describe("routes/bff-demo (BFF smoke surface)", () => {
 
   it("shows 'anonymous' status when /bff/user answers 401", async () => {
     renderDemo();
-    await expect.element(page.getByTestId("bff-user-status")).toHaveTextContent("anonymous");
+    await expect.element(page.getByTestId("bff-user-status")).toMatchTextContent("anonymous");
   });
 
   it("paints 'authenticated' + email for a signed-in user", async () => {
     stubBffUser(SIGNED_IN_USER);
     renderDemo();
 
-    await expect.element(page.getByTestId("bff-user-status")).toHaveTextContent("authenticated");
-    await expect.element(page.getByTestId("bff-user-email")).toHaveTextContent("user@test.local");
+    await expect.element(page.getByTestId("bff-user-status")).toMatchTextContent("authenticated");
+    await expect.element(page.getByTestId("bff-user-email")).toMatchTextContent("user@test.local");
   });
 
   it('renders bff-login as a document link to the BFF login with returnTo "/"', async () => {
@@ -116,7 +116,7 @@ describe("routes/bff-demo (BFF smoke surface)", () => {
     renderDemo();
 
     await userEvent.click(page.getByTestId("bff-call-api"));
-    await expect.element(page.getByTestId("bff-api-result")).toHaveTextContent("user@test.local");
+    await expect.element(page.getByTestId("bff-api-result")).toMatchTextContent("user@test.local");
     expect(harness.last?.method).toBe("GET");
   });
 
@@ -128,13 +128,13 @@ describe("routes/bff-demo (BFF smoke surface)", () => {
     // against — there is no module store to arm (Wallow-j7qk).
     document.cookie = "wallow_bff-csrf=csrf-abc";
     renderDemo();
-    await expect.element(page.getByTestId("bff-user-status")).toHaveTextContent("authenticated");
+    await expect.element(page.getByTestId("bff-user-status")).toMatchTextContent("authenticated");
 
     await userEvent.click(page.getByTestId("bff-mutate"));
 
     await expect
       .element(page.getByTestId("bff-mutate-result"))
-      .toHaveTextContent("created org org-123");
+      .toMatchTextContent("created org org-123");
     expect(harness.last?.method).toBe("POST");
     expect(harness.last?.headers["x-csrf-token"]).toBe("csrf-abc");
   });
@@ -151,7 +151,7 @@ describe("routes/bff-demo (BFF smoke surface)", () => {
     await userEvent.click(page.getByTestId("bff-mutate"));
     await expect
       .element(page.getByTestId("bff-mutate-result"))
-      .toHaveTextContent("You don't have permission to do that.");
+      .toMatchTextContent("You don't have permission to do that.");
   });
 });
 

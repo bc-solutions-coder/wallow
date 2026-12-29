@@ -459,7 +459,7 @@ and every `data-testid` is derived from `testIdPrefix`. See [Forms](forms.md).
 
 ## Testing
 
-Frontend specs run under **Vitest 4 browser mode**: any component/DOM test executes in real
+Frontend specs run under **Vitest 5 browser mode**: any component/DOM test executes in real
 headless Chromium via the Vitest `playwright` provider (`@vitest/browser-playwright` +
 `vitest-browser-react`) — **jsdom, happy-dom, and jest are not used**. `pnpm test` is the same
 command as before but now drives a real browser for component specs; each app's `vitest.config.ts`

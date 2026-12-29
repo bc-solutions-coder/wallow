@@ -40,7 +40,7 @@ describe("OrganizationList", () => {
     const [acme, globex] = page.getByTestId("organization-item").elements();
     await expect
       .element(page.getByTestId("organization-item-members").first())
-      .toHaveTextContent("3");
+      .toMatchTextContent("3");
 
     // The domain cell is rendered only for an org that has one.
     expect(acme?.querySelector('[data-testid="organization-item-domain"]')).toBeNull();
@@ -55,10 +55,10 @@ describe("OrganizationList", () => {
     renderWithWallow(<OrganizationList />, { harness });
 
     const empty = page.getByTestId("organizations-empty-state");
-    await expect.element(empty).toHaveTextContent("No active organization.");
+    await expect.element(empty).toMatchTextContent("No active organization.");
     await expect
       .element(empty)
-      .toHaveTextContent(
+      .toMatchTextContent(
         "Switch to a membership in My Organizations or create an organization below.",
       );
     expect(page.getByTestId("organization-item").elements()).toHaveLength(0);
@@ -71,7 +71,7 @@ describe("OrganizationList", () => {
 
     await expect
       .element(page.getByTestId("organizations-loading"))
-      .toHaveTextContent("Loading organizations…");
+      .toMatchTextContent("Loading organizations…");
     expect(page.getByTestId("organization-item").elements()).toHaveLength(0);
   });
 });

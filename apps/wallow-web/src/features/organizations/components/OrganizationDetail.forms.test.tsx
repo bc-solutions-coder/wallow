@@ -252,7 +252,7 @@ describe("OrganizationDetail register-application stepper on @bc-solutions-coder
     await userEvent.click(page.getByTestId("organization-detail-register-submit"));
 
     const message = page.getByTestId("organization-detail-register-redirect-uris-error");
-    await expect.element(message).toHaveTextContent("This callback is already registered.");
+    await expect.element(message).toMatchTextContent("This callback is already registered.");
 
     const messageId: string = message.element().id;
     expect(messageId).not.toBe("");
@@ -273,7 +273,7 @@ describe("OrganizationDetail register-application stepper on @bc-solutions-coder
 
     await expect
       .element(page.getByTestId("organization-detail-register-name-error"))
-      .toHaveTextContent("A client with that name is already registered.");
+      .toMatchTextContent("A client with that name is already registered.");
     await expect.element(page.getByTestId("organization-detail-register-name")).toBeVisible();
     await expect.element(page.getByTestId("organization-detail-register-name")).toHaveFocus();
   });
@@ -288,7 +288,7 @@ describe("OrganizationDetail register-application stepper on @bc-solutions-coder
 
     await expect
       .element(page.getByTestId("organization-detail-register-error"))
-      .toHaveTextContent("Only applications can be registered here.");
+      .toMatchTextContent("Only applications can be registered here.");
   });
 
   it("surfaces a form-level failure's own sentence rather than a hardcoded one", async () => {
@@ -312,7 +312,7 @@ describe("OrganizationDetail register-application stepper on @bc-solutions-coder
 
     await expect
       .element(page.getByTestId("organization-detail-register-error"))
-      .toHaveTextContent("This organization has reached its client limit.");
+      .toMatchTextContent("This organization has reached its client limit.");
   });
 
   it("clears a server field error on the next submit rather than wedging the form", async () => {
@@ -337,7 +337,7 @@ describe("OrganizationDetail register-application stepper on @bc-solutions-coder
       await userEvent.click(page.getByTestId("organization-detail-register-next"));
       await expect
         .element(page.getByTestId("organization-detail-register-step"))
-        .toHaveTextContent(title);
+        .toMatchTextContent(title);
     }
     await userEvent.click(page.getByTestId("organization-detail-register-submit"));
 
@@ -360,7 +360,7 @@ describe("OrganizationDetail register-application stepper on @bc-solutions-coder
       "https://b.example/cb",
       "https://app.example/bye",
     ]) {
-      await expect.element(review).toHaveTextContent(value);
+      await expect.element(review).toMatchTextContent(value);
     }
     expect(registerCalls()).toHaveLength(0);
 
@@ -392,7 +392,7 @@ describe("OrganizationDetail register-application stepper on @bc-solutions-coder
       await expect.element(page.getByText(/Clipboard unavailable/u)).toBeVisible();
       await expect
         .element(page.getByTestId("organization-detail-register-env"))
-        .toHaveTextContent("OIDC_CLIENT_SECRET=secret-xyz");
+        .toMatchTextContent("OIDC_CLIENT_SECRET=secret-xyz");
     } finally {
       clipboard.mockRestore();
     }
@@ -413,9 +413,9 @@ describe("OrganizationDetail register-application stepper on @bc-solutions-coder
       .toBeInTheDocument();
     await expect
       .element(page.getByTestId("organization-detail-register-client-id"))
-      .toHaveTextContent("app-acme-dashboard");
+      .toMatchTextContent("app-acme-dashboard");
     await expect
       .element(page.getByTestId("organization-detail-register-client-secret"))
-      .toHaveTextContent("secret-xyz");
+      .toMatchTextContent("secret-xyz");
   });
 });

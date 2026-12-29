@@ -60,7 +60,7 @@ function seed(answers: Record<string, unknown> = {}): void {
 }
 
 async function openDeleteDialog(): Promise<void> {
-  await expect.element(page.getByTestId(`${NAME}-heading`)).toHaveTextContent("Acme");
+  await expect.element(page.getByTestId(`${NAME}-heading`)).toMatchTextContent("Acme");
   await userEvent.click(page.getByTestId(`${NAME}-delete`));
   await expect.element(page.getByTestId(`${NAME}-delete-popup`)).toBeInTheDocument();
 }
@@ -76,7 +76,7 @@ describe("OrganizationDetail deletion", () => {
 
     renderWithWallow(<OrganizationDetail orgId="o1" />, { harness });
 
-    await expect.element(page.getByTestId(`${NAME}-heading`)).toHaveTextContent("Acme");
+    await expect.element(page.getByTestId(`${NAME}-heading`)).toMatchTextContent("Acme");
     expect(page.getByTestId(`${NAME}-delete`).query()).toBeNull();
   });
 
@@ -131,7 +131,7 @@ describe("OrganizationDetail deletion", () => {
 
     await expect
       .element(page.getByTestId(`${NAME}-delete-error`))
-      .toHaveTextContent("The organization is suspended by the platform.");
+      .toMatchTextContent("The organization is suspended by the platform.");
     await expect.element(page.getByTestId(`${NAME}-delete-popup`)).toBeInTheDocument();
     expect(router.state.location.pathname).not.toBe("/dashboard/organizations");
   });

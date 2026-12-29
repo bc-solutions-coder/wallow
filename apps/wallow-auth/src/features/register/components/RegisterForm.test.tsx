@@ -267,7 +267,7 @@ describe("RegisterForm — concurrent init", () => {
   it("announces the resolved organisation when a client_id maps to one", async () => {
     await renderReadyForm({ clientId: CLIENT_ID });
 
-    await expect.element(page.getByTestId("register-org-name")).toHaveTextContent(/acme inc/iu);
+    await expect.element(page.getByTestId("register-org-name")).toMatchTextContent(/acme inc/iu);
   });
 
   it("ignores a failed client-tenant lookup — the org name is informational only", async () => {
@@ -352,7 +352,7 @@ describe("RegisterForm — fields and validation", () => {
 
     await fillAndSubmit(user, { email: "" });
 
-    await expect.element(page.getByTestId("register-error")).toHaveTextContent(/email/iu);
+    await expect.element(page.getByTestId("register-error")).toMatchTextContent(/email/iu);
     expect(callsTo(REGISTER_ENDPOINT)).toHaveLength(0);
   });
 
@@ -362,7 +362,7 @@ describe("RegisterForm — fields and validation", () => {
 
     await fillAndSubmit(user, { password: "", confirmPassword: "" });
 
-    await expect.element(page.getByTestId("register-error")).toHaveTextContent(/password/iu);
+    await expect.element(page.getByTestId("register-error")).toMatchTextContent(/password/iu);
     expect(callsTo(REGISTER_ENDPOINT)).toHaveLength(0);
   });
 
@@ -374,7 +374,7 @@ describe("RegisterForm — fields and validation", () => {
 
     await fillAndSubmit(user, { password: PASSWORD, confirmPassword: "Different-1!" });
 
-    await expect.element(page.getByTestId("register-error")).toHaveTextContent(/do not match/iu);
+    await expect.element(page.getByTestId("register-error")).toMatchTextContent(/do not match/iu);
     expect(callsTo(REGISTER_ENDPOINT)).toHaveLength(0);
   });
 
@@ -386,7 +386,7 @@ describe("RegisterForm — fields and validation", () => {
 
     await expect
       .element(page.getByTestId("register-error"))
-      .toHaveTextContent(/terms of service/iu);
+      .toMatchTextContent(/terms of service/iu);
     expect(callsTo(REGISTER_ENDPOINT)).toHaveLength(0);
   });
 
@@ -396,7 +396,7 @@ describe("RegisterForm — fields and validation", () => {
 
     await fillAndSubmit(user, { privacy: false });
 
-    await expect.element(page.getByTestId("register-error")).toHaveTextContent(/privacy policy/iu);
+    await expect.element(page.getByTestId("register-error")).toMatchTextContent(/privacy policy/iu);
     expect(callsTo(REGISTER_ENDPOINT)).toHaveLength(0);
   });
 
@@ -532,21 +532,21 @@ describe("RegisterForm — password strength meter", () => {
     const user = userEvent.setup();
     await renderReadyForm();
 
-    await expect.element(await strengthOf(user, "abc")).toHaveTextContent(/weak/iu);
+    await expect.element(await strengthOf(user, "abc")).toMatchTextContent(/weak/iu);
   });
 
   it("rates an 8-character password Fair", async () => {
     const user = userEvent.setup();
     await renderReadyForm();
 
-    await expect.element(await strengthOf(user, "abcdefgh")).toHaveTextContent(/fair/iu);
+    await expect.element(await strengthOf(user, "abcdefgh")).toMatchTextContent(/fair/iu);
   });
 
   it("rates a long mixed password Strong", async () => {
     const user = userEvent.setup();
     await renderReadyForm();
 
-    await expect.element(await strengthOf(user, "Abcdefgh1234")).toHaveTextContent(/strong/iu);
+    await expect.element(await strengthOf(user, "Abcdefgh1234")).toMatchTextContent(/strong/iu);
   });
 
   it("does not rate a long password Strong on length alone — the mix is required", async () => {
@@ -555,7 +555,7 @@ describe("RegisterForm — password strength meter", () => {
     const user = userEvent.setup();
     await renderReadyForm();
 
-    await expect.element(await strengthOf(user, "abcdefghijkl")).toHaveTextContent(/fair/iu);
+    await expect.element(await strengthOf(user, "abcdefghijkl")).toMatchTextContent(/fair/iu);
   });
 
   it("updates the rating live as the password grows", async () => {
@@ -565,12 +565,12 @@ describe("RegisterForm — password strength meter", () => {
     await user.type(page.getByTestId("register-password"), "abc");
     await expect
       .element(page.getByTestId("register-password-strength"))
-      .toHaveTextContent(/weak/iu);
+      .toMatchTextContent(/weak/iu);
 
     await user.type(page.getByTestId("register-password"), "defgh");
     await expect
       .element(page.getByTestId("register-password-strength"))
-      .toHaveTextContent(/fair/iu);
+      .toMatchTextContent(/fair/iu);
   });
 });
 
@@ -630,7 +630,7 @@ describe("RegisterForm — submission", () => {
     await renderReadyForm();
     await fillAndSubmit(user);
 
-    await expect.element(page.getByTestId("register-error")).toHaveTextContent(/already exists/iu);
+    await expect.element(page.getByTestId("register-error")).toMatchTextContent(/already exists/iu);
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
 
@@ -644,7 +644,7 @@ describe("RegisterForm — submission", () => {
     await renderReadyForm();
     await fillAndSubmit(user);
 
-    await expect.element(page.getByTestId("register-error")).toHaveTextContent(/do not match/iu);
+    await expect.element(page.getByTestId("register-error")).toMatchTextContent(/do not match/iu);
   });
 
   it("does not blame the user's input when the client_id is invalid", async () => {
@@ -659,8 +659,8 @@ describe("RegisterForm — submission", () => {
     await fillAndSubmit(user);
 
     const banner = page.getByTestId("register-error");
-    await expect.element(banner).toHaveTextContent(/link/iu);
-    await expect.element(banner).not.toHaveTextContent(/already exists/iu);
+    await expect.element(banner).toMatchTextContent(/link/iu);
+    await expect.element(banner).not.toMatchTextContent(/already exists/iu);
   });
 
   it("shows the password policy's own sentence for a weak password", async () => {
@@ -674,9 +674,9 @@ describe("RegisterForm — submission", () => {
     await fillAndSubmit(user, { password: "weak", confirmPassword: "weak" });
 
     const banner = page.getByTestId("register-error");
-    await expect.element(banner).toHaveTextContent(RAW_IDENTITY_SENTENCE);
-    await expect.element(banner).not.toHaveTextContent(/already exists/iu);
-    await expect.element(banner).not.toHaveTextContent(/do not match/iu);
+    await expect.element(banner).toMatchTextContent(RAW_IDENTITY_SENTENCE);
+    await expect.element(banner).not.toMatchTextContent(/already exists/iu);
+    await expect.element(banner).not.toMatchTextContent(/do not match/iu);
   });
 
   it("never renders the machine code or the reason phrase", async () => {
@@ -688,8 +688,8 @@ describe("RegisterForm — submission", () => {
 
     const banner = page.getByTestId("register-error");
     await expect.element(banner).toBeInTheDocument();
-    await expect.element(banner).not.toHaveTextContent("Auth.EmailTaken");
-    await expect.element(banner).not.toHaveTextContent("Unknown error");
+    await expect.element(banner).not.toMatchTextContent("Auth.EmailTaken");
+    await expect.element(banner).not.toMatchTextContent("Unknown error");
   });
 
   it("falls back to this screen's tail for an UNRECOGNISED code with no detail", async () => {
@@ -704,10 +704,10 @@ describe("RegisterForm — submission", () => {
     await fillAndSubmit(user);
 
     const banner = page.getByTestId("register-error");
-    await expect.element(banner).toHaveTextContent(/try again/iu);
-    await expect.element(banner).not.toHaveTextContent(/already exists/iu);
+    await expect.element(banner).toMatchTextContent(/try again/iu);
+    await expect.element(banner).not.toMatchTextContent(/already exists/iu);
     // ...and it is not leaked, either.
-    await expect.element(banner).not.toHaveTextContent(/SomeFutureCode/u);
+    await expect.element(banner).not.toMatchTextContent(/SomeFutureCode/u);
   });
 
   it("surfaces a generic message when the server errors outright", async () => {
@@ -717,7 +717,7 @@ describe("RegisterForm — submission", () => {
     await renderReadyForm();
     await fillAndSubmit(user);
 
-    await expect.element(page.getByTestId("register-error")).toHaveTextContent(/try again/iu);
+    await expect.element(page.getByTestId("register-error")).toMatchTextContent(/try again/iu);
   });
 
   it("falls back to the generic message when the rejection carries no code at all", async () => {
@@ -734,7 +734,7 @@ describe("RegisterForm — submission", () => {
     await renderReadyForm();
     await fillAndSubmit(user);
 
-    await expect.element(page.getByTestId("register-error")).toHaveTextContent(/try again/iu);
+    await expect.element(page.getByTestId("register-error")).toMatchTextContent(/try again/iu);
   });
 
   it("clears a stale error banner when a retry succeeds", async () => {

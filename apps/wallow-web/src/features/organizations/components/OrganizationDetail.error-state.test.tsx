@@ -57,7 +57,7 @@ describe("OrganizationDetail — query error state", () => {
 
     await expect
       .element(page.getByTestId("organization-detail-error"))
-      .toHaveTextContent("Something went wrong on our side. Please try again later.");
+      .toMatchTextContent("Something went wrong on our side. Please try again later.");
   });
 
   it("renders no org heading when the org query errors", async () => {
@@ -84,7 +84,9 @@ describe("OrganizationDetail — query error state", () => {
     await expect.element(page.getByTestId("organization-detail-error")).toBeInTheDocument();
     await userEvent.click(page.getByRole("button", { name: "Try again" }));
 
-    await expect.element(page.getByTestId("organization-detail-heading")).toHaveTextContent("Acme");
+    await expect
+      .element(page.getByTestId("organization-detail-heading"))
+      .toMatchTextContent("Acme");
   });
 });
 
@@ -111,7 +113,7 @@ describe("OrganizationDetail — bound clients query error state", () => {
     await expect.element(page.getByTestId("organization-detail-heading")).toBeInTheDocument();
     await expect
       .element(page.getByTestId("organization-detail-clients-error"))
-      .toHaveTextContent("Something went wrong on our side. Please try again later.");
+      .toMatchTextContent("Something went wrong on our side. Please try again later.");
     expect(page.getByTestId("organization-detail-applications-table").elements()).toHaveLength(0);
   });
 });

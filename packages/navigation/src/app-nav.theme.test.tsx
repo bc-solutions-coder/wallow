@@ -93,7 +93,7 @@ describe("AppNav theme toggle", () => {
       throw new TypeError("Expected a theme button");
     }
     toggle.focus();
-    await expect.element(page.getByRole("tooltip")).toHaveTextContent("System theme");
+    await expect.element(page.getByRole("tooltip")).toMatchTextContent("System theme");
     expect(toggle.textContent).toBe("");
   });
 });

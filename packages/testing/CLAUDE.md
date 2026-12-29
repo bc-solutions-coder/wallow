@@ -42,7 +42,7 @@ config in the workspace. Where an entry may be imported is the contract:
   `ssrSpecGlob`: it renders through `react-dom/server` or asserts a `beforeLoad` redirect,
   never mounting a DOM. Passing `nodeTsxSpecs` explicitly REPLACES the convention rather
   than extending it.
-- The browser project uses the Vitest 4 **factory** provider `playwright()`, not the v3
+- The browser project uses the Vitest 5 **factory** provider `playwright()`, not the v3
   `"playwright"` string (which throws). Its context grants `clipboard-read`/`clipboard-write`
   up front, so a copy affordance is asserted by reading `navigator.clipboard` back — headless
   Chromium denies both directions otherwise, and nothing is mocked.

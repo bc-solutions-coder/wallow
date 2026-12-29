@@ -29,7 +29,7 @@ describe("CreateOrganizationForm", () => {
 
     await expect
       .element(page.getByTestId("organization-create-heading"))
-      .toHaveTextContent("Create Organization");
+      .toMatchTextContent("Create Organization");
     await expect.element(page.getByTestId("organization-name")).toBeInTheDocument();
     await expect.element(page.getByTestId("organization-create-submit")).toBeInTheDocument();
   });
@@ -98,6 +98,6 @@ describe("CreateOrganizationForm", () => {
 
     await expect
       .element(page.getByTestId("organization-create-error"))
-      .toHaveTextContent("An organization with that name already exists.");
+      .toMatchTextContent("An organization with that name already exists.");
   });
 });

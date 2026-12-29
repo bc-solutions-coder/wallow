@@ -50,7 +50,7 @@ describe("MemberList", () => {
 
     await expect
       .element(page.getByTestId("organization-members-heading"))
-      .toHaveTextContent("Members");
+      .toMatchTextContent("Members");
     await expect.element(page.getByTestId("organization-detail-members-table")).toBeInTheDocument();
     expect(page.getByTestId("organization-detail-member-item").elements()).toHaveLength(2);
     await expect.element(page.getByText("ada@acme.io")).toBeInTheDocument();
@@ -64,7 +64,7 @@ describe("MemberList", () => {
 
     await expect
       .element(page.getByTestId("organization-members-empty"))
-      .toHaveTextContent("No members yet.");
+      .toMatchTextContent("No members yet.");
     expect(page.getByTestId("organization-detail-member-item").elements()).toHaveLength(0);
   });
 
@@ -75,7 +75,7 @@ describe("MemberList", () => {
 
     await expect
       .element(page.getByTestId("organization-members-loading"))
-      .toHaveTextContent("Loading members…");
+      .toMatchTextContent("Loading members…");
   });
 
   it("adds a member: POSTs the userId to the org's members endpoint", async () => {
@@ -131,7 +131,7 @@ describe("MemberList", () => {
     renderWithWallow(<MemberList orgId="o1" />, { harness });
 
     const removeButtons = page.getByTestId("organization-member-remove");
-    await expect.element(removeButtons.first()).toHaveTextContent("Remove");
+    await expect.element(removeButtons.first()).toMatchTextContent("Remove");
     await userEvent.click(removeButtons.first());
 
     await vi.waitFor(() => {

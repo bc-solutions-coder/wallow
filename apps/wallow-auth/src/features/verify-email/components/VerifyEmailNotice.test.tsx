@@ -28,10 +28,10 @@ describe("VerifyEmailNotice", () => {
 
     await expect
       .element(page.getByTestId("verify-email-heading"))
-      .toHaveTextContent(/check your email/iu);
+      .toMatchTextContent(/check your email/iu);
     await expect
       .element(page.getByTestId("verify-email-description"))
-      .toHaveTextContent(/sent a verification link/iu);
+      .toMatchTextContent(/sent a verification link/iu);
   });
 
   it("mentions the spam folder", async () => {

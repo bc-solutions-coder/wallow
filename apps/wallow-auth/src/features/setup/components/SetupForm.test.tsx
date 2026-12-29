@@ -92,7 +92,7 @@ describe("SetupForm", () => {
 
     await expect
       .element(page.getByTestId("setup-confirm-password-error"))
-      .toHaveTextContent("Passwords do not match.");
+      .toMatchTextContent("Passwords do not match.");
     expect(adminCalls()).toHaveLength(0);
   });
 
@@ -102,10 +102,10 @@ describe("SetupForm", () => {
     expect(page.getByTestId("setup-password-strength").query()).toBeNull();
 
     await userEvent.fill(page.getByTestId("setup-password"), "short1");
-    await expect.element(page.getByTestId("setup-password-strength")).toHaveTextContent("Weak");
+    await expect.element(page.getByTestId("setup-password-strength")).toMatchTextContent("Weak");
 
     await userEvent.fill(page.getByTestId("setup-password"), VALID.password);
-    await expect.element(page.getByTestId("setup-password-strength")).toHaveTextContent("Strong");
+    await expect.element(page.getByTestId("setup-password-strength")).toMatchTextContent("Strong");
   });
 
   it("posts exactly the API's five fields — confirmPassword never leaves the form", async () => {
@@ -160,7 +160,7 @@ describe("SetupForm", () => {
 
     await expect
       .element(page.getByTestId("setup-email-error"))
-      .toHaveTextContent("Email is already in use.");
+      .toMatchTextContent("Email is already in use.");
   });
 
   it("surfaces a 409 (setup raced to completion elsewhere) in the banner", async () => {
@@ -180,7 +180,7 @@ describe("SetupForm", () => {
 
     await expect
       .element(page.getByTestId("setup-error"))
-      .toHaveTextContent("Setup has already been completed.");
+      .toMatchTextContent("Setup has already been completed.");
     // Still the form, not the success card — the visitor can read the banner.
     await expect.element(page.getByTestId("setup-heading")).toBeInTheDocument();
   });

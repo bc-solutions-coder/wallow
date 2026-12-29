@@ -114,10 +114,10 @@ describe("every in-transaction screen wears the client's branding", () => {
     it(`brands ${screen.path} for the requesting client`, async () => {
       renderRouteAt(`${screen.path}?returnUrl=${encodeURIComponent(RETURN_URL)}`, screen);
 
-      await expect.element(page.getByTestId("auth-header-name")).toHaveTextContent(CLIENT_NAME);
+      await expect.element(page.getByTestId("auth-header-name")).toMatchTextContent(CLIENT_NAME);
       await expect
         .element(page.getByTestId("auth-header-organization"))
-        .toHaveTextContent(`by ${ORGANIZATION}`);
+        .toMatchTextContent(`by ${ORGANIZATION}`);
 
       // The footer never takes the client's branding: it is what tells the
       // user on an "Acme" page that the fork serves it.
@@ -135,7 +135,7 @@ describe("the fork-only screens never brand", () => {
 
       await expect
         .element(page.getByTestId("auth-header-name"))
-        .toHaveTextContent(forkBranding.appName);
+        .toMatchTextContent(forkBranding.appName);
       expect(page.getByTestId("auth-header-organization").query()).toBeNull();
       expect(contextCalls()).toHaveLength(0);
     });

@@ -110,15 +110,15 @@ describe("InquiryDetail — inquiry fields", () => {
 
     await expect
       .element(page.getByTestId("inquiry-detail-heading"))
-      .toHaveTextContent("Ada Lovelace");
+      .toMatchTextContent("Ada Lovelace");
     const backLink = page.getByTestId("inquiry-detail-back-link");
     await expect.element(backLink).toBeInTheDocument();
     expect(backLink.element().getAttribute("href")).toBe("/dashboard/inquiries");
     expect(backLink.element().textContent?.trim()).toBe("Back to inquiries");
     await expect
       .element(page.getByTestId("inquiry-detail-email"))
-      .toHaveTextContent("ada@example.com");
-    await expect.element(page.getByTestId("inquiry-detail-status")).toHaveTextContent("New");
+      .toMatchTextContent("ada@example.com");
+    await expect.element(page.getByTestId("inquiry-detail-status")).toMatchTextContent("New");
   });
 
   it("surfaces the RFC 7807 ProblemDetails detail when the detail query errors", async () => {
@@ -134,7 +134,7 @@ describe("InquiryDetail — inquiry fields", () => {
 
     await expect
       .element(page.getByTestId("inquiry-detail-error"))
-      .toHaveTextContent("Inquiry not found.");
+      .toMatchTextContent("Inquiry not found.");
   });
 });
 
@@ -151,12 +151,12 @@ describe("InquiryDetail — status change", () => {
     await expect.element(submit).toBeDisabled();
     seedLoaded(twoComments, { "GET /v1/inquiries/i1": { ...inquiry, status: "Reviewed" } });
     await queryClient.refetchQueries();
-    await expect.element(page.getByTestId("inquiry-status-select")).toHaveTextContent("Reviewed");
+    await expect.element(page.getByTestId("inquiry-status-select")).toMatchTextContent("Reviewed");
     await chooseOption("inquiry-status-select", "Contacted");
     seedLoaded(twoComments, { "PATCH /v1/inquiries/i1/status": neverSettles() });
     await queryClient.refetchQueries();
-    await expect.element(page.getByTestId("inquiry-detail-status")).toHaveTextContent("New");
-    await expect.element(page.getByTestId("inquiry-status-select")).toHaveTextContent("Contacted");
+    await expect.element(page.getByTestId("inquiry-detail-status")).toMatchTextContent("New");
+    await expect.element(page.getByTestId("inquiry-status-select")).toMatchTextContent("Contacted");
     await userEvent.click(submit);
     await expect.element(submit).toBeDisabled();
     expect(harness.calls.filter((call) => call.method === "PATCH")).toHaveLength(1);
@@ -352,6 +352,6 @@ describe("InquiryDetail — add comment", () => {
 
     await expect
       .element(page.getByTestId("inquiry-comment-error"))
-      .toHaveTextContent("Comment must not be empty.");
+      .toMatchTextContent("Comment must not be empty.");
   });
 });

@@ -72,7 +72,7 @@ export interface VitestBrowserInstance {
 export interface VitestBrowserConfig {
   enabled: boolean;
   /**
-   * Vitest 4 factory provider (`playwright()`), NOT the v3 `"playwright"` string.
+   * Vitest 5 factory provider (`playwright()`), NOT the v3 `"playwright"` string.
    * Typed as the factory's return so the emitted pair satisfies vitest's
    * `defineConfig({ test: { projects } })` without a cast in each app config.
    */
@@ -153,7 +153,7 @@ export function createVitestProjects(options: VitestProjectsOptions = {}): Vites
       setupFiles: browserSetupFiles,
       browser: {
         enabled: true,
-        // Vitest 4 factory provider, NOT the v3 `"playwright"` string (throws).
+        // Vitest 5 factory provider, NOT the v3 `"playwright"` string (throws).
         // Clipboard access is granted up front: a copy affordance is asserted
         // by reading the clipboard back, and headless Chromium denies both
         // directions unless the context asks.

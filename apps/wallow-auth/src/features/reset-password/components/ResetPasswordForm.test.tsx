@@ -126,7 +126,7 @@ describe("ResetPasswordForm", () => {
     await expect.element(page.getByTestId("reset-password-confirm")).toBeInTheDocument();
     await expect
       .element(page.getByTestId("reset-password-submit"))
-      .toHaveTextContent("Reset password");
+      .toMatchTextContent("Reset password");
     expect(page.getByTestId("reset-password-error").query()).toBeNull();
   });
 
@@ -189,7 +189,7 @@ describe("ResetPasswordForm", () => {
 
     await expect
       .element(page.getByTestId("reset-password-error"))
-      .toHaveTextContent(/passwords do not match/iu);
+      .toMatchTextContent(/passwords do not match/iu);
     // The mismatch is a form-level banner: the confirmation field carries no
     // validator of its own and must render no message under the control.
     expect(page.getByTestId("reset-password-confirm-error").query()).toBeNull();
@@ -224,7 +224,7 @@ describe("ResetPasswordForm", () => {
 
     await expect
       .element(page.getByTestId("reset-password-error"))
-      .toHaveTextContent(/invalid reset link/iu);
+      .toMatchTextContent(/invalid reset link/iu);
     expect(harness.calls).toHaveLength(0);
     // An early return out of the submit callback still RESOLVES the form's
     // internal mutation, so a naive screen fires `onSuccess` and sends the user
@@ -240,7 +240,7 @@ describe("ResetPasswordForm", () => {
 
     await expect
       .element(page.getByTestId("reset-password-error"))
-      .toHaveTextContent(/invalid reset link/iu);
+      .toMatchTextContent(/invalid reset link/iu);
     expect(harness.calls).toHaveLength(0);
   });
 
@@ -252,7 +252,7 @@ describe("ResetPasswordForm", () => {
 
     await expect
       .element(page.getByTestId("reset-password-error"))
-      .toHaveTextContent(/invalid reset link/iu);
+      .toMatchTextContent(/invalid reset link/iu);
     expect(harness.calls).toHaveLength(0);
   });
 
@@ -267,7 +267,7 @@ describe("ResetPasswordForm", () => {
 
     expect(harness.calls).toHaveLength(0);
     const message = page.getByTestId("reset-password-new-password-error");
-    await expect.element(message).toHaveTextContent("New password is required");
+    await expect.element(message).toMatchTextContent("New password is required");
 
     // Associated with the input, not merely rendered beside it.
     const messageId: string = message.element().id;
@@ -284,8 +284,8 @@ describe("ResetPasswordForm", () => {
     await submitPasswords(user);
 
     const error = page.getByTestId("reset-password-error");
-    await expect.element(error).toHaveTextContent(/invalid or has expired/iu);
-    await expect.element(error).toHaveTextContent(/request a new one/iu);
+    await expect.element(error).toMatchTextContent(/invalid or has expired/iu);
+    await expect.element(error).toMatchTextContent(/request a new one/iu);
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
 
@@ -297,8 +297,8 @@ describe("ResetPasswordForm", () => {
     await submitPasswords(user, "password");
 
     const error = page.getByTestId("reset-password-error");
-    await expect.element(error).toHaveTextContent(/at least one digit/iu);
-    await expect.element(error).not.toHaveTextContent(/expired/iu);
+    await expect.element(error).toMatchTextContent(/at least one digit/iu);
+    await expect.element(error).not.toMatchTextContent(/expired/iu);
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
 
@@ -310,8 +310,8 @@ describe("ResetPasswordForm", () => {
     await submitPasswords(user);
 
     const error = page.getByTestId("reset-password-error");
-    await expect.element(error).toHaveTextContent(/failed to reset password/iu);
-    await expect.element(error).not.toHaveTextContent(/expired/iu);
+    await expect.element(error).toMatchTextContent(/failed to reset password/iu);
+    await expect.element(error).not.toMatchTextContent(/expired/iu);
   });
 
   it("reads the model's server-fault copy for a 5xx, not a bad-link sentence", async () => {
@@ -324,8 +324,8 @@ describe("ResetPasswordForm", () => {
     await submitPasswords(user);
 
     const error = page.getByTestId("reset-password-error");
-    await expect.element(error).toHaveTextContent(/something went wrong on our side/iu);
-    await expect.element(error).not.toHaveTextContent(/expired/iu);
+    await expect.element(error).toMatchTextContent(/something went wrong on our side/iu);
+    await expect.element(error).not.toMatchTextContent(/expired/iu);
   });
 
   it("tells the user the server is unreachable when the request never lands", async () => {
@@ -341,7 +341,7 @@ describe("ResetPasswordForm", () => {
 
     await expect
       .element(page.getByTestId("reset-password-error"))
-      .toHaveTextContent(/unable to reach the server/iu);
+      .toMatchTextContent(/unable to reach the server/iu);
   });
 
   it("never leaks the raw rejection into the page", async () => {
@@ -405,7 +405,7 @@ describe("ResetPasswordForm", () => {
     await expect.element(page.getByTestId("reset-password-submit")).toBeDisabled();
     await expect
       .element(page.getByTestId("reset-password-submit"))
-      .toHaveTextContent(/resetting/iu);
+      .toMatchTextContent(/resetting/iu);
     await expect.poll(() => newPasswordInput().disabled).toBe(true);
     await expect.poll(() => confirmInput().disabled).toBe(true);
 
@@ -465,7 +465,7 @@ describe("/reset-password route", () => {
 
     await expect
       .element(page.getByTestId("reset-password-error"))
-      .toHaveTextContent(/invalid reset link/iu);
+      .toMatchTextContent(/invalid reset link/iu);
     expect(harness.calls).toHaveLength(0);
   });
 });

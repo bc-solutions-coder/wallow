@@ -61,7 +61,7 @@ describe("routes/dashboard/settings (route page)", () => {
     renderSettings();
 
     await expect.element(page.getByTestId("dashboard-settings")).toBeInTheDocument();
-    await expect.element(page.getByTestId("settings-header-title")).toHaveTextContent("Settings");
+    await expect.element(page.getByTestId("settings-header-title")).toMatchTextContent("Settings");
   });
 
   it("composes the profile section inside the dashboard-settings root", async () => {
@@ -70,17 +70,17 @@ describe("routes/dashboard/settings (route page)", () => {
     const root = page.getByTestId("dashboard-settings");
     await expect
       .element(root.getByTestId("settings-profile-name"))
-      .toHaveTextContent("Ada Lovelace");
+      .toMatchTextContent("Ada Lovelace");
     await expect
       .element(root.getByTestId("settings-profile-email"))
-      .toHaveTextContent("ada@lovelace.io");
+      .toMatchTextContent("ada@lovelace.io");
   });
 
   it("composes the mfa status card inside the dashboard-settings root", async () => {
     renderSettings();
 
     const root = page.getByTestId("dashboard-settings");
-    await expect.element(root.getByTestId("settings-mfa-status")).toHaveTextContent("Disabled");
+    await expect.element(root.getByTestId("settings-mfa-status")).toMatchTextContent("Disabled");
   });
 
   it("composes the connected-applications card inside the dashboard-settings root", async () => {
@@ -89,7 +89,7 @@ describe("routes/dashboard/settings (route page)", () => {
     const root = page.getByTestId("dashboard-settings");
     await expect
       .element(root.getByTestId("connected-apps-empty"))
-      .toHaveTextContent("No connected applications.");
+      .toMatchTextContent("No connected applications.");
   });
 });
 

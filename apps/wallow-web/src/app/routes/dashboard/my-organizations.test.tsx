@@ -38,7 +38,7 @@ describe("routes/dashboard/my-organizations (route page)", () => {
     await expect.element(page.getByTestId("dashboard-my-organizations")).toBeInTheDocument();
     await expect
       .element(page.getByTestId("my-organizations-heading-title"))
-      .toHaveTextContent("My organizations");
+      .toMatchTextContent("My organizations");
   });
 
   it("mounts MyOrganizations (my-organizations-table)", async () => {

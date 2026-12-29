@@ -87,7 +87,7 @@ describe("ForgotPasswordForm on @bc-solutions-coder/forms", () => {
 
     await expect
       .element(page.getByTestId("forgot-password-email-error"))
-      .toHaveTextContent("Email is required");
+      .toMatchTextContent("Email is required");
   });
 
   it("trims the address before it reaches the endpoint", async () => {
@@ -108,7 +108,7 @@ describe("ForgotPasswordForm on @bc-solutions-coder/forms", () => {
 
     await expect
       .element(page.getByTestId("forgot-password-submit"))
-      .toHaveTextContent("Send reset link");
+      .toMatchTextContent("Send reset link");
   });
 
   it("says nothing while a first-time visitor is still typing the address", async () => {
@@ -131,7 +131,7 @@ describe("ForgotPasswordForm on @bc-solutions-coder/forms", () => {
     await user.click(page.getByTestId("forgot-password-submit"));
     await expect
       .element(page.getByTestId("forgot-password-email-error"))
-      .toHaveTextContent("Email is required");
+      .toMatchTextContent("Email is required");
 
     await user.fill(page.getByTestId("forgot-password-email"), EMAIL);
     await expect.poll(() => page.getByTestId("forgot-password-email-error").query()).toBeNull();
@@ -140,7 +140,7 @@ describe("ForgotPasswordForm on @bc-solutions-coder/forms", () => {
 
     await expect
       .element(page.getByTestId("forgot-password-email-error"))
-      .toHaveTextContent("Email is required");
+      .toMatchTextContent("Email is required");
     expect(harness.calls).toHaveLength(0);
   });
 
@@ -169,7 +169,7 @@ describe("ForgotPasswordForm on @bc-solutions-coder/forms", () => {
     await expect.poll(() => emailInput().disabled).toBe(true);
     await expect
       .element(page.getByTestId("forgot-password-submit"))
-      .toHaveTextContent("Sending...");
+      .toMatchTextContent("Sending...");
 
     release();
 

@@ -95,7 +95,7 @@ describe("LogoutScreen — the confirm step", () => {
   it("heads the card 'Sign out'", async () => {
     await renderWithClient(<LogoutScreen />);
 
-    await expect.element(page.getByTestId("logout-confirm-heading")).toHaveTextContent("Sign out");
+    await expect.element(page.getByTestId("logout-confirm-heading")).toMatchTextContent("Sign out");
   });
 
   it("asks for confirmation before signing the user out", async () => {
@@ -188,7 +188,7 @@ describe("LogoutScreen — the confirm step", () => {
 
     // Anchored on the confirm step being present: telling a user who has NOT
     // signed out that they have is the failure this pins.
-    await expect.element(page.getByTestId("logout-confirm-heading")).toHaveTextContent("Sign out");
+    await expect.element(page.getByTestId("logout-confirm-heading")).toMatchTextContent("Sign out");
     expect(page.getByText("See you next time.").query()).toBeNull();
     expect(page.getByTestId("logout-return-link").query()).toBeNull();
   });
@@ -217,14 +217,14 @@ describe("LogoutScreen — signed_out is an exact string match", () => {
     // An ordinal string equality, not a boolean parse — and it fails in the safe
     // direction: anything else falls to the CONFIRM step, so a mangled link asks
     // again rather than telling a still-signed-in user they are signed out.
-    await expect.element(page.getByTestId("logout-confirm-heading")).toHaveTextContent("Sign out");
+    await expect.element(page.getByTestId("logout-confirm-heading")).toMatchTextContent("Sign out");
     await expect.element(page.getByTestId("logout-confirm-button")).toBeInTheDocument();
   });
 
   it("shows the confirm step when signed_out is absent", async () => {
     await renderWithClient(<LogoutScreen />);
 
-    await expect.element(page.getByTestId("logout-confirm-heading")).toHaveTextContent("Sign out");
+    await expect.element(page.getByTestId("logout-confirm-heading")).toMatchTextContent("Sign out");
   });
 
   it("shows the landing only for exactly 'true'", async () => {
@@ -232,7 +232,7 @@ describe("LogoutScreen — signed_out is an exact string match", () => {
 
     await expect
       .element(page.getByTestId("logout-confirm-heading"))
-      .toHaveTextContent("You're signed out");
+      .toMatchTextContent("You're signed out");
     expect(page.getByTestId("logout-confirm-button").query()).toBeNull();
   });
 });
@@ -243,7 +243,7 @@ describe("LogoutScreen — the signed-out landing", () => {
 
     await expect
       .element(page.getByTestId("logout-confirm-heading"))
-      .toHaveTextContent("You're signed out");
+      .toMatchTextContent("You're signed out");
   });
 
   it("confirms the sign-out succeeded", async () => {
@@ -259,7 +259,7 @@ describe("LogoutScreen — the signed-out landing", () => {
     // dead end. Anchored on the landing actually rendering.
     await expect
       .element(page.getByTestId("logout-confirm-heading"))
-      .toHaveTextContent("You're signed out");
+      .toMatchTextContent("You're signed out");
     expect(page.getByTestId("logout-confirm-button").query()).toBeNull();
     expect(page.getByText("Are you sure you want to sign out?").query()).toBeNull();
   });
@@ -287,7 +287,7 @@ describe("LogoutScreen — the signed-out landing", () => {
       .toHaveAttribute("href", REDIRECT_URI);
     await expect
       .element(page.getByTestId("logout-return-link"))
-      .toHaveTextContent("Return to application");
+      .toMatchTextContent("Return to application");
   });
 
   it("does not link to a URI the server refused", async () => {
@@ -321,7 +321,7 @@ describe("LogoutScreen — the signed-out landing", () => {
     // satisfy this.
     await expect
       .element(page.getByTestId("logout-confirm-heading"))
-      .toHaveTextContent("You're signed out");
+      .toMatchTextContent("You're signed out");
     expect(page.getByTestId("logout-return-link").query()).toBeNull();
     expect(container.innerHTML).not.toContain("evil.test");
   });
@@ -335,7 +335,7 @@ describe("LogoutScreen — the signed-out landing", () => {
     // without waiting on a check that has nothing to do with it.
     await expect
       .element(page.getByTestId("logout-confirm-heading"))
-      .toHaveTextContent("You're signed out");
+      .toMatchTextContent("You're signed out");
     await expect.element(page.getByText("See you next time.")).toBeInTheDocument();
   });
 
@@ -344,7 +344,7 @@ describe("LogoutScreen — the signed-out landing", () => {
 
     await expect
       .element(page.getByTestId("logout-confirm-heading"))
-      .toHaveTextContent("You're signed out");
+      .toMatchTextContent("You're signed out");
     expect(harness.calls).toHaveLength(0);
     expect(page.getByTestId("logout-return-link").query()).toBeNull();
   });
@@ -354,7 +354,7 @@ describe("LogoutScreen — the signed-out landing", () => {
 
     await expect
       .element(page.getByTestId("logout-confirm-heading"))
-      .toHaveTextContent("You're signed out");
+      .toMatchTextContent("You're signed out");
     expect(harness.calls).toHaveLength(0);
   });
 });
@@ -439,7 +439,9 @@ describe("LogoutScreen — the footer", () => {
     await renderWithClient(<LogoutScreen signedOut={signedOut} />);
 
     await expect.element(page.getByTestId("logout-back-link")).toHaveAttribute("href", "/login");
-    await expect.element(page.getByTestId("logout-back-link")).toHaveTextContent("Back to sign in");
+    await expect
+      .element(page.getByTestId("logout-back-link"))
+      .toMatchTextContent("Back to sign in");
   });
 });
 
@@ -506,7 +508,7 @@ describe("/logout route", () => {
 
     await expect
       .element(page.getByTestId("logout-confirm-heading"))
-      .toHaveTextContent("You're signed out");
+      .toMatchTextContent("You're signed out");
     await vi.waitFor(() => {
       expect(probedUris()).toEqual([REDIRECT_URI]);
     });

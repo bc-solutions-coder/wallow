@@ -249,14 +249,14 @@ describe("ConsentScreen — the consent prompt", () => {
 
     await expect
       .element(page.getByTestId("consent-heading"))
-      .toHaveTextContent(/Wallow Web is requesting access/u);
+      .toMatchTextContent(/Wallow Web is requesting access/u);
   });
 
   it("lists every requested scope", async () => {
     await renderWithClient(<ConsentScreen returnUrl={RETURN_URL} />);
 
-    await expect.element(page.getByTestId("consent-scopes")).toHaveTextContent("openid");
-    await expect.element(page.getByTestId("consent-scopes")).toHaveTextContent("profile");
+    await expect.element(page.getByTestId("consent-scopes")).toMatchTextContent("openid");
+    await expect.element(page.getByTestId("consent-scopes")).toMatchTextContent("profile");
   });
 
   it("lists no scope the client did not request", async () => {
@@ -266,8 +266,8 @@ describe("ConsentScreen — the consent prompt", () => {
 
     await renderWithClient(<ConsentScreen returnUrl={RETURN_URL} />);
 
-    await expect.element(page.getByTestId("consent-scopes")).toHaveTextContent("openid");
-    await expect.element(page.getByTestId("consent-scopes")).not.toHaveTextContent("profile");
+    await expect.element(page.getByTestId("consent-scopes")).toMatchTextContent("openid");
+    await expect.element(page.getByTestId("consent-scopes")).not.toMatchTextContent("profile");
   });
 
   it("renders the prompt for a client requesting no scopes", async () => {
@@ -512,7 +512,7 @@ describe("ConsentScreen — error state", () => {
 
     await expect
       .element(page.getByTestId("consent-error"))
-      .toHaveTextContent(/unable to load consent information/iu);
+      .toMatchTextContent(/unable to load consent information/iu);
 
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
@@ -537,7 +537,7 @@ describe("ConsentScreen — error state", () => {
 
     await expect
       .element(page.getByTestId("consent-error"))
-      .toHaveTextContent(/unable to load consent information/iu);
+      .toMatchTextContent(/unable to load consent information/iu);
   });
 
   it("shows the same error for a server failure", async () => {
@@ -548,7 +548,7 @@ describe("ConsentScreen — error state", () => {
 
     await expect
       .element(page.getByTestId("consent-error"))
-      .toHaveTextContent(/unable to load consent information/iu);
+      .toMatchTextContent(/unable to load consent information/iu);
   });
 
   it("survives a rejection that is not ApiFailure-shaped at all", async () => {

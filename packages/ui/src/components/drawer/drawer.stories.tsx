@@ -326,7 +326,8 @@ export const PaintedByTheDesignTokens: Story = {
     const viewportStyle = getComputedStyle(viewport);
     await expect(viewportStyle.position).toBe("fixed");
     await expect(viewportStyle.display).toBe("flex");
-    await expect(viewportStyle.justifyContent).toBe("flex-end");
+    // Chromium now serializes the flex-end keyword as flow-end.
+    await expect(["flex-end", "flow-end"]).toContain(viewportStyle.justifyContent);
     await expect(viewportStyle.alignItems).toBe("stretch");
 
     // `relative`, `w-80`, `bg-popover`, `border-l border-border`, `shadow-lg`

@@ -109,7 +109,7 @@ describe("OrganizationDetail platform suspension — org admin", () => {
 
     await expect
       .element(page.getByTestId("organization-detail-platform-suspension"))
-      .toHaveTextContent("Fraud investigation");
+      .toMatchTextContent("Fraud investigation");
     expect(page.getByTestId("organization-detail-platform-lift").query()).toBeNull();
     expect(page.getByTestId("organization-detail-platform-suspend").query()).toBeNull();
   });
@@ -121,7 +121,7 @@ describe("OrganizationDetail platform suspension — org admin", () => {
 
     await expect
       .element(page.getByTestId(`${ROW}-platform-suspension`))
-      .toHaveTextContent("Terms of service violation");
+      .toMatchTextContent("Terms of service violation");
     expect(page.getByTestId(`${ROW}-platform-lift`).query()).toBeNull();
     expect(page.getByTestId(`${ROW}-platform-suspend`).query()).toBeNull();
   });
@@ -195,7 +195,7 @@ describe("OrganizationDetail platform suspension — global admin", () => {
 
     await expect
       .element(page.getByTestId("organization-detail-platform-error"))
-      .toHaveTextContent("The organization is suspended by the platform");
+      .toMatchTextContent("The organization is suspended by the platform");
   });
 
   it("places a suspension on a client with a reason", async () => {

@@ -131,13 +131,13 @@ describe("AppShell mobile drawer", () => {
 
     await expect
       .element(page.getByTestId("dashboard-nav-organizations"))
-      .toHaveTextContent("Organizations");
-    await expect.element(page.getByTestId("dashboard-nav-apps")).toHaveTextContent("Apps");
-    await expect.element(page.getByTestId("dashboard-nav-settings")).toHaveTextContent("Settings");
+      .toMatchTextContent("Organizations");
+    await expect.element(page.getByTestId("dashboard-nav-apps")).toMatchTextContent("Apps");
+    await expect.element(page.getByTestId("dashboard-nav-settings")).toMatchTextContent("Settings");
     await expect
       .element(page.getByTestId("dashboard-nav-inquiries"))
-      .toHaveTextContent("Inquiries");
-    await expect.element(page.getByTestId("dashboard-logout-link")).toHaveTextContent("Sign Out");
+      .toMatchTextContent("Inquiries");
+    await expect.element(page.getByTestId("dashboard-logout-link")).toMatchTextContent("Sign Out");
   });
 
   it("names the backdrop so it is not an unlabelled button", async () => {

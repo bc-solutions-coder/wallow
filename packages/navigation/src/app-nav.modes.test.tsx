@@ -98,7 +98,7 @@ describe("AppNav expanded rail (desktop)", () => {
     await render(<ShellFixture />);
 
     for (const [testid, label] of navItems) {
-      await expect.element(page.getByTestId(testid)).toHaveTextContent(label);
+      await expect.element(page.getByTestId(testid)).toMatchTextContent(label);
     }
   });
 
@@ -181,7 +181,7 @@ describe("AppNav collapsed icon rail (desktop)", () => {
 describe("AppNav desktop toggle", () => {
   it("drops the labels when the rail collapses and restores them when it expands", async () => {
     await render(<ShellFixture />);
-    await expect.element(page.getByTestId("dashboard-nav-settings")).toHaveTextContent("Settings");
+    await expect.element(page.getByTestId("dashboard-nav-settings")).toMatchTextContent("Settings");
 
     useNavStore.getState().toggleNavCollapsed();
 
@@ -192,7 +192,7 @@ describe("AppNav desktop toggle", () => {
 
     useNavStore.getState().toggleNavCollapsed();
 
-    await expect.element(page.getByTestId("dashboard-nav-settings")).toHaveTextContent("Settings");
+    await expect.element(page.getByTestId("dashboard-nav-settings")).toMatchTextContent("Settings");
   });
 
   it("keeps the rail mounted in both states so the toggle's aria-controls target survives", async () => {
