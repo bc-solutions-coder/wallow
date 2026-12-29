@@ -1,3 +1,4 @@
+using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -33,8 +34,7 @@ public sealed partial class RedisApiKeyService(
         {
             // Generate a secure random key: sk_live_<32 random bytes as base64url>
             byte[] randomBytes = RandomNumberGenerator.GetBytes(32);
-            string secretPart = Convert.ToBase64String(randomBytes)
-                .Replace("+", "-", StringComparison.Ordinal).Replace("/", "_", StringComparison.Ordinal).Replace("=", "", StringComparison.Ordinal);
+            string secretPart = Base64Url.EncodeToString(randomBytes);
             string apiKey = $"sk_live_{secretPart}";
             string prefix = apiKey[..16]; // "sk_live_" + first 8 of secret
 
