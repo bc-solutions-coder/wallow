@@ -64,7 +64,7 @@ public class OrganizationsController(
         }
         else
         {
-            domain = domain.EndsWith('.') ? domain[..^1] : domain;
+            domain = domain[^1] == '.' ? domain[..^1] : domain;
             string[] labels = domain.Split('.');
             if (domain.Length > 253 || labels.Length < 2 || labels[^1].All(char.IsAsciiDigit) ||
                 labels.Any(label => label.Length is 0 or > 63 || label[0] == '-' || label[^1] == '-' ||

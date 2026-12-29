@@ -39,8 +39,6 @@ import {
 } from "../api";
 
 export {
-  isValidRefreshLifetime,
-  REFRESH_LIFETIME_RANGE_MESSAGE,
   isReservedDisplayName,
   RESERVED_DISPLAY_NAME_MESSAGE,
   type ClientKind,
