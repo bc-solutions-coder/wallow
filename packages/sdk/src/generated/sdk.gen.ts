@@ -8,17 +8,17 @@ import type { AccountChangeEmailData, AccountChangeEmailErrors, AccountChangeEma
  * Request arguments and client overrides for an SDK operation. The data parameter selects its body, path, and query types; ThrowOnError controls rejection behavior and TResponse describes the result.
  */
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
-  /**
-   * You can provide a client instance returned by `createClient()` instead of
-   * individual options. This might be also useful if you want to implement a
-   * custom client.
-   */
-  client?: Client;
-  /**
-   * You can pass arbitrary values through the `meta` object. This can be
-   * used to access values that aren't defined as part of the SDK function.
-   */
-  meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
+    /**
+     * You can provide a client instance returned by `createClient()` instead of
+     * individual options. This might be also useful if you want to implement a
+     * custom client.
+     */
+    client?: Client;
+    /**
+     * You can pass arbitrary values through the `meta` object. This can be
+     * used to access values that aren't defined as part of the SDK function.
+     */
+    meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
 
 /**
@@ -29,10 +29,10 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
  * plaintext keys.
  */
 export const apiKeysListApiKeys = <ThrowOnError extends boolean = true>(options?: Options<ApiKeysListApiKeysData, ThrowOnError>): RequestResult<ApiKeysListApiKeysResponses, ApiKeysListApiKeysErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<ApiKeysListApiKeysResponses, ApiKeysListApiKeysErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/auth/keys',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/auth/keys',
+    ...options
 });
 
 /**
@@ -44,14 +44,14 @@ export const apiKeysListApiKeys = <ThrowOnError extends boolean = true>(options?
  * subsequent reads return metadata only.
  */
 export const apiKeysCreateApiKey = <ThrowOnError extends boolean = true>(options: Options<ApiKeysCreateApiKeyData, ThrowOnError>): RequestResult<ApiKeysCreateApiKeyResponses, ApiKeysCreateApiKeyErrors, ThrowOnError, 'data'> => (options.client ?? client).post<ApiKeysCreateApiKeyResponses, ApiKeysCreateApiKeyErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/auth/keys',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/auth/keys',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -62,10 +62,10 @@ export const apiKeysCreateApiKey = <ThrowOnError extends boolean = true>(options
  * invalid or unknown key ID or a key owned by another user.
  */
 export const apiKeysRevokeApiKey = <ThrowOnError extends boolean = true>(options: Options<ApiKeysRevokeApiKeyData, ThrowOnError>): RequestResult<ApiKeysRevokeApiKeyResponses, ApiKeysRevokeApiKeyErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<ApiKeysRevokeApiKeyResponses, ApiKeysRevokeApiKeyErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/auth/keys/{keyId}',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/auth/keys/{keyId}',
+    ...options
 });
 
 /**
@@ -77,10 +77,10 @@ export const apiKeysRevokeApiKey = <ThrowOnError extends boolean = true>(options
  * service accounts, or missing branding.
  */
 export const organizationClientBrandingGetBranding = <ThrowOnError extends boolean = true>(options: Options<OrganizationClientBrandingGetBrandingData, ThrowOnError>): RequestResult<OrganizationClientBrandingGetBrandingResponses, OrganizationClientBrandingGetBrandingErrors, ThrowOnError, 'data'> => (options.client ?? client).get<OrganizationClientBrandingGetBrandingResponses, OrganizationClientBrandingGetBrandingErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{orgId}/clients/{clientId}/branding',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{orgId}/clients/{clientId}/branding',
+    ...options
 });
 
 /**
@@ -93,15 +93,15 @@ export const organizationClientBrandingGetBranding = <ThrowOnError extends boole
  * accounts return 404.
  */
 export const organizationClientBrandingUpsertBranding = <ThrowOnError extends boolean = true>(options: Options<OrganizationClientBrandingUpsertBrandingData, ThrowOnError>): RequestResult<OrganizationClientBrandingUpsertBrandingResponses, OrganizationClientBrandingUpsertBrandingErrors, ThrowOnError, 'data'> => (options.client ?? client).put<OrganizationClientBrandingUpsertBrandingResponses, OrganizationClientBrandingUpsertBrandingErrors, ThrowOnError, 'data'>({
-  ...formDataBodySerializer,
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{orgId}/clients/{clientId}/branding',
-  ...options,
-  headers: {
-    'Content-Type': null,
-    ...options.headers
-  }
+    ...formDataBodySerializer,
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{orgId}/clients/{clientId}/branding',
+    ...options,
+    headers: {
+        'Content-Type': null,
+        ...options.headers
+    }
 });
 
 /**
@@ -113,10 +113,10 @@ export const organizationClientBrandingUpsertBranding = <ThrowOnError extends bo
  * inaccessible clients, service accounts, or missing branding.
  */
 export const organizationClientBrandingDeleteLogo = <ThrowOnError extends boolean = true>(options: Options<OrganizationClientBrandingDeleteLogoData, ThrowOnError>): RequestResult<OrganizationClientBrandingDeleteLogoResponses, OrganizationClientBrandingDeleteLogoErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<OrganizationClientBrandingDeleteLogoResponses, OrganizationClientBrandingDeleteLogoErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{orgId}/clients/{clientId}/branding/logo',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{orgId}/clients/{clientId}/branding/logo',
+    ...options
 });
 
 /**
@@ -126,10 +126,10 @@ export const organizationClientBrandingDeleteLogo = <ThrowOnError extends boolea
  * sign-in flow.
  */
 export const accountGetExternalProviders = <ThrowOnError extends boolean = true>(options?: Options<AccountGetExternalProvidersData, ThrowOnError>): RequestResult<AccountGetExternalProvidersResponses, AccountGetExternalProvidersErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<AccountGetExternalProvidersResponses, AccountGetExternalProvidersErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/auth/external-providers',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/auth/external-providers',
+    ...options
 });
 
 /**
@@ -141,14 +141,14 @@ export const accountGetExternalProviders = <ThrowOnError extends boolean = true>
  * cookie persistence; failed password attempts count toward account lockout.
  */
 export const accountLogin = <ThrowOnError extends boolean = true>(options: Options<AccountLoginData, ThrowOnError>): RequestResult<AccountLoginResponses, AccountLoginErrors, ThrowOnError, 'data'> => (options.client ?? client).post<AccountLoginResponses, AccountLoginErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/auth/login',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/auth/login',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -159,14 +159,14 @@ export const accountLogin = <ThrowOnError extends boolean = true>(options: Optio
  * cookie and returns a signInTicket; repeated invalid codes can lock MFA verification.
  */
 export const accountVerifyMfaChallenge = <ThrowOnError extends boolean = true>(options: Options<AccountVerifyMfaChallengeData, ThrowOnError>): RequestResult<AccountVerifyMfaChallengeResponses, AccountVerifyMfaChallengeErrors, ThrowOnError, 'data'> => (options.client ?? client).post<AccountVerifyMfaChallengeResponses, AccountVerifyMfaChallengeErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/auth/mfa/verify',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/auth/mfa/verify',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -177,10 +177,10 @@ export const accountVerifyMfaChallenge = <ThrowOnError extends boolean = true>(o
  * the provider callback.
  */
 export const accountExternalLogin = <ThrowOnError extends boolean = true>(options?: Options<AccountExternalLoginData, ThrowOnError>): RequestResult<unknown, AccountExternalLoginErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<unknown, AccountExternalLoginErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/auth/external-login',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/auth/external-login',
+    ...options
 });
 
 /**
@@ -192,10 +192,10 @@ export const accountExternalLogin = <ThrowOnError extends boolean = true>(option
  * destinations fall back to the configured authentication app.
  */
 export const accountExternalLoginCallback = <ThrowOnError extends boolean = true>(options?: Options<AccountExternalLoginCallbackData, ThrowOnError>): RequestResult<unknown, AccountExternalLoginCallbackErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<unknown, AccountExternalLoginCallbackErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/auth/external-login-callback',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/auth/external-login-callback',
+    ...options
 });
 
 /**
@@ -207,10 +207,10 @@ export const accountExternalLoginCallback = <ThrowOnError extends boolean = true
  * return destination.
  */
 export const accountCompleteExternalRegistration = <ThrowOnError extends boolean = true>(options?: Options<AccountCompleteExternalRegistrationData, ThrowOnError>): RequestResult<unknown, AccountCompleteExternalRegistrationErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<unknown, AccountCompleteExternalRegistrationErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/auth/complete-external-registration',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/auth/complete-external-registration',
+    ...options
 });
 
 /**
@@ -221,10 +221,10 @@ export const accountCompleteExternalRegistration = <ThrowOnError extends boolean
  * local returnUrl or an allowed absolute origin, falling back to the authentication app.
  */
 export const accountExchangeTicket = <ThrowOnError extends boolean = true>(options?: Options<AccountExchangeTicketData, ThrowOnError>): RequestResult<unknown, AccountExchangeTicketErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<unknown, AccountExchangeTicketErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/auth/exchange-ticket',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/auth/exchange-ticket',
+    ...options
 });
 
 /**
@@ -236,10 +236,10 @@ export const accountExchangeTicket = <ThrowOnError extends boolean = true>(optio
  * redirect URI.
  */
 export const accountValidateRedirectUri = <ThrowOnError extends boolean = true>(options?: Options<AccountValidateRedirectUriData, ThrowOnError>): RequestResult<AccountValidateRedirectUriResponses, AccountValidateRedirectUriErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<AccountValidateRedirectUriResponses, AccountValidateRedirectUriErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/auth/redirect-uri/validate',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/auth/redirect-uri/validate',
+    ...options
 });
 
 /**
@@ -250,15 +250,15 @@ export const accountValidateRedirectUri = <ThrowOnError extends boolean = true>(
  * after sign-out.
  */
 export const accountSignOut = <ThrowOnError extends boolean = true>(options: Options<AccountSignOutData, ThrowOnError>): RequestResult<unknown, AccountSignOutErrors, ThrowOnError, 'data'> => (options.client ?? client).post<unknown, AccountSignOutErrors, ThrowOnError, 'data'>({
-  ...urlSearchParamsBodySerializer,
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/auth/sign-out',
-  ...options,
-  headers: {
-    'Content-Type': 'application/x-www-form-urlencoded',
-    ...options.headers
-  }
+    ...urlSearchParamsBodySerializer,
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/auth/sign-out',
+    ...options,
+    headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        ...options.headers
+    }
 });
 
 /**
@@ -270,14 +270,14 @@ export const accountSignOut = <ThrowOnError extends boolean = true>(options: Opt
  * carried into the verification link. Returns succeeded=true after requesting the verification email.
  */
 export const accountRegister = <ThrowOnError extends boolean = true>(options: Options<AccountRegisterData, ThrowOnError>): RequestResult<AccountRegisterResponses, AccountRegisterErrors, ThrowOnError, 'data'> => (options.client ?? client).post<AccountRegisterResponses, AccountRegisterErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/auth/register',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/auth/register',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -288,10 +288,10 @@ export const accountRegister = <ThrowOnError extends boolean = true>(options: Op
  * organization name.
  */
 export const accountGetClientTenant = <ThrowOnError extends boolean = true>(options: Options<AccountGetClientTenantData, ThrowOnError>): RequestResult<AccountGetClientTenantResponses, AccountGetClientTenantErrors, ThrowOnError, 'data'> => (options.client ?? client).get<AccountGetClientTenantResponses, AccountGetClientTenantErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/auth/client-tenant/{clientId}',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/auth/client-tenant/{clientId}',
+    ...options
 });
 
 /**
@@ -301,14 +301,14 @@ export const accountGetClientTenant = <ThrowOnError extends boolean = true>(opti
  * address. Unknown and unconfirmed addresses receive the same succeeded=true response.
  */
 export const accountForgotPassword = <ThrowOnError extends boolean = true>(options: Options<AccountForgotPasswordData, ThrowOnError>): RequestResult<AccountForgotPasswordResponses, AccountForgotPasswordErrors, ThrowOnError, 'data'> => (options.client ?? client).post<AccountForgotPasswordResponses, AccountForgotPasswordErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/auth/forgot-password',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/auth/forgot-password',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -319,14 +319,14 @@ export const accountForgotPassword = <ThrowOnError extends boolean = true>(optio
  * unknown account or invalid token returns a token problem.
  */
 export const accountResetPassword = <ThrowOnError extends boolean = true>(options: Options<AccountResetPasswordData, ThrowOnError>): RequestResult<AccountResetPasswordResponses, AccountResetPasswordErrors, ThrowOnError, 'data'> => (options.client ?? client).post<AccountResetPasswordResponses, AccountResetPasswordErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/auth/reset-password',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/auth/reset-password',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -336,10 +336,10 @@ export const accountResetPassword = <ThrowOnError extends boolean = true>(option
  * confirms the address and publishes the email-verification event without signing the user in.
  */
 export const accountVerifyEmail = <ThrowOnError extends boolean = true>(options?: Options<AccountVerifyEmailData, ThrowOnError>): RequestResult<AccountVerifyEmailResponses, AccountVerifyEmailErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<AccountVerifyEmailResponses, AccountVerifyEmailErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/auth/verify-email',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/auth/verify-email',
+    ...options
 });
 
 /**
@@ -350,14 +350,14 @@ export const accountVerifyEmail = <ThrowOnError extends boolean = true>(options?
  * a per-address rate limit.
  */
 export const accountSendMagicLink = <ThrowOnError extends boolean = true>(options: Options<AccountSendMagicLinkData, ThrowOnError>): RequestResult<AccountSendMagicLinkResponses, AccountSendMagicLinkErrors, ThrowOnError, 'data'> => (options.client ?? client).post<AccountSendMagicLinkResponses, AccountSendMagicLinkErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/auth/passwordless/magic-link',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/auth/passwordless/magic-link',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -368,10 +368,10 @@ export const accountSendMagicLink = <ThrowOnError extends boolean = true>(option
  * not return an access token.
  */
 export const accountVerifyMagicLink = <ThrowOnError extends boolean = true>(options?: Options<AccountVerifyMagicLinkData, ThrowOnError>): RequestResult<AccountVerifyMagicLinkResponses, AccountVerifyMagicLinkErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<AccountVerifyMagicLinkResponses, AccountVerifyMagicLinkErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/auth/passwordless/magic-link/verify',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/auth/passwordless/magic-link/verify',
+    ...options
 });
 
 /**
@@ -382,14 +382,14 @@ export const accountVerifyMagicLink = <ThrowOnError extends boolean = true>(opti
  * share a per-address rate limit.
  */
 export const accountSendOtp = <ThrowOnError extends boolean = true>(options: Options<AccountSendOtpData, ThrowOnError>): RequestResult<AccountSendOtpResponses, AccountSendOtpErrors, ThrowOnError, 'data'> => (options.client ?? client).post<AccountSendOtpResponses, AccountSendOtpErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/auth/passwordless/otp',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/auth/passwordless/otp',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -400,14 +400,14 @@ export const accountSendOtp = <ThrowOnError extends boolean = true>(options: Opt
  * RememberMe controls the eventual cookie persistence.
  */
 export const accountVerifyOtp = <ThrowOnError extends boolean = true>(options: Options<AccountVerifyOtpData, ThrowOnError>): RequestResult<AccountVerifyOtpResponses, AccountVerifyOtpErrors, ThrowOnError, 'data'> => (options.client ?? client).post<AccountVerifyOtpResponses, AccountVerifyOtpErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/auth/passwordless/otp/verify',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/auth/passwordless/otp/verify',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -418,14 +418,14 @@ export const accountVerifyOtp = <ThrowOnError extends boolean = true>(options: O
  * requests exceeding the per-user rate limit return problems.
  */
 export const accountChangeEmail = <ThrowOnError extends boolean = true>(options: Options<AccountChangeEmailData, ThrowOnError>): RequestResult<AccountChangeEmailResponses, AccountChangeEmailErrors, ThrowOnError, 'data'> => (options.client ?? client).post<AccountChangeEmailResponses, AccountChangeEmailErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/auth/change-email',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/auth/change-email',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -436,10 +436,10 @@ export const accountChangeEmail = <ThrowOnError extends boolean = true>(options:
  * pending requests or invalid tokens return problems.
  */
 export const accountConfirmEmailChange = <ThrowOnError extends boolean = true>(options?: Options<AccountConfirmEmailChangeData, ThrowOnError>): RequestResult<AccountConfirmEmailChangeResponses, AccountConfirmEmailChangeErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<AccountConfirmEmailChangeResponses, AccountConfirmEmailChangeErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/auth/confirm-email-change',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/auth/confirm-email-change',
+    ...options
 });
 
 /**
@@ -451,10 +451,10 @@ export const accountConfirmEmailChange = <ThrowOnError extends boolean = true>(o
  * transaction.
  */
 export const authorizeContextGet = <ThrowOnError extends boolean = true>(options?: Options<AuthorizeContextGetData, ThrowOnError>): RequestResult<AuthorizeContextGetResponses, AuthorizeContextGetErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<AuthorizeContextGetResponses, AuthorizeContextGetErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/auth/authorize-context',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/auth/authorize-context',
+    ...options
 });
 
 /**
@@ -464,10 +464,10 @@ export const authorizeContextGet = <ThrowOnError extends boolean = true>(options
  * pagination. Responses include redirect, scope, logout, and refresh-token settings but omit client secrets.
  */
 export const clientsGetAll = <ThrowOnError extends boolean = true>(options?: Options<ClientsGetAllData, ThrowOnError>): RequestResult<ClientsGetAllResponses, ClientsGetAllErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<ClientsGetAllResponses, ClientsGetAllErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/clients',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/clients',
+    ...options
 });
 
 /**
@@ -479,14 +479,14 @@ export const clientsGetAll = <ThrowOnError extends boolean = true>(options?: Opt
  * require HTTPS or loopback HTTP, and RefreshTokenLifetime is seconds from 60 to 31536000, defaulting to 86400.
  */
 export const clientsCreate = <ThrowOnError extends boolean = true>(options: Options<ClientsCreateData, ThrowOnError>): RequestResult<ClientsCreateResponses, ClientsCreateErrors, ThrowOnError, 'data'> => (options.client ?? client).post<ClientsCreateResponses, ClientsCreateErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/clients',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/clients',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -496,10 +496,10 @@ export const clientsCreate = <ThrowOnError extends boolean = true>(options: Opti
  * content. Returns 404 when the record does not exist.
  */
 export const clientsDelete = <ThrowOnError extends boolean = true>(options: Options<ClientsDeleteData, ThrowOnError>): RequestResult<ClientsDeleteResponses, ClientsDeleteErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<ClientsDeleteResponses, ClientsDeleteErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/clients/{id}',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/clients/{id}',
+    ...options
 });
 
 /**
@@ -509,10 +509,10 @@ export const clientsDelete = <ThrowOnError extends boolean = true>(options: Opti
  * configuration without the client secret. Returns 404 when the record does not exist.
  */
 export const clientsGetById = <ThrowOnError extends boolean = true>(options: Options<ClientsGetByIdData, ThrowOnError>): RequestResult<ClientsGetByIdResponses, ClientsGetByIdErrors, ThrowOnError, 'data'> => (options.client ?? client).get<ClientsGetByIdResponses, ClientsGetByIdErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/clients/{id}',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/clients/{id}',
+    ...options
 });
 
 /**
@@ -524,14 +524,14 @@ export const clientsGetById = <ThrowOnError extends boolean = true>(options: Opt
  * Returns the updated configuration or 404 for an unknown record.
  */
 export const clientsUpdate = <ThrowOnError extends boolean = true>(options: Options<ClientsUpdateData, ThrowOnError>): RequestResult<ClientsUpdateResponses, ClientsUpdateErrors, ThrowOnError, 'data'> => (options.client ?? client).put<ClientsUpdateResponses, ClientsUpdateErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/clients/{id}',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/clients/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -542,10 +542,10 @@ export const clientsUpdate = <ThrowOnError extends boolean = true>(options: Opti
  * return the new secret.
  */
 export const clientsRotateSecret = <ThrowOnError extends boolean = true>(options: Options<ClientsRotateSecretData, ThrowOnError>): RequestResult<ClientsRotateSecretResponses, ClientsRotateSecretErrors, ThrowOnError, 'data'> => (options.client ?? client).post<ClientsRotateSecretResponses, ClientsRotateSecretErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/clients/{id}/rotate-secret',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/clients/{id}/rotate-secret',
+    ...options
 });
 
 /**
@@ -555,10 +555,10 @@ export const clientsRotateSecret = <ThrowOnError extends boolean = true>(options
  * user overrides taking precedence over tenant overrides and registered defaults.
  */
 export const identitySettingsGetConfig = <ThrowOnError extends boolean = true>(options?: Options<IdentitySettingsGetConfigData, ThrowOnError>): RequestResult<IdentitySettingsGetConfigResponses, IdentitySettingsGetConfigErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<IdentitySettingsGetConfigResponses, IdentitySettingsGetConfigErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/config',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/config',
+    ...options
 });
 
 /**
@@ -569,10 +569,10 @@ export const identitySettingsGetConfig = <ThrowOnError extends boolean = true>(o
  * accepted; system keys and unknown keys are rejected.
  */
 export const identitySettingsDeleteTenantSetting = <ThrowOnError extends boolean = true>(options?: Options<IdentitySettingsDeleteTenantSettingData, ThrowOnError>): RequestResult<IdentitySettingsDeleteTenantSettingResponses, IdentitySettingsDeleteTenantSettingErrors, ThrowOnError, 'data'> => (options?.client ?? client).delete<IdentitySettingsDeleteTenantSettingResponses, IdentitySettingsDeleteTenantSettingErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/settings/tenant',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/settings/tenant',
+    ...options
 });
 
 /**
@@ -582,10 +582,10 @@ export const identitySettingsDeleteTenantSetting = <ThrowOnError extends boolean
  * registered defaults, including each setting source and available metadata.
  */
 export const identitySettingsGetTenantSettings = <ThrowOnError extends boolean = true>(options?: Options<IdentitySettingsGetTenantSettingsData, ThrowOnError>): RequestResult<IdentitySettingsGetTenantSettingsResponses, IdentitySettingsGetTenantSettingsErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<IdentitySettingsGetTenantSettingsResponses, IdentitySettingsGetTenantSettingsErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/settings/tenant',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/settings/tenant',
+    ...options
 });
 
 /**
@@ -596,14 +596,14 @@ export const identitySettingsGetTenantSettings = <ThrowOnError extends boolean =
  * and unknown keys are rejected; success returns no content.
  */
 export const identitySettingsUpsertTenantSetting = <ThrowOnError extends boolean = true>(options: Options<IdentitySettingsUpsertTenantSettingData, ThrowOnError>): RequestResult<IdentitySettingsUpsertTenantSettingResponses, IdentitySettingsUpsertTenantSettingErrors, ThrowOnError, 'data'> => (options.client ?? client).put<IdentitySettingsUpsertTenantSettingResponses, IdentitySettingsUpsertTenantSettingErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/settings/tenant',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/settings/tenant',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -614,10 +614,10 @@ export const identitySettingsUpsertTenantSetting = <ThrowOnError extends boolean
  * and unknown keys are rejected.
  */
 export const identitySettingsDeleteUserSetting = <ThrowOnError extends boolean = true>(options?: Options<IdentitySettingsDeleteUserSettingData, ThrowOnError>): RequestResult<IdentitySettingsDeleteUserSettingResponses, IdentitySettingsDeleteUserSettingErrors, ThrowOnError, 'data'> => (options?.client ?? client).delete<IdentitySettingsDeleteUserSettingResponses, IdentitySettingsDeleteUserSettingErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/settings/user',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/settings/user',
+    ...options
 });
 
 /**
@@ -627,10 +627,10 @@ export const identitySettingsDeleteUserSetting = <ThrowOnError extends boolean =
  * overrides and registered defaults, including each value source and available metadata.
  */
 export const identitySettingsGetUserSettings = <ThrowOnError extends boolean = true>(options?: Options<IdentitySettingsGetUserSettingsData, ThrowOnError>): RequestResult<IdentitySettingsGetUserSettingsResponses, IdentitySettingsGetUserSettingsErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<IdentitySettingsGetUserSettingsResponses, IdentitySettingsGetUserSettingsErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/settings/user',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/settings/user',
+    ...options
 });
 
 /**
@@ -641,14 +641,14 @@ export const identitySettingsGetUserSettings = <ThrowOnError extends boolean = t
  * success returns no content.
  */
 export const identitySettingsUpsertUserSetting = <ThrowOnError extends boolean = true>(options: Options<IdentitySettingsUpsertUserSettingData, ThrowOnError>): RequestResult<IdentitySettingsUpsertUserSettingResponses, IdentitySettingsUpsertUserSettingErrors, ThrowOnError, 'data'> => (options.client ?? client).put<IdentitySettingsUpsertUserSettingResponses, IdentitySettingsUpsertUserSettingErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/settings/user',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/settings/user',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -658,10 +658,10 @@ export const identitySettingsUpsertUserSetting = <ThrowOnError extends boolean =
  * without invitation tokens. skip is a zero-based offset and take is the maximum number of results.
  */
 export const invitationsGetByTenant = <ThrowOnError extends boolean = true>(options?: Options<InvitationsGetByTenantData, ThrowOnError>): RequestResult<InvitationsGetByTenantResponses, InvitationsGetByTenantErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<InvitationsGetByTenantResponses, InvitationsGetByTenantErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/invitations',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/invitations',
+    ...options
 });
 
 /**
@@ -672,14 +672,14 @@ export const invitationsGetByTenant = <ThrowOnError extends boolean = true>(opti
  * be invited; the response includes invitation status and expiry.
  */
 export const invitationsCreate = <ThrowOnError extends boolean = true>(options: Options<InvitationsCreateData, ThrowOnError>): RequestResult<InvitationsCreateResponses, InvitationsCreateErrors, ThrowOnError, 'data'> => (options.client ?? client).post<InvitationsCreateResponses, InvitationsCreateErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/invitations',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/invitations',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -689,10 +689,10 @@ export const invitationsCreate = <ThrowOnError extends boolean = true>(options: 
  * preventing acceptance. An invitation outside the resolved tenant or a missing invitation returns 404.
  */
 export const invitationsRevoke = <ThrowOnError extends boolean = true>(options: Options<InvitationsRevokeData, ThrowOnError>): RequestResult<InvitationsRevokeResponses, InvitationsRevokeErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<InvitationsRevokeResponses, InvitationsRevokeErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/invitations/{id}',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/invitations/{id}',
+    ...options
 });
 
 /**
@@ -703,10 +703,10 @@ export const invitationsRevoke = <ThrowOnError extends boolean = true>(options: 
  * acceptance is allowed; unknown tokens return 404.
  */
 export const invitationsVerify = <ThrowOnError extends boolean = true>(options: Options<InvitationsVerifyData, ThrowOnError>): RequestResult<InvitationsVerifyResponses, InvitationsVerifyErrors, ThrowOnError, 'data'> => (options.client ?? client).get<InvitationsVerifyResponses, InvitationsVerifyErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/invitations/verify/{token}',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/invitations/verify/{token}',
+    ...options
 });
 
 /**
@@ -717,10 +717,10 @@ export const invitationsVerify = <ThrowOnError extends boolean = true>(options: 
  * role. Expired invitations and suspended or denied memberships are rejected.
  */
 export const invitationsAccept = <ThrowOnError extends boolean = true>(options: Options<InvitationsAcceptData, ThrowOnError>): RequestResult<InvitationsAcceptResponses, InvitationsAcceptErrors, ThrowOnError, 'data'> => (options.client ?? client).post<InvitationsAcceptResponses, InvitationsAcceptErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/invitations/{token}/accept',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/invitations/{token}/accept',
+    ...options
 });
 
 /**
@@ -731,10 +731,10 @@ export const invitationsAccept = <ThrowOnError extends boolean = true>(options: 
  * scopes.
  */
 export const meAuthorizationsListConnectedApplications = <ThrowOnError extends boolean = true>(options?: Options<MeAuthorizationsListConnectedApplicationsData, ThrowOnError>): RequestResult<MeAuthorizationsListConnectedApplicationsResponses, MeAuthorizationsListConnectedApplicationsErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<MeAuthorizationsListConnectedApplicationsResponses, MeAuthorizationsListConnectedApplicationsErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/me/authorizations',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/me/authorizations',
+    ...options
 });
 
 /**
@@ -745,10 +745,10 @@ export const meAuthorizationsListConnectedApplications = <ThrowOnError extends b
  * application. A missing, invalid, or other user consent returns 404.
  */
 export const meAuthorizationsWithdrawConsent = <ThrowOnError extends boolean = true>(options: Options<MeAuthorizationsWithdrawConsentData, ThrowOnError>): RequestResult<MeAuthorizationsWithdrawConsentResponses, MeAuthorizationsWithdrawConsentErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<MeAuthorizationsWithdrawConsentResponses, MeAuthorizationsWithdrawConsentErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/me/authorizations/{authorizationId}',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/me/authorizations/{authorizationId}',
+    ...options
 });
 
 /**
@@ -759,10 +759,10 @@ export const meAuthorizationsWithdrawConsent = <ThrowOnError extends boolean = t
  * ordered by name.
  */
 export const meGetOrganizations = <ThrowOnError extends boolean = true>(options?: Options<MeGetOrganizationsData, ThrowOnError>): RequestResult<MeGetOrganizationsResponses, MeGetOrganizationsErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<MeGetOrganizationsResponses, MeGetOrganizationsErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/me/organizations',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/me/organizations',
+    ...options
 });
 
 /**
@@ -772,10 +772,10 @@ export const meGetOrganizations = <ThrowOnError extends boolean = true>(options?
  * remaining backup codes. MFA belongs to the account across organizations.
  */
 export const mfaGetStatus = <ThrowOnError extends boolean = true>(options?: Options<MfaGetStatusData, ThrowOnError>): RequestResult<MfaGetStatusResponses, MfaGetStatusErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<MfaGetStatusResponses, MfaGetStatusErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/mfa/status',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/mfa/status',
+    ...options
 });
 
 /**
@@ -786,10 +786,10 @@ export const mfaGetStatus = <ThrowOnError extends boolean = true>(options?: Opti
  * code.
  */
 export const mfaEnrollTotp = <ThrowOnError extends boolean = true>(options?: Options<MfaEnrollTotpData, ThrowOnError>): RequestResult<MfaEnrollTotpResponses, MfaEnrollTotpErrors, ThrowOnError, 'data'> => (options?.client ?? client).post<MfaEnrollTotpResponses, MfaEnrollTotpErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/mfa/enroll/totp',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/mfa/enroll/totp',
+    ...options
 });
 
 /**
@@ -801,14 +801,14 @@ export const mfaEnrollTotp = <ThrowOnError extends boolean = true>(options?: Opt
  * sign-in cookie.
  */
 export const mfaConfirmEnrollment = <ThrowOnError extends boolean = true>(options: Options<MfaConfirmEnrollmentData, ThrowOnError>): RequestResult<MfaConfirmEnrollmentResponses, MfaConfirmEnrollmentErrors, ThrowOnError, 'data'> => (options.client ?? client).post<MfaConfirmEnrollmentResponses, MfaConfirmEnrollmentErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/mfa/enroll/confirm',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/mfa/enroll/confirm',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -818,14 +818,14 @@ export const mfaConfirmEnrollment = <ThrowOnError extends boolean = true>(option
  * backup codes. Returns a problem when the password is invalid or MFA is already disabled.
  */
 export const mfaDisable = <ThrowOnError extends boolean = true>(options: Options<MfaDisableData, ThrowOnError>): RequestResult<MfaDisableResponses, MfaDisableErrors, ThrowOnError, 'data'> => (options.client ?? client).post<MfaDisableResponses, MfaDisableErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/mfa/disable',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/mfa/disable',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -835,14 +835,14 @@ export const mfaDisable = <ThrowOnError extends boolean = true>(options: Options
  * and returns their plaintext values. Previously issued backup codes stop working.
  */
 export const mfaRegenerateBackupCodes = <ThrowOnError extends boolean = true>(options: Options<MfaRegenerateBackupCodesData, ThrowOnError>): RequestResult<MfaRegenerateBackupCodesResponses, MfaRegenerateBackupCodesErrors, ThrowOnError, 'data'> => (options.client ?? client).post<MfaRegenerateBackupCodesResponses, MfaRegenerateBackupCodesErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/mfa/backup-codes/regenerate',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/mfa/backup-codes/regenerate',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -853,10 +853,10 @@ export const mfaRegenerateBackupCodes = <ThrowOnError extends boolean = true>(op
  * exist.
  */
 export const mfaAdminDisableMfa = <ThrowOnError extends boolean = true>(options: Options<MfaAdminDisableMfaData, ThrowOnError>): RequestResult<MfaAdminDisableMfaResponses, MfaAdminDisableMfaErrors, ThrowOnError, 'data'> => (options.client ?? client).post<MfaAdminDisableMfaResponses, MfaAdminDisableMfaErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/mfa/admin/{userId}/disable',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/mfa/admin/{userId}/disable',
+    ...options
 });
 
 /**
@@ -866,10 +866,10 @@ export const mfaAdminDisableMfa = <ThrowOnError extends boolean = true>(options:
  * state. Returns succeeded=true and records the current user as the actor in the lockout-cleared event.
  */
 export const mfaAdminClearLockout = <ThrowOnError extends boolean = true>(options: Options<MfaAdminClearLockoutData, ThrowOnError>): RequestResult<MfaAdminClearLockoutResponses, MfaAdminClearLockoutErrors, ThrowOnError, 'data'> => (options.client ?? client).post<MfaAdminClearLockoutResponses, MfaAdminClearLockoutErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/mfa/admin/{userId}/clear-lockout',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/mfa/admin/{userId}/clear-lockout',
+    ...options
 });
 
 /**
@@ -879,10 +879,10 @@ export const mfaAdminClearLockout = <ThrowOnError extends boolean = true>(option
  * The authentication app exchanges this token for an MFA partial-auth cookie to continue enrollment.
  */
 export const mfaIssueEnrollmentToken = <ThrowOnError extends boolean = true>(options?: Options<MfaIssueEnrollmentTokenData, ThrowOnError>): RequestResult<MfaIssueEnrollmentTokenResponses, MfaIssueEnrollmentTokenErrors, ThrowOnError, 'data'> => (options?.client ?? client).post<MfaIssueEnrollmentTokenResponses, MfaIssueEnrollmentTokenErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/mfa/enroll/issue-token',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/mfa/enroll/issue-token',
+    ...options
 });
 
 /**
@@ -893,10 +893,10 @@ export const mfaIssueEnrollmentToken = <ThrowOnError extends boolean = true>(opt
  * continue with TOTP enrollment.
  */
 export const mfaExchangeEnrollmentToken = <ThrowOnError extends boolean = true>(options?: Options<MfaExchangeEnrollmentTokenData, ThrowOnError>): RequestResult<MfaExchangeEnrollmentTokenResponses, MfaExchangeEnrollmentTokenErrors, ThrowOnError, 'data'> => (options?.client ?? client).post<MfaExchangeEnrollmentTokenResponses, MfaExchangeEnrollmentTokenErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/mfa/enroll/exchange-token',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/mfa/enroll/exchange-token',
+    ...options
 });
 
 /**
@@ -907,10 +907,10 @@ export const mfaExchangeEnrollmentToken = <ThrowOnError extends boolean = true>(
  * service accounts with configuration and status, without secrets.
  */
 export const organizationClientsList = <ThrowOnError extends boolean = true>(options: Options<OrganizationClientsListData, ThrowOnError>): RequestResult<OrganizationClientsListResponses, OrganizationClientsListErrors, ThrowOnError, 'data'> => (options.client ?? client).get<OrganizationClientsListResponses, OrganizationClientsListErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{orgId}/clients',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{orgId}/clients',
+    ...options
 });
 
 /**
@@ -923,14 +923,14 @@ export const organizationClientsList = <ThrowOnError extends boolean = true>(opt
  * client secret once, with issuer and API URLs.
  */
 export const organizationClientsRegister = <ThrowOnError extends boolean = true>(options: Options<OrganizationClientsRegisterData, ThrowOnError>): RequestResult<OrganizationClientsRegisterResponses, OrganizationClientsRegisterErrors, ThrowOnError, 'data'> => (options.client ?? client).post<OrganizationClientsRegisterResponses, OrganizationClientsRegisterErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{orgId}/clients',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{orgId}/clients',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -942,14 +942,14 @@ export const organizationClientsRegister = <ThrowOnError extends boolean = true>
  * issued access as part of rotation.
  */
 export const organizationClientsRotateSecret = <ThrowOnError extends boolean = true>(options: Options<OrganizationClientsRotateSecretData, ThrowOnError>): RequestResult<OrganizationClientsRotateSecretResponses, OrganizationClientsRotateSecretErrors, ThrowOnError, 'data'> => (options.client ?? client).post<OrganizationClientsRotateSecretResponses, OrganizationClientsRotateSecretErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{orgId}/clients/{clientId}/rotate-secret',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{orgId}/clients/{clientId}/rotate-secret',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -961,10 +961,10 @@ export const organizationClientsRotateSecret = <ThrowOnError extends boolean = t
  * organization returns 404.
  */
 export const organizationClientsDelete = <ThrowOnError extends boolean = true>(options: Options<OrganizationClientsDeleteData, ThrowOnError>): RequestResult<OrganizationClientsDeleteResponses, OrganizationClientsDeleteErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<OrganizationClientsDeleteResponses, OrganizationClientsDeleteErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{orgId}/clients/{clientId}',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{orgId}/clients/{clientId}',
+    ...options
 });
 
 /**
@@ -975,10 +975,10 @@ export const organizationClientsDelete = <ThrowOnError extends boolean = true>(o
  * status without a secret. A missing client or one owned by another organization returns 404.
  */
 export const organizationClientsGetById = <ThrowOnError extends boolean = true>(options: Options<OrganizationClientsGetByIdData, ThrowOnError>): RequestResult<OrganizationClientsGetByIdResponses, OrganizationClientsGetByIdErrors, ThrowOnError, 'data'> => (options.client ?? client).get<OrganizationClientsGetByIdResponses, OrganizationClientsGetByIdErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{orgId}/clients/{clientId}',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{orgId}/clients/{clientId}',
+    ...options
 });
 
 /**
@@ -991,14 +991,14 @@ export const organizationClientsGetById = <ThrowOnError extends boolean = true>(
  * rejected.
  */
 export const organizationClientsUpdate = <ThrowOnError extends boolean = true>(options: Options<OrganizationClientsUpdateData, ThrowOnError>): RequestResult<OrganizationClientsUpdateResponses, OrganizationClientsUpdateErrors, ThrowOnError, 'data'> => (options.client ?? client).patch<OrganizationClientsUpdateResponses, OrganizationClientsUpdateErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{orgId}/clients/{clientId}',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{orgId}/clients/{clientId}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -1009,10 +1009,10 @@ export const organizationClientsUpdate = <ThrowOnError extends boolean = true>(o
  * retaining registration, branding, and permanent consents. Returns the updated client status.
  */
 export const organizationClientsSuspend = <ThrowOnError extends boolean = true>(options: Options<OrganizationClientsSuspendData, ThrowOnError>): RequestResult<OrganizationClientsSuspendResponses, OrganizationClientsSuspendErrors, ThrowOnError, 'data'> => (options.client ?? client).post<OrganizationClientsSuspendResponses, OrganizationClientsSuspendErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{orgId}/clients/{clientId}/suspend',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{orgId}/clients/{clientId}/suspend',
+    ...options
 });
 
 /**
@@ -1024,10 +1024,10 @@ export const organizationClientsSuspend = <ThrowOnError extends boolean = true>(
  * restrictions still apply.
  */
 export const organizationClientsReinstate = <ThrowOnError extends boolean = true>(options: Options<OrganizationClientsReinstateData, ThrowOnError>): RequestResult<OrganizationClientsReinstateResponses, OrganizationClientsReinstateErrors, ThrowOnError, 'data'> => (options.client ?? client).post<OrganizationClientsReinstateResponses, OrganizationClientsReinstateErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{orgId}/clients/{clientId}/reinstate',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{orgId}/clients/{clientId}/reinstate',
+    ...options
 });
 
 /**
@@ -1038,10 +1038,10 @@ export const organizationClientsReinstate = <ThrowOnError extends boolean = true
  * unchanged.
  */
 export const organizationClientsLiftPlatformSuspension = <ThrowOnError extends boolean = true>(options: Options<OrganizationClientsLiftPlatformSuspensionData, ThrowOnError>): RequestResult<OrganizationClientsLiftPlatformSuspensionResponses, OrganizationClientsLiftPlatformSuspensionErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<OrganizationClientsLiftPlatformSuspensionResponses, OrganizationClientsLiftPlatformSuspensionErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{orgId}/clients/{clientId}/platform-suspension',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{orgId}/clients/{clientId}/platform-suspension',
+    ...options
 });
 
 /**
@@ -1052,27 +1052,27 @@ export const organizationClientsLiftPlatformSuspension = <ThrowOnError extends b
  * returns 404.
  */
 export const organizationClientsPlacePlatformSuspension = <ThrowOnError extends boolean = true>(options: Options<OrganizationClientsPlacePlatformSuspensionData, ThrowOnError>): RequestResult<OrganizationClientsPlacePlatformSuspensionResponses, OrganizationClientsPlacePlatformSuspensionErrors, ThrowOnError, 'data'> => (options.client ?? client).post<OrganizationClientsPlacePlatformSuspensionResponses, OrganizationClientsPlacePlatformSuspensionErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{orgId}/clients/{clientId}/platform-suspension',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{orgId}/clients/{clientId}/platform-suspension',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
  * Enable observability for an existing organization client.
  *
  * Requires OrganizationClientsManage. Reveals a separate server ingestion credential once.
- *             Provisioning runs asynchronously; a temporary gateway outage does not fail this operation.
+ * Provisioning runs asynchronously; a temporary gateway outage does not fail this operation.
  */
 export const organizationClientsEnableObservability = <ThrowOnError extends boolean = true>(options: Options<OrganizationClientsEnableObservabilityData, ThrowOnError>): RequestResult<OrganizationClientsEnableObservabilityResponses, OrganizationClientsEnableObservabilityErrors, ThrowOnError, 'data'> => (options.client ?? client).post<OrganizationClientsEnableObservabilityResponses, OrganizationClientsEnableObservabilityErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{orgId}/clients/{clientId}/observability',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{orgId}/clients/{clientId}/observability',
+    ...options
 });
 
 /**
@@ -1081,10 +1081,10 @@ export const organizationClientsEnableObservability = <ThrowOnError extends bool
  * Requires OrganizationClientsManage. Reveals the replacement secret once.
  */
 export const organizationClientsRotateObservability = <ThrowOnError extends boolean = true>(options: Options<OrganizationClientsRotateObservabilityData, ThrowOnError>): RequestResult<OrganizationClientsRotateObservabilityResponses, OrganizationClientsRotateObservabilityErrors, ThrowOnError, 'data'> => (options.client ?? client).post<OrganizationClientsRotateObservabilityResponses, OrganizationClientsRotateObservabilityErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{orgId}/clients/{clientId}/observability/rotate',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{orgId}/clients/{clientId}/observability/rotate',
+    ...options
 });
 
 /**
@@ -1093,10 +1093,10 @@ export const organizationClientsRotateObservability = <ThrowOnError extends bool
  * Requires OrganizationClientsManage. Returns pending revocation until gateway acknowledgement.
  */
 export const organizationClientsRevokeObservability = <ThrowOnError extends boolean = true>(options: Options<OrganizationClientsRevokeObservabilityData, ThrowOnError>): RequestResult<OrganizationClientsRevokeObservabilityResponses, OrganizationClientsRevokeObservabilityErrors, ThrowOnError, 'data'> => (options.client ?? client).post<OrganizationClientsRevokeObservabilityResponses, OrganizationClientsRevokeObservabilityErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{orgId}/clients/{clientId}/observability/revoke',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{orgId}/clients/{clientId}/observability/revoke',
+    ...options
 });
 
 /**
@@ -1105,10 +1105,10 @@ export const organizationClientsRevokeObservability = <ThrowOnError extends bool
  * Requires OrganizationClientsManage. Revokes ingestion when the gateway acknowledges the change.
  */
 export const organizationClientsDisableObservability = <ThrowOnError extends boolean = true>(options: Options<OrganizationClientsDisableObservabilityData, ThrowOnError>): RequestResult<OrganizationClientsDisableObservabilityResponses, OrganizationClientsDisableObservabilityErrors, ThrowOnError, 'data'> => (options.client ?? client).post<OrganizationClientsDisableObservabilityResponses, OrganizationClientsDisableObservabilityErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{orgId}/clients/{clientId}/observability/disable',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{orgId}/clients/{clientId}/observability/disable',
+    ...options
 });
 
 /**
@@ -1119,10 +1119,10 @@ export const organizationClientsDisableObservability = <ThrowOnError extends boo
  * zero-based offset and max is the result limit before this tenant filter.
  */
 export const organizationsGetAll = <ThrowOnError extends boolean = true>(options?: Options<OrganizationsGetAllData, ThrowOnError>): RequestResult<OrganizationsGetAllResponses, OrganizationsGetAllErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<OrganizationsGetAllResponses, OrganizationsGetAllErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations',
+    ...options
 });
 
 /**
@@ -1132,14 +1132,14 @@ export const organizationsGetAll = <ThrowOnError extends boolean = true>(options
  * enrolls the caller as an owner with the admin role, then returns the organization ID.
  */
 export const organizationsCreate = <ThrowOnError extends boolean = true>(options: Options<OrganizationsCreateData, ThrowOnError>): RequestResult<OrganizationsCreateResponses, OrganizationsCreateErrors, ThrowOnError, 'data'> => (options.client ?? client).post<OrganizationsCreateResponses, OrganizationsCreateErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -1151,14 +1151,14 @@ export const organizationsCreate = <ThrowOnError extends boolean = true>(options
  * identity settings, then requests cleanup in other modules.
  */
 export const organizationsDelete = <ThrowOnError extends boolean = true>(options: Options<OrganizationsDeleteData, ThrowOnError>): RequestResult<OrganizationsDeleteResponses, OrganizationsDeleteErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<OrganizationsDeleteResponses, OrganizationsDeleteErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{id}',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -1169,10 +1169,10 @@ export const organizationsDelete = <ThrowOnError extends boolean = true>(options
  * or 404 when the organization is missing or inaccessible.
  */
 export const organizationsGetById = <ThrowOnError extends boolean = true>(options: Options<OrganizationsGetByIdData, ThrowOnError>): RequestResult<OrganizationsGetByIdResponses, OrganizationsGetByIdErrors, ThrowOnError, 'data'> => (options.client ?? client).get<OrganizationsGetByIdResponses, OrganizationsGetByIdErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{id}',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{id}',
+    ...options
 });
 
 /**
@@ -1183,10 +1183,10 @@ export const organizationsGetById = <ThrowOnError extends boolean = true>(option
  * for active memberships in the addressed organization.
  */
 export const organizationsGetMembers = <ThrowOnError extends boolean = true>(options: Options<OrganizationsGetMembersData, ThrowOnError>): RequestResult<OrganizationsGetMembersResponses, OrganizationsGetMembersErrors, ThrowOnError, 'data'> => (options.client ?? client).get<OrganizationsGetMembersResponses, OrganizationsGetMembersErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{id}/members',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{id}/members',
+    ...options
 });
 
 /**
@@ -1198,14 +1198,14 @@ export const organizationsGetMembers = <ThrowOnError extends boolean = true>(opt
  * pending, denied, or suspended.
  */
 export const organizationsAddMember = <ThrowOnError extends boolean = true>(options: Options<OrganizationsAddMemberData, ThrowOnError>): RequestResult<OrganizationsAddMemberResponses, OrganizationsAddMemberErrors, ThrowOnError, 'data'> => (options.client ?? client).post<OrganizationsAddMemberResponses, OrganizationsAddMemberErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{id}/members',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{id}/members',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -1216,10 +1216,10 @@ export const organizationsAddMember = <ThrowOnError extends boolean = true>(opti
  * revokes its access. Removing the last active owner is rejected.
  */
 export const organizationsRemoveMember = <ThrowOnError extends boolean = true>(options: Options<OrganizationsRemoveMemberData, ThrowOnError>): RequestResult<OrganizationsRemoveMemberResponses, OrganizationsRemoveMemberErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<OrganizationsRemoveMemberResponses, OrganizationsRemoveMemberErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{id}/members/{userId}',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{id}/members/{userId}',
+    ...options
 });
 
 /**
@@ -1230,10 +1230,10 @@ export const organizationsRemoveMember = <ThrowOnError extends boolean = true>(o
  * request times, oldest first.
  */
 export const organizationsGetPendingMembers = <ThrowOnError extends boolean = true>(options: Options<OrganizationsGetPendingMembersData, ThrowOnError>): RequestResult<unknown, OrganizationsGetPendingMembersErrors, ThrowOnError, 'data'> => (options.client ?? client).get<unknown, OrganizationsGetPendingMembersErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{id}/members/pending',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{id}/members/pending',
+    ...options
 });
 
 /**
@@ -1244,10 +1244,10 @@ export const organizationsGetPendingMembers = <ThrowOnError extends boolean = tr
  * with user profiles, ordered by most recent membership update.
  */
 export const organizationsGetSuspendedMembers = <ThrowOnError extends boolean = true>(options: Options<OrganizationsGetSuspendedMembersData, ThrowOnError>): RequestResult<unknown, OrganizationsGetSuspendedMembersErrors, ThrowOnError, 'data'> => (options.client ?? client).get<unknown, OrganizationsGetSuspendedMembersErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{id}/members/suspended',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{id}/members/suspended',
+    ...options
 });
 
 /**
@@ -1258,10 +1258,10 @@ export const organizationsGetSuspendedMembers = <ThrowOnError extends boolean = 
  * requester profiles, ordered by most recent review.
  */
 export const organizationsGetDeniedMembers = <ThrowOnError extends boolean = true>(options: Options<OrganizationsGetDeniedMembersData, ThrowOnError>): RequestResult<unknown, OrganizationsGetDeniedMembersErrors, ThrowOnError, 'data'> => (options.client ?? client).get<unknown, OrganizationsGetDeniedMembersErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{id}/members/denied',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{id}/members/denied',
+    ...options
 });
 
 /**
@@ -1272,10 +1272,10 @@ export const organizationsGetDeniedMembers = <ThrowOnError extends boolean = tru
  * and grants the organization default role. A membership that is not pending is rejected.
  */
 export const organizationsApproveMember = <ThrowOnError extends boolean = true>(options: Options<OrganizationsApproveMemberData, ThrowOnError>): RequestResult<OrganizationsApproveMemberResponses, OrganizationsApproveMemberErrors, ThrowOnError, 'data'> => (options.client ?? client).post<OrganizationsApproveMemberResponses, OrganizationsApproveMemberErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{id}/members/{userId}/approve',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{id}/members/{userId}/approve',
+    ...options
 });
 
 /**
@@ -1286,10 +1286,10 @@ export const organizationsApproveMember = <ThrowOnError extends boolean = true>(
  * denied. A membership that is not pending is rejected.
  */
 export const organizationsDenyMember = <ThrowOnError extends boolean = true>(options: Options<OrganizationsDenyMemberData, ThrowOnError>): RequestResult<OrganizationsDenyMemberResponses, OrganizationsDenyMemberErrors, ThrowOnError, 'data'> => (options.client ?? client).post<OrganizationsDenyMemberResponses, OrganizationsDenyMemberErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{id}/members/{userId}/deny',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{id}/members/{userId}/deny',
+    ...options
 });
 
 /**
@@ -1300,10 +1300,10 @@ export const organizationsDenyMember = <ThrowOnError extends boolean = true>(opt
  * the user can request access again immediately. This does not grant access.
  */
 export const organizationsClearDenial = <ThrowOnError extends boolean = true>(options: Options<OrganizationsClearDenialData, ThrowOnError>): RequestResult<OrganizationsClearDenialResponses, OrganizationsClearDenialErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<OrganizationsClearDenialResponses, OrganizationsClearDenialErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{id}/members/{userId}/denial',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{id}/members/{userId}/denial',
+    ...options
 });
 
 /**
@@ -1314,10 +1314,10 @@ export const organizationsClearDenial = <ThrowOnError extends boolean = true>(op
  * and revokes its access while retaining its roles. Suspending the last active owner is rejected.
  */
 export const organizationsSuspendMember = <ThrowOnError extends boolean = true>(options: Options<OrganizationsSuspendMemberData, ThrowOnError>): RequestResult<OrganizationsSuspendMemberResponses, OrganizationsSuspendMemberErrors, ThrowOnError, 'data'> => (options.client ?? client).post<OrganizationsSuspendMemberResponses, OrganizationsSuspendMemberErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{id}/members/{userId}/suspend',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{id}/members/{userId}/suspend',
+    ...options
 });
 
 /**
@@ -1328,10 +1328,10 @@ export const organizationsSuspendMember = <ThrowOnError extends boolean = true>(
  * membership with its retained roles. Revoked tokens remain revoked.
  */
 export const organizationsReinstateMember = <ThrowOnError extends boolean = true>(options: Options<OrganizationsReinstateMemberData, ThrowOnError>): RequestResult<OrganizationsReinstateMemberResponses, OrganizationsReinstateMemberErrors, ThrowOnError, 'data'> => (options.client ?? client).post<OrganizationsReinstateMemberResponses, OrganizationsReinstateMemberErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{id}/members/{userId}/reinstate',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{id}/members/{userId}/reinstate',
+    ...options
 });
 
 /**
@@ -1342,10 +1342,10 @@ export const organizationsReinstateMember = <ThrowOnError extends boolean = true
  * this action for non-global administrators.
  */
 export const organizationsLeave = <ThrowOnError extends boolean = true>(options: Options<OrganizationsLeaveData, ThrowOnError>): RequestResult<OrganizationsLeaveResponses, OrganizationsLeaveErrors, ThrowOnError, 'data'> => (options.client ?? client).post<OrganizationsLeaveResponses, OrganizationsLeaveErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{id}/leave',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{id}/leave',
+    ...options
 });
 
 /**
@@ -1356,10 +1356,10 @@ export const organizationsLeave = <ThrowOnError extends boolean = true>(options:
  * revokes organization access. Registration and membership records remain available for reactivation.
  */
 export const organizationsArchive = <ThrowOnError extends boolean = true>(options: Options<OrganizationsArchiveData, ThrowOnError>): RequestResult<OrganizationsArchiveResponses, OrganizationsArchiveErrors, ThrowOnError, 'data'> => (options.client ?? client).post<OrganizationsArchiveResponses, OrganizationsArchiveErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{id}/archive',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{id}/archive',
+    ...options
 });
 
 /**
@@ -1370,10 +1370,10 @@ export const organizationsArchive = <ThrowOnError extends boolean = true>(option
  * active status. Revoked credentials and separate client suspensions are not restored.
  */
 export const organizationsReactivate = <ThrowOnError extends boolean = true>(options: Options<OrganizationsReactivateData, ThrowOnError>): RequestResult<OrganizationsReactivateResponses, OrganizationsReactivateErrors, ThrowOnError, 'data'> => (options.client ?? client).post<OrganizationsReactivateResponses, OrganizationsReactivateErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{id}/reactivate',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{id}/reactivate',
+    ...options
 });
 
 /**
@@ -1383,10 +1383,10 @@ export const organizationsReactivate = <ThrowOnError extends boolean = true>(opt
  * archive status, and separate client suspensions remain unchanged.
  */
 export const organizationsLiftPlatformSuspension = <ThrowOnError extends boolean = true>(options: Options<OrganizationsLiftPlatformSuspensionData, ThrowOnError>): RequestResult<OrganizationsLiftPlatformSuspensionResponses, OrganizationsLiftPlatformSuspensionErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<OrganizationsLiftPlatformSuspensionResponses, OrganizationsLiftPlatformSuspensionErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{id}/platform-suspension',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{id}/platform-suspension',
+    ...options
 });
 
 /**
@@ -1396,14 +1396,14 @@ export const organizationsLiftPlatformSuspension = <ThrowOnError extends boolean
  * administrators cannot mutate the organization while the platform suspension remains in effect.
  */
 export const organizationsPlacePlatformSuspension = <ThrowOnError extends boolean = true>(options: Options<OrganizationsPlacePlatformSuspensionData, ThrowOnError>): RequestResult<OrganizationsPlacePlatformSuspensionResponses, OrganizationsPlacePlatformSuspensionErrors, ThrowOnError, 'data'> => (options.client ?? client).post<OrganizationsPlacePlatformSuspensionResponses, OrganizationsPlacePlatformSuspensionErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{id}/platform-suspension',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{id}/platform-suspension',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -1415,10 +1415,10 @@ export const organizationsPlacePlatformSuspension = <ThrowOnError extends boolea
  * returned as null.
  */
 export const organizationsGetBranding = <ThrowOnError extends boolean = true>(options: Options<OrganizationsGetBrandingData, ThrowOnError>): RequestResult<OrganizationsGetBrandingResponses, OrganizationsGetBrandingErrors, ThrowOnError, 'data'> => (options.client ?? client).get<OrganizationsGetBrandingResponses, OrganizationsGetBrandingErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{id}/branding',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{id}/branding',
+    ...options
 });
 
 /**
@@ -1429,14 +1429,14 @@ export const organizationsGetBranding = <ThrowOnError extends boolean = true>(op
  * primary color, preserving the accent color. displayName is echoed in this response but is not persisted.
  */
 export const organizationsUpdateBranding = <ThrowOnError extends boolean = true>(options: Options<OrganizationsUpdateBrandingData, ThrowOnError>): RequestResult<OrganizationsUpdateBrandingResponses, OrganizationsUpdateBrandingErrors, ThrowOnError, 'data'> => (options.client ?? client).put<OrganizationsUpdateBrandingResponses, OrganizationsUpdateBrandingErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{id}/branding',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{id}/branding',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -1448,15 +1448,15 @@ export const organizationsUpdateBranding = <ThrowOnError extends boolean = true>
  * organization branding.
  */
 export const organizationsUploadBrandingLogo = <ThrowOnError extends boolean = true>(options: Options<OrganizationsUploadBrandingLogoData, ThrowOnError>): RequestResult<OrganizationsUploadBrandingLogoResponses, OrganizationsUploadBrandingLogoErrors, ThrowOnError, 'data'> => (options.client ?? client).post<OrganizationsUploadBrandingLogoResponses, OrganizationsUploadBrandingLogoErrors, ThrowOnError, 'data'>({
-  ...formDataBodySerializer,
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{id}/branding/logo',
-  ...options,
-  headers: {
-    'Content-Type': null,
-    ...options.headers
-  }
+    ...formDataBodySerializer,
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{id}/branding/logo',
+    ...options,
+    headers: {
+        'Content-Type': null,
+        ...options.headers
+    }
 });
 
 /**
@@ -1467,10 +1467,10 @@ export const organizationsUploadBrandingLogo = <ThrowOnError extends boolean = t
  * login, and enrollment settings, or 404 when settings are absent from the resolved tenant.
  */
 export const organizationsGetSettings = <ThrowOnError extends boolean = true>(options: Options<OrganizationsGetSettingsData, ThrowOnError>): RequestResult<OrganizationsGetSettingsResponses, OrganizationsGetSettingsErrors, ThrowOnError, 'data'> => (options.client ?? client).get<OrganizationsGetSettingsResponses, OrganizationsGetSettingsErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{id}/settings',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{id}/settings',
+    ...options
 });
 
 /**
@@ -1483,14 +1483,14 @@ export const organizationsGetSettings = <ThrowOnError extends boolean = true>(op
  * currently ignored.
  */
 export const organizationsUpdateSettings = <ThrowOnError extends boolean = true>(options: Options<OrganizationsUpdateSettingsData, ThrowOnError>): RequestResult<OrganizationsUpdateSettingsResponses, OrganizationsUpdateSettingsErrors, ThrowOnError, 'data'> => (options.client ?? client).put<OrganizationsUpdateSettingsResponses, OrganizationsUpdateSettingsErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{id}/settings',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{id}/settings',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -1502,14 +1502,14 @@ export const organizationsUpdateSettings = <ThrowOnError extends boolean = true>
  * future enrollments.
  */
 export const organizationsUpdateEnrollment = <ThrowOnError extends boolean = true>(options: Options<OrganizationsUpdateEnrollmentData, ThrowOnError>): RequestResult<OrganizationsUpdateEnrollmentResponses, OrganizationsUpdateEnrollmentErrors, ThrowOnError, 'data'> => (options.client ?? client).put<OrganizationsUpdateEnrollmentResponses, OrganizationsUpdateEnrollmentErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/organizations/{id}/enrollment',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/organizations/{id}/enrollment',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -1519,10 +1519,10 @@ export const organizationsUpdateEnrollment = <ThrowOnError extends boolean = tru
  * role assignments.
  */
 export const rolesGetRoles = <ThrowOnError extends boolean = true>(options?: Options<RolesGetRolesData, ThrowOnError>): RequestResult<RolesGetRolesResponses, RolesGetRolesErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<RolesGetRolesResponses, RolesGetRolesErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/roles',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/roles',
+    ...options
 });
 
 /**
@@ -1532,10 +1532,10 @@ export const rolesGetRoles = <ThrowOnError extends boolean = true>(options?: Opt
  * roleName. An unknown role returns an empty list.
  */
 export const rolesGetRolePermissions = <ThrowOnError extends boolean = true>(options: Options<RolesGetRolePermissionsData, ThrowOnError>): RequestResult<RolesGetRolePermissionsResponses, RolesGetRolePermissionsErrors, ThrowOnError, 'data'> => (options.client ?? client).get<RolesGetRolePermissionsResponses, RolesGetRolePermissionsErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/roles/{roleName}/permissions',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/roles/{roleName}/permissions',
+    ...options
 });
 
 /**
@@ -1546,10 +1546,10 @@ export const rolesGetRolePermissions = <ThrowOnError extends boolean = true>(opt
  * permit granting them to organization clients.
  */
 export const scopesList = <ThrowOnError extends boolean = true>(options?: Options<ScopesListData, ThrowOnError>): RequestResult<ScopesListResponses, ScopesListErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<ScopesListResponses, ScopesListErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/scopes',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/scopes',
+    ...options
 });
 
 /**
@@ -1559,10 +1559,10 @@ export const scopesList = <ThrowOnError extends boolean = true>(options?: Option
  * newest first, with creation, activity, and expiry timestamps.
  */
 export const sessionListSessions = <ThrowOnError extends boolean = true>(options?: Options<SessionListSessionsData, ThrowOnError>): RequestResult<SessionListSessionsResponses, SessionListSessionsErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<SessionListSessionsResponses, SessionListSessionsErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/sessions',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/sessions',
+    ...options
 });
 
 /**
@@ -1572,10 +1572,10 @@ export const sessionListSessions = <ThrowOnError extends boolean = true>(options
  * OIDC session identifier. Returns no content after revocation; the session must belong to the caller.
  */
 export const sessionRevokeSession = <ThrowOnError extends boolean = true>(options: Options<SessionRevokeSessionData, ThrowOnError>): RequestResult<SessionRevokeSessionResponses, SessionRevokeSessionErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<SessionRevokeSessionResponses, SessionRevokeSessionErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/sessions/{sessionId}',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/sessions/{sessionId}',
+    ...options
 });
 
 /**
@@ -1586,10 +1586,10 @@ export const sessionRevokeSession = <ThrowOnError extends boolean = true>(option
  * organization exists.
  */
 export const setupGetStatus = <ThrowOnError extends boolean = true>(options?: Options<SetupGetStatusData, ThrowOnError>): RequestResult<SetupGetStatusResponses, SetupGetStatusErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<SetupGetStatusResponses, SetupGetStatusErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/setup/status',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/setup/status',
+    ...options
 });
 
 /**
@@ -1601,14 +1601,14 @@ export const setupGetStatus = <ThrowOnError extends boolean = true>(options?: Op
  * bootstrap unchanged.
  */
 export const setupCreateAdmin = <ThrowOnError extends boolean = true>(options: Options<SetupCreateAdminData, ThrowOnError>): RequestResult<SetupCreateAdminResponses, SetupCreateAdminErrors, ThrowOnError, 'data'> => (options.client ?? client).post<SetupCreateAdminResponses, SetupCreateAdminErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/setup/admin',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/setup/admin',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -1619,10 +1619,10 @@ export const setupCreateAdmin = <ThrowOnError extends boolean = true>(options: O
  * zero-based offset and max is the page size; the response includes total count and page metadata.
  */
 export const usersGetUsers = <ThrowOnError extends boolean = true>(options?: Options<UsersGetUsersData, ThrowOnError>): RequestResult<UsersGetUsersResponses, UsersGetUsersErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<UsersGetUsersResponses, UsersGetUsersErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/users',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/users',
+    ...options
 });
 
 /**
@@ -1632,14 +1632,14 @@ export const usersGetUsers = <ThrowOnError extends boolean = true>(options?: Opt
  * optionally sets a password, and enrolls the user with the user role. Returns the created account and its URL.
  */
 export const usersCreateUser = <ThrowOnError extends boolean = true>(options: Options<UsersCreateUserData, ThrowOnError>): RequestResult<UsersCreateUserResponses, UsersCreateUserErrors, ThrowOnError, 'data'> => (options.client ?? client).post<UsersCreateUserResponses, UsersCreateUserErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/users',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/users',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -1649,10 +1649,10 @@ export const usersCreateUser = <ThrowOnError extends boolean = true>(options: Op
  * profile and roles in that tenant, or 404 when the user is missing or is not a member.
  */
 export const usersGetUserById = <ThrowOnError extends boolean = true>(options: Options<UsersGetUserByIdData, ThrowOnError>): RequestResult<UsersGetUserByIdResponses, UsersGetUserByIdErrors, ThrowOnError, 'data'> => (options.client ?? client).get<UsersGetUserByIdResponses, UsersGetUserByIdErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/users/{id}',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/users/{id}',
+    ...options
 });
 
 /**
@@ -1662,10 +1662,10 @@ export const usersGetUserById = <ThrowOnError extends boolean = true>(options: O
  * roles, permissions, and global administrator status from the current authentication claims.
  */
 export const usersGetCurrentUser = <ThrowOnError extends boolean = true>(options?: Options<UsersGetCurrentUserData, ThrowOnError>): RequestResult<UsersGetCurrentUserResponses, UsersGetCurrentUserErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<UsersGetCurrentUserResponses, UsersGetCurrentUserErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/users/me',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/users/me',
+    ...options
 });
 
 /**
@@ -1675,10 +1675,10 @@ export const usersGetCurrentUser = <ThrowOnError extends boolean = true>(options
  * indefinitely and revokes the user access across organizations. A missing membership returns 404.
  */
 export const usersDeactivateUser = <ThrowOnError extends boolean = true>(options: Options<UsersDeactivateUserData, ThrowOnError>): RequestResult<UsersDeactivateUserResponses, UsersDeactivateUserErrors, ThrowOnError, 'data'> => (options.client ?? client).post<UsersDeactivateUserResponses, UsersDeactivateUserErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/users/{id}/deactivate',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/users/{id}/deactivate',
+    ...options
 });
 
 /**
@@ -1688,10 +1688,10 @@ export const usersDeactivateUser = <ThrowOnError extends boolean = true>(options
  * lockout across organizations. Previously revoked tokens remain revoked; a missing membership returns 404.
  */
 export const usersActivateUser = <ThrowOnError extends boolean = true>(options: Options<UsersActivateUserData, ThrowOnError>): RequestResult<UsersActivateUserResponses, UsersActivateUserErrors, ThrowOnError, 'data'> => (options.client ?? client).post<UsersActivateUserResponses, UsersActivateUserErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/users/{id}/activate',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/users/{id}/activate',
+    ...options
 });
 
 /**
@@ -1702,14 +1702,14 @@ export const usersActivateUser = <ThrowOnError extends boolean = true>(options: 
  * rejected.
  */
 export const usersAssignRole = <ThrowOnError extends boolean = true>(options: Options<UsersAssignRoleData, ThrowOnError>): RequestResult<UsersAssignRoleResponses, UsersAssignRoleErrors, ThrowOnError, 'data'> => (options.client ?? client).post<UsersAssignRoleResponses, UsersAssignRoleErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/users/{userId}/roles',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/users/{userId}/roles',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -1719,10 +1719,10 @@ export const usersAssignRole = <ThrowOnError extends boolean = true>(options: Op
  * role from that membership while retaining other roles. A missing membership returns 404.
  */
 export const usersRemoveRole = <ThrowOnError extends boolean = true>(options: Options<UsersRemoveRoleData, ThrowOnError>): RequestResult<UsersRemoveRoleResponses, UsersRemoveRoleErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<UsersRemoveRoleResponses, UsersRemoveRoleErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/identity/users/{userId}/roles/{roleName}',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/identity/users/{userId}/roles/{roleName}',
+    ...options
 });
 
 /**
@@ -1732,10 +1732,10 @@ export const usersRemoveRole = <ThrowOnError extends boolean = true>(options: Op
  * optionally filtered by status. An empty or unrecognized status string applies no filter.
  */
 export const inquiriesGetAll = <ThrowOnError extends boolean = true>(options?: Options<InquiriesGetAllData, ThrowOnError>): RequestResult<InquiriesGetAllResponses, InquiriesGetAllErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<InquiriesGetAllResponses, InquiriesGetAllErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/inquiries',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/inquiries',
+    ...options
 });
 
 /**
@@ -1746,14 +1746,14 @@ export const inquiriesGetAll = <ThrowOnError extends boolean = true>(options?: O
  * inquiry after validating the contact details and required project information.
  */
 export const inquiriesSubmit = <ThrowOnError extends boolean = true>(options: Options<InquiriesSubmitData, ThrowOnError>): RequestResult<InquiriesSubmitResponses, InquiriesSubmitErrors, ThrowOnError, 'data'> => (options.client ?? client).post<InquiriesSubmitResponses, InquiriesSubmitErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/inquiries',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/inquiries',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -1764,10 +1764,10 @@ export const inquiriesSubmit = <ThrowOnError extends boolean = true>(options: Op
  * list.
  */
 export const inquiriesGetSubmitted = <ThrowOnError extends boolean = true>(options?: Options<InquiriesGetSubmittedData, ThrowOnError>): RequestResult<InquiriesGetSubmittedResponses, InquiriesGetSubmittedErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<InquiriesGetSubmittedResponses, InquiriesGetSubmittedErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/inquiries/submitted',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/inquiries/submitted',
+    ...options
 });
 
 /**
@@ -1778,10 +1778,10 @@ export const inquiriesGetSubmitted = <ThrowOnError extends boolean = true>(optio
  * unknown or inaccessible inquiry.
  */
 export const inquiriesGetById = <ThrowOnError extends boolean = true>(options: Options<InquiriesGetByIdData, ThrowOnError>): RequestResult<InquiriesGetByIdResponses, InquiriesGetByIdErrors, ThrowOnError, 'data'> => (options.client ?? client).get<InquiriesGetByIdResponses, InquiriesGetByIdErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/inquiries/{id}',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/inquiries/{id}',
+    ...options
 });
 
 /**
@@ -1793,14 +1793,14 @@ export const inquiriesGetById = <ThrowOnError extends boolean = true>(options: O
  * inquiry returns 404.
  */
 export const inquiriesUpdateStatus = <ThrowOnError extends boolean = true>(options: Options<InquiriesUpdateStatusData, ThrowOnError>): RequestResult<InquiriesUpdateStatusResponses, InquiriesUpdateStatusErrors, ThrowOnError, 'data'> => (options.client ?? client).patch<InquiriesUpdateStatusResponses, InquiriesUpdateStatusErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/inquiries/{id}/status',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/inquiries/{id}/status',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -1812,10 +1812,10 @@ export const inquiriesUpdateStatus = <ThrowOnError extends boolean = true>(optio
  * receive an empty list when no comments match.
  */
 export const inquiriesGetComments = <ThrowOnError extends boolean = true>(options: Options<InquiriesGetCommentsData, ThrowOnError>): RequestResult<InquiriesGetCommentsResponses, InquiriesGetCommentsErrors, ThrowOnError, 'data'> => (options.client ?? client).get<InquiriesGetCommentsResponses, InquiriesGetCommentsErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/inquiries/{id}/comments',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/inquiries/{id}/comments',
+    ...options
 });
 
 /**
@@ -1826,14 +1826,14 @@ export const inquiriesGetComments = <ThrowOnError extends boolean = true>(option
  * submitters without InquiriesRead.
  */
 export const inquiriesAddComment = <ThrowOnError extends boolean = true>(options: Options<InquiriesAddCommentData, ThrowOnError>): RequestResult<InquiriesAddCommentResponses, InquiriesAddCommentErrors, ThrowOnError, 'data'> => (options.client ?? client).post<InquiriesAddCommentResponses, InquiriesAddCommentErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/inquiries/{id}/comments',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/inquiries/{id}/comments',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -1844,10 +1844,10 @@ export const inquiriesAddComment = <ThrowOnError extends boolean = true>(options
  * count and whether adjacent pages exist.
  */
 export const notificationsGetNotifications = <ThrowOnError extends boolean = true>(options?: Options<NotificationsGetNotificationsData, ThrowOnError>): RequestResult<NotificationsGetNotificationsResponses, NotificationsGetNotificationsErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<NotificationsGetNotificationsResponses, NotificationsGetNotificationsErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/notifications',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/notifications',
+    ...options
 });
 
 /**
@@ -1858,10 +1858,10 @@ export const notificationsGetNotifications = <ThrowOnError extends boolean = tru
  * Returns a count without changing read state.
  */
 export const notificationsGetUnreadCount = <ThrowOnError extends boolean = true>(options?: Options<NotificationsGetUnreadCountData, ThrowOnError>): RequestResult<NotificationsGetUnreadCountResponses, NotificationsGetUnreadCountErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<NotificationsGetUnreadCountResponses, NotificationsGetUnreadCountErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/notifications/unread-count',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/notifications/unread-count',
+    ...options
 });
 
 /**
@@ -1872,10 +1872,10 @@ export const notificationsGetUnreadCount = <ThrowOnError extends boolean = true>
  * 404 for an unknown notification and an access-denied error for another user's notification.
  */
 export const notificationsMarkAsRead = <ThrowOnError extends boolean = true>(options: Options<NotificationsMarkAsReadData, ThrowOnError>): RequestResult<NotificationsMarkAsReadResponses, NotificationsMarkAsReadErrors, ThrowOnError, 'data'> => (options.client ?? client).post<NotificationsMarkAsReadResponses, NotificationsMarkAsReadErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/notifications/{id}/read',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/notifications/{id}/read',
+    ...options
 });
 
 /**
@@ -1886,10 +1886,10 @@ export const notificationsMarkAsRead = <ThrowOnError extends boolean = true>(opt
  * the current history page. Returns no content, including when there are no unread notifications.
  */
 export const notificationsMarkAllAsRead = <ThrowOnError extends boolean = true>(options?: Options<NotificationsMarkAllAsReadData, ThrowOnError>): RequestResult<NotificationsMarkAllAsReadResponses, NotificationsMarkAllAsReadErrors, ThrowOnError, 'data'> => (options?.client ?? client).post<NotificationsMarkAllAsReadResponses, NotificationsMarkAllAsReadErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/notifications/read-all',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/notifications/read-all',
+    ...options
 });
 
 /**
@@ -1900,10 +1900,10 @@ export const notificationsMarkAllAsRead = <ThrowOnError extends boolean = true>(
  * exists.
  */
 export const pushConfigurationGetWebPushKeys = <ThrowOnError extends boolean = true>(options?: Options<PushConfigurationGetWebPushKeysData, ThrowOnError>): RequestResult<PushConfigurationGetWebPushKeysResponses, PushConfigurationGetWebPushKeysErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<PushConfigurationGetWebPushKeysResponses, PushConfigurationGetWebPushKeysErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/admin/push/config/web-push/keys',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/push/config/web-push/keys',
+    ...options
 });
 
 /**
@@ -1914,14 +1914,14 @@ export const pushConfigurationGetWebPushKeys = <ThrowOnError extends boolean = t
  * configuration's enabled state; private keys are never returned.
  */
 export const pushConfigurationRotateWebPushKey = <ThrowOnError extends boolean = true>(options: Options<PushConfigurationRotateWebPushKeyData, ThrowOnError>): RequestResult<PushConfigurationRotateWebPushKeyResponses, PushConfigurationRotateWebPushKeyErrors, ThrowOnError, 'data'> => (options.client ?? client).post<PushConfigurationRotateWebPushKeyResponses, PushConfigurationRotateWebPushKeyErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/admin/push/config/web-push/keys',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/push/config/web-push/keys',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -1932,10 +1932,10 @@ export const pushConfigurationRotateWebPushKey = <ThrowOnError extends boolean =
  * subscriptions until another rotation. Returns 404 if the key or a valid configuration cannot be found.
  */
 export const pushConfigurationRetireWebPushKey = <ThrowOnError extends boolean = true>(options: Options<PushConfigurationRetireWebPushKeyData, ThrowOnError>): RequestResult<PushConfigurationRetireWebPushKeyResponses, PushConfigurationRetireWebPushKeyErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<PushConfigurationRetireWebPushKeyResponses, PushConfigurationRetireWebPushKeyErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/admin/push/config/web-push/keys/{keyId}',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/push/config/web-push/keys/{keyId}',
+    ...options
 });
 
 /**
@@ -1947,10 +1947,10 @@ export const pushConfigurationRetireWebPushKey = <ThrowOnError extends boolean =
  * unspecified.
  */
 export const pushConfigurationGetTenantPushConfig = <ThrowOnError extends boolean = true>(options?: Options<PushConfigurationGetTenantPushConfigData, ThrowOnError>): RequestResult<PushConfigurationGetTenantPushConfigResponses, PushConfigurationGetTenantPushConfigErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<PushConfigurationGetTenantPushConfigResponses, PushConfigurationGetTenantPushConfigErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/admin/push/config',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/push/config',
+    ...options
 });
 
 /**
@@ -1962,14 +1962,14 @@ export const pushConfigurationGetTenantPushConfig = <ThrowOnError extends boolea
  * or reactivate retired keys.
  */
 export const pushConfigurationUpsertTenantPushConfig = <ThrowOnError extends boolean = true>(options: Options<PushConfigurationUpsertTenantPushConfigData, ThrowOnError>): RequestResult<PushConfigurationUpsertTenantPushConfigResponses, PushConfigurationUpsertTenantPushConfigErrors, ThrowOnError, 'data'> => (options.client ?? client).put<PushConfigurationUpsertTenantPushConfigResponses, PushConfigurationUpsertTenantPushConfigErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/admin/push/config',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/push/config',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -1980,14 +1980,14 @@ export const pushConfigurationUpsertTenantPushConfig = <ThrowOnError extends boo
  * configuration.
  */
 export const pushConfigurationSetTenantPushEnabled = <ThrowOnError extends boolean = true>(options: Options<PushConfigurationSetTenantPushEnabledData, ThrowOnError>): RequestResult<PushConfigurationSetTenantPushEnabledResponses, PushConfigurationSetTenantPushEnabledErrors, ThrowOnError, 'data'> => (options.client ?? client).patch<PushConfigurationSetTenantPushEnabledResponses, PushConfigurationSetTenantPushEnabledErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/admin/push/config/enabled',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/push/config/enabled',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -1998,10 +1998,10 @@ export const pushConfigurationSetTenantPushEnabled = <ThrowOnError extends boole
  * cannot be removed this way; disable it or retire its signing keys instead.
  */
 export const pushConfigurationRemoveTenantPushConfig = <ThrowOnError extends boolean = true>(options: Options<PushConfigurationRemoveTenantPushConfigData, ThrowOnError>): RequestResult<PushConfigurationRemoveTenantPushConfigResponses, PushConfigurationRemoveTenantPushConfigErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<PushConfigurationRemoveTenantPushConfigResponses, PushConfigurationRemoveTenantPushConfigErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/admin/push/config/{platform}',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/push/config/{platform}',
+    ...options
 });
 
 /**
@@ -2012,10 +2012,10 @@ export const pushConfigurationRemoveTenantPushConfig = <ThrowOnError extends boo
  * disabled, unconfigured, or has no usable current key.
  */
 export const pushDevicesGetWebPushPublicKey = <ThrowOnError extends boolean = true>(options?: Options<PushDevicesGetWebPushPublicKeyData, ThrowOnError>): RequestResult<PushDevicesGetWebPushPublicKeyResponses, PushDevicesGetWebPushPublicKeyErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<PushDevicesGetWebPushPublicKeyResponses, PushDevicesGetWebPushPublicKeyErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/push/web-push/public-key',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/push/web-push/public-key',
+    ...options
 });
 
 /**
@@ -2026,10 +2026,10 @@ export const pushDevicesGetWebPushPublicKey = <ThrowOnError extends boolean = tr
  * registrations are excluded.
  */
 export const pushDevicesGetUserDevices = <ThrowOnError extends boolean = true>(options?: Options<PushDevicesGetUserDevicesData, ThrowOnError>): RequestResult<PushDevicesGetUserDevicesResponses, PushDevicesGetUserDevicesErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<PushDevicesGetUserDevicesResponses, PushDevicesGetUserDevicesErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/push/devices',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/push/devices',
+    ...options
 });
 
 /**
@@ -2041,14 +2041,14 @@ export const pushDevicesGetUserDevices = <ThrowOnError extends boolean = true>(o
  * Re-registering an owned device updates it, while an inactive registration can be claimed by a new owner.
  */
 export const pushDevicesRegisterDevice = <ThrowOnError extends boolean = true>(options: Options<PushDevicesRegisterDeviceData, ThrowOnError>): RequestResult<PushDevicesRegisterDeviceResponses, PushDevicesRegisterDeviceErrors, ThrowOnError, 'data'> => (options.client ?? client).post<PushDevicesRegisterDeviceResponses, PushDevicesRegisterDeviceErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/push/devices',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/push/devices',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -2059,10 +2059,10 @@ export const pushDevicesRegisterDevice = <ThrowOnError extends boolean = true>(o
  * registration, including one already inactive, or 404 for an unknown or foreign registration.
  */
 export const pushDevicesDeregisterDevice = <ThrowOnError extends boolean = true>(options: Options<PushDevicesDeregisterDeviceData, ThrowOnError>): RequestResult<PushDevicesDeregisterDeviceResponses, PushDevicesDeregisterDeviceErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<PushDevicesDeregisterDeviceResponses, PushDevicesDeregisterDeviceErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/push/devices/{id}',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/push/devices/{id}',
+    ...options
 });
 
 /**
@@ -2074,14 +2074,14 @@ export const pushDevicesDeregisterDevice = <ThrowOnError extends boolean = true>
  * available Web Push key. ClickPath, when supplied, must be a local absolute path such as /notifications.
  */
 export const pushDevicesSendPush = <ThrowOnError extends boolean = true>(options: Options<PushDevicesSendPushData, ThrowOnError>): RequestResult<PushDevicesSendPushResponses, PushDevicesSendPushErrors, ThrowOnError, 'data'> => (options.client ?? client).post<PushDevicesSendPushResponses, PushDevicesSendPushErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/push/send',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/push/send',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -2093,10 +2093,10 @@ export const pushDevicesSendPush = <ThrowOnError extends boolean = true>(options
  * it.
  */
 export const userNotificationSettingsGetUserNotificationSettings = <ThrowOnError extends boolean = true>(options?: Options<UserNotificationSettingsGetUserNotificationSettingsData, ThrowOnError>): RequestResult<UserNotificationSettingsGetUserNotificationSettingsResponses, UserNotificationSettingsGetUserNotificationSettingsErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<UserNotificationSettingsGetUserNotificationSettingsResponses, UserNotificationSettingsGetUserNotificationSettingsErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/notification-settings',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/notification-settings',
+    ...options
 });
 
 /**
@@ -2107,14 +2107,14 @@ export const userNotificationSettingsGetUserNotificationSettings = <ThrowOnError
  * overrides all of its per-type settings; enabling it leaves individually disabled types disabled.
  */
 export const userNotificationSettingsSetChannelEnabled = <ThrowOnError extends boolean = true>(options: Options<UserNotificationSettingsSetChannelEnabledData, ThrowOnError>): RequestResult<UserNotificationSettingsSetChannelEnabledResponses, UserNotificationSettingsSetChannelEnabledErrors, ThrowOnError, 'data'> => (options.client ?? client).put<UserNotificationSettingsSetChannelEnabledResponses, UserNotificationSettingsSetChannelEnabledErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/notification-settings/channel',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/notification-settings/channel',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -2125,14 +2125,14 @@ export const userNotificationSettingsSetChannelEnabled = <ThrowOnError extends b
  * override a disabled channel; the notification type * addresses the channel-wide preference.
  */
 export const userNotificationSettingsSetNotificationTypeEnabled = <ThrowOnError extends boolean = true>(options: Options<UserNotificationSettingsSetNotificationTypeEnabledData, ThrowOnError>): RequestResult<UserNotificationSettingsSetNotificationTypeEnabledResponses, UserNotificationSettingsSetNotificationTypeEnabledErrors, ThrowOnError, 'data'> => (options.client ?? client).put<UserNotificationSettingsSetNotificationTypeEnabledResponses, UserNotificationSettingsSetNotificationTypeEnabledErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/notification-settings/type',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/notification-settings/type',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -2144,14 +2144,14 @@ export const userNotificationSettingsSetNotificationTypeEnabled = <ThrowOnError 
  * retention action.
  */
 export const storageCreateBucket = <ThrowOnError extends boolean = true>(options: Options<StorageCreateBucketData, ThrowOnError>): RequestResult<StorageCreateBucketResponses, StorageCreateBucketErrors, ThrowOnError, 'data'> => (options.client ?? client).post<StorageCreateBucketResponses, StorageCreateBucketErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/storage/buckets',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/storage/buckets',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -2162,10 +2162,10 @@ export const storageCreateBucket = <ThrowOnError extends boolean = true>(options
  * unknown.
  */
 export const storageDeleteBucket = <ThrowOnError extends boolean = true>(options: Options<StorageDeleteBucketData, ThrowOnError>): RequestResult<StorageDeleteBucketResponses, StorageDeleteBucketErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<StorageDeleteBucketResponses, StorageDeleteBucketErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/storage/buckets/{name}',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/storage/buckets/{name}',
+    ...options
 });
 
 /**
@@ -2175,10 +2175,10 @@ export const storageDeleteBucket = <ThrowOnError extends boolean = true>(options
  * retention policy, and versioning setting. Returns 404 when no bucket with this name exists in the tenant.
  */
 export const storageGetBucket = <ThrowOnError extends boolean = true>(options: Options<StorageGetBucketData, ThrowOnError>): RequestResult<StorageGetBucketResponses, StorageGetBucketErrors, ThrowOnError, 'data'> => (options.client ?? client).get<StorageGetBucketResponses, StorageGetBucketErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/storage/buckets/{name}',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/storage/buckets/{name}',
+    ...options
 });
 
 /**
@@ -2191,15 +2191,15 @@ export const storageGetBucket = <ThrowOnError extends boolean = true>(options: O
  * bucket returns 404.
  */
 export const storageUpload = <ThrowOnError extends boolean = true>(options: Options<StorageUploadData, ThrowOnError>): RequestResult<StorageUploadResponses, StorageUploadErrors, ThrowOnError, 'data'> => (options.client ?? client).post<StorageUploadResponses, StorageUploadErrors, ThrowOnError, 'data'>({
-  ...formDataBodySerializer,
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/storage/upload',
-  ...options,
-  headers: {
-    'Content-Type': null,
-    ...options.headers
-  }
+    ...formDataBodySerializer,
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/storage/upload',
+    ...options,
+    headers: {
+        'Content-Type': null,
+        ...options.headers
+    }
 });
 
 /**
@@ -2210,10 +2210,10 @@ export const storageUpload = <ThrowOnError extends boolean = true>(options: Opti
  * unknown file ID.
  */
 export const storageDelete = <ThrowOnError extends boolean = true>(options: Options<StorageDeleteData, ThrowOnError>): RequestResult<StorageDeleteResponses, StorageDeleteErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<StorageDeleteResponses, StorageDeleteErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/storage/files/{id}',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/storage/files/{id}',
+    ...options
 });
 
 /**
@@ -2224,10 +2224,10 @@ export const storageDelete = <ThrowOnError extends boolean = true>(options: Opti
  * not establish that the file is available for download.
  */
 export const storageGetFile = <ThrowOnError extends boolean = true>(options: Options<StorageGetFileData, ThrowOnError>): RequestResult<StorageGetFileResponses, StorageGetFileErrors, ThrowOnError, 'data'> => (options.client ?? client).get<StorageGetFileResponses, StorageGetFileErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/storage/files/{id}',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/storage/files/{id}',
+    ...options
 });
 
 /**
@@ -2238,10 +2238,10 @@ export const storageGetFile = <ThrowOnError extends boolean = true>(options: Opt
  * refused, and unknown IDs return 404.
  */
 export const storageDownload = <ThrowOnError extends boolean = true>(options: Options<StorageDownloadData, ThrowOnError>): RequestResult<unknown, StorageDownloadErrors, ThrowOnError, 'data'> => (options.client ?? client).get<unknown, StorageDownloadErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/storage/files/{id}/download',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/storage/files/{id}/download',
+    ...options
 });
 
 /**
@@ -2253,10 +2253,10 @@ export const storageDownload = <ThrowOnError extends boolean = true>(options: Op
  * not exist.
  */
 export const storageListFiles = <ThrowOnError extends boolean = true>(options?: Options<StorageListFilesData, ThrowOnError>): RequestResult<StorageListFilesResponses, StorageListFilesErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<StorageListFilesResponses, StorageListFilesErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/storage/files',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/storage/files',
+    ...options
 });
 
 /**
@@ -2269,14 +2269,14 @@ export const storageListFiles = <ThrowOnError extends boolean = true>(options?: 
  * defaults to 15 minutes and is capped by server configuration.
  */
 export const storageGetPresignedUploadUrl = <ThrowOnError extends boolean = true>(options: Options<StorageGetPresignedUploadUrlData, ThrowOnError>): RequestResult<StorageGetPresignedUploadUrlResponses, StorageGetPresignedUploadUrlErrors, ThrowOnError, 'data'> => (options.client ?? client).post<StorageGetPresignedUploadUrlResponses, StorageGetPresignedUploadUrlErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/storage/presigned-upload',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/storage/presigned-upload',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -2289,10 +2289,10 @@ export const storageGetPresignedUploadUrl = <ThrowOnError extends boolean = true
  * uploaded.
  */
 export const storageCompletePresignedUpload = <ThrowOnError extends boolean = true>(options: Options<StorageCompletePresignedUploadData, ThrowOnError>): RequestResult<StorageCompletePresignedUploadResponses, StorageCompletePresignedUploadErrors, ThrowOnError, 'data'> => (options.client ?? client).post<StorageCompletePresignedUploadResponses, StorageCompletePresignedUploadErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/storage/files/{id}/complete',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/storage/files/{id}/complete',
+    ...options
 });
 
 /**
@@ -2303,10 +2303,10 @@ export const storageCompletePresignedUpload = <ThrowOnError extends boolean = tr
  * 404. Treat the returned URL as an opaque temporary credential for the download.
  */
 export const storageGetPresignedDownloadUrl = <ThrowOnError extends boolean = true>(options: Options<StorageGetPresignedDownloadUrlData, ThrowOnError>): RequestResult<StorageGetPresignedDownloadUrlResponses, StorageGetPresignedDownloadUrlErrors, ThrowOnError, 'data'> => (options.client ?? client).get<StorageGetPresignedDownloadUrlResponses, StorageGetPresignedDownloadUrlErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/storage/files/{id}/presigned-url',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/storage/files/{id}/presigned-url',
+    ...options
 });
 
 /**
@@ -2317,10 +2317,10 @@ export const storageGetPresignedDownloadUrl = <ThrowOnError extends boolean = tr
  * tenant limits, so this map can differ from the limits enforced for uploads.
  */
 export const storageSettingsGetConfig = <ThrowOnError extends boolean = true>(options?: Options<StorageSettingsGetConfigData, ThrowOnError>): RequestResult<StorageSettingsGetConfigResponses, StorageSettingsGetConfigErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<StorageSettingsGetConfigResponses, StorageSettingsGetConfigErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/storage/config',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/storage/config',
+    ...options
 });
 
 /**
@@ -2331,10 +2331,10 @@ export const storageSettingsGetConfig = <ThrowOnError extends boolean = true>(op
  * no override exists, but rejects system. keys and unknown keys.
  */
 export const storageSettingsDeleteTenantSetting = <ThrowOnError extends boolean = true>(options?: Options<StorageSettingsDeleteTenantSettingData, ThrowOnError>): RequestResult<StorageSettingsDeleteTenantSettingResponses, StorageSettingsDeleteTenantSettingErrors, ThrowOnError, 'data'> => (options?.client ?? client).delete<StorageSettingsDeleteTenantSettingResponses, StorageSettingsDeleteTenantSettingErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/storage/settings/tenant',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/storage/settings/tenant',
+    ...options
 });
 
 /**
@@ -2344,10 +2344,10 @@ export const storageSettingsDeleteTenantSetting = <ThrowOnError extends boolean 
  * including each value's source and descriptive metadata. User overrides are excluded.
  */
 export const storageSettingsGetTenantSettings = <ThrowOnError extends boolean = true>(options?: Options<StorageSettingsGetTenantSettingsData, ThrowOnError>): RequestResult<StorageSettingsGetTenantSettingsResponses, StorageSettingsGetTenantSettingsErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<StorageSettingsGetTenantSettingsResponses, StorageSettingsGetTenantSettingsErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/storage/settings/tenant',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/storage/settings/tenant',
+    ...options
 });
 
 /**
@@ -2358,14 +2358,14 @@ export const storageSettingsGetTenantSettings = <ThrowOnError extends boolean = 
  * system. keys and unknown keys are rejected.
  */
 export const storageSettingsUpsertTenantSetting = <ThrowOnError extends boolean = true>(options: Options<StorageSettingsUpsertTenantSettingData, ThrowOnError>): RequestResult<StorageSettingsUpsertTenantSettingResponses, StorageSettingsUpsertTenantSettingErrors, ThrowOnError, 'data'> => (options.client ?? client).put<StorageSettingsUpsertTenantSettingResponses, StorageSettingsUpsertTenantSettingErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/storage/settings/tenant',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/storage/settings/tenant',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -2376,10 +2376,10 @@ export const storageSettingsUpsertTenantSetting = <ThrowOnError extends boolean 
  * rejects system. keys and unknown keys.
  */
 export const storageSettingsDeleteUserSetting = <ThrowOnError extends boolean = true>(options?: Options<StorageSettingsDeleteUserSettingData, ThrowOnError>): RequestResult<StorageSettingsDeleteUserSettingResponses, StorageSettingsDeleteUserSettingErrors, ThrowOnError, 'data'> => (options?.client ?? client).delete<StorageSettingsDeleteUserSettingResponses, StorageSettingsDeleteUserSettingErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/storage/settings/user',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/storage/settings/user',
+    ...options
 });
 
 /**
@@ -2390,10 +2390,10 @@ export const storageSettingsDeleteUserSetting = <ThrowOnError extends boolean = 
  * change the tenant limits enforced during upload.
  */
 export const storageSettingsGetUserSettings = <ThrowOnError extends boolean = true>(options?: Options<StorageSettingsGetUserSettingsData, ThrowOnError>): RequestResult<StorageSettingsGetUserSettingsResponses, StorageSettingsGetUserSettingsErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<StorageSettingsGetUserSettingsResponses, StorageSettingsGetUserSettingsErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/storage/settings/user',
-  ...options
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/storage/settings/user',
+    ...options
 });
 
 /**
@@ -2405,12 +2405,12 @@ export const storageSettingsGetUserSettings = <ThrowOnError extends boolean = tr
  * limits.
  */
 export const storageSettingsUpsertUserSetting = <ThrowOnError extends boolean = true>(options: Options<StorageSettingsUpsertUserSettingData, ThrowOnError>): RequestResult<StorageSettingsUpsertUserSettingResponses, StorageSettingsUpsertUserSettingErrors, ThrowOnError, 'data'> => (options.client ?? client).put<StorageSettingsUpsertUserSettingResponses, StorageSettingsUpsertUserSettingErrors, ThrowOnError, 'data'>({
-  responseStyle: 'data',
-  security: [{ scheme: 'bearer', type: 'http' }],
-  url: '/v1/storage/settings/user',
-  ...options,
-  headers: {
-    'Content-Type': 'application/json',
-    ...options.headers
-  }
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/storage/settings/user',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });

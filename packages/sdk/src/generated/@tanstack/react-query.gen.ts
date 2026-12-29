@@ -10,36 +10,36 @@ import type { AccountChangeEmailData, AccountChangeEmailError, AccountChangeEmai
  * TanStack Query cache-key tuple containing the operation identity and request options. Generated key factories include request parameters and tags so queries can be distinguished and invalidated without sending a request.
  */
 export type QueryKey<TOptions extends Options> = [
-  Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
-    _id: string;
-    _infinite?: boolean;
-    tags?: ReadonlyArray<string>;
-  }
+    Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
+        _id: string;
+        _infinite?: boolean;
+        tags?: ReadonlyArray<string>;
+    }
 ];
 
 const createQueryKey = <TOptions extends Options>(id: string, options?: TOptions, infinite?: boolean, tags?: ReadonlyArray<string>): [
-  QueryKey<TOptions>[0]
+    QueryKey<TOptions>[0]
 ] => {
-  const params: QueryKey<TOptions>[0] = { _id: id, baseUrl: options?.baseUrl || (options?.client ?? client).getConfig().baseUrl } as QueryKey<TOptions>[0];
-  if (infinite) {
-    params._infinite = infinite;
-  }
-  if (tags) {
-    params.tags = tags;
-  }
-  if (options?.body) {
-    params.body = options.body;
-  }
-  if (options?.headers) {
-    params.headers = options.headers;
-  }
-  if (options?.path) {
-    params.path = options.path;
-  }
-  if (options?.query) {
-    params.query = options.query;
-  }
-  return [params];
+    const params: QueryKey<TOptions>[0] = { _id: id, baseUrl: options?.baseUrl || (options?.client ?? client).getConfig().baseUrl } as QueryKey<TOptions>[0];
+    if (infinite) {
+        params._infinite = infinite;
+    }
+    if (tags) {
+        params.tags = tags;
+    }
+    if (options?.body) {
+        params.body = options.body;
+    }
+    if (options?.headers) {
+        params.headers = options.headers;
+    }
+    if (options?.path) {
+        params.path = options.path;
+    }
+    if (options?.query) {
+        params.query = options.query;
+    }
+    return [params];
 };
 
 /**
@@ -63,13 +63,13 @@ export const apiKeysListApiKeysQueryKey = (options?: Options<ApiKeysListApiKeysD
  * plaintext keys.
  */
 export const apiKeysListApiKeysOptions = (options?: Options<ApiKeysListApiKeysData>) => queryOptions<ApiKeysListApiKeysResponse, ApiKeysListApiKeysError, ApiKeysListApiKeysResponse, ReturnType<typeof apiKeysListApiKeysQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await apiKeysListApiKeys({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: apiKeysListApiKeysQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await apiKeysListApiKeys({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: apiKeysListApiKeysQueryKey(options)
 });
 
 /**
@@ -83,14 +83,14 @@ export const apiKeysListApiKeysOptions = (options?: Options<ApiKeysListApiKeysDa
  * subsequent reads return metadata only.
  */
 export const apiKeysCreateApiKeyMutation = (options?: Partial<Options<ApiKeysCreateApiKeyData>>): UseMutationOptions<ApiKeysCreateApiKeyResponse, ApiKeysCreateApiKeyError, Options<ApiKeysCreateApiKeyData>> => {
-  const mutationOptions: UseMutationOptions<ApiKeysCreateApiKeyResponse, ApiKeysCreateApiKeyError, Options<ApiKeysCreateApiKeyData>> = {
-    mutationFn: async (fnOptions) => await apiKeysCreateApiKey({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<ApiKeysCreateApiKeyResponse, ApiKeysCreateApiKeyError, Options<ApiKeysCreateApiKeyData>> = {
+        mutationFn: async (fnOptions) => await apiKeysCreateApiKey({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -103,14 +103,14 @@ export const apiKeysCreateApiKeyMutation = (options?: Partial<Options<ApiKeysCre
  * invalid or unknown key ID or a key owned by another user.
  */
 export const apiKeysRevokeApiKeyMutation = (options?: Partial<Options<ApiKeysRevokeApiKeyData>>): UseMutationOptions<ApiKeysRevokeApiKeyResponse, ApiKeysRevokeApiKeyError, Options<ApiKeysRevokeApiKeyData>> => {
-  const mutationOptions: UseMutationOptions<ApiKeysRevokeApiKeyResponse, ApiKeysRevokeApiKeyError, Options<ApiKeysRevokeApiKeyData>> = {
-    mutationFn: async (fnOptions) => await apiKeysRevokeApiKey({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<ApiKeysRevokeApiKeyResponse, ApiKeysRevokeApiKeyError, Options<ApiKeysRevokeApiKeyData>> = {
+        mutationFn: async (fnOptions) => await apiKeysRevokeApiKey({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -136,13 +136,13 @@ export const organizationClientBrandingGetBrandingQueryKey = (options: Options<O
  * service accounts, or missing branding.
  */
 export const organizationClientBrandingGetBrandingOptions = (options: Options<OrganizationClientBrandingGetBrandingData>) => queryOptions<OrganizationClientBrandingGetBrandingResponse, OrganizationClientBrandingGetBrandingError, OrganizationClientBrandingGetBrandingResponse, ReturnType<typeof organizationClientBrandingGetBrandingQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await organizationClientBrandingGetBranding({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: organizationClientBrandingGetBrandingQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await organizationClientBrandingGetBranding({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: organizationClientBrandingGetBrandingQueryKey(options)
 });
 
 /**
@@ -157,14 +157,14 @@ export const organizationClientBrandingGetBrandingOptions = (options: Options<Or
  * accounts return 404.
  */
 export const organizationClientBrandingUpsertBrandingMutation = (options?: Partial<Options<OrganizationClientBrandingUpsertBrandingData>>): UseMutationOptions<OrganizationClientBrandingUpsertBrandingResponse, OrganizationClientBrandingUpsertBrandingError, Options<OrganizationClientBrandingUpsertBrandingData>> => {
-  const mutationOptions: UseMutationOptions<OrganizationClientBrandingUpsertBrandingResponse, OrganizationClientBrandingUpsertBrandingError, Options<OrganizationClientBrandingUpsertBrandingData>> = {
-    mutationFn: async (fnOptions) => await organizationClientBrandingUpsertBranding({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<OrganizationClientBrandingUpsertBrandingResponse, OrganizationClientBrandingUpsertBrandingError, Options<OrganizationClientBrandingUpsertBrandingData>> = {
+        mutationFn: async (fnOptions) => await organizationClientBrandingUpsertBranding({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -178,14 +178,14 @@ export const organizationClientBrandingUpsertBrandingMutation = (options?: Parti
  * inaccessible clients, service accounts, or missing branding.
  */
 export const organizationClientBrandingDeleteLogoMutation = (options?: Partial<Options<OrganizationClientBrandingDeleteLogoData>>): UseMutationOptions<unknown, OrganizationClientBrandingDeleteLogoError, Options<OrganizationClientBrandingDeleteLogoData>> => {
-  const mutationOptions: UseMutationOptions<unknown, OrganizationClientBrandingDeleteLogoError, Options<OrganizationClientBrandingDeleteLogoData>> = {
-    mutationFn: async (fnOptions) => await organizationClientBrandingDeleteLogo({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, OrganizationClientBrandingDeleteLogoError, Options<OrganizationClientBrandingDeleteLogoData>> = {
+        mutationFn: async (fnOptions) => await organizationClientBrandingDeleteLogo({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -207,13 +207,13 @@ export const accountGetExternalProvidersQueryKey = (options?: Options<AccountGet
  * sign-in flow.
  */
 export const accountGetExternalProvidersOptions = (options?: Options<AccountGetExternalProvidersData>) => queryOptions<AccountGetExternalProvidersResponse, AccountGetExternalProvidersError, AccountGetExternalProvidersResponse, ReturnType<typeof accountGetExternalProvidersQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await accountGetExternalProviders({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: accountGetExternalProvidersQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await accountGetExternalProviders({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: accountGetExternalProvidersQueryKey(options)
 });
 
 /**
@@ -227,14 +227,14 @@ export const accountGetExternalProvidersOptions = (options?: Options<AccountGetE
  * cookie persistence; failed password attempts count toward account lockout.
  */
 export const accountLoginMutation = (options?: Partial<Options<AccountLoginData>>): UseMutationOptions<AccountLoginResponse2, AccountLoginError, Options<AccountLoginData>> => {
-  const mutationOptions: UseMutationOptions<AccountLoginResponse2, AccountLoginError, Options<AccountLoginData>> = {
-    mutationFn: async (fnOptions) => await accountLogin({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<AccountLoginResponse2, AccountLoginError, Options<AccountLoginData>> = {
+        mutationFn: async (fnOptions) => await accountLogin({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -247,14 +247,14 @@ export const accountLoginMutation = (options?: Partial<Options<AccountLoginData>
  * cookie and returns a signInTicket; repeated invalid codes can lock MFA verification.
  */
 export const accountVerifyMfaChallengeMutation = (options?: Partial<Options<AccountVerifyMfaChallengeData>>): UseMutationOptions<AccountVerifyMfaChallengeResponse, AccountVerifyMfaChallengeError, Options<AccountVerifyMfaChallengeData>> => {
-  const mutationOptions: UseMutationOptions<AccountVerifyMfaChallengeResponse, AccountVerifyMfaChallengeError, Options<AccountVerifyMfaChallengeData>> = {
-    mutationFn: async (fnOptions) => await accountVerifyMfaChallenge({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<AccountVerifyMfaChallengeResponse, AccountVerifyMfaChallengeError, Options<AccountVerifyMfaChallengeData>> = {
+        mutationFn: async (fnOptions) => await accountVerifyMfaChallenge({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -278,13 +278,13 @@ export const accountExternalLoginQueryKey = (options?: Options<AccountExternalLo
  * the provider callback.
  */
 export const accountExternalLoginOptions = (options?: Options<AccountExternalLoginData>) => queryOptions<unknown, AccountExternalLoginError, unknown, ReturnType<typeof accountExternalLoginQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await accountExternalLogin({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: accountExternalLoginQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await accountExternalLogin({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: accountExternalLoginQueryKey(options)
 });
 
 /**
@@ -310,13 +310,13 @@ export const accountExternalLoginCallbackQueryKey = (options?: Options<AccountEx
  * destinations fall back to the configured authentication app.
  */
 export const accountExternalLoginCallbackOptions = (options?: Options<AccountExternalLoginCallbackData>) => queryOptions<unknown, AccountExternalLoginCallbackError, unknown, ReturnType<typeof accountExternalLoginCallbackQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await accountExternalLoginCallback({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: accountExternalLoginCallbackQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await accountExternalLoginCallback({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: accountExternalLoginCallbackQueryKey(options)
 });
 
 /**
@@ -342,13 +342,13 @@ export const accountCompleteExternalRegistrationQueryKey = (options?: Options<Ac
  * return destination.
  */
 export const accountCompleteExternalRegistrationOptions = (options?: Options<AccountCompleteExternalRegistrationData>) => queryOptions<unknown, AccountCompleteExternalRegistrationError, unknown, ReturnType<typeof accountCompleteExternalRegistrationQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await accountCompleteExternalRegistration({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: accountCompleteExternalRegistrationQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await accountCompleteExternalRegistration({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: accountCompleteExternalRegistrationQueryKey(options)
 });
 
 /**
@@ -372,13 +372,13 @@ export const accountExchangeTicketQueryKey = (options?: Options<AccountExchangeT
  * local returnUrl or an allowed absolute origin, falling back to the authentication app.
  */
 export const accountExchangeTicketOptions = (options?: Options<AccountExchangeTicketData>) => queryOptions<unknown, AccountExchangeTicketError, unknown, ReturnType<typeof accountExchangeTicketQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await accountExchangeTicket({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: accountExchangeTicketQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await accountExchangeTicket({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: accountExchangeTicketQueryKey(options)
 });
 
 /**
@@ -404,13 +404,13 @@ export const accountValidateRedirectUriQueryKey = (options?: Options<AccountVali
  * redirect URI.
  */
 export const accountValidateRedirectUriOptions = (options?: Options<AccountValidateRedirectUriData>) => queryOptions<AccountValidateRedirectUriResponse, AccountValidateRedirectUriError, AccountValidateRedirectUriResponse, ReturnType<typeof accountValidateRedirectUriQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await accountValidateRedirectUri({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: accountValidateRedirectUriQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await accountValidateRedirectUri({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: accountValidateRedirectUriQueryKey(options)
 });
 
 /**
@@ -423,14 +423,14 @@ export const accountValidateRedirectUriOptions = (options?: Options<AccountValid
  * after sign-out.
  */
 export const accountSignOutMutation = (options?: Partial<Options<AccountSignOutData>>): UseMutationOptions<unknown, AccountSignOutError, Options<AccountSignOutData>> => {
-  const mutationOptions: UseMutationOptions<unknown, AccountSignOutError, Options<AccountSignOutData>> = {
-    mutationFn: async (fnOptions) => await accountSignOut({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, AccountSignOutError, Options<AccountSignOutData>> = {
+        mutationFn: async (fnOptions) => await accountSignOut({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -444,14 +444,14 @@ export const accountSignOutMutation = (options?: Partial<Options<AccountSignOutD
  * carried into the verification link. Returns succeeded=true after requesting the verification email.
  */
 export const accountRegisterMutation = (options?: Partial<Options<AccountRegisterData>>): UseMutationOptions<AccountRegisterResponse, AccountRegisterError, Options<AccountRegisterData>> => {
-  const mutationOptions: UseMutationOptions<AccountRegisterResponse, AccountRegisterError, Options<AccountRegisterData>> = {
-    mutationFn: async (fnOptions) => await accountRegister({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<AccountRegisterResponse, AccountRegisterError, Options<AccountRegisterData>> = {
+        mutationFn: async (fnOptions) => await accountRegister({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -475,13 +475,13 @@ export const accountGetClientTenantQueryKey = (options: Options<AccountGetClient
  * organization name.
  */
 export const accountGetClientTenantOptions = (options: Options<AccountGetClientTenantData>) => queryOptions<AccountGetClientTenantResponse, AccountGetClientTenantError, AccountGetClientTenantResponse, ReturnType<typeof accountGetClientTenantQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await accountGetClientTenant({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: accountGetClientTenantQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await accountGetClientTenant({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: accountGetClientTenantQueryKey(options)
 });
 
 /**
@@ -493,14 +493,14 @@ export const accountGetClientTenantOptions = (options: Options<AccountGetClientT
  * address. Unknown and unconfirmed addresses receive the same succeeded=true response.
  */
 export const accountForgotPasswordMutation = (options?: Partial<Options<AccountForgotPasswordData>>): UseMutationOptions<AccountForgotPasswordResponse, AccountForgotPasswordError, Options<AccountForgotPasswordData>> => {
-  const mutationOptions: UseMutationOptions<AccountForgotPasswordResponse, AccountForgotPasswordError, Options<AccountForgotPasswordData>> = {
-    mutationFn: async (fnOptions) => await accountForgotPassword({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<AccountForgotPasswordResponse, AccountForgotPasswordError, Options<AccountForgotPasswordData>> = {
+        mutationFn: async (fnOptions) => await accountForgotPassword({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -513,14 +513,14 @@ export const accountForgotPasswordMutation = (options?: Partial<Options<AccountF
  * unknown account or invalid token returns a token problem.
  */
 export const accountResetPasswordMutation = (options?: Partial<Options<AccountResetPasswordData>>): UseMutationOptions<AccountResetPasswordResponse, AccountResetPasswordError, Options<AccountResetPasswordData>> => {
-  const mutationOptions: UseMutationOptions<AccountResetPasswordResponse, AccountResetPasswordError, Options<AccountResetPasswordData>> = {
-    mutationFn: async (fnOptions) => await accountResetPassword({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<AccountResetPasswordResponse, AccountResetPasswordError, Options<AccountResetPasswordData>> = {
+        mutationFn: async (fnOptions) => await accountResetPassword({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -542,13 +542,13 @@ export const accountVerifyEmailQueryKey = (options?: Options<AccountVerifyEmailD
  * confirms the address and publishes the email-verification event without signing the user in.
  */
 export const accountVerifyEmailOptions = (options?: Options<AccountVerifyEmailData>) => queryOptions<AccountVerifyEmailResponse, AccountVerifyEmailError, AccountVerifyEmailResponse, ReturnType<typeof accountVerifyEmailQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await accountVerifyEmail({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: accountVerifyEmailQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await accountVerifyEmail({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: accountVerifyEmailQueryKey(options)
 });
 
 /**
@@ -561,14 +561,14 @@ export const accountVerifyEmailOptions = (options?: Options<AccountVerifyEmailDa
  * a per-address rate limit.
  */
 export const accountSendMagicLinkMutation = (options?: Partial<Options<AccountSendMagicLinkData>>): UseMutationOptions<AccountSendMagicLinkResponse, AccountSendMagicLinkError, Options<AccountSendMagicLinkData>> => {
-  const mutationOptions: UseMutationOptions<AccountSendMagicLinkResponse, AccountSendMagicLinkError, Options<AccountSendMagicLinkData>> = {
-    mutationFn: async (fnOptions) => await accountSendMagicLink({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<AccountSendMagicLinkResponse, AccountSendMagicLinkError, Options<AccountSendMagicLinkData>> = {
+        mutationFn: async (fnOptions) => await accountSendMagicLink({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -592,13 +592,13 @@ export const accountVerifyMagicLinkQueryKey = (options?: Options<AccountVerifyMa
  * not return an access token.
  */
 export const accountVerifyMagicLinkOptions = (options?: Options<AccountVerifyMagicLinkData>) => queryOptions<AccountVerifyMagicLinkResponse, AccountVerifyMagicLinkError, AccountVerifyMagicLinkResponse, ReturnType<typeof accountVerifyMagicLinkQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await accountVerifyMagicLink({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: accountVerifyMagicLinkQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await accountVerifyMagicLink({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: accountVerifyMagicLinkQueryKey(options)
 });
 
 /**
@@ -611,14 +611,14 @@ export const accountVerifyMagicLinkOptions = (options?: Options<AccountVerifyMag
  * share a per-address rate limit.
  */
 export const accountSendOtpMutation = (options?: Partial<Options<AccountSendOtpData>>): UseMutationOptions<AccountSendOtpResponse, AccountSendOtpError, Options<AccountSendOtpData>> => {
-  const mutationOptions: UseMutationOptions<AccountSendOtpResponse, AccountSendOtpError, Options<AccountSendOtpData>> = {
-    mutationFn: async (fnOptions) => await accountSendOtp({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<AccountSendOtpResponse, AccountSendOtpError, Options<AccountSendOtpData>> = {
+        mutationFn: async (fnOptions) => await accountSendOtp({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -631,14 +631,14 @@ export const accountSendOtpMutation = (options?: Partial<Options<AccountSendOtpD
  * RememberMe controls the eventual cookie persistence.
  */
 export const accountVerifyOtpMutation = (options?: Partial<Options<AccountVerifyOtpData>>): UseMutationOptions<AccountVerifyOtpResponse, AccountVerifyOtpError, Options<AccountVerifyOtpData>> => {
-  const mutationOptions: UseMutationOptions<AccountVerifyOtpResponse, AccountVerifyOtpError, Options<AccountVerifyOtpData>> = {
-    mutationFn: async (fnOptions) => await accountVerifyOtp({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<AccountVerifyOtpResponse, AccountVerifyOtpError, Options<AccountVerifyOtpData>> = {
+        mutationFn: async (fnOptions) => await accountVerifyOtp({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -651,14 +651,14 @@ export const accountVerifyOtpMutation = (options?: Partial<Options<AccountVerify
  * requests exceeding the per-user rate limit return problems.
  */
 export const accountChangeEmailMutation = (options?: Partial<Options<AccountChangeEmailData>>): UseMutationOptions<AccountChangeEmailResponse, AccountChangeEmailError, Options<AccountChangeEmailData>> => {
-  const mutationOptions: UseMutationOptions<AccountChangeEmailResponse, AccountChangeEmailError, Options<AccountChangeEmailData>> = {
-    mutationFn: async (fnOptions) => await accountChangeEmail({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<AccountChangeEmailResponse, AccountChangeEmailError, Options<AccountChangeEmailData>> = {
+        mutationFn: async (fnOptions) => await accountChangeEmail({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -682,13 +682,13 @@ export const accountConfirmEmailChangeQueryKey = (options?: Options<AccountConfi
  * pending requests or invalid tokens return problems.
  */
 export const accountConfirmEmailChangeOptions = (options?: Options<AccountConfirmEmailChangeData>) => queryOptions<AccountConfirmEmailChangeResponse, AccountConfirmEmailChangeError, AccountConfirmEmailChangeResponse, ReturnType<typeof accountConfirmEmailChangeQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await accountConfirmEmailChange({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: accountConfirmEmailChangeQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await accountConfirmEmailChange({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: accountConfirmEmailChangeQueryKey(options)
 });
 
 /**
@@ -714,13 +714,13 @@ export const authorizeContextGetQueryKey = (options?: Options<AuthorizeContextGe
  * transaction.
  */
 export const authorizeContextGetOptions = (options?: Options<AuthorizeContextGetData>) => queryOptions<AuthorizeContextGetResponse, AuthorizeContextGetError, AuthorizeContextGetResponse, ReturnType<typeof authorizeContextGetQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await authorizeContextGet({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: authorizeContextGetQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await authorizeContextGet({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: authorizeContextGetQueryKey(options)
 });
 
 /**
@@ -742,13 +742,13 @@ export const clientsGetAllQueryKey = (options?: Options<ClientsGetAllData>) => c
  * pagination. Responses include redirect, scope, logout, and refresh-token settings but omit client secrets.
  */
 export const clientsGetAllOptions = (options?: Options<ClientsGetAllData>) => queryOptions<ClientsGetAllResponse, ClientsGetAllError, ClientsGetAllResponse, ReturnType<typeof clientsGetAllQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await clientsGetAll({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: clientsGetAllQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await clientsGetAll({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: clientsGetAllQueryKey(options)
 });
 
 /**
@@ -762,14 +762,14 @@ export const clientsGetAllOptions = (options?: Options<ClientsGetAllData>) => qu
  * require HTTPS or loopback HTTP, and RefreshTokenLifetime is seconds from 60 to 31536000, defaulting to 86400.
  */
 export const clientsCreateMutation = (options?: Partial<Options<ClientsCreateData>>): UseMutationOptions<ClientsCreateResponse, ClientsCreateError, Options<ClientsCreateData>> => {
-  const mutationOptions: UseMutationOptions<ClientsCreateResponse, ClientsCreateError, Options<ClientsCreateData>> = {
-    mutationFn: async (fnOptions) => await clientsCreate({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<ClientsCreateResponse, ClientsCreateError, Options<ClientsCreateData>> = {
+        mutationFn: async (fnOptions) => await clientsCreate({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -781,14 +781,14 @@ export const clientsCreateMutation = (options?: Partial<Options<ClientsCreateDat
  * content. Returns 404 when the record does not exist.
  */
 export const clientsDeleteMutation = (options?: Partial<Options<ClientsDeleteData>>): UseMutationOptions<unknown, ClientsDeleteError, Options<ClientsDeleteData>> => {
-  const mutationOptions: UseMutationOptions<unknown, ClientsDeleteError, Options<ClientsDeleteData>> = {
-    mutationFn: async (fnOptions) => await clientsDelete({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, ClientsDeleteError, Options<ClientsDeleteData>> = {
+        mutationFn: async (fnOptions) => await clientsDelete({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -810,13 +810,13 @@ export const clientsGetByIdQueryKey = (options: Options<ClientsGetByIdData>) => 
  * configuration without the client secret. Returns 404 when the record does not exist.
  */
 export const clientsGetByIdOptions = (options: Options<ClientsGetByIdData>) => queryOptions<ClientsGetByIdResponse, ClientsGetByIdError, ClientsGetByIdResponse, ReturnType<typeof clientsGetByIdQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await clientsGetById({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: clientsGetByIdQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await clientsGetById({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: clientsGetByIdQueryKey(options)
 });
 
 /**
@@ -830,14 +830,14 @@ export const clientsGetByIdOptions = (options: Options<ClientsGetByIdData>) => q
  * Returns the updated configuration or 404 for an unknown record.
  */
 export const clientsUpdateMutation = (options?: Partial<Options<ClientsUpdateData>>): UseMutationOptions<ClientsUpdateResponse, ClientsUpdateError, Options<ClientsUpdateData>> => {
-  const mutationOptions: UseMutationOptions<ClientsUpdateResponse, ClientsUpdateError, Options<ClientsUpdateData>> = {
-    mutationFn: async (fnOptions) => await clientsUpdate({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<ClientsUpdateResponse, ClientsUpdateError, Options<ClientsUpdateData>> = {
+        mutationFn: async (fnOptions) => await clientsUpdate({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -850,14 +850,14 @@ export const clientsUpdateMutation = (options?: Partial<Options<ClientsUpdateDat
  * return the new secret.
  */
 export const clientsRotateSecretMutation = (options?: Partial<Options<ClientsRotateSecretData>>): UseMutationOptions<ClientsRotateSecretResponse, ClientsRotateSecretError, Options<ClientsRotateSecretData>> => {
-  const mutationOptions: UseMutationOptions<ClientsRotateSecretResponse, ClientsRotateSecretError, Options<ClientsRotateSecretData>> = {
-    mutationFn: async (fnOptions) => await clientsRotateSecret({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<ClientsRotateSecretResponse, ClientsRotateSecretError, Options<ClientsRotateSecretData>> = {
+        mutationFn: async (fnOptions) => await clientsRotateSecret({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -879,13 +879,13 @@ export const identitySettingsGetConfigQueryKey = (options?: Options<IdentitySett
  * user overrides taking precedence over tenant overrides and registered defaults.
  */
 export const identitySettingsGetConfigOptions = (options?: Options<IdentitySettingsGetConfigData>) => queryOptions<IdentitySettingsGetConfigResponse, IdentitySettingsGetConfigError, IdentitySettingsGetConfigResponse, ReturnType<typeof identitySettingsGetConfigQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await identitySettingsGetConfig({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: identitySettingsGetConfigQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await identitySettingsGetConfig({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: identitySettingsGetConfigQueryKey(options)
 });
 
 /**
@@ -898,14 +898,14 @@ export const identitySettingsGetConfigOptions = (options?: Options<IdentitySetti
  * accepted; system keys and unknown keys are rejected.
  */
 export const identitySettingsDeleteTenantSettingMutation = (options?: Partial<Options<IdentitySettingsDeleteTenantSettingData>>): UseMutationOptions<unknown, IdentitySettingsDeleteTenantSettingError, Options<IdentitySettingsDeleteTenantSettingData>> => {
-  const mutationOptions: UseMutationOptions<unknown, IdentitySettingsDeleteTenantSettingError, Options<IdentitySettingsDeleteTenantSettingData>> = {
-    mutationFn: async (fnOptions) => await identitySettingsDeleteTenantSetting({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, IdentitySettingsDeleteTenantSettingError, Options<IdentitySettingsDeleteTenantSettingData>> = {
+        mutationFn: async (fnOptions) => await identitySettingsDeleteTenantSetting({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -927,13 +927,13 @@ export const identitySettingsGetTenantSettingsQueryKey = (options?: Options<Iden
  * registered defaults, including each setting source and available metadata.
  */
 export const identitySettingsGetTenantSettingsOptions = (options?: Options<IdentitySettingsGetTenantSettingsData>) => queryOptions<IdentitySettingsGetTenantSettingsResponse, IdentitySettingsGetTenantSettingsError, IdentitySettingsGetTenantSettingsResponse, ReturnType<typeof identitySettingsGetTenantSettingsQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await identitySettingsGetTenantSettings({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: identitySettingsGetTenantSettingsQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await identitySettingsGetTenantSettings({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: identitySettingsGetTenantSettingsQueryKey(options)
 });
 
 /**
@@ -946,14 +946,14 @@ export const identitySettingsGetTenantSettingsOptions = (options?: Options<Ident
  * and unknown keys are rejected; success returns no content.
  */
 export const identitySettingsUpsertTenantSettingMutation = (options?: Partial<Options<IdentitySettingsUpsertTenantSettingData>>): UseMutationOptions<unknown, IdentitySettingsUpsertTenantSettingError, Options<IdentitySettingsUpsertTenantSettingData>> => {
-  const mutationOptions: UseMutationOptions<unknown, IdentitySettingsUpsertTenantSettingError, Options<IdentitySettingsUpsertTenantSettingData>> = {
-    mutationFn: async (fnOptions) => await identitySettingsUpsertTenantSetting({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, IdentitySettingsUpsertTenantSettingError, Options<IdentitySettingsUpsertTenantSettingData>> = {
+        mutationFn: async (fnOptions) => await identitySettingsUpsertTenantSetting({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -966,14 +966,14 @@ export const identitySettingsUpsertTenantSettingMutation = (options?: Partial<Op
  * and unknown keys are rejected.
  */
 export const identitySettingsDeleteUserSettingMutation = (options?: Partial<Options<IdentitySettingsDeleteUserSettingData>>): UseMutationOptions<unknown, IdentitySettingsDeleteUserSettingError, Options<IdentitySettingsDeleteUserSettingData>> => {
-  const mutationOptions: UseMutationOptions<unknown, IdentitySettingsDeleteUserSettingError, Options<IdentitySettingsDeleteUserSettingData>> = {
-    mutationFn: async (fnOptions) => await identitySettingsDeleteUserSetting({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, IdentitySettingsDeleteUserSettingError, Options<IdentitySettingsDeleteUserSettingData>> = {
+        mutationFn: async (fnOptions) => await identitySettingsDeleteUserSetting({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -995,13 +995,13 @@ export const identitySettingsGetUserSettingsQueryKey = (options?: Options<Identi
  * overrides and registered defaults, including each value source and available metadata.
  */
 export const identitySettingsGetUserSettingsOptions = (options?: Options<IdentitySettingsGetUserSettingsData>) => queryOptions<IdentitySettingsGetUserSettingsResponse, IdentitySettingsGetUserSettingsError, IdentitySettingsGetUserSettingsResponse, ReturnType<typeof identitySettingsGetUserSettingsQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await identitySettingsGetUserSettings({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: identitySettingsGetUserSettingsQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await identitySettingsGetUserSettings({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: identitySettingsGetUserSettingsQueryKey(options)
 });
 
 /**
@@ -1014,14 +1014,14 @@ export const identitySettingsGetUserSettingsOptions = (options?: Options<Identit
  * success returns no content.
  */
 export const identitySettingsUpsertUserSettingMutation = (options?: Partial<Options<IdentitySettingsUpsertUserSettingData>>): UseMutationOptions<unknown, IdentitySettingsUpsertUserSettingError, Options<IdentitySettingsUpsertUserSettingData>> => {
-  const mutationOptions: UseMutationOptions<unknown, IdentitySettingsUpsertUserSettingError, Options<IdentitySettingsUpsertUserSettingData>> = {
-    mutationFn: async (fnOptions) => await identitySettingsUpsertUserSetting({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, IdentitySettingsUpsertUserSettingError, Options<IdentitySettingsUpsertUserSettingData>> = {
+        mutationFn: async (fnOptions) => await identitySettingsUpsertUserSetting({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -1043,13 +1043,13 @@ export const invitationsGetByTenantQueryKey = (options?: Options<InvitationsGetB
  * without invitation tokens. skip is a zero-based offset and take is the maximum number of results.
  */
 export const invitationsGetByTenantOptions = (options?: Options<InvitationsGetByTenantData>) => queryOptions<InvitationsGetByTenantResponse, InvitationsGetByTenantError, InvitationsGetByTenantResponse, ReturnType<typeof invitationsGetByTenantQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await invitationsGetByTenant({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: invitationsGetByTenantQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await invitationsGetByTenant({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: invitationsGetByTenantQueryKey(options)
 });
 
 /**
@@ -1062,14 +1062,14 @@ export const invitationsGetByTenantOptions = (options?: Options<InvitationsGetBy
  * be invited; the response includes invitation status and expiry.
  */
 export const invitationsCreateMutation = (options?: Partial<Options<InvitationsCreateData>>): UseMutationOptions<InvitationsCreateResponse, InvitationsCreateError, Options<InvitationsCreateData>> => {
-  const mutationOptions: UseMutationOptions<InvitationsCreateResponse, InvitationsCreateError, Options<InvitationsCreateData>> = {
-    mutationFn: async (fnOptions) => await invitationsCreate({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<InvitationsCreateResponse, InvitationsCreateError, Options<InvitationsCreateData>> = {
+        mutationFn: async (fnOptions) => await invitationsCreate({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -1081,14 +1081,14 @@ export const invitationsCreateMutation = (options?: Partial<Options<InvitationsC
  * preventing acceptance. An invitation outside the resolved tenant or a missing invitation returns 404.
  */
 export const invitationsRevokeMutation = (options?: Partial<Options<InvitationsRevokeData>>): UseMutationOptions<unknown, InvitationsRevokeError, Options<InvitationsRevokeData>> => {
-  const mutationOptions: UseMutationOptions<unknown, InvitationsRevokeError, Options<InvitationsRevokeData>> = {
-    mutationFn: async (fnOptions) => await invitationsRevoke({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, InvitationsRevokeError, Options<InvitationsRevokeData>> = {
+        mutationFn: async (fnOptions) => await invitationsRevoke({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -1112,13 +1112,13 @@ export const invitationsVerifyQueryKey = (options: Options<InvitationsVerifyData
  * acceptance is allowed; unknown tokens return 404.
  */
 export const invitationsVerifyOptions = (options: Options<InvitationsVerifyData>) => queryOptions<InvitationsVerifyResponse, InvitationsVerifyError, InvitationsVerifyResponse, ReturnType<typeof invitationsVerifyQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await invitationsVerify({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: invitationsVerifyQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await invitationsVerify({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: invitationsVerifyQueryKey(options)
 });
 
 /**
@@ -1131,14 +1131,14 @@ export const invitationsVerifyOptions = (options: Options<InvitationsVerifyData>
  * role. Expired invitations and suspended or denied memberships are rejected.
  */
 export const invitationsAcceptMutation = (options?: Partial<Options<InvitationsAcceptData>>): UseMutationOptions<unknown, InvitationsAcceptError, Options<InvitationsAcceptData>> => {
-  const mutationOptions: UseMutationOptions<unknown, InvitationsAcceptError, Options<InvitationsAcceptData>> = {
-    mutationFn: async (fnOptions) => await invitationsAccept({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, InvitationsAcceptError, Options<InvitationsAcceptData>> = {
+        mutationFn: async (fnOptions) => await invitationsAccept({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -1162,13 +1162,13 @@ export const meAuthorizationsListConnectedApplicationsQueryKey = (options?: Opti
  * scopes.
  */
 export const meAuthorizationsListConnectedApplicationsOptions = (options?: Options<MeAuthorizationsListConnectedApplicationsData>) => queryOptions<MeAuthorizationsListConnectedApplicationsResponse, MeAuthorizationsListConnectedApplicationsError, MeAuthorizationsListConnectedApplicationsResponse, ReturnType<typeof meAuthorizationsListConnectedApplicationsQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await meAuthorizationsListConnectedApplications({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: meAuthorizationsListConnectedApplicationsQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await meAuthorizationsListConnectedApplications({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: meAuthorizationsListConnectedApplicationsQueryKey(options)
 });
 
 /**
@@ -1181,14 +1181,14 @@ export const meAuthorizationsListConnectedApplicationsOptions = (options?: Optio
  * application. A missing, invalid, or other user consent returns 404.
  */
 export const meAuthorizationsWithdrawConsentMutation = (options?: Partial<Options<MeAuthorizationsWithdrawConsentData>>): UseMutationOptions<unknown, MeAuthorizationsWithdrawConsentError, Options<MeAuthorizationsWithdrawConsentData>> => {
-  const mutationOptions: UseMutationOptions<unknown, MeAuthorizationsWithdrawConsentError, Options<MeAuthorizationsWithdrawConsentData>> = {
-    mutationFn: async (fnOptions) => await meAuthorizationsWithdrawConsent({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, MeAuthorizationsWithdrawConsentError, Options<MeAuthorizationsWithdrawConsentData>> = {
+        mutationFn: async (fnOptions) => await meAuthorizationsWithdrawConsent({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -1212,13 +1212,13 @@ export const meGetOrganizationsQueryKey = (options?: Options<MeGetOrganizationsD
  * ordered by name.
  */
 export const meGetOrganizationsOptions = (options?: Options<MeGetOrganizationsData>) => queryOptions<MeGetOrganizationsResponse, MeGetOrganizationsError, MeGetOrganizationsResponse, ReturnType<typeof meGetOrganizationsQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await meGetOrganizations({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: meGetOrganizationsQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await meGetOrganizations({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: meGetOrganizationsQueryKey(options)
 });
 
 /**
@@ -1240,13 +1240,13 @@ export const mfaGetStatusQueryKey = (options?: Options<MfaGetStatusData>) => cre
  * remaining backup codes. MFA belongs to the account across organizations.
  */
 export const mfaGetStatusOptions = (options?: Options<MfaGetStatusData>) => queryOptions<MfaGetStatusResponse, MfaGetStatusError, MfaGetStatusResponse, ReturnType<typeof mfaGetStatusQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await mfaGetStatus({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: mfaGetStatusQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await mfaGetStatus({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: mfaGetStatusQueryKey(options)
 });
 
 /**
@@ -1259,14 +1259,14 @@ export const mfaGetStatusOptions = (options?: Options<MfaGetStatusData>) => quer
  * code.
  */
 export const mfaEnrollTotpMutation = (options?: Partial<Options<MfaEnrollTotpData>>): UseMutationOptions<MfaEnrollTotpResponse, MfaEnrollTotpError, Options<MfaEnrollTotpData>> => {
-  const mutationOptions: UseMutationOptions<MfaEnrollTotpResponse, MfaEnrollTotpError, Options<MfaEnrollTotpData>> = {
-    mutationFn: async (fnOptions) => await mfaEnrollTotp({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<MfaEnrollTotpResponse, MfaEnrollTotpError, Options<MfaEnrollTotpData>> = {
+        mutationFn: async (fnOptions) => await mfaEnrollTotp({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -1280,14 +1280,14 @@ export const mfaEnrollTotpMutation = (options?: Partial<Options<MfaEnrollTotpDat
  * sign-in cookie.
  */
 export const mfaConfirmEnrollmentMutation = (options?: Partial<Options<MfaConfirmEnrollmentData>>): UseMutationOptions<MfaConfirmEnrollmentResponse, MfaConfirmEnrollmentError, Options<MfaConfirmEnrollmentData>> => {
-  const mutationOptions: UseMutationOptions<MfaConfirmEnrollmentResponse, MfaConfirmEnrollmentError, Options<MfaConfirmEnrollmentData>> = {
-    mutationFn: async (fnOptions) => await mfaConfirmEnrollment({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<MfaConfirmEnrollmentResponse, MfaConfirmEnrollmentError, Options<MfaConfirmEnrollmentData>> = {
+        mutationFn: async (fnOptions) => await mfaConfirmEnrollment({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -1299,14 +1299,14 @@ export const mfaConfirmEnrollmentMutation = (options?: Partial<Options<MfaConfir
  * backup codes. Returns a problem when the password is invalid or MFA is already disabled.
  */
 export const mfaDisableMutation = (options?: Partial<Options<MfaDisableData>>): UseMutationOptions<MfaDisableResponse, MfaDisableError, Options<MfaDisableData>> => {
-  const mutationOptions: UseMutationOptions<MfaDisableResponse, MfaDisableError, Options<MfaDisableData>> = {
-    mutationFn: async (fnOptions) => await mfaDisable({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<MfaDisableResponse, MfaDisableError, Options<MfaDisableData>> = {
+        mutationFn: async (fnOptions) => await mfaDisable({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -1318,14 +1318,14 @@ export const mfaDisableMutation = (options?: Partial<Options<MfaDisableData>>): 
  * and returns their plaintext values. Previously issued backup codes stop working.
  */
 export const mfaRegenerateBackupCodesMutation = (options?: Partial<Options<MfaRegenerateBackupCodesData>>): UseMutationOptions<MfaRegenerateBackupCodesResponse, MfaRegenerateBackupCodesError, Options<MfaRegenerateBackupCodesData>> => {
-  const mutationOptions: UseMutationOptions<MfaRegenerateBackupCodesResponse, MfaRegenerateBackupCodesError, Options<MfaRegenerateBackupCodesData>> = {
-    mutationFn: async (fnOptions) => await mfaRegenerateBackupCodes({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<MfaRegenerateBackupCodesResponse, MfaRegenerateBackupCodesError, Options<MfaRegenerateBackupCodesData>> = {
+        mutationFn: async (fnOptions) => await mfaRegenerateBackupCodes({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -1338,14 +1338,14 @@ export const mfaRegenerateBackupCodesMutation = (options?: Partial<Options<MfaRe
  * exist.
  */
 export const mfaAdminDisableMfaMutation = (options?: Partial<Options<MfaAdminDisableMfaData>>): UseMutationOptions<MfaAdminDisableMfaResponse, MfaAdminDisableMfaError, Options<MfaAdminDisableMfaData>> => {
-  const mutationOptions: UseMutationOptions<MfaAdminDisableMfaResponse, MfaAdminDisableMfaError, Options<MfaAdminDisableMfaData>> = {
-    mutationFn: async (fnOptions) => await mfaAdminDisableMfa({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<MfaAdminDisableMfaResponse, MfaAdminDisableMfaError, Options<MfaAdminDisableMfaData>> = {
+        mutationFn: async (fnOptions) => await mfaAdminDisableMfa({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -1357,14 +1357,14 @@ export const mfaAdminDisableMfaMutation = (options?: Partial<Options<MfaAdminDis
  * state. Returns succeeded=true and records the current user as the actor in the lockout-cleared event.
  */
 export const mfaAdminClearLockoutMutation = (options?: Partial<Options<MfaAdminClearLockoutData>>): UseMutationOptions<MfaAdminClearLockoutResponse, MfaAdminClearLockoutError, Options<MfaAdminClearLockoutData>> => {
-  const mutationOptions: UseMutationOptions<MfaAdminClearLockoutResponse, MfaAdminClearLockoutError, Options<MfaAdminClearLockoutData>> = {
-    mutationFn: async (fnOptions) => await mfaAdminClearLockout({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<MfaAdminClearLockoutResponse, MfaAdminClearLockoutError, Options<MfaAdminClearLockoutData>> = {
+        mutationFn: async (fnOptions) => await mfaAdminClearLockout({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -1376,14 +1376,14 @@ export const mfaAdminClearLockoutMutation = (options?: Partial<Options<MfaAdminC
  * The authentication app exchanges this token for an MFA partial-auth cookie to continue enrollment.
  */
 export const mfaIssueEnrollmentTokenMutation = (options?: Partial<Options<MfaIssueEnrollmentTokenData>>): UseMutationOptions<MfaIssueEnrollmentTokenResponse, MfaIssueEnrollmentTokenError, Options<MfaIssueEnrollmentTokenData>> => {
-  const mutationOptions: UseMutationOptions<MfaIssueEnrollmentTokenResponse, MfaIssueEnrollmentTokenError, Options<MfaIssueEnrollmentTokenData>> = {
-    mutationFn: async (fnOptions) => await mfaIssueEnrollmentToken({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<MfaIssueEnrollmentTokenResponse, MfaIssueEnrollmentTokenError, Options<MfaIssueEnrollmentTokenData>> = {
+        mutationFn: async (fnOptions) => await mfaIssueEnrollmentToken({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -1396,14 +1396,14 @@ export const mfaIssueEnrollmentTokenMutation = (options?: Partial<Options<MfaIss
  * continue with TOTP enrollment.
  */
 export const mfaExchangeEnrollmentTokenMutation = (options?: Partial<Options<MfaExchangeEnrollmentTokenData>>): UseMutationOptions<MfaExchangeEnrollmentTokenResponse, MfaExchangeEnrollmentTokenError, Options<MfaExchangeEnrollmentTokenData>> => {
-  const mutationOptions: UseMutationOptions<MfaExchangeEnrollmentTokenResponse, MfaExchangeEnrollmentTokenError, Options<MfaExchangeEnrollmentTokenData>> = {
-    mutationFn: async (fnOptions) => await mfaExchangeEnrollmentToken({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<MfaExchangeEnrollmentTokenResponse, MfaExchangeEnrollmentTokenError, Options<MfaExchangeEnrollmentTokenData>> = {
+        mutationFn: async (fnOptions) => await mfaExchangeEnrollmentToken({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -1427,13 +1427,13 @@ export const organizationClientsListQueryKey = (options: Options<OrganizationCli
  * service accounts with configuration and status, without secrets.
  */
 export const organizationClientsListOptions = (options: Options<OrganizationClientsListData>) => queryOptions<OrganizationClientsListResponse, OrganizationClientsListError, OrganizationClientsListResponse, ReturnType<typeof organizationClientsListQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await organizationClientsList({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: organizationClientsListQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await organizationClientsList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: organizationClientsListQueryKey(options)
 });
 
 /**
@@ -1448,14 +1448,14 @@ export const organizationClientsListOptions = (options: Options<OrganizationClie
  * client secret once, with issuer and API URLs.
  */
 export const organizationClientsRegisterMutation = (options?: Partial<Options<OrganizationClientsRegisterData>>): UseMutationOptions<OrganizationClientsRegisterResponse, OrganizationClientsRegisterError, Options<OrganizationClientsRegisterData>> => {
-  const mutationOptions: UseMutationOptions<OrganizationClientsRegisterResponse, OrganizationClientsRegisterError, Options<OrganizationClientsRegisterData>> = {
-    mutationFn: async (fnOptions) => await organizationClientsRegister({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<OrganizationClientsRegisterResponse, OrganizationClientsRegisterError, Options<OrganizationClientsRegisterData>> = {
+        mutationFn: async (fnOptions) => await organizationClientsRegister({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -1469,14 +1469,14 @@ export const organizationClientsRegisterMutation = (options?: Partial<Options<Or
  * issued access as part of rotation.
  */
 export const organizationClientsRotateSecretMutation = (options?: Partial<Options<OrganizationClientsRotateSecretData>>): UseMutationOptions<OrganizationClientsRotateSecretResponse, OrganizationClientsRotateSecretError, Options<OrganizationClientsRotateSecretData>> => {
-  const mutationOptions: UseMutationOptions<OrganizationClientsRotateSecretResponse, OrganizationClientsRotateSecretError, Options<OrganizationClientsRotateSecretData>> = {
-    mutationFn: async (fnOptions) => await organizationClientsRotateSecret({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<OrganizationClientsRotateSecretResponse, OrganizationClientsRotateSecretError, Options<OrganizationClientsRotateSecretData>> = {
+        mutationFn: async (fnOptions) => await organizationClientsRotateSecret({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -1490,14 +1490,14 @@ export const organizationClientsRotateSecretMutation = (options?: Partial<Option
  * organization returns 404.
  */
 export const organizationClientsDeleteMutation = (options?: Partial<Options<OrganizationClientsDeleteData>>): UseMutationOptions<unknown, OrganizationClientsDeleteError, Options<OrganizationClientsDeleteData>> => {
-  const mutationOptions: UseMutationOptions<unknown, OrganizationClientsDeleteError, Options<OrganizationClientsDeleteData>> = {
-    mutationFn: async (fnOptions) => await organizationClientsDelete({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, OrganizationClientsDeleteError, Options<OrganizationClientsDeleteData>> = {
+        mutationFn: async (fnOptions) => await organizationClientsDelete({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -1521,13 +1521,13 @@ export const organizationClientsGetByIdQueryKey = (options: Options<Organization
  * status without a secret. A missing client or one owned by another organization returns 404.
  */
 export const organizationClientsGetByIdOptions = (options: Options<OrganizationClientsGetByIdData>) => queryOptions<OrganizationClientsGetByIdResponse, OrganizationClientsGetByIdError, OrganizationClientsGetByIdResponse, ReturnType<typeof organizationClientsGetByIdQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await organizationClientsGetById({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: organizationClientsGetByIdQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await organizationClientsGetById({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: organizationClientsGetByIdQueryKey(options)
 });
 
 /**
@@ -1542,14 +1542,14 @@ export const organizationClientsGetByIdOptions = (options: Options<OrganizationC
  * rejected.
  */
 export const organizationClientsUpdateMutation = (options?: Partial<Options<OrganizationClientsUpdateData>>): UseMutationOptions<OrganizationClientsUpdateResponse, OrganizationClientsUpdateError, Options<OrganizationClientsUpdateData>> => {
-  const mutationOptions: UseMutationOptions<OrganizationClientsUpdateResponse, OrganizationClientsUpdateError, Options<OrganizationClientsUpdateData>> = {
-    mutationFn: async (fnOptions) => await organizationClientsUpdate({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<OrganizationClientsUpdateResponse, OrganizationClientsUpdateError, Options<OrganizationClientsUpdateData>> = {
+        mutationFn: async (fnOptions) => await organizationClientsUpdate({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -1562,14 +1562,14 @@ export const organizationClientsUpdateMutation = (options?: Partial<Options<Orga
  * retaining registration, branding, and permanent consents. Returns the updated client status.
  */
 export const organizationClientsSuspendMutation = (options?: Partial<Options<OrganizationClientsSuspendData>>): UseMutationOptions<OrganizationClientsSuspendResponse, OrganizationClientsSuspendError, Options<OrganizationClientsSuspendData>> => {
-  const mutationOptions: UseMutationOptions<OrganizationClientsSuspendResponse, OrganizationClientsSuspendError, Options<OrganizationClientsSuspendData>> = {
-    mutationFn: async (fnOptions) => await organizationClientsSuspend({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<OrganizationClientsSuspendResponse, OrganizationClientsSuspendError, Options<OrganizationClientsSuspendData>> = {
+        mutationFn: async (fnOptions) => await organizationClientsSuspend({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -1583,14 +1583,14 @@ export const organizationClientsSuspendMutation = (options?: Partial<Options<Org
  * restrictions still apply.
  */
 export const organizationClientsReinstateMutation = (options?: Partial<Options<OrganizationClientsReinstateData>>): UseMutationOptions<OrganizationClientsReinstateResponse, OrganizationClientsReinstateError, Options<OrganizationClientsReinstateData>> => {
-  const mutationOptions: UseMutationOptions<OrganizationClientsReinstateResponse, OrganizationClientsReinstateError, Options<OrganizationClientsReinstateData>> = {
-    mutationFn: async (fnOptions) => await organizationClientsReinstate({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<OrganizationClientsReinstateResponse, OrganizationClientsReinstateError, Options<OrganizationClientsReinstateData>> = {
+        mutationFn: async (fnOptions) => await organizationClientsReinstate({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -1603,14 +1603,14 @@ export const organizationClientsReinstateMutation = (options?: Partial<Options<O
  * unchanged.
  */
 export const organizationClientsLiftPlatformSuspensionMutation = (options?: Partial<Options<OrganizationClientsLiftPlatformSuspensionData>>): UseMutationOptions<OrganizationClientsLiftPlatformSuspensionResponse, OrganizationClientsLiftPlatformSuspensionError, Options<OrganizationClientsLiftPlatformSuspensionData>> => {
-  const mutationOptions: UseMutationOptions<OrganizationClientsLiftPlatformSuspensionResponse, OrganizationClientsLiftPlatformSuspensionError, Options<OrganizationClientsLiftPlatformSuspensionData>> = {
-    mutationFn: async (fnOptions) => await organizationClientsLiftPlatformSuspension({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<OrganizationClientsLiftPlatformSuspensionResponse, OrganizationClientsLiftPlatformSuspensionError, Options<OrganizationClientsLiftPlatformSuspensionData>> = {
+        mutationFn: async (fnOptions) => await organizationClientsLiftPlatformSuspension({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -1623,14 +1623,14 @@ export const organizationClientsLiftPlatformSuspensionMutation = (options?: Part
  * returns 404.
  */
 export const organizationClientsPlacePlatformSuspensionMutation = (options?: Partial<Options<OrganizationClientsPlacePlatformSuspensionData>>): UseMutationOptions<OrganizationClientsPlacePlatformSuspensionResponse, OrganizationClientsPlacePlatformSuspensionError, Options<OrganizationClientsPlacePlatformSuspensionData>> => {
-  const mutationOptions: UseMutationOptions<OrganizationClientsPlacePlatformSuspensionResponse, OrganizationClientsPlacePlatformSuspensionError, Options<OrganizationClientsPlacePlatformSuspensionData>> = {
-    mutationFn: async (fnOptions) => await organizationClientsPlacePlatformSuspension({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<OrganizationClientsPlacePlatformSuspensionResponse, OrganizationClientsPlacePlatformSuspensionError, Options<OrganizationClientsPlacePlatformSuspensionData>> = {
+        mutationFn: async (fnOptions) => await organizationClientsPlacePlatformSuspension({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -1642,14 +1642,14 @@ export const organizationClientsPlacePlatformSuspensionMutation = (options?: Par
  *             Provisioning runs asynchronously; a temporary gateway outage does not fail this operation.
  */
 export const organizationClientsEnableObservabilityMutation = (options?: Partial<Options<OrganizationClientsEnableObservabilityData>>): UseMutationOptions<OrganizationClientsEnableObservabilityResponse, OrganizationClientsEnableObservabilityError, Options<OrganizationClientsEnableObservabilityData>> => {
-  const mutationOptions: UseMutationOptions<OrganizationClientsEnableObservabilityResponse, OrganizationClientsEnableObservabilityError, Options<OrganizationClientsEnableObservabilityData>> = {
-    mutationFn: async (fnOptions) => await organizationClientsEnableObservability({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<OrganizationClientsEnableObservabilityResponse, OrganizationClientsEnableObservabilityError, Options<OrganizationClientsEnableObservabilityData>> = {
+        mutationFn: async (fnOptions) => await organizationClientsEnableObservability({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -1660,14 +1660,14 @@ export const organizationClientsEnableObservabilityMutation = (options?: Partial
  * Requires OrganizationClientsManage. Reveals the replacement secret once.
  */
 export const organizationClientsRotateObservabilityMutation = (options?: Partial<Options<OrganizationClientsRotateObservabilityData>>): UseMutationOptions<OrganizationClientsRotateObservabilityResponse, OrganizationClientsRotateObservabilityError, Options<OrganizationClientsRotateObservabilityData>> => {
-  const mutationOptions: UseMutationOptions<OrganizationClientsRotateObservabilityResponse, OrganizationClientsRotateObservabilityError, Options<OrganizationClientsRotateObservabilityData>> = {
-    mutationFn: async (fnOptions) => await organizationClientsRotateObservability({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<OrganizationClientsRotateObservabilityResponse, OrganizationClientsRotateObservabilityError, Options<OrganizationClientsRotateObservabilityData>> = {
+        mutationFn: async (fnOptions) => await organizationClientsRotateObservability({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -1678,14 +1678,14 @@ export const organizationClientsRotateObservabilityMutation = (options?: Partial
  * Requires OrganizationClientsManage. Returns pending revocation until gateway acknowledgement.
  */
 export const organizationClientsRevokeObservabilityMutation = (options?: Partial<Options<OrganizationClientsRevokeObservabilityData>>): UseMutationOptions<OrganizationClientsRevokeObservabilityResponse, OrganizationClientsRevokeObservabilityError, Options<OrganizationClientsRevokeObservabilityData>> => {
-  const mutationOptions: UseMutationOptions<OrganizationClientsRevokeObservabilityResponse, OrganizationClientsRevokeObservabilityError, Options<OrganizationClientsRevokeObservabilityData>> = {
-    mutationFn: async (fnOptions) => await organizationClientsRevokeObservability({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<OrganizationClientsRevokeObservabilityResponse, OrganizationClientsRevokeObservabilityError, Options<OrganizationClientsRevokeObservabilityData>> = {
+        mutationFn: async (fnOptions) => await organizationClientsRevokeObservability({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -1696,14 +1696,14 @@ export const organizationClientsRevokeObservabilityMutation = (options?: Partial
  * Requires OrganizationClientsManage. Revokes ingestion when the gateway acknowledges the change.
  */
 export const organizationClientsDisableObservabilityMutation = (options?: Partial<Options<OrganizationClientsDisableObservabilityData>>): UseMutationOptions<OrganizationClientsDisableObservabilityResponse, OrganizationClientsDisableObservabilityError, Options<OrganizationClientsDisableObservabilityData>> => {
-  const mutationOptions: UseMutationOptions<OrganizationClientsDisableObservabilityResponse, OrganizationClientsDisableObservabilityError, Options<OrganizationClientsDisableObservabilityData>> = {
-    mutationFn: async (fnOptions) => await organizationClientsDisableObservability({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<OrganizationClientsDisableObservabilityResponse, OrganizationClientsDisableObservabilityError, Options<OrganizationClientsDisableObservabilityData>> = {
+        mutationFn: async (fnOptions) => await organizationClientsDisableObservability({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -1727,13 +1727,13 @@ export const organizationsGetAllQueryKey = (options?: Options<OrganizationsGetAl
  * zero-based offset and max is the result limit before this tenant filter.
  */
 export const organizationsGetAllOptions = (options?: Options<OrganizationsGetAllData>) => queryOptions<OrganizationsGetAllResponse, OrganizationsGetAllError, OrganizationsGetAllResponse, ReturnType<typeof organizationsGetAllQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await organizationsGetAll({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: organizationsGetAllQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await organizationsGetAll({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: organizationsGetAllQueryKey(options)
 });
 
 /**
@@ -1745,14 +1745,14 @@ export const organizationsGetAllOptions = (options?: Options<OrganizationsGetAll
  * enrolls the caller as an owner with the admin role, then returns the organization ID.
  */
 export const organizationsCreateMutation = (options?: Partial<Options<OrganizationsCreateData>>): UseMutationOptions<OrganizationsCreateResponse, OrganizationsCreateError, Options<OrganizationsCreateData>> => {
-  const mutationOptions: UseMutationOptions<OrganizationsCreateResponse, OrganizationsCreateError, Options<OrganizationsCreateData>> = {
-    mutationFn: async (fnOptions) => await organizationsCreate({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<OrganizationsCreateResponse, OrganizationsCreateError, Options<OrganizationsCreateData>> = {
+        mutationFn: async (fnOptions) => await organizationsCreate({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -1766,14 +1766,14 @@ export const organizationsCreateMutation = (options?: Partial<Options<Organizati
  * identity settings, then requests cleanup in other modules.
  */
 export const organizationsDeleteMutation = (options?: Partial<Options<OrganizationsDeleteData>>): UseMutationOptions<unknown, OrganizationsDeleteError, Options<OrganizationsDeleteData>> => {
-  const mutationOptions: UseMutationOptions<unknown, OrganizationsDeleteError, Options<OrganizationsDeleteData>> = {
-    mutationFn: async (fnOptions) => await organizationsDelete({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, OrganizationsDeleteError, Options<OrganizationsDeleteData>> = {
+        mutationFn: async (fnOptions) => await organizationsDelete({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -1797,13 +1797,13 @@ export const organizationsGetByIdQueryKey = (options: Options<OrganizationsGetBy
  * or 404 when the organization is missing or inaccessible.
  */
 export const organizationsGetByIdOptions = (options: Options<OrganizationsGetByIdData>) => queryOptions<OrganizationsGetByIdResponse, OrganizationsGetByIdError, OrganizationsGetByIdResponse, ReturnType<typeof organizationsGetByIdQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await organizationsGetById({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: organizationsGetByIdQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await organizationsGetById({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: organizationsGetByIdQueryKey(options)
 });
 
 /**
@@ -1827,13 +1827,13 @@ export const organizationsGetMembersQueryKey = (options: Options<OrganizationsGe
  * for active memberships in the addressed organization.
  */
 export const organizationsGetMembersOptions = (options: Options<OrganizationsGetMembersData>) => queryOptions<OrganizationsGetMembersResponse, OrganizationsGetMembersError, OrganizationsGetMembersResponse, ReturnType<typeof organizationsGetMembersQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await organizationsGetMembers({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: organizationsGetMembersQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await organizationsGetMembers({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: organizationsGetMembersQueryKey(options)
 });
 
 /**
@@ -1847,14 +1847,14 @@ export const organizationsGetMembersOptions = (options: Options<OrganizationsGet
  * pending, denied, or suspended.
  */
 export const organizationsAddMemberMutation = (options?: Partial<Options<OrganizationsAddMemberData>>): UseMutationOptions<unknown, OrganizationsAddMemberError, Options<OrganizationsAddMemberData>> => {
-  const mutationOptions: UseMutationOptions<unknown, OrganizationsAddMemberError, Options<OrganizationsAddMemberData>> = {
-    mutationFn: async (fnOptions) => await organizationsAddMember({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, OrganizationsAddMemberError, Options<OrganizationsAddMemberData>> = {
+        mutationFn: async (fnOptions) => await organizationsAddMember({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -1867,14 +1867,14 @@ export const organizationsAddMemberMutation = (options?: Partial<Options<Organiz
  * revokes its access. Removing the last active owner is rejected.
  */
 export const organizationsRemoveMemberMutation = (options?: Partial<Options<OrganizationsRemoveMemberData>>): UseMutationOptions<unknown, OrganizationsRemoveMemberError, Options<OrganizationsRemoveMemberData>> => {
-  const mutationOptions: UseMutationOptions<unknown, OrganizationsRemoveMemberError, Options<OrganizationsRemoveMemberData>> = {
-    mutationFn: async (fnOptions) => await organizationsRemoveMember({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, OrganizationsRemoveMemberError, Options<OrganizationsRemoveMemberData>> = {
+        mutationFn: async (fnOptions) => await organizationsRemoveMember({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -1898,13 +1898,13 @@ export const organizationsGetPendingMembersQueryKey = (options: Options<Organiza
  * request times, oldest first.
  */
 export const organizationsGetPendingMembersOptions = (options: Options<OrganizationsGetPendingMembersData>) => queryOptions<unknown, OrganizationsGetPendingMembersError, unknown, ReturnType<typeof organizationsGetPendingMembersQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await organizationsGetPendingMembers({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: organizationsGetPendingMembersQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await organizationsGetPendingMembers({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: organizationsGetPendingMembersQueryKey(options)
 });
 
 /**
@@ -1928,13 +1928,13 @@ export const organizationsGetSuspendedMembersQueryKey = (options: Options<Organi
  * with user profiles, ordered by most recent membership update.
  */
 export const organizationsGetSuspendedMembersOptions = (options: Options<OrganizationsGetSuspendedMembersData>) => queryOptions<unknown, OrganizationsGetSuspendedMembersError, unknown, ReturnType<typeof organizationsGetSuspendedMembersQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await organizationsGetSuspendedMembers({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: organizationsGetSuspendedMembersQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await organizationsGetSuspendedMembers({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: organizationsGetSuspendedMembersQueryKey(options)
 });
 
 /**
@@ -1958,13 +1958,13 @@ export const organizationsGetDeniedMembersQueryKey = (options: Options<Organizat
  * requester profiles, ordered by most recent review.
  */
 export const organizationsGetDeniedMembersOptions = (options: Options<OrganizationsGetDeniedMembersData>) => queryOptions<unknown, OrganizationsGetDeniedMembersError, unknown, ReturnType<typeof organizationsGetDeniedMembersQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await organizationsGetDeniedMembers({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: organizationsGetDeniedMembersQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await organizationsGetDeniedMembers({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: organizationsGetDeniedMembersQueryKey(options)
 });
 
 /**
@@ -1977,14 +1977,14 @@ export const organizationsGetDeniedMembersOptions = (options: Options<Organizati
  * and grants the organization default role. A membership that is not pending is rejected.
  */
 export const organizationsApproveMemberMutation = (options?: Partial<Options<OrganizationsApproveMemberData>>): UseMutationOptions<unknown, OrganizationsApproveMemberError, Options<OrganizationsApproveMemberData>> => {
-  const mutationOptions: UseMutationOptions<unknown, OrganizationsApproveMemberError, Options<OrganizationsApproveMemberData>> = {
-    mutationFn: async (fnOptions) => await organizationsApproveMember({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, OrganizationsApproveMemberError, Options<OrganizationsApproveMemberData>> = {
+        mutationFn: async (fnOptions) => await organizationsApproveMember({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -1997,14 +1997,14 @@ export const organizationsApproveMemberMutation = (options?: Partial<Options<Org
  * denied. A membership that is not pending is rejected.
  */
 export const organizationsDenyMemberMutation = (options?: Partial<Options<OrganizationsDenyMemberData>>): UseMutationOptions<unknown, OrganizationsDenyMemberError, Options<OrganizationsDenyMemberData>> => {
-  const mutationOptions: UseMutationOptions<unknown, OrganizationsDenyMemberError, Options<OrganizationsDenyMemberData>> = {
-    mutationFn: async (fnOptions) => await organizationsDenyMember({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, OrganizationsDenyMemberError, Options<OrganizationsDenyMemberData>> = {
+        mutationFn: async (fnOptions) => await organizationsDenyMember({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -2017,14 +2017,14 @@ export const organizationsDenyMemberMutation = (options?: Partial<Options<Organi
  * the user can request access again immediately. This does not grant access.
  */
 export const organizationsClearDenialMutation = (options?: Partial<Options<OrganizationsClearDenialData>>): UseMutationOptions<unknown, OrganizationsClearDenialError, Options<OrganizationsClearDenialData>> => {
-  const mutationOptions: UseMutationOptions<unknown, OrganizationsClearDenialError, Options<OrganizationsClearDenialData>> = {
-    mutationFn: async (fnOptions) => await organizationsClearDenial({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, OrganizationsClearDenialError, Options<OrganizationsClearDenialData>> = {
+        mutationFn: async (fnOptions) => await organizationsClearDenial({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -2037,14 +2037,14 @@ export const organizationsClearDenialMutation = (options?: Partial<Options<Organ
  * and revokes its access while retaining its roles. Suspending the last active owner is rejected.
  */
 export const organizationsSuspendMemberMutation = (options?: Partial<Options<OrganizationsSuspendMemberData>>): UseMutationOptions<unknown, OrganizationsSuspendMemberError, Options<OrganizationsSuspendMemberData>> => {
-  const mutationOptions: UseMutationOptions<unknown, OrganizationsSuspendMemberError, Options<OrganizationsSuspendMemberData>> = {
-    mutationFn: async (fnOptions) => await organizationsSuspendMember({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, OrganizationsSuspendMemberError, Options<OrganizationsSuspendMemberData>> = {
+        mutationFn: async (fnOptions) => await organizationsSuspendMember({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -2057,14 +2057,14 @@ export const organizationsSuspendMemberMutation = (options?: Partial<Options<Org
  * membership with its retained roles. Revoked tokens remain revoked.
  */
 export const organizationsReinstateMemberMutation = (options?: Partial<Options<OrganizationsReinstateMemberData>>): UseMutationOptions<unknown, OrganizationsReinstateMemberError, Options<OrganizationsReinstateMemberData>> => {
-  const mutationOptions: UseMutationOptions<unknown, OrganizationsReinstateMemberError, Options<OrganizationsReinstateMemberData>> = {
-    mutationFn: async (fnOptions) => await organizationsReinstateMember({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, OrganizationsReinstateMemberError, Options<OrganizationsReinstateMemberData>> = {
+        mutationFn: async (fnOptions) => await organizationsReinstateMember({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -2077,14 +2077,14 @@ export const organizationsReinstateMemberMutation = (options?: Partial<Options<O
  * this action for non-global administrators.
  */
 export const organizationsLeaveMutation = (options?: Partial<Options<OrganizationsLeaveData>>): UseMutationOptions<unknown, OrganizationsLeaveError, Options<OrganizationsLeaveData>> => {
-  const mutationOptions: UseMutationOptions<unknown, OrganizationsLeaveError, Options<OrganizationsLeaveData>> = {
-    mutationFn: async (fnOptions) => await organizationsLeave({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, OrganizationsLeaveError, Options<OrganizationsLeaveData>> = {
+        mutationFn: async (fnOptions) => await organizationsLeave({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -2097,14 +2097,14 @@ export const organizationsLeaveMutation = (options?: Partial<Options<Organizatio
  * revokes organization access. Registration and membership records remain available for reactivation.
  */
 export const organizationsArchiveMutation = (options?: Partial<Options<OrganizationsArchiveData>>): UseMutationOptions<unknown, OrganizationsArchiveError, Options<OrganizationsArchiveData>> => {
-  const mutationOptions: UseMutationOptions<unknown, OrganizationsArchiveError, Options<OrganizationsArchiveData>> = {
-    mutationFn: async (fnOptions) => await organizationsArchive({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, OrganizationsArchiveError, Options<OrganizationsArchiveData>> = {
+        mutationFn: async (fnOptions) => await organizationsArchive({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -2117,14 +2117,14 @@ export const organizationsArchiveMutation = (options?: Partial<Options<Organizat
  * active status. Revoked credentials and separate client suspensions are not restored.
  */
 export const organizationsReactivateMutation = (options?: Partial<Options<OrganizationsReactivateData>>): UseMutationOptions<unknown, OrganizationsReactivateError, Options<OrganizationsReactivateData>> => {
-  const mutationOptions: UseMutationOptions<unknown, OrganizationsReactivateError, Options<OrganizationsReactivateData>> = {
-    mutationFn: async (fnOptions) => await organizationsReactivate({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, OrganizationsReactivateError, Options<OrganizationsReactivateData>> = {
+        mutationFn: async (fnOptions) => await organizationsReactivate({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -2136,14 +2136,14 @@ export const organizationsReactivateMutation = (options?: Partial<Options<Organi
  * archive status, and separate client suspensions remain unchanged.
  */
 export const organizationsLiftPlatformSuspensionMutation = (options?: Partial<Options<OrganizationsLiftPlatformSuspensionData>>): UseMutationOptions<unknown, OrganizationsLiftPlatformSuspensionError, Options<OrganizationsLiftPlatformSuspensionData>> => {
-  const mutationOptions: UseMutationOptions<unknown, OrganizationsLiftPlatformSuspensionError, Options<OrganizationsLiftPlatformSuspensionData>> = {
-    mutationFn: async (fnOptions) => await organizationsLiftPlatformSuspension({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, OrganizationsLiftPlatformSuspensionError, Options<OrganizationsLiftPlatformSuspensionData>> = {
+        mutationFn: async (fnOptions) => await organizationsLiftPlatformSuspension({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -2155,14 +2155,14 @@ export const organizationsLiftPlatformSuspensionMutation = (options?: Partial<Op
  * administrators cannot mutate the organization while the platform suspension remains in effect.
  */
 export const organizationsPlacePlatformSuspensionMutation = (options?: Partial<Options<OrganizationsPlacePlatformSuspensionData>>): UseMutationOptions<unknown, OrganizationsPlacePlatformSuspensionError, Options<OrganizationsPlacePlatformSuspensionData>> => {
-  const mutationOptions: UseMutationOptions<unknown, OrganizationsPlacePlatformSuspensionError, Options<OrganizationsPlacePlatformSuspensionData>> = {
-    mutationFn: async (fnOptions) => await organizationsPlacePlatformSuspension({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, OrganizationsPlacePlatformSuspensionError, Options<OrganizationsPlacePlatformSuspensionData>> = {
+        mutationFn: async (fnOptions) => await organizationsPlacePlatformSuspension({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -2188,13 +2188,13 @@ export const organizationsGetBrandingQueryKey = (options: Options<OrganizationsG
  * returned as null.
  */
 export const organizationsGetBrandingOptions = (options: Options<OrganizationsGetBrandingData>) => queryOptions<OrganizationsGetBrandingResponse, OrganizationsGetBrandingError, OrganizationsGetBrandingResponse, ReturnType<typeof organizationsGetBrandingQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await organizationsGetBranding({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: organizationsGetBrandingQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await organizationsGetBranding({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: organizationsGetBrandingQueryKey(options)
 });
 
 /**
@@ -2207,14 +2207,14 @@ export const organizationsGetBrandingOptions = (options: Options<OrganizationsGe
  * primary color, preserving the accent color. displayName is echoed in this response but is not persisted.
  */
 export const organizationsUpdateBrandingMutation = (options?: Partial<Options<OrganizationsUpdateBrandingData>>): UseMutationOptions<OrganizationsUpdateBrandingResponse, OrganizationsUpdateBrandingError, Options<OrganizationsUpdateBrandingData>> => {
-  const mutationOptions: UseMutationOptions<OrganizationsUpdateBrandingResponse, OrganizationsUpdateBrandingError, Options<OrganizationsUpdateBrandingData>> = {
-    mutationFn: async (fnOptions) => await organizationsUpdateBranding({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<OrganizationsUpdateBrandingResponse, OrganizationsUpdateBrandingError, Options<OrganizationsUpdateBrandingData>> = {
+        mutationFn: async (fnOptions) => await organizationsUpdateBranding({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -2228,14 +2228,14 @@ export const organizationsUpdateBrandingMutation = (options?: Partial<Options<Or
  * organization branding.
  */
 export const organizationsUploadBrandingLogoMutation = (options?: Partial<Options<OrganizationsUploadBrandingLogoData>>): UseMutationOptions<OrganizationsUploadBrandingLogoResponse, OrganizationsUploadBrandingLogoError, Options<OrganizationsUploadBrandingLogoData>> => {
-  const mutationOptions: UseMutationOptions<OrganizationsUploadBrandingLogoResponse, OrganizationsUploadBrandingLogoError, Options<OrganizationsUploadBrandingLogoData>> = {
-    mutationFn: async (fnOptions) => await organizationsUploadBrandingLogo({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<OrganizationsUploadBrandingLogoResponse, OrganizationsUploadBrandingLogoError, Options<OrganizationsUploadBrandingLogoData>> = {
+        mutationFn: async (fnOptions) => await organizationsUploadBrandingLogo({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -2259,13 +2259,13 @@ export const organizationsGetSettingsQueryKey = (options: Options<OrganizationsG
  * login, and enrollment settings, or 404 when settings are absent from the resolved tenant.
  */
 export const organizationsGetSettingsOptions = (options: Options<OrganizationsGetSettingsData>) => queryOptions<OrganizationsGetSettingsResponse, OrganizationsGetSettingsError, OrganizationsGetSettingsResponse, ReturnType<typeof organizationsGetSettingsQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await organizationsGetSettings({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: organizationsGetSettingsQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await organizationsGetSettings({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: organizationsGetSettingsQueryKey(options)
 });
 
 /**
@@ -2280,14 +2280,14 @@ export const organizationsGetSettingsOptions = (options: Options<OrganizationsGe
  * currently ignored.
  */
 export const organizationsUpdateSettingsMutation = (options?: Partial<Options<OrganizationsUpdateSettingsData>>): UseMutationOptions<unknown, OrganizationsUpdateSettingsError, Options<OrganizationsUpdateSettingsData>> => {
-  const mutationOptions: UseMutationOptions<unknown, OrganizationsUpdateSettingsError, Options<OrganizationsUpdateSettingsData>> = {
-    mutationFn: async (fnOptions) => await organizationsUpdateSettings({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, OrganizationsUpdateSettingsError, Options<OrganizationsUpdateSettingsData>> = {
+        mutationFn: async (fnOptions) => await organizationsUpdateSettings({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -2301,14 +2301,14 @@ export const organizationsUpdateSettingsMutation = (options?: Partial<Options<Or
  * future enrollments.
  */
 export const organizationsUpdateEnrollmentMutation = (options?: Partial<Options<OrganizationsUpdateEnrollmentData>>): UseMutationOptions<unknown, OrganizationsUpdateEnrollmentError, Options<OrganizationsUpdateEnrollmentData>> => {
-  const mutationOptions: UseMutationOptions<unknown, OrganizationsUpdateEnrollmentError, Options<OrganizationsUpdateEnrollmentData>> = {
-    mutationFn: async (fnOptions) => await organizationsUpdateEnrollment({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, OrganizationsUpdateEnrollmentError, Options<OrganizationsUpdateEnrollmentData>> = {
+        mutationFn: async (fnOptions) => await organizationsUpdateEnrollment({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -2330,13 +2330,13 @@ export const rolesGetRolesQueryKey = (options?: Options<RolesGetRolesData>) => c
  * role assignments.
  */
 export const rolesGetRolesOptions = (options?: Options<RolesGetRolesData>) => queryOptions<RolesGetRolesResponse, RolesGetRolesError, RolesGetRolesResponse, ReturnType<typeof rolesGetRolesQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await rolesGetRoles({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: rolesGetRolesQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await rolesGetRoles({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: rolesGetRolesQueryKey(options)
 });
 
 /**
@@ -2358,13 +2358,13 @@ export const rolesGetRolePermissionsQueryKey = (options: Options<RolesGetRolePer
  * roleName. An unknown role returns an empty list.
  */
 export const rolesGetRolePermissionsOptions = (options: Options<RolesGetRolePermissionsData>) => queryOptions<RolesGetRolePermissionsResponse, RolesGetRolePermissionsError, RolesGetRolePermissionsResponse, ReturnType<typeof rolesGetRolePermissionsQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await rolesGetRolePermissions({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: rolesGetRolePermissionsQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await rolesGetRolePermissions({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: rolesGetRolePermissionsQueryKey(options)
 });
 
 /**
@@ -2388,13 +2388,13 @@ export const scopesListQueryKey = (options?: Options<ScopesListData>) => createQ
  * permit granting them to organization clients.
  */
 export const scopesListOptions = (options?: Options<ScopesListData>) => queryOptions<ScopesListResponse, ScopesListError, ScopesListResponse, ReturnType<typeof scopesListQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await scopesList({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: scopesListQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await scopesList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: scopesListQueryKey(options)
 });
 
 /**
@@ -2416,13 +2416,13 @@ export const sessionListSessionsQueryKey = (options?: Options<SessionListSession
  * newest first, with creation, activity, and expiry timestamps.
  */
 export const sessionListSessionsOptions = (options?: Options<SessionListSessionsData>) => queryOptions<SessionListSessionsResponse, SessionListSessionsError, SessionListSessionsResponse, ReturnType<typeof sessionListSessionsQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await sessionListSessions({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: sessionListSessionsQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await sessionListSessions({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: sessionListSessionsQueryKey(options)
 });
 
 /**
@@ -2434,14 +2434,14 @@ export const sessionListSessionsOptions = (options?: Options<SessionListSessions
  * OIDC session identifier. Returns no content after revocation; the session must belong to the caller.
  */
 export const sessionRevokeSessionMutation = (options?: Partial<Options<SessionRevokeSessionData>>): UseMutationOptions<SessionRevokeSessionResponse, SessionRevokeSessionError, Options<SessionRevokeSessionData>> => {
-  const mutationOptions: UseMutationOptions<SessionRevokeSessionResponse, SessionRevokeSessionError, Options<SessionRevokeSessionData>> = {
-    mutationFn: async (fnOptions) => await sessionRevokeSession({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<SessionRevokeSessionResponse, SessionRevokeSessionError, Options<SessionRevokeSessionData>> = {
+        mutationFn: async (fnOptions) => await sessionRevokeSession({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -2465,13 +2465,13 @@ export const setupGetStatusQueryKey = (options?: Options<SetupGetStatusData>) =>
  * organization exists.
  */
 export const setupGetStatusOptions = (options?: Options<SetupGetStatusData>) => queryOptions<SetupGetStatusResponse, SetupGetStatusError, SetupGetStatusResponse, ReturnType<typeof setupGetStatusQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await setupGetStatus({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: setupGetStatusQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await setupGetStatus({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: setupGetStatusQueryKey(options)
 });
 
 /**
@@ -2485,14 +2485,14 @@ export const setupGetStatusOptions = (options?: Options<SetupGetStatusData>) => 
  * bootstrap unchanged.
  */
 export const setupCreateAdminMutation = (options?: Partial<Options<SetupCreateAdminData>>): UseMutationOptions<unknown, SetupCreateAdminError, Options<SetupCreateAdminData>> => {
-  const mutationOptions: UseMutationOptions<unknown, SetupCreateAdminError, Options<SetupCreateAdminData>> = {
-    mutationFn: async (fnOptions) => await setupCreateAdmin({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, SetupCreateAdminError, Options<SetupCreateAdminData>> = {
+        mutationFn: async (fnOptions) => await setupCreateAdmin({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -2516,13 +2516,13 @@ export const usersGetUsersQueryKey = (options?: Options<UsersGetUsersData>) => c
  * zero-based offset and max is the page size; the response includes total count and page metadata.
  */
 export const usersGetUsersOptions = (options?: Options<UsersGetUsersData>) => queryOptions<UsersGetUsersResponse, UsersGetUsersError, UsersGetUsersResponse, ReturnType<typeof usersGetUsersQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await usersGetUsers({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: usersGetUsersQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await usersGetUsers({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: usersGetUsersQueryKey(options)
 });
 
 /**
@@ -2534,14 +2534,14 @@ export const usersGetUsersOptions = (options?: Options<UsersGetUsersData>) => qu
  * optionally sets a password, and enrolls the user with the user role. Returns the created account and its URL.
  */
 export const usersCreateUserMutation = (options?: Partial<Options<UsersCreateUserData>>): UseMutationOptions<UsersCreateUserResponse, UsersCreateUserError, Options<UsersCreateUserData>> => {
-  const mutationOptions: UseMutationOptions<UsersCreateUserResponse, UsersCreateUserError, Options<UsersCreateUserData>> = {
-    mutationFn: async (fnOptions) => await usersCreateUser({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<UsersCreateUserResponse, UsersCreateUserError, Options<UsersCreateUserData>> = {
+        mutationFn: async (fnOptions) => await usersCreateUser({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -2563,13 +2563,13 @@ export const usersGetUserByIdQueryKey = (options: Options<UsersGetUserByIdData>)
  * profile and roles in that tenant, or 404 when the user is missing or is not a member.
  */
 export const usersGetUserByIdOptions = (options: Options<UsersGetUserByIdData>) => queryOptions<UsersGetUserByIdResponse, UsersGetUserByIdError, UsersGetUserByIdResponse, ReturnType<typeof usersGetUserByIdQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await usersGetUserById({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: usersGetUserByIdQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await usersGetUserById({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: usersGetUserByIdQueryKey(options)
 });
 
 /**
@@ -2591,13 +2591,13 @@ export const usersGetCurrentUserQueryKey = (options?: Options<UsersGetCurrentUse
  * roles, permissions, and global administrator status from the current authentication claims.
  */
 export const usersGetCurrentUserOptions = (options?: Options<UsersGetCurrentUserData>) => queryOptions<UsersGetCurrentUserResponse, UsersGetCurrentUserError, UsersGetCurrentUserResponse, ReturnType<typeof usersGetCurrentUserQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await usersGetCurrentUser({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: usersGetCurrentUserQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await usersGetCurrentUser({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: usersGetCurrentUserQueryKey(options)
 });
 
 /**
@@ -2609,14 +2609,14 @@ export const usersGetCurrentUserOptions = (options?: Options<UsersGetCurrentUser
  * indefinitely and revokes the user access across organizations. A missing membership returns 404.
  */
 export const usersDeactivateUserMutation = (options?: Partial<Options<UsersDeactivateUserData>>): UseMutationOptions<unknown, UsersDeactivateUserError, Options<UsersDeactivateUserData>> => {
-  const mutationOptions: UseMutationOptions<unknown, UsersDeactivateUserError, Options<UsersDeactivateUserData>> = {
-    mutationFn: async (fnOptions) => await usersDeactivateUser({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, UsersDeactivateUserError, Options<UsersDeactivateUserData>> = {
+        mutationFn: async (fnOptions) => await usersDeactivateUser({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -2628,14 +2628,14 @@ export const usersDeactivateUserMutation = (options?: Partial<Options<UsersDeact
  * lockout across organizations. Previously revoked tokens remain revoked; a missing membership returns 404.
  */
 export const usersActivateUserMutation = (options?: Partial<Options<UsersActivateUserData>>): UseMutationOptions<unknown, UsersActivateUserError, Options<UsersActivateUserData>> => {
-  const mutationOptions: UseMutationOptions<unknown, UsersActivateUserError, Options<UsersActivateUserData>> = {
-    mutationFn: async (fnOptions) => await usersActivateUser({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, UsersActivateUserError, Options<UsersActivateUserData>> = {
+        mutationFn: async (fnOptions) => await usersActivateUser({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -2648,14 +2648,14 @@ export const usersActivateUserMutation = (options?: Partial<Options<UsersActivat
  * rejected.
  */
 export const usersAssignRoleMutation = (options?: Partial<Options<UsersAssignRoleData>>): UseMutationOptions<unknown, UsersAssignRoleError, Options<UsersAssignRoleData>> => {
-  const mutationOptions: UseMutationOptions<unknown, UsersAssignRoleError, Options<UsersAssignRoleData>> = {
-    mutationFn: async (fnOptions) => await usersAssignRole({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, UsersAssignRoleError, Options<UsersAssignRoleData>> = {
+        mutationFn: async (fnOptions) => await usersAssignRole({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -2667,14 +2667,14 @@ export const usersAssignRoleMutation = (options?: Partial<Options<UsersAssignRol
  * role from that membership while retaining other roles. A missing membership returns 404.
  */
 export const usersRemoveRoleMutation = (options?: Partial<Options<UsersRemoveRoleData>>): UseMutationOptions<unknown, UsersRemoveRoleError, Options<UsersRemoveRoleData>> => {
-  const mutationOptions: UseMutationOptions<unknown, UsersRemoveRoleError, Options<UsersRemoveRoleData>> = {
-    mutationFn: async (fnOptions) => await usersRemoveRole({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, UsersRemoveRoleError, Options<UsersRemoveRoleData>> = {
+        mutationFn: async (fnOptions) => await usersRemoveRole({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -2696,13 +2696,13 @@ export const inquiriesGetAllQueryKey = (options?: Options<InquiriesGetAllData>) 
  * optionally filtered by status. An empty or unrecognized status string applies no filter.
  */
 export const inquiriesGetAllOptions = (options?: Options<InquiriesGetAllData>) => queryOptions<InquiriesGetAllResponse, InquiriesGetAllError, InquiriesGetAllResponse, ReturnType<typeof inquiriesGetAllQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await inquiriesGetAll({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: inquiriesGetAllQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await inquiriesGetAll({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: inquiriesGetAllQueryKey(options)
 });
 
 /**
@@ -2715,14 +2715,14 @@ export const inquiriesGetAllOptions = (options?: Options<InquiriesGetAllData>) =
  * inquiry after validating the contact details and required project information.
  */
 export const inquiriesSubmitMutation = (options?: Partial<Options<InquiriesSubmitData>>): UseMutationOptions<InquiriesSubmitResponse, InquiriesSubmitError, Options<InquiriesSubmitData>> => {
-  const mutationOptions: UseMutationOptions<InquiriesSubmitResponse, InquiriesSubmitError, Options<InquiriesSubmitData>> = {
-    mutationFn: async (fnOptions) => await inquiriesSubmit({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<InquiriesSubmitResponse, InquiriesSubmitError, Options<InquiriesSubmitData>> = {
+        mutationFn: async (fnOptions) => await inquiriesSubmit({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -2746,13 +2746,13 @@ export const inquiriesGetSubmittedQueryKey = (options?: Options<InquiriesGetSubm
  * list.
  */
 export const inquiriesGetSubmittedOptions = (options?: Options<InquiriesGetSubmittedData>) => queryOptions<InquiriesGetSubmittedResponse, InquiriesGetSubmittedError, InquiriesGetSubmittedResponse, ReturnType<typeof inquiriesGetSubmittedQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await inquiriesGetSubmitted({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: inquiriesGetSubmittedQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await inquiriesGetSubmitted({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: inquiriesGetSubmittedQueryKey(options)
 });
 
 /**
@@ -2776,13 +2776,13 @@ export const inquiriesGetByIdQueryKey = (options: Options<InquiriesGetByIdData>)
  * unknown or inaccessible inquiry.
  */
 export const inquiriesGetByIdOptions = (options: Options<InquiriesGetByIdData>) => queryOptions<InquiriesGetByIdResponse, InquiriesGetByIdError, InquiriesGetByIdResponse, ReturnType<typeof inquiriesGetByIdQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await inquiriesGetById({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: inquiriesGetByIdQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await inquiriesGetById({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: inquiriesGetByIdQueryKey(options)
 });
 
 /**
@@ -2796,14 +2796,14 @@ export const inquiriesGetByIdOptions = (options: Options<InquiriesGetByIdData>) 
  * inquiry returns 404.
  */
 export const inquiriesUpdateStatusMutation = (options?: Partial<Options<InquiriesUpdateStatusData>>): UseMutationOptions<InquiriesUpdateStatusResponse, InquiriesUpdateStatusError, Options<InquiriesUpdateStatusData>> => {
-  const mutationOptions: UseMutationOptions<InquiriesUpdateStatusResponse, InquiriesUpdateStatusError, Options<InquiriesUpdateStatusData>> = {
-    mutationFn: async (fnOptions) => await inquiriesUpdateStatus({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<InquiriesUpdateStatusResponse, InquiriesUpdateStatusError, Options<InquiriesUpdateStatusData>> = {
+        mutationFn: async (fnOptions) => await inquiriesUpdateStatus({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -2829,13 +2829,13 @@ export const inquiriesGetCommentsQueryKey = (options: Options<InquiriesGetCommen
  * receive an empty list when no comments match.
  */
 export const inquiriesGetCommentsOptions = (options: Options<InquiriesGetCommentsData>) => queryOptions<InquiriesGetCommentsResponse, InquiriesGetCommentsError, InquiriesGetCommentsResponse, ReturnType<typeof inquiriesGetCommentsQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await inquiriesGetComments({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: inquiriesGetCommentsQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await inquiriesGetComments({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: inquiriesGetCommentsQueryKey(options)
 });
 
 /**
@@ -2848,14 +2848,14 @@ export const inquiriesGetCommentsOptions = (options: Options<InquiriesGetComment
  * submitters without InquiriesRead.
  */
 export const inquiriesAddCommentMutation = (options?: Partial<Options<InquiriesAddCommentData>>): UseMutationOptions<InquiriesAddCommentResponse, InquiriesAddCommentError, Options<InquiriesAddCommentData>> => {
-  const mutationOptions: UseMutationOptions<InquiriesAddCommentResponse, InquiriesAddCommentError, Options<InquiriesAddCommentData>> = {
-    mutationFn: async (fnOptions) => await inquiriesAddComment({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<InquiriesAddCommentResponse, InquiriesAddCommentError, Options<InquiriesAddCommentData>> = {
+        mutationFn: async (fnOptions) => await inquiriesAddComment({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -2879,13 +2879,13 @@ export const notificationsGetNotificationsQueryKey = (options?: Options<Notifica
  * count and whether adjacent pages exist.
  */
 export const notificationsGetNotificationsOptions = (options?: Options<NotificationsGetNotificationsData>) => queryOptions<NotificationsGetNotificationsResponse, NotificationsGetNotificationsError, NotificationsGetNotificationsResponse, ReturnType<typeof notificationsGetNotificationsQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await notificationsGetNotifications({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: notificationsGetNotificationsQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await notificationsGetNotifications({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: notificationsGetNotificationsQueryKey(options)
 });
 
 /**
@@ -2909,13 +2909,13 @@ export const notificationsGetUnreadCountQueryKey = (options?: Options<Notificati
  * Returns a count without changing read state.
  */
 export const notificationsGetUnreadCountOptions = (options?: Options<NotificationsGetUnreadCountData>) => queryOptions<NotificationsGetUnreadCountResponse, NotificationsGetUnreadCountError, NotificationsGetUnreadCountResponse, ReturnType<typeof notificationsGetUnreadCountQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await notificationsGetUnreadCount({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: notificationsGetUnreadCountQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await notificationsGetUnreadCount({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: notificationsGetUnreadCountQueryKey(options)
 });
 
 /**
@@ -2928,14 +2928,14 @@ export const notificationsGetUnreadCountOptions = (options?: Options<Notificatio
  * 404 for an unknown notification and an access-denied error for another user's notification.
  */
 export const notificationsMarkAsReadMutation = (options?: Partial<Options<NotificationsMarkAsReadData>>): UseMutationOptions<unknown, NotificationsMarkAsReadError, Options<NotificationsMarkAsReadData>> => {
-  const mutationOptions: UseMutationOptions<unknown, NotificationsMarkAsReadError, Options<NotificationsMarkAsReadData>> = {
-    mutationFn: async (fnOptions) => await notificationsMarkAsRead({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, NotificationsMarkAsReadError, Options<NotificationsMarkAsReadData>> = {
+        mutationFn: async (fnOptions) => await notificationsMarkAsRead({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -2948,14 +2948,14 @@ export const notificationsMarkAsReadMutation = (options?: Partial<Options<Notifi
  * the current history page. Returns no content, including when there are no unread notifications.
  */
 export const notificationsMarkAllAsReadMutation = (options?: Partial<Options<NotificationsMarkAllAsReadData>>): UseMutationOptions<unknown, NotificationsMarkAllAsReadError, Options<NotificationsMarkAllAsReadData>> => {
-  const mutationOptions: UseMutationOptions<unknown, NotificationsMarkAllAsReadError, Options<NotificationsMarkAllAsReadData>> = {
-    mutationFn: async (fnOptions) => await notificationsMarkAllAsRead({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, NotificationsMarkAllAsReadError, Options<NotificationsMarkAllAsReadData>> = {
+        mutationFn: async (fnOptions) => await notificationsMarkAllAsRead({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -2979,13 +2979,13 @@ export const pushConfigurationGetWebPushKeysQueryKey = (options?: Options<PushCo
  * exists.
  */
 export const pushConfigurationGetWebPushKeysOptions = (options?: Options<PushConfigurationGetWebPushKeysData>) => queryOptions<PushConfigurationGetWebPushKeysResponse, PushConfigurationGetWebPushKeysError, PushConfigurationGetWebPushKeysResponse, ReturnType<typeof pushConfigurationGetWebPushKeysQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await pushConfigurationGetWebPushKeys({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: pushConfigurationGetWebPushKeysQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await pushConfigurationGetWebPushKeys({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: pushConfigurationGetWebPushKeysQueryKey(options)
 });
 
 /**
@@ -2998,14 +2998,14 @@ export const pushConfigurationGetWebPushKeysOptions = (options?: Options<PushCon
  * configuration's enabled state; private keys are never returned.
  */
 export const pushConfigurationRotateWebPushKeyMutation = (options?: Partial<Options<PushConfigurationRotateWebPushKeyData>>): UseMutationOptions<PushConfigurationRotateWebPushKeyResponse, PushConfigurationRotateWebPushKeyError, Options<PushConfigurationRotateWebPushKeyData>> => {
-  const mutationOptions: UseMutationOptions<PushConfigurationRotateWebPushKeyResponse, PushConfigurationRotateWebPushKeyError, Options<PushConfigurationRotateWebPushKeyData>> = {
-    mutationFn: async (fnOptions) => await pushConfigurationRotateWebPushKey({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<PushConfigurationRotateWebPushKeyResponse, PushConfigurationRotateWebPushKeyError, Options<PushConfigurationRotateWebPushKeyData>> = {
+        mutationFn: async (fnOptions) => await pushConfigurationRotateWebPushKey({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -3018,14 +3018,14 @@ export const pushConfigurationRotateWebPushKeyMutation = (options?: Partial<Opti
  * subscriptions until another rotation. Returns 404 if the key or a valid configuration cannot be found.
  */
 export const pushConfigurationRetireWebPushKeyMutation = (options?: Partial<Options<PushConfigurationRetireWebPushKeyData>>): UseMutationOptions<unknown, PushConfigurationRetireWebPushKeyError, Options<PushConfigurationRetireWebPushKeyData>> => {
-  const mutationOptions: UseMutationOptions<unknown, PushConfigurationRetireWebPushKeyError, Options<PushConfigurationRetireWebPushKeyData>> = {
-    mutationFn: async (fnOptions) => await pushConfigurationRetireWebPushKey({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, PushConfigurationRetireWebPushKeyError, Options<PushConfigurationRetireWebPushKeyData>> = {
+        mutationFn: async (fnOptions) => await pushConfigurationRetireWebPushKey({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -3051,13 +3051,13 @@ export const pushConfigurationGetTenantPushConfigQueryKey = (options?: Options<P
  * unspecified.
  */
 export const pushConfigurationGetTenantPushConfigOptions = (options?: Options<PushConfigurationGetTenantPushConfigData>) => queryOptions<PushConfigurationGetTenantPushConfigResponse, PushConfigurationGetTenantPushConfigError, PushConfigurationGetTenantPushConfigResponse, ReturnType<typeof pushConfigurationGetTenantPushConfigQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await pushConfigurationGetTenantPushConfig({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: pushConfigurationGetTenantPushConfigQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await pushConfigurationGetTenantPushConfig({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: pushConfigurationGetTenantPushConfigQueryKey(options)
 });
 
 /**
@@ -3071,14 +3071,14 @@ export const pushConfigurationGetTenantPushConfigOptions = (options?: Options<Pu
  * or reactivate retired keys.
  */
 export const pushConfigurationUpsertTenantPushConfigMutation = (options?: Partial<Options<PushConfigurationUpsertTenantPushConfigData>>): UseMutationOptions<unknown, PushConfigurationUpsertTenantPushConfigError, Options<PushConfigurationUpsertTenantPushConfigData>> => {
-  const mutationOptions: UseMutationOptions<unknown, PushConfigurationUpsertTenantPushConfigError, Options<PushConfigurationUpsertTenantPushConfigData>> = {
-    mutationFn: async (fnOptions) => await pushConfigurationUpsertTenantPushConfig({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, PushConfigurationUpsertTenantPushConfigError, Options<PushConfigurationUpsertTenantPushConfigData>> = {
+        mutationFn: async (fnOptions) => await pushConfigurationUpsertTenantPushConfig({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -3091,14 +3091,14 @@ export const pushConfigurationUpsertTenantPushConfigMutation = (options?: Partia
  * configuration.
  */
 export const pushConfigurationSetTenantPushEnabledMutation = (options?: Partial<Options<PushConfigurationSetTenantPushEnabledData>>): UseMutationOptions<unknown, PushConfigurationSetTenantPushEnabledError, Options<PushConfigurationSetTenantPushEnabledData>> => {
-  const mutationOptions: UseMutationOptions<unknown, PushConfigurationSetTenantPushEnabledError, Options<PushConfigurationSetTenantPushEnabledData>> = {
-    mutationFn: async (fnOptions) => await pushConfigurationSetTenantPushEnabled({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, PushConfigurationSetTenantPushEnabledError, Options<PushConfigurationSetTenantPushEnabledData>> = {
+        mutationFn: async (fnOptions) => await pushConfigurationSetTenantPushEnabled({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -3111,14 +3111,14 @@ export const pushConfigurationSetTenantPushEnabledMutation = (options?: Partial<
  * cannot be removed this way; disable it or retire its signing keys instead.
  */
 export const pushConfigurationRemoveTenantPushConfigMutation = (options?: Partial<Options<PushConfigurationRemoveTenantPushConfigData>>): UseMutationOptions<unknown, PushConfigurationRemoveTenantPushConfigError, Options<PushConfigurationRemoveTenantPushConfigData>> => {
-  const mutationOptions: UseMutationOptions<unknown, PushConfigurationRemoveTenantPushConfigError, Options<PushConfigurationRemoveTenantPushConfigData>> = {
-    mutationFn: async (fnOptions) => await pushConfigurationRemoveTenantPushConfig({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, PushConfigurationRemoveTenantPushConfigError, Options<PushConfigurationRemoveTenantPushConfigData>> = {
+        mutationFn: async (fnOptions) => await pushConfigurationRemoveTenantPushConfig({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -3142,13 +3142,13 @@ export const pushDevicesGetWebPushPublicKeyQueryKey = (options?: Options<PushDev
  * disabled, unconfigured, or has no usable current key.
  */
 export const pushDevicesGetWebPushPublicKeyOptions = (options?: Options<PushDevicesGetWebPushPublicKeyData>) => queryOptions<PushDevicesGetWebPushPublicKeyResponse, PushDevicesGetWebPushPublicKeyError, PushDevicesGetWebPushPublicKeyResponse, ReturnType<typeof pushDevicesGetWebPushPublicKeyQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await pushDevicesGetWebPushPublicKey({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: pushDevicesGetWebPushPublicKeyQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await pushDevicesGetWebPushPublicKey({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: pushDevicesGetWebPushPublicKeyQueryKey(options)
 });
 
 /**
@@ -3172,13 +3172,13 @@ export const pushDevicesGetUserDevicesQueryKey = (options?: Options<PushDevicesG
  * registrations are excluded.
  */
 export const pushDevicesGetUserDevicesOptions = (options?: Options<PushDevicesGetUserDevicesData>) => queryOptions<PushDevicesGetUserDevicesResponse, PushDevicesGetUserDevicesError, PushDevicesGetUserDevicesResponse, ReturnType<typeof pushDevicesGetUserDevicesQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await pushDevicesGetUserDevices({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: pushDevicesGetUserDevicesQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await pushDevicesGetUserDevices({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: pushDevicesGetUserDevicesQueryKey(options)
 });
 
 /**
@@ -3192,14 +3192,14 @@ export const pushDevicesGetUserDevicesOptions = (options?: Options<PushDevicesGe
  * Re-registering an owned device updates it, while an inactive registration can be claimed by a new owner.
  */
 export const pushDevicesRegisterDeviceMutation = (options?: Partial<Options<PushDevicesRegisterDeviceData>>): UseMutationOptions<unknown, PushDevicesRegisterDeviceError, Options<PushDevicesRegisterDeviceData>> => {
-  const mutationOptions: UseMutationOptions<unknown, PushDevicesRegisterDeviceError, Options<PushDevicesRegisterDeviceData>> = {
-    mutationFn: async (fnOptions) => await pushDevicesRegisterDevice({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, PushDevicesRegisterDeviceError, Options<PushDevicesRegisterDeviceData>> = {
+        mutationFn: async (fnOptions) => await pushDevicesRegisterDevice({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -3212,14 +3212,14 @@ export const pushDevicesRegisterDeviceMutation = (options?: Partial<Options<Push
  * registration, including one already inactive, or 404 for an unknown or foreign registration.
  */
 export const pushDevicesDeregisterDeviceMutation = (options?: Partial<Options<PushDevicesDeregisterDeviceData>>): UseMutationOptions<unknown, PushDevicesDeregisterDeviceError, Options<PushDevicesDeregisterDeviceData>> => {
-  const mutationOptions: UseMutationOptions<unknown, PushDevicesDeregisterDeviceError, Options<PushDevicesDeregisterDeviceData>> = {
-    mutationFn: async (fnOptions) => await pushDevicesDeregisterDevice({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, PushDevicesDeregisterDeviceError, Options<PushDevicesDeregisterDeviceData>> = {
+        mutationFn: async (fnOptions) => await pushDevicesDeregisterDevice({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -3233,14 +3233,14 @@ export const pushDevicesDeregisterDeviceMutation = (options?: Partial<Options<Pu
  * available Web Push key. ClickPath, when supplied, must be a local absolute path such as /notifications.
  */
 export const pushDevicesSendPushMutation = (options?: Partial<Options<PushDevicesSendPushData>>): UseMutationOptions<unknown, PushDevicesSendPushError, Options<PushDevicesSendPushData>> => {
-  const mutationOptions: UseMutationOptions<unknown, PushDevicesSendPushError, Options<PushDevicesSendPushData>> = {
-    mutationFn: async (fnOptions) => await pushDevicesSendPush({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, PushDevicesSendPushError, Options<PushDevicesSendPushData>> = {
+        mutationFn: async (fnOptions) => await pushDevicesSendPush({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -3266,13 +3266,13 @@ export const userNotificationSettingsGetUserNotificationSettingsQueryKey = (opti
  * it.
  */
 export const userNotificationSettingsGetUserNotificationSettingsOptions = (options?: Options<UserNotificationSettingsGetUserNotificationSettingsData>) => queryOptions<UserNotificationSettingsGetUserNotificationSettingsResponse, UserNotificationSettingsGetUserNotificationSettingsError, UserNotificationSettingsGetUserNotificationSettingsResponse, ReturnType<typeof userNotificationSettingsGetUserNotificationSettingsQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await userNotificationSettingsGetUserNotificationSettings({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: userNotificationSettingsGetUserNotificationSettingsQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await userNotificationSettingsGetUserNotificationSettings({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: userNotificationSettingsGetUserNotificationSettingsQueryKey(options)
 });
 
 /**
@@ -3285,14 +3285,14 @@ export const userNotificationSettingsGetUserNotificationSettingsOptions = (optio
  * overrides all of its per-type settings; enabling it leaves individually disabled types disabled.
  */
 export const userNotificationSettingsSetChannelEnabledMutation = (options?: Partial<Options<UserNotificationSettingsSetChannelEnabledData>>): UseMutationOptions<unknown, UserNotificationSettingsSetChannelEnabledError, Options<UserNotificationSettingsSetChannelEnabledData>> => {
-  const mutationOptions: UseMutationOptions<unknown, UserNotificationSettingsSetChannelEnabledError, Options<UserNotificationSettingsSetChannelEnabledData>> = {
-    mutationFn: async (fnOptions) => await userNotificationSettingsSetChannelEnabled({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, UserNotificationSettingsSetChannelEnabledError, Options<UserNotificationSettingsSetChannelEnabledData>> = {
+        mutationFn: async (fnOptions) => await userNotificationSettingsSetChannelEnabled({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -3305,14 +3305,14 @@ export const userNotificationSettingsSetChannelEnabledMutation = (options?: Part
  * override a disabled channel; the notification type * addresses the channel-wide preference.
  */
 export const userNotificationSettingsSetNotificationTypeEnabledMutation = (options?: Partial<Options<UserNotificationSettingsSetNotificationTypeEnabledData>>): UseMutationOptions<unknown, UserNotificationSettingsSetNotificationTypeEnabledError, Options<UserNotificationSettingsSetNotificationTypeEnabledData>> => {
-  const mutationOptions: UseMutationOptions<unknown, UserNotificationSettingsSetNotificationTypeEnabledError, Options<UserNotificationSettingsSetNotificationTypeEnabledData>> = {
-    mutationFn: async (fnOptions) => await userNotificationSettingsSetNotificationTypeEnabled({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, UserNotificationSettingsSetNotificationTypeEnabledError, Options<UserNotificationSettingsSetNotificationTypeEnabledData>> = {
+        mutationFn: async (fnOptions) => await userNotificationSettingsSetNotificationTypeEnabled({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -3326,14 +3326,14 @@ export const userNotificationSettingsSetNotificationTypeEnabledMutation = (optio
  * retention action.
  */
 export const storageCreateBucketMutation = (options?: Partial<Options<StorageCreateBucketData>>): UseMutationOptions<StorageCreateBucketResponse, StorageCreateBucketError, Options<StorageCreateBucketData>> => {
-  const mutationOptions: UseMutationOptions<StorageCreateBucketResponse, StorageCreateBucketError, Options<StorageCreateBucketData>> = {
-    mutationFn: async (fnOptions) => await storageCreateBucket({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<StorageCreateBucketResponse, StorageCreateBucketError, Options<StorageCreateBucketData>> = {
+        mutationFn: async (fnOptions) => await storageCreateBucket({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -3346,14 +3346,14 @@ export const storageCreateBucketMutation = (options?: Partial<Options<StorageCre
  * unknown.
  */
 export const storageDeleteBucketMutation = (options?: Partial<Options<StorageDeleteBucketData>>): UseMutationOptions<unknown, StorageDeleteBucketError, Options<StorageDeleteBucketData>> => {
-  const mutationOptions: UseMutationOptions<unknown, StorageDeleteBucketError, Options<StorageDeleteBucketData>> = {
-    mutationFn: async (fnOptions) => await storageDeleteBucket({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, StorageDeleteBucketError, Options<StorageDeleteBucketData>> = {
+        mutationFn: async (fnOptions) => await storageDeleteBucket({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -3375,13 +3375,13 @@ export const storageGetBucketQueryKey = (options: Options<StorageGetBucketData>)
  * retention policy, and versioning setting. Returns 404 when no bucket with this name exists in the tenant.
  */
 export const storageGetBucketOptions = (options: Options<StorageGetBucketData>) => queryOptions<StorageGetBucketResponse, StorageGetBucketError, StorageGetBucketResponse, ReturnType<typeof storageGetBucketQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await storageGetBucket({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: storageGetBucketQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await storageGetBucket({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: storageGetBucketQueryKey(options)
 });
 
 /**
@@ -3396,14 +3396,14 @@ export const storageGetBucketOptions = (options: Options<StorageGetBucketData>) 
  * bucket returns 404.
  */
 export const storageUploadMutation = (options?: Partial<Options<StorageUploadData>>): UseMutationOptions<StorageUploadResponse, StorageUploadError, Options<StorageUploadData>> => {
-  const mutationOptions: UseMutationOptions<StorageUploadResponse, StorageUploadError, Options<StorageUploadData>> = {
-    mutationFn: async (fnOptions) => await storageUpload({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<StorageUploadResponse, StorageUploadError, Options<StorageUploadData>> = {
+        mutationFn: async (fnOptions) => await storageUpload({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -3416,14 +3416,14 @@ export const storageUploadMutation = (options?: Partial<Options<StorageUploadDat
  * unknown file ID.
  */
 export const storageDeleteMutation = (options?: Partial<Options<StorageDeleteData>>): UseMutationOptions<unknown, StorageDeleteError, Options<StorageDeleteData>> => {
-  const mutationOptions: UseMutationOptions<unknown, StorageDeleteError, Options<StorageDeleteData>> = {
-    mutationFn: async (fnOptions) => await storageDelete({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, StorageDeleteError, Options<StorageDeleteData>> = {
+        mutationFn: async (fnOptions) => await storageDelete({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -3447,13 +3447,13 @@ export const storageGetFileQueryKey = (options: Options<StorageGetFileData>) => 
  * not establish that the file is available for download.
  */
 export const storageGetFileOptions = (options: Options<StorageGetFileData>) => queryOptions<StorageGetFileResponse, StorageGetFileError, StorageGetFileResponse, ReturnType<typeof storageGetFileQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await storageGetFile({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: storageGetFileQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await storageGetFile({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: storageGetFileQueryKey(options)
 });
 
 /**
@@ -3477,13 +3477,13 @@ export const storageDownloadQueryKey = (options: Options<StorageDownloadData>) =
  * refused, and unknown IDs return 404.
  */
 export const storageDownloadOptions = (options: Options<StorageDownloadData>) => queryOptions<unknown, StorageDownloadError, unknown, ReturnType<typeof storageDownloadQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await storageDownload({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: storageDownloadQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await storageDownload({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: storageDownloadQueryKey(options)
 });
 
 /**
@@ -3509,42 +3509,42 @@ export const storageListFilesQueryKey = (options?: Options<StorageListFilesData>
  * not exist.
  */
 export const storageListFilesOptions = (options?: Options<StorageListFilesData>) => queryOptions<StorageListFilesResponse, StorageListFilesError, StorageListFilesResponse, ReturnType<typeof storageListFilesQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await storageListFiles({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: storageListFilesQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await storageListFiles({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: storageListFilesQueryKey(options)
 });
 
 const createInfiniteParams = <K extends Pick<QueryKey<Options>[0], 'body' | 'headers' | 'path' | 'query'>>(queryKey: QueryKey<Options>, page: K) => {
-  const params = { ...queryKey[0] };
-  if (page.body) {
-    params.body = {
-      ...queryKey[0].body as any,
-      ...page.body as any
-    };
-  }
-  if (page.headers) {
-    params.headers = {
-      ...queryKey[0].headers,
-      ...page.headers
-    };
-  }
-  if (page.path) {
-    params.path = {
-      ...queryKey[0].path as any,
-      ...page.path as any
-    };
-  }
-  if (page.query) {
-    params.query = {
-      ...queryKey[0].query as any,
-      ...page.query as any
-    };
-  }
-  return params as unknown as typeof page;
+    const params = { ...queryKey[0] };
+    if (page.body) {
+        params.body = {
+            ...queryKey[0].body as any,
+            ...page.body as any
+        };
+    }
+    if (page.headers) {
+        params.headers = {
+            ...queryKey[0].headers,
+            ...page.headers
+        };
+    }
+    if (page.path) {
+        params.path = {
+            ...queryKey[0].path as any,
+            ...page.path as any
+        };
+    }
+    if (page.query) {
+        params.query = {
+            ...queryKey[0].query as any,
+            ...page.query as any
+        };
+    }
+    return params as unknown as typeof page;
 };
 
 /**
@@ -3570,27 +3570,27 @@ export const storageListFilesInfiniteQueryKey = (options?: Options<StorageListFi
  * not exist.
  */
 export const storageListFilesInfiniteOptions = (options?: Options<StorageListFilesData>) => {
-  const opts = infiniteQueryOptions<StorageListFilesResponse, StorageListFilesError, InfiniteData<StorageListFilesResponse>, QueryKey<Options<StorageListFilesData>>, number | string | Pick<QueryKey<Options<StorageListFilesData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
-  // @ts-ignore
-  {
-    queryFn: async ({ pageParam, queryKey, signal }) => {
-      // @ts-ignore
-      const page: Pick<QueryKey<Options<StorageListFilesData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
-        query: {
-          page: pageParam
-        }
-      };
-      const params = createInfiniteParams(queryKey, page);
-      return await storageListFiles({
-        ...options,
-        ...params,
-        signal,
-        throwOnError: true
-      });
-    },
-    queryKey: storageListFilesInfiniteQueryKey(options)
-  });
-  return opts as Omit<typeof opts, 'initialData'>;
+    const opts = infiniteQueryOptions<StorageListFilesResponse, StorageListFilesError, InfiniteData<StorageListFilesResponse>, QueryKey<Options<StorageListFilesData>>, number | string | Pick<QueryKey<Options<StorageListFilesData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<StorageListFilesData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    page: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            return await storageListFiles({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+        },
+        queryKey: storageListFilesInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
 };
 
 /**
@@ -3605,14 +3605,14 @@ export const storageListFilesInfiniteOptions = (options?: Options<StorageListFil
  * defaults to 15 minutes and is capped by server configuration.
  */
 export const storageGetPresignedUploadUrlMutation = (options?: Partial<Options<StorageGetPresignedUploadUrlData>>): UseMutationOptions<StorageGetPresignedUploadUrlResponse, StorageGetPresignedUploadUrlError, Options<StorageGetPresignedUploadUrlData>> => {
-  const mutationOptions: UseMutationOptions<StorageGetPresignedUploadUrlResponse, StorageGetPresignedUploadUrlError, Options<StorageGetPresignedUploadUrlData>> = {
-    mutationFn: async (fnOptions) => await storageGetPresignedUploadUrl({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<StorageGetPresignedUploadUrlResponse, StorageGetPresignedUploadUrlError, Options<StorageGetPresignedUploadUrlData>> = {
+        mutationFn: async (fnOptions) => await storageGetPresignedUploadUrl({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -3627,14 +3627,14 @@ export const storageGetPresignedUploadUrlMutation = (options?: Partial<Options<S
  * uploaded.
  */
 export const storageCompletePresignedUploadMutation = (options?: Partial<Options<StorageCompletePresignedUploadData>>): UseMutationOptions<StorageCompletePresignedUploadResponse, StorageCompletePresignedUploadError, Options<StorageCompletePresignedUploadData>> => {
-  const mutationOptions: UseMutationOptions<StorageCompletePresignedUploadResponse, StorageCompletePresignedUploadError, Options<StorageCompletePresignedUploadData>> = {
-    mutationFn: async (fnOptions) => await storageCompletePresignedUpload({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<StorageCompletePresignedUploadResponse, StorageCompletePresignedUploadError, Options<StorageCompletePresignedUploadData>> = {
+        mutationFn: async (fnOptions) => await storageCompletePresignedUpload({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -3658,13 +3658,13 @@ export const storageGetPresignedDownloadUrlQueryKey = (options: Options<StorageG
  * 404. Treat the returned URL as an opaque temporary credential for the download.
  */
 export const storageGetPresignedDownloadUrlOptions = (options: Options<StorageGetPresignedDownloadUrlData>) => queryOptions<StorageGetPresignedDownloadUrlResponse, StorageGetPresignedDownloadUrlError, StorageGetPresignedDownloadUrlResponse, ReturnType<typeof storageGetPresignedDownloadUrlQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await storageGetPresignedDownloadUrl({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: storageGetPresignedDownloadUrlQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await storageGetPresignedDownloadUrl({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: storageGetPresignedDownloadUrlQueryKey(options)
 });
 
 /**
@@ -3688,13 +3688,13 @@ export const storageSettingsGetConfigQueryKey = (options?: Options<StorageSettin
  * tenant limits, so this map can differ from the limits enforced for uploads.
  */
 export const storageSettingsGetConfigOptions = (options?: Options<StorageSettingsGetConfigData>) => queryOptions<StorageSettingsGetConfigResponse, StorageSettingsGetConfigError, StorageSettingsGetConfigResponse, ReturnType<typeof storageSettingsGetConfigQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await storageSettingsGetConfig({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: storageSettingsGetConfigQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await storageSettingsGetConfig({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: storageSettingsGetConfigQueryKey(options)
 });
 
 /**
@@ -3707,14 +3707,14 @@ export const storageSettingsGetConfigOptions = (options?: Options<StorageSetting
  * no override exists, but rejects system. keys and unknown keys.
  */
 export const storageSettingsDeleteTenantSettingMutation = (options?: Partial<Options<StorageSettingsDeleteTenantSettingData>>): UseMutationOptions<unknown, StorageSettingsDeleteTenantSettingError, Options<StorageSettingsDeleteTenantSettingData>> => {
-  const mutationOptions: UseMutationOptions<unknown, StorageSettingsDeleteTenantSettingError, Options<StorageSettingsDeleteTenantSettingData>> = {
-    mutationFn: async (fnOptions) => await storageSettingsDeleteTenantSetting({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, StorageSettingsDeleteTenantSettingError, Options<StorageSettingsDeleteTenantSettingData>> = {
+        mutationFn: async (fnOptions) => await storageSettingsDeleteTenantSetting({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -3736,13 +3736,13 @@ export const storageSettingsGetTenantSettingsQueryKey = (options?: Options<Stora
  * including each value's source and descriptive metadata. User overrides are excluded.
  */
 export const storageSettingsGetTenantSettingsOptions = (options?: Options<StorageSettingsGetTenantSettingsData>) => queryOptions<StorageSettingsGetTenantSettingsResponse, StorageSettingsGetTenantSettingsError, StorageSettingsGetTenantSettingsResponse, ReturnType<typeof storageSettingsGetTenantSettingsQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await storageSettingsGetTenantSettings({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: storageSettingsGetTenantSettingsQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await storageSettingsGetTenantSettings({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: storageSettingsGetTenantSettingsQueryKey(options)
 });
 
 /**
@@ -3755,14 +3755,14 @@ export const storageSettingsGetTenantSettingsOptions = (options?: Options<Storag
  * system. keys and unknown keys are rejected.
  */
 export const storageSettingsUpsertTenantSettingMutation = (options?: Partial<Options<StorageSettingsUpsertTenantSettingData>>): UseMutationOptions<unknown, StorageSettingsUpsertTenantSettingError, Options<StorageSettingsUpsertTenantSettingData>> => {
-  const mutationOptions: UseMutationOptions<unknown, StorageSettingsUpsertTenantSettingError, Options<StorageSettingsUpsertTenantSettingData>> = {
-    mutationFn: async (fnOptions) => await storageSettingsUpsertTenantSetting({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, StorageSettingsUpsertTenantSettingError, Options<StorageSettingsUpsertTenantSettingData>> = {
+        mutationFn: async (fnOptions) => await storageSettingsUpsertTenantSetting({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -3775,14 +3775,14 @@ export const storageSettingsUpsertTenantSettingMutation = (options?: Partial<Opt
  * rejects system. keys and unknown keys.
  */
 export const storageSettingsDeleteUserSettingMutation = (options?: Partial<Options<StorageSettingsDeleteUserSettingData>>): UseMutationOptions<unknown, StorageSettingsDeleteUserSettingError, Options<StorageSettingsDeleteUserSettingData>> => {
-  const mutationOptions: UseMutationOptions<unknown, StorageSettingsDeleteUserSettingError, Options<StorageSettingsDeleteUserSettingData>> = {
-    mutationFn: async (fnOptions) => await storageSettingsDeleteUserSetting({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, StorageSettingsDeleteUserSettingError, Options<StorageSettingsDeleteUserSettingData>> = {
+        mutationFn: async (fnOptions) => await storageSettingsDeleteUserSetting({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };
 
 /**
@@ -3806,13 +3806,13 @@ export const storageSettingsGetUserSettingsQueryKey = (options?: Options<Storage
  * change the tenant limits enforced during upload.
  */
 export const storageSettingsGetUserSettingsOptions = (options?: Options<StorageSettingsGetUserSettingsData>) => queryOptions<StorageSettingsGetUserSettingsResponse, StorageSettingsGetUserSettingsError, StorageSettingsGetUserSettingsResponse, ReturnType<typeof storageSettingsGetUserSettingsQueryKey>>({
-  queryFn: async ({ queryKey, signal }) => await storageSettingsGetUserSettings({
-    ...options,
-    ...queryKey[0],
-    signal,
-    throwOnError: true
-  }),
-  queryKey: storageSettingsGetUserSettingsQueryKey(options)
+    queryFn: async ({ queryKey, signal }) => await storageSettingsGetUserSettings({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: storageSettingsGetUserSettingsQueryKey(options)
 });
 
 /**
@@ -3826,12 +3826,12 @@ export const storageSettingsGetUserSettingsOptions = (options?: Options<StorageS
  * limits.
  */
 export const storageSettingsUpsertUserSettingMutation = (options?: Partial<Options<StorageSettingsUpsertUserSettingData>>): UseMutationOptions<unknown, StorageSettingsUpsertUserSettingError, Options<StorageSettingsUpsertUserSettingData>> => {
-  const mutationOptions: UseMutationOptions<unknown, StorageSettingsUpsertUserSettingError, Options<StorageSettingsUpsertUserSettingData>> = {
-    mutationFn: async (fnOptions) => await storageSettingsUpsertUserSetting({
-      ...options,
-      ...fnOptions,
-      throwOnError: true
-    })
-  };
-  return mutationOptions;
+    const mutationOptions: UseMutationOptions<unknown, StorageSettingsUpsertUserSettingError, Options<StorageSettingsUpsertUserSettingData>> = {
+        mutationFn: async (fnOptions) => await storageSettingsUpsertUserSetting({
+            ...options,
+            ...fnOptions,
+            throwOnError: true
+        })
+    };
+    return mutationOptions;
 };

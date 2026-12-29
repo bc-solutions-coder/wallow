@@ -27,7 +27,7 @@ WORKDIR /repo
 # workspace packages: sdk and api-errors (its runtime workspace deps; the SDK's
 # every failure is api-errors' `ApiFailure`) and config (the build-time vite
 # preset). pnpm prunes the lockfile to the projects present.
-COPY package.json pnpm-workspace.yaml pnpm-lock.yaml .npmrc tsconfig.base.json tsconfig.build.base.json ./
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml .pnpmfile.mjs .npmrc tsconfig.base.json tsconfig.build.base.json ./
 COPY packages/api-errors/package.json packages/api-errors/
 COPY packages/config/package.json packages/config/
 COPY packages/sdk/package.json packages/sdk/

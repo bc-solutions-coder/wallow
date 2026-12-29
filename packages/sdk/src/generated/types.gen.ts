@@ -4,7 +4,7 @@
  * API base URL configuration accepted by the generated client. The schema's server URL is suggested while other string URLs remain supported.
  */
 export type ClientOptions = {
-  baseUrl: 'http://localhost:5001/' | (string & {});
+    baseUrl: 'http://localhost:5001/' | (string & {});
 };
 
 /**
@@ -13,7 +13,7 @@ export type ClientOptions = {
  * Request body for POST /v1/identity/auth/forgot-password: Request a password-reset email.
  */
 export type AccountForgotPasswordRequest = {
-  email: string;
+    email: string;
 };
 
 /**
@@ -22,9 +22,9 @@ export type AccountForgotPasswordRequest = {
  * Request body for POST /v1/identity/auth/login: Check a password and begin browser sign-in.
  */
 export type AccountLoginRequest = {
-  email: string;
-  password: string;
-  rememberMe: boolean;
+    email: string;
+    password: string;
+    rememberMe: boolean;
 };
 
 /**
@@ -32,18 +32,18 @@ export type AccountLoginRequest = {
  * challenge requirement, or an enrollment requirement with an optional grace deadline.
  */
 export type AccountLoginResponse = {
-  succeeded: boolean;
-  mfaRequired?: null | boolean;
-  mfaEnrollmentRequired?: null | boolean;
-  mfaGraceDeadline?: null | string;
-  signInTicket?: null | string;
+    succeeded: boolean;
+    mfaRequired?: null | boolean;
+    mfaEnrollmentRequired?: null | boolean;
+    mfaGraceDeadline?: null | string;
+    signInTicket?: null | string;
 };
 
 /**
  * Success response for account operations that return no additional data.
  */
 export type AccountOperationResponse = {
-  succeeded: boolean;
+    succeeded: boolean;
 };
 
 /**
@@ -52,12 +52,12 @@ export type AccountOperationResponse = {
  * Request body for POST /v1/identity/auth/register: Register an account and request email verification.
  */
 export type AccountRegisterRequest = {
-  email: string;
-  password: string;
-  confirmPassword: string;
-  clientId?: null | string;
-  loginMethod?: null | string;
-  returnUrl?: null | string;
+    email: string;
+    password: string;
+    confirmPassword: string;
+    clientId?: null | string;
+    loginMethod?: null | string;
+    returnUrl?: null | string;
 };
 
 /**
@@ -66,9 +66,9 @@ export type AccountRegisterRequest = {
  * Request body for POST /v1/identity/auth/reset-password: Reset a password using an emailed token.
  */
 export type AccountResetPasswordRequest = {
-  email: string;
-  token: string;
-  newPassword: string;
+    email: string;
+    token: string;
+    newPassword: string;
 };
 
 /**
@@ -77,41 +77,41 @@ export type AccountResetPasswordRequest = {
  * Request body for POST /v1/inquiries/{id}/comments: Add a comment to an inquiry.
  */
 export type AddInquiryCommentRequest = {
-  content: string;
-  isInternal: boolean;
+    content: string;
+    isInternal: boolean;
 };
 
 /**
  * User and required role name to add to the organization.
  */
 export type AddMemberRequest = {
-  userId: string;
-  role: string;
+    userId: string;
+    role: string;
 };
 
 /**
  * Creation response containing the plaintext key, returned only once.
  */
 export type ApiKeyCreatedResponse = {
-  keyId: string;
-  apiKey: string;
-  prefix: string;
-  name: string;
-  scopes: Array<string>;
-  expiresAt: null | string;
+    keyId: string;
+    apiKey: string;
+    prefix: string;
+    name: string;
+    scopes: Array<string>;
+    expiresAt: null | string;
 };
 
 /**
  * API key metadata without the plaintext secret.
  */
 export type ApiKeyResponse = {
-  keyId: string;
-  name: string;
-  prefix: string;
-  scopes: Array<string>;
-  createdAt: string;
-  expiresAt: null | string;
-  lastUsedAt: null | string;
+    keyId: string;
+    name: string;
+    prefix: string;
+    scopes: Array<string>;
+    createdAt: string;
+    expiresAt: null | string;
+    lastUsedAt: null | string;
 };
 
 /**
@@ -120,13 +120,13 @@ export type ApiKeyResponse = {
  * Response 200 from GET /v1/identity/scopes: List API scopes.
  */
 export type ApiScopeDto = {
-  id: ApiScopeId;
-  code: string;
-  displayName: string;
-  category: string;
-  description: null | string;
-  isDefault: boolean;
-  platformOnly: boolean;
+    id: ApiScopeId;
+    code: string;
+    displayName: string;
+    category: string;
+    description: null | string;
+    isDefault: boolean;
+    platformOnly: boolean;
 };
 
 /**
@@ -135,7 +135,7 @@ export type ApiScopeDto = {
  * Response 200 from GET /v1/identity/scopes: List API scopes.
  */
 export type ApiScopeId = {
-  value?: string;
+    value?: string;
 };
 
 /**
@@ -144,7 +144,7 @@ export type ApiScopeId = {
  * Request body for POST /v1/identity/users/{userId}/roles: Assign a role to an organization member.
  */
 export type AssignRoleRequest = {
-  roleName: string;
+    roleName: string;
 };
 
 /**
@@ -153,14 +153,14 @@ export type AssignRoleRequest = {
  * Response 200 from GET /v1/identity/auth/authorize-context: Get display context for a browser authorization request.
  */
 export type AuthorizeContextResponse = {
-  clientId: string;
-  displayName: string;
-  tagline: null | string;
-  logoUrl: null | string;
-  themeJson: null | string;
-  organizationName: null | string;
-  firstParty: boolean;
-  scopes: Array<ScopeInfo>;
+    clientId: string;
+    displayName: string;
+    tagline: null | string;
+    logoUrl: null | string;
+    themeJson: null | string;
+    organizationName: null | string;
+    firstParty: boolean;
+    scopes: Array<ScopeInfo>;
 };
 
 /**
@@ -170,15 +170,15 @@ export type AuthorizeContextResponse = {
  * Response 200 from GET /v1/storage/buckets/{name}: Get a storage bucket by name.
  */
 export type BucketResponse = {
-  id: string;
-  name: string;
-  description: null | string;
-  access: string;
-  maxFileSizeBytes: number | string;
-  allowedContentTypes: null | Array<string>;
-  retention: null | RetentionPolicyResponse;
-  versioning: boolean;
-  createdAt: string;
+    id: string;
+    name: string;
+    description: null | string;
+    access: string;
+    maxFileSizeBytes: number | string;
+    allowedContentTypes: null | Array<string>;
+    retention: null | RetentionPolicyResponse;
+    versioning: boolean;
+    createdAt: string;
 };
 
 /**
@@ -187,7 +187,7 @@ export type BucketResponse = {
  * Request body for POST /v1/identity/auth/change-email: Request a change to the current user email.
  */
 export type ChangeEmailRequest = {
-  newEmail: string;
+    newEmail: string;
 };
 
 /**
@@ -196,12 +196,12 @@ export type ChangeEmailRequest = {
  * Response 200 from GET /v1/notification-settings: Get the current user's notification preferences.
  */
 export type ChannelPreferenceResponse = {
-  id: string;
-  channelType: ChannelType;
-  notificationType: string;
-  isEnabled: boolean;
-  createdAt: string;
-  updatedAt: null | string;
+    id: string;
+    channelType: ChannelType;
+    notificationType: string;
+    isEnabled: boolean;
+    createdAt: string;
+    updatedAt: null | string;
 };
 
 /**
@@ -210,9 +210,9 @@ export type ChannelPreferenceResponse = {
  * Response 200 from GET /v1/notification-settings: Get the current user's notification preferences.
  */
 export type ChannelSettingResponse = {
-  channelType: ChannelType;
-  isGloballyEnabled: boolean;
-  typePreferences: Array<ChannelPreferenceResponse>;
+    channelType: ChannelType;
+    isGloballyEnabled: boolean;
+    typePreferences: Array<ChannelPreferenceResponse>;
 };
 
 /**
@@ -231,11 +231,11 @@ export type ChannelType = number;
  * Response 200 from PUT /v1/identity/organizations/{orgId}/clients/{clientId}/branding: Replace an application client's branding.
  */
 export type ClientBrandingDto = {
-  clientId: string;
-  displayName: string;
-  tagline: null | string;
-  logoUrl: null | string;
-  themeJson: null | string;
+    clientId: string;
+    displayName: string;
+    tagline: null | string;
+    logoUrl: null | string;
+    themeJson: null | string;
 };
 
 /**
@@ -247,31 +247,31 @@ export type ClientBrandingDto = {
  * Also used by 2 other endpoint/status combinations.
  */
 export type ClientResponse = {
-  id: string;
-  name: string;
-  clientId: string;
-  clientSecret?: null | string;
-  redirectUris: Array<string>;
-  postLogoutRedirectUris: Array<string>;
-  scopes: Array<string>;
-  frontchannelLogoutUri?: null | string;
-  backchannelLogoutUri?: null | string;
-  /**
-   * Stored session-required registration flag. Wallow includes sid in logout tokens regardless of this value.
-   */
-  backchannelLogoutSessionRequired?: boolean;
-  /**
-   * Per-client refresh-token lifetime in seconds, or null when no parseable setting is present.
-   */
-  refreshTokenLifetime?: null | number | string;
+    id: string;
+    name: string;
+    clientId: string;
+    clientSecret?: null | string;
+    redirectUris: Array<string>;
+    postLogoutRedirectUris: Array<string>;
+    scopes: Array<string>;
+    frontchannelLogoutUri?: null | string;
+    backchannelLogoutUri?: null | string;
+    /**
+     * Stored session-required registration flag. Wallow includes sid in logout tokens regardless of this value.
+     */
+    backchannelLogoutSessionRequired?: boolean;
+    /**
+     * Per-client refresh-token lifetime in seconds, or null when no parseable setting is present.
+     */
+    refreshTokenLifetime?: null | number | string;
 };
 
 /**
  * Organization binding resolved for an OIDC client before authentication.
  */
 export type ClientTenantResponse = {
-  tenantId: string;
-  orgName: null | string;
+    tenantId: string;
+    orgName: null | string;
 };
 
 /**
@@ -280,30 +280,30 @@ export type ClientTenantResponse = {
  * Response 200 from POST /v1/storage/files/{id}/complete: Complete a direct upload and get its validation status.
  */
 export type CompleteUploadResponse = {
-  fileId: string;
-  status: string;
+    fileId: string;
+    status: string;
 };
 
 /**
  * One valid permanent authorization representing a user's consent to an application.
  */
 export type ConnectedApplicationDto = {
-  id: string;
-  clientId: string;
-  displayName: null | string;
-  scopes: Array<string>;
-  createdAt: null | string;
+    id: string;
+    clientId: string;
+    displayName: null | string;
+    scopes: Array<string>;
+    createdAt: null | string;
 };
 
 /**
  * First-run administrator credentials and the organization in which to grant ownership.
  */
 export type CreateAdminRequest = {
-  email: string;
-  password: string;
-  firstName: string;
-  lastName: string;
-  organizationName: string;
+    email: string;
+    password: string;
+    firstName: string;
+    lastName: string;
+    organizationName: string;
 };
 
 /**
@@ -312,9 +312,9 @@ export type CreateAdminRequest = {
  * Request body for POST /v1/identity/auth/keys: Create an API key for the current user.
  */
 export type CreateApiKeyRequest = {
-  name: string;
-  scopes?: null | Array<string>;
-  expiresAt?: null | string;
+    name: string;
+    scopes?: null | Array<string>;
+    expiresAt?: null | string;
 };
 
 /**
@@ -323,14 +323,14 @@ export type CreateApiKeyRequest = {
  * Request body for POST /v1/storage/buckets: Create a tenant storage bucket.
  */
 export type CreateBucketRequest = {
-  name: string;
-  description?: null | string;
-  access?: string;
-  maxFileSizeBytes?: number | string;
-  allowedContentTypes?: null | Array<string>;
-  retentionDays?: null | number | string;
-  retentionAction?: null | string;
-  versioning?: boolean;
+    name: string;
+    description?: null | string;
+    access?: string;
+    maxFileSizeBytes?: number | string;
+    allowedContentTypes?: null | Array<string>;
+    retentionDays?: null | number | string;
+    retentionAction?: null | string;
+    versioning?: boolean;
 };
 
 /**
@@ -340,14 +340,14 @@ export type CreateBucketRequest = {
  * RefreshTokenLifetime is seconds for future tokens and defaults to one day.
  */
 export type CreateClientRequest = {
-  name: string;
-  redirectUris: Array<string>;
-  postLogoutRedirectUris: Array<string>;
-  scopes?: null | Array<string>;
-  frontchannelLogoutUri?: null | string;
-  backchannelLogoutUri?: null | string;
-  backchannelLogoutSessionRequired?: boolean;
-  refreshTokenLifetime?: null | number | string;
+    name: string;
+    redirectUris: Array<string>;
+    postLogoutRedirectUris: Array<string>;
+    scopes?: null | Array<string>;
+    frontchannelLogoutUri?: null | string;
+    backchannelLogoutUri?: null | string;
+    backchannelLogoutSessionRequired?: boolean;
+    refreshTokenLifetime?: null | number | string;
 };
 
 /**
@@ -356,8 +356,8 @@ export type CreateClientRequest = {
  * Request body for POST /v1/identity/invitations: Invite a user to the resolved organization.
  */
 export type CreateInvitationRequest = {
-  email: string;
-  expiresAt?: null | string;
+    email: string;
+    expiresAt?: null | string;
 };
 
 /**
@@ -366,8 +366,8 @@ export type CreateInvitationRequest = {
  * Request body for POST /v1/identity/organizations: Create an organization.
  */
 export type CreateOrganizationRequest = {
-  name: string;
-  domain: null | string;
+    name: string;
+    domain: null | string;
 };
 
 /**
@@ -376,7 +376,7 @@ export type CreateOrganizationRequest = {
  * Response 200 from POST /v1/identity/organizations: Create an organization.
  */
 export type CreateOrganizationResponse = {
-  organizationId: string;
+    organizationId: string;
 };
 
 /**
@@ -385,10 +385,10 @@ export type CreateOrganizationResponse = {
  * Request body for POST /v1/identity/users: Create a user and organization membership.
  */
 export type CreateUserRequest = {
-  email: string;
-  firstName: string;
-  lastName: string;
-  password: null | string;
+    email: string;
+    firstName: string;
+    lastName: string;
+    password: null | string;
 };
 
 /**
@@ -397,16 +397,16 @@ export type CreateUserRequest = {
  * Response 200 from GET /v1/identity/users/me: Get the authenticated user profile.
  */
 export type CurrentUserResponse = {
-  id?: string;
-  email?: string;
-  firstName?: string;
-  lastName?: string;
-  roles?: Array<string>;
-  permissions?: Array<string>;
-  /**
-   * Whether the caller carries the global-administrator claim, independent of organization roles.
-   */
-  isGlobalAdmin?: boolean;
+    id?: string;
+    email?: string;
+    firstName?: string;
+    lastName?: string;
+    roles?: Array<string>;
+    permissions?: Array<string>;
+    /**
+     * Whether the caller carries the global-administrator claim, independent of organization roles.
+     */
+    isGlobalAdmin?: boolean;
 };
 
 /**
@@ -415,7 +415,7 @@ export type CurrentUserResponse = {
  * Request body for DELETE /v1/identity/organizations/{id}: Permanently delete an organization.
  */
 export type DeleteOrganizationRequest = {
-  confirmName: string;
+    confirmName: string;
 };
 
 /**
@@ -424,13 +424,13 @@ export type DeleteOrganizationRequest = {
  * Response 200 from GET /v1/push/devices: List the current user's active push devices.
  */
 export type DeviceRegistrationResponse = {
-  id: string;
-  userId: string;
-  platform: PushPlatform;
-  token: string;
-  isActive: boolean;
-  registeredAt: string;
-  signingKeyId?: null | string;
+    id: string;
+    userId: string;
+    platform: PushPlatform;
+    token: string;
+    isActive: boolean;
+    registeredAt: string;
+    signingKeyId?: null | string;
 };
 
 /**
@@ -450,15 +450,15 @@ export type ErrorCode = 'ApiKeys.ApiKeyAlreadyRevoked' | 'ApiKeys.ApiKeyDisplayN
  * Response 200 from GET /v1/storage/files: List files in a storage bucket.
  */
 export type FileMetadataResponse = {
-  id: string;
-  bucketId: string;
-  fileName: string;
-  contentType: string;
-  sizeBytes: number | string;
-  path: null | string;
-  isPublic: boolean;
-  uploadedBy: string;
-  uploadedAt: string;
+    id: string;
+    bucketId: string;
+    fileName: string;
+    contentType: string;
+    sizeBytes: number | string;
+    path: null | string;
+    isPublic: boolean;
+    uploadedBy: string;
+    uploadedAt: string;
 };
 
 /**
@@ -470,18 +470,18 @@ export type FileMetadataResponse = {
  * Also used by 127 other endpoint/status combinations.
  */
 export type HttpValidationProblemDetails = {
-  type: null | string;
-  title: null | string;
-  status: null | number | string;
-  detail?: null | string;
-  errors?: {
-    [key: string]: Array<string>;
-  };
-  code: ErrorCode;
-  /**
-   * Correlation id of the failed request, for support and log lookup.
-   */
-  traceId: string;
+    type: null | string;
+    title: null | string;
+    status: null | number | string;
+    detail?: null | string;
+    errors?: {
+        [key: string]: Array<string>;
+    };
+    code: ErrorCode;
+    /**
+     * Correlation id of the failed request, for support and log lookup.
+     */
+    traceId: string;
 };
 
 /**
@@ -499,7 +499,7 @@ export type IFormFile = Blob | File;
  * Response 201 from POST /v1/inquiries/{id}/comments: Add a comment to an inquiry.
  */
 export type InquiryCommentCreatedResponse = {
-  id: string;
+    id: string;
 };
 
 /**
@@ -508,13 +508,13 @@ export type InquiryCommentCreatedResponse = {
  * Response 200 from GET /v1/inquiries/{id}/comments: List an inquiry's comments.
  */
 export type InquiryCommentResponse = {
-  id: string;
-  inquiryId: string;
-  authorId: string;
-  authorName: string;
-  content: string;
-  isInternal: boolean;
-  createdAt: string;
+    id: string;
+    inquiryId: string;
+    authorId: string;
+    authorName: string;
+    content: string;
+    isInternal: boolean;
+    createdAt: string;
 };
 
 /**
@@ -526,19 +526,19 @@ export type InquiryCommentResponse = {
  * Also used by 2 other endpoint/status combinations.
  */
 export type InquiryResponse = {
-  id: string;
-  name: string;
-  email: string;
-  phone: string;
-  company: null | string;
-  submitterId: null | string;
-  projectType: string;
-  budgetRange: string;
-  timeline: string;
-  message: string;
-  status: string;
-  createdAt: string;
-  updatedAt: string;
+    id: string;
+    name: string;
+    email: string;
+    phone: string;
+    company: null | string;
+    submitterId: null | string;
+    projectType: string;
+    budgetRange: string;
+    timeline: string;
+    message: string;
+    status: string;
+    createdAt: string;
+    updatedAt: string;
 };
 
 /**
@@ -549,12 +549,12 @@ export type InquiryResponse = {
  * Response 200 from GET /v1/identity/invitations/verify/{token}: Look up an invitation token.
  */
 export type InvitationResponse = {
-  id: string;
-  email: string;
-  status: string;
-  expiresAt: string;
-  createdAt: string;
-  acceptedByUserId: null | string;
+    id: string;
+    email: string;
+    status: string;
+    expiresAt: string;
+    createdAt: string;
+    acceptedByUserId: null | string;
 };
 
 /**
@@ -568,15 +568,15 @@ export type LoginMethod = number;
  * New plaintext backup codes. Only hashes are stored for later verification.
  */
 export type MfaBackupCodesResponse = {
-  codes: Array<string>;
+    codes: Array<string>;
 };
 
 /**
  * Successful MFA challenge result. The endpoint issues a browser sign-in ticket when the user has an email.
  */
 export type MfaChallengeResponse = {
-  succeeded: boolean;
-  signInTicket: string;
+    succeeded: boolean;
+    signInTicket: string;
 };
 
 /**
@@ -585,8 +585,8 @@ export type MfaChallengeResponse = {
  * Request body for POST /v1/identity/mfa/enroll/confirm: Confirm TOTP enrollment and return backup codes.
  */
 export type MfaConfirmRequest = {
-  secret: string;
-  code: string;
+    secret: string;
+    code: string;
 };
 
 /**
@@ -595,37 +595,37 @@ export type MfaConfirmRequest = {
  * Request body for POST /v1/identity/mfa/disable: Disable MFA for the current user.
  */
 export type MfaDisableRequest = {
-  password: string;
+    password: string;
 };
 
 /**
  * TOTP enrollment confirmation with plaintext backup codes. Only code hashes are stored.
  */
 export type MfaEnrollmentConfirmedResponse = {
-  succeeded: boolean;
-  backupCodes: Array<string>;
+    succeeded: boolean;
+    backupCodes: Array<string>;
 };
 
 /**
  * A freshly generated TOTP secret plus the otpauth URI an authenticator app scans.
  */
 export type MfaEnrollmentSecretResponse = {
-  secret: string;
-  qrUri: string;
+    secret: string;
+    qrUri: string;
 };
 
 /**
  * Short-lived token exchangeable for the partial-auth cookie used during MFA enrollment.
  */
 export type MfaEnrollmentTokenResponse = {
-  token: string;
+    token: string;
 };
 
 /**
  * Success envelope for the MFA endpoints that report only whether the operation was carried out.
  */
 export type MfaOperationResponse = {
-  succeeded: boolean;
+    succeeded: boolean;
 };
 
 /**
@@ -634,16 +634,16 @@ export type MfaOperationResponse = {
  * Request body for POST /v1/identity/mfa/backup-codes/regenerate: Replace the current user MFA backup codes.
  */
 export type MfaRegenerateBackupCodesRequest = {
-  password: string;
+    password: string;
 };
 
 /**
  * The signed-in user's current multi-factor enrollment state.
  */
 export type MfaStatusResponse = {
-  enabled: boolean;
-  method: null | string;
-  backupCodeCount: number | string;
+    enabled: boolean;
+    method: null | string;
+    backupCodeCount: number | string;
 };
 
 /**
@@ -652,18 +652,18 @@ export type MfaStatusResponse = {
  * Request body for POST /v1/identity/auth/mfa/verify: Complete a pending MFA sign-in challenge.
  */
 export type MfaVerifyRequest = {
-  code: string;
-  useBackupCode?: boolean;
+    code: string;
+    useBackupCode?: boolean;
 };
 
 /**
  * An active membership's organization, including its slug for navigation.
  */
 export type MyOrganizationDto = {
-  organizationId: string;
-  name: string;
-  slug: string;
-  isOwner: boolean;
+    organizationId: string;
+    name: string;
+    slug: string;
+    isOwner: boolean;
 };
 
 /**
@@ -672,16 +672,16 @@ export type MyOrganizationDto = {
  * Response 200 from GET /v1/notifications: List the current user's notification history.
  */
 export type NotificationResponse = {
-  id: string;
-  userId: string;
-  type: string;
-  title: string;
-  message: string;
-  isRead: boolean;
-  readAt: null | string;
-  actionUrl: null | string;
-  createdAt: string;
-  updatedAt: null | string;
+    id: string;
+    userId: string;
+    type: string;
+    title: string;
+    message: string;
+    isRead: boolean;
+    readAt: null | string;
+    actionUrl: null | string;
+    createdAt: string;
+    updatedAt: null | string;
 };
 
 /**
@@ -691,10 +691,10 @@ export type NotificationResponse = {
  * Response 200 from PUT /v1/identity/organizations/{id}/branding: Update organization branding.
  */
 export type OrganizationBrandingResponse = {
-  displayName: null | string;
-  logoUrl: null | string;
-  primaryColor: null | string;
-  accentColor: null | string;
+    displayName: null | string;
+    logoUrl: null | string;
+    primaryColor: null | string;
+    accentColor: null | string;
 };
 
 /**
@@ -702,11 +702,11 @@ export type OrganizationBrandingResponse = {
  * Read endpoints do not return the stored secret.
  */
 export type OrganizationClientRegistrationResponse = {
-  client: OrganizationClientResponse;
-  clientSecret: string;
-  issuer: string;
-  apiBaseUrl: string;
-  telemetry?: null | TelemetryConfigurationDto;
+    client: OrganizationClientResponse;
+    clientSecret: string;
+    issuer: string;
+    apiBaseUrl: string;
+    telemetry?: null | TelemetryConfigurationDto;
 };
 
 /**
@@ -718,61 +718,61 @@ export type OrganizationClientRegistrationResponse = {
  * Also used by 6 other endpoint/status combinations.
  */
 export type OrganizationClientResponse = {
-  clientId: string;
-  name: string;
-  /**
-   * `application` or `service-account`.
-   */
-  kind: string;
-  /**
-   * `active` or `suspended`.
-   */
-  status: string;
-  redirectUris: Array<string>;
-  postLogoutRedirectUris: Array<string>;
-  backchannelLogoutUri?: null | string;
-  /**
-   * Stored session-required registration flag. Wallow includes sid in logout tokens regardless of this value.
-   */
-  backchannelLogoutSessionRequired?: boolean;
-  scopes: Array<string>;
-  createdByUserId: string;
-  createdAt: string;
-  lastUsedAt?: null | string;
-  lastRotatedByUserId?: null | string;
-  lastRotatedAt?: null | string;
-  /**
-   * When the platform operator suspended this client, or `null`.
-   */
-  platformSuspendedAt?: null | string;
-  /**
-   * Platform suspension reason. Organization administrators cannot lift the platform suspension.
-   */
-  platformSuspensionReason?: null | string;
-  /**
-   * Per-client refresh-token lifetime in seconds, or null when no parseable setting is present.
-   */
-  refreshTokenLifetime?: null | number | string;
-  telemetry?: null | TelemetryStatusDto;
+    clientId: string;
+    name: string;
+    /**
+     * `application` or `service-account`.
+     */
+    kind: string;
+    /**
+     * `active` or `suspended`.
+     */
+    status: string;
+    redirectUris: Array<string>;
+    postLogoutRedirectUris: Array<string>;
+    backchannelLogoutUri?: null | string;
+    /**
+     * Stored session-required registration flag. Wallow includes sid in logout tokens regardless of this value.
+     */
+    backchannelLogoutSessionRequired?: boolean;
+    scopes: Array<string>;
+    createdByUserId: string;
+    createdAt: string;
+    lastUsedAt?: null | string;
+    lastRotatedByUserId?: null | string;
+    lastRotatedAt?: null | string;
+    /**
+     * When the platform operator suspended this client, or `null`.
+     */
+    platformSuspendedAt?: null | string;
+    /**
+     * Platform suspension reason. Organization administrators cannot lift the platform suspension.
+     */
+    platformSuspensionReason?: null | string;
+    /**
+     * Per-client refresh-token lifetime in seconds, or null when no parseable setting is present.
+     */
+    refreshTokenLifetime?: null | number | string;
+    telemetry?: null | TelemetryStatusDto;
 };
 
 /**
  * Organization details, including the platform suspension reason visible to its admins.
  */
 export type OrganizationDto = {
-  id: string;
-  name: string;
-  domain: null | string;
-  memberCount: number | string;
-  platformSuspendedAt?: null | string;
-  platformSuspensionReason?: null | string;
+    id: string;
+    name: string;
+    domain: null | string;
+    memberCount: number | string;
+    platformSuspendedAt?: null | string;
+    platformSuspensionReason?: null | string;
 };
 
 /**
  * Location of an organization branding logo after upload.
  */
 export type OrganizationLogoResponse = {
-  logoUrl: string;
+    logoUrl: string;
 };
 
 /**
@@ -781,13 +781,13 @@ export type OrganizationLogoResponse = {
  * Response 200 from GET /v1/identity/organizations/{id}/settings: Get organization security and enrollment settings.
  */
 export type OrganizationSettingsDto = {
-  organizationId: string;
-  requireMfa: boolean;
-  allowPasswordlessLogin: boolean;
-  mfaGracePeriodDays: number | string;
-  enrollmentPolicy: EnrollmentPolicy;
-  accessRequestEmail: null | string;
-  defaultRoleId: null | string;
+    organizationId: string;
+    requireMfa: boolean;
+    allowPasswordlessLogin: boolean;
+    mfaGracePeriodDays: number | string;
+    enrollmentPolicy: EnrollmentPolicy;
+    accessRequestEmail: null | string;
+    defaultRoleId: null | string;
 };
 
 /**
@@ -796,13 +796,13 @@ export type OrganizationSettingsDto = {
  * Response 200 from GET /v1/notifications: List the current user's notification history.
  */
 export type PagedNotificationResponse = {
-  items: Array<NotificationResponse>;
-  totalCount: number | string;
-  pageNumber: number | string;
-  pageSize: number | string;
-  totalPages: number | string;
-  hasPreviousPage: boolean;
-  hasNextPage: boolean;
+    items: Array<NotificationResponse>;
+    totalCount: number | string;
+    pageNumber: number | string;
+    pageSize: number | string;
+    totalPages: number | string;
+    hasPreviousPage: boolean;
+    hasNextPage: boolean;
 };
 
 /**
@@ -811,13 +811,13 @@ export type PagedNotificationResponse = {
  * Response 200 from GET /v1/storage/files: List files in a storage bucket.
  */
 export type PagedResultOfFileMetadataResponse = {
-  items: Array<FileMetadataResponse>;
-  totalCount: number | string;
-  page: number | string;
-  pageSize: number | string;
-  totalPages?: number | string;
-  hasNextPage?: boolean;
-  hasPreviousPage?: boolean;
+    items: Array<FileMetadataResponse>;
+    totalCount: number | string;
+    page: number | string;
+    pageSize: number | string;
+    totalPages?: number | string;
+    hasNextPage?: boolean;
+    hasPreviousPage?: boolean;
 };
 
 /**
@@ -826,29 +826,29 @@ export type PagedResultOfFileMetadataResponse = {
  * Response 200 from GET /v1/identity/users: Search user accounts.
  */
 export type PagedResultOfUserDto = {
-  items: Array<UserDto>;
-  totalCount: number | string;
-  page: number | string;
-  pageSize: number | string;
-  totalPages?: number | string;
-  hasNextPage?: boolean;
-  hasPreviousPage?: boolean;
+    items: Array<UserDto>;
+    totalCount: number | string;
+    page: number | string;
+    pageSize: number | string;
+    totalPages?: number | string;
+    hasNextPage?: boolean;
+    hasPreviousPage?: boolean;
 };
 
 /**
  * Passwordless verification result with the email and ticket for browser sign-in.
  */
 export type PasswordlessVerificationResponse = {
-  succeeded: boolean;
-  email: null | string;
-  signInTicket: null | string;
+    succeeded: boolean;
+    email: null | string;
+    signInTicket: null | string;
 };
 
 /**
  * Reason recorded with a platform suspension, limited to the storage column maximum of 1000 characters.
  */
 export type PlatformSuspensionRequest = {
-  reason: string;
+    reason: string;
 };
 
 /**
@@ -857,12 +857,12 @@ export type PlatformSuspensionRequest = {
  * Request body for POST /v1/storage/presigned-upload: Reserve a file and get a direct upload URL.
  */
 export type PresignedUploadRequest = {
-  bucketName: string;
-  fileName: string;
-  contentType: string;
-  sizeBytes: number | string;
-  path?: null | string;
-  expiryMinutes?: null | number | string;
+    bucketName: string;
+    fileName: string;
+    contentType: string;
+    sizeBytes: number | string;
+    path?: null | string;
+    expiryMinutes?: null | number | string;
 };
 
 /**
@@ -871,9 +871,9 @@ export type PresignedUploadRequest = {
  * Response 200 from POST /v1/storage/presigned-upload: Reserve a file and get a direct upload URL.
  */
 export type PresignedUploadResponse = {
-  fileId: string;
-  uploadUrl: string;
-  expiresAt: string;
+    fileId: string;
+    uploadUrl: string;
+    expiresAt: string;
 };
 
 /**
@@ -882,8 +882,8 @@ export type PresignedUploadResponse = {
  * Response 200 from GET /v1/storage/files/{id}/presigned-url: Get a temporary file download URL.
  */
 export type PresignedUrlResponse = {
-  url: string;
-  expiresAt: string;
+    url: string;
+    expiresAt: string;
 };
 
 /**
@@ -895,15 +895,15 @@ export type PresignedUrlResponse = {
  * Also used by 825 other endpoint/status combinations.
  */
 export type ProblemDetails = {
-  type: null | string;
-  title: null | string;
-  status: null | number | string;
-  detail?: null | string;
-  code: ErrorCode;
-  /**
-   * Correlation id of the failed request, for support and log lookup.
-   */
-  traceId: string;
+    type: null | string;
+    title: null | string;
+    status: null | number | string;
+    detail?: null | string;
+    code: ErrorCode;
+    /**
+     * Correlation id of the failed request, for support and log lookup.
+     */
+    traceId: string;
 };
 
 /**
@@ -920,7 +920,7 @@ export type PushPlatform = number;
  * Whether the redirect URI has an allowed origin for the supplied client context.
  */
 export type RedirectUriValidationResponse = {
-  allowed: boolean;
+    allowed: boolean;
 };
 
 /**
@@ -929,10 +929,10 @@ export type RedirectUriValidationResponse = {
  * Request body for POST /v1/push/devices: Register a push device for the current user.
  */
 export type RegisterDeviceRequest = {
-  platform: PushPlatform;
-  token?: null | string;
-  subscription?: null | WebPushSubscription;
-  signingKeyId?: null | string;
+    platform: PushPlatform;
+    token?: null | string;
+    subscription?: null | WebPushSubscription;
+    signingKeyId?: null | string;
 };
 
 /**
@@ -940,8 +940,8 @@ export type RegisterDeviceRequest = {
  * service accounts ignore branding.
  */
 export type RegisterOrganizationClientBranding = {
-  displayName?: null | string;
-  tagline?: null | string;
+    displayName?: null | string;
+    tagline?: null | string;
 };
 
 /**
@@ -951,16 +951,16 @@ export type RegisterOrganizationClientBranding = {
  * RefreshTokenLifetime is seconds for future application refresh tokens, defaulting to one day.
  */
 export type RegisterOrganizationClientRequest = {
-  kind: string;
-  name: string;
-  redirectUris: Array<string>;
-  postLogoutRedirectUris: Array<string>;
-  scopes: Array<string>;
-  backchannelLogoutUri?: null | string;
-  backchannelLogoutSessionRequired?: boolean;
-  branding?: null | RegisterOrganizationClientBranding;
-  refreshTokenLifetime?: null | number | string;
-  enableObservability?: boolean;
+    kind: string;
+    name: string;
+    redirectUris: Array<string>;
+    postLogoutRedirectUris: Array<string>;
+    scopes: Array<string>;
+    backchannelLogoutUri?: null | string;
+    backchannelLogoutSessionRequired?: boolean;
+    branding?: null | RegisterOrganizationClientBranding;
+    refreshTokenLifetime?: null | number | string;
+    enableObservability?: boolean;
 };
 
 /**
@@ -972,12 +972,12 @@ export type RegisterOrganizationClientRequest = {
  * Also used by 1 other endpoint/status combinations.
  */
 export type ResolvedSetting = {
-  key: string;
-  value: string;
-  source: string;
-  displayName: null | string;
-  description: null | string;
-  defaultValue: null | string;
+    key: string;
+    value: string;
+    source: string;
+    displayName: null | string;
+    description: null | string;
+    defaultValue: null | string;
 };
 
 /**
@@ -987,9 +987,9 @@ export type ResolvedSetting = {
  * Response 200 from GET /v1/storage/config: Get resolved storage configuration.
  */
 export type ResolvedSettingsConfig = {
-  settings: {
-    [key: string]: string;
-  };
+    settings: {
+        [key: string]: string;
+    };
 };
 
 /**
@@ -999,22 +999,22 @@ export type ResolvedSettingsConfig = {
  * Response 200 from GET /v1/storage/buckets/{name}: Get a storage bucket by name.
  */
 export type RetentionPolicyResponse = {
-  days: number | string;
-  action: string;
+    days: number | string;
+    action: string;
 };
 
 /**
  * A role available for assignment within the tenant.
  */
 export type RoleResponse = {
-  name: null | string;
+    name: null | string;
 };
 
 /**
  * Rotates the secret. RevokeActiveTokens also requests revocation of issued client tokens.
  */
 export type RotateOrganizationClientSecretRequest = {
-  revokeActiveTokens?: boolean;
+    revokeActiveTokens?: boolean;
 };
 
 /**
@@ -1023,7 +1023,7 @@ export type RotateOrganizationClientSecretRequest = {
  * Request body for POST /v1/admin/push/config/web-push/keys: Create a new current Web Push signing key.
  */
 export type RotateWebPushKeyRequest = {
-  subject: string;
+    subject: string;
 };
 
 /**
@@ -1032,8 +1032,8 @@ export type RotateWebPushKeyRequest = {
  * Response 200 from GET /v1/identity/auth/authorize-context: Get display context for a browser authorization request.
  */
 export type ScopeInfo = {
-  name: string;
-  description: null | string;
+    name: string;
+    description: null | string;
 };
 
 /**
@@ -1042,9 +1042,9 @@ export type ScopeInfo = {
  * Request body for POST /v1/identity/auth/passwordless/magic-link: Request a passwordless sign-in link.
  */
 export type SendMagicLinkRequest = {
-  email: string;
-  returnUrl?: null | string;
-  clientId?: null | string;
+    email: string;
+    returnUrl?: null | string;
+    clientId?: null | string;
 };
 
 /**
@@ -1053,7 +1053,7 @@ export type SendMagicLinkRequest = {
  * Request body for POST /v1/identity/auth/passwordless/otp: Request an email sign-in code.
  */
 export type SendOtpRequest = {
-  email: string;
+    email: string;
 };
 
 /**
@@ -1062,10 +1062,10 @@ export type SendOtpRequest = {
  * Request body for POST /v1/push/send: Send a push notification to the current user.
  */
 export type SendPushRequest = {
-  title: string;
-  body: string;
-  notificationType: string;
-  clickPath?: null | string;
+    title: string;
+    body: string;
+    notificationType: string;
+    clickPath?: null | string;
 };
 
 /**
@@ -1074,10 +1074,10 @@ export type SendPushRequest = {
  * Response 200 from GET /v1/identity/sessions: List the current user active sign-in sessions.
  */
 export type SessionDto = {
-  id: string;
-  createdAt: string;
-  lastActivityAt: string;
-  expiresAt: string;
+    id: string;
+    createdAt: string;
+    lastActivityAt: string;
+    expiresAt: string;
 };
 
 /**
@@ -1086,8 +1086,8 @@ export type SessionDto = {
  * Request body for PUT /v1/notification-settings/channel: Enable or disable a notification channel.
  */
 export type SetChannelEnabledRequest = {
-  channelType: ChannelType;
-  isEnabled: boolean;
+    channelType: ChannelType;
+    isEnabled: boolean;
 };
 
 /**
@@ -1096,9 +1096,9 @@ export type SetChannelEnabledRequest = {
  * Request body for PUT /v1/notification-settings/type: Enable or disable a notification type on a channel.
  */
 export type SetNotificationTypeEnabledRequest = {
-  channelType: ChannelType;
-  notificationType: string;
-  isEnabled: boolean;
+    channelType: ChannelType;
+    notificationType: string;
+    isEnabled: boolean;
 };
 
 /**
@@ -1107,8 +1107,8 @@ export type SetNotificationTypeEnabledRequest = {
  * Request body for PATCH /v1/admin/push/config/enabled: Enable or disable a tenant push platform.
  */
 export type SetTenantPushEnabledRequest = {
-  platform: PushPlatform;
-  isEnabled: boolean;
+    platform: PushPlatform;
+    isEnabled: boolean;
 };
 
 /**
@@ -1120,8 +1120,8 @@ export type SetTenantPushEnabledRequest = {
  * Also used by 1 other endpoint/status combinations.
  */
 export type SettingUpdateRequest = {
-  key: string;
-  value: string;
+    key: string;
+    value: string;
 };
 
 /**
@@ -1129,8 +1129,8 @@ export type SettingUpdateRequest = {
  * and exactly one organization exists.
  */
 export type SetupStatusResponse = {
-  setupRequired: boolean;
-  organizationName?: null | string;
+    setupRequired: boolean;
+    organizationName?: null | string;
 };
 
 /**
@@ -1139,24 +1139,24 @@ export type SetupStatusResponse = {
  * Request body for POST /v1/inquiries: Submit an inquiry.
  */
 export type SubmitInquiryRequest = {
-  name: string;
-  email: string;
-  phone: string;
-  company: null | string;
-  projectType: string;
-  budgetRange: string;
-  timeline: string;
-  message: string;
+    name: string;
+    email: string;
+    phone: string;
+    company: null | string;
+    projectType: string;
+    budgetRange: string;
+    timeline: string;
+    message: string;
 };
 
 /**
  * One-time server configuration. Read APIs never return Credential.
  */
 export type TelemetryConfigurationDto = {
-  endpoint: string;
-  credential: string;
-  environment: string;
-  release: string;
+    endpoint: string;
+    credential: string;
+    environment: string;
+    release: string;
 };
 
 /**
@@ -1166,8 +1166,8 @@ export type TelemetryConfigurationDto = {
  * Response 200 from POST /v1/identity/organizations/{orgId}/clients/{clientId}/observability/rotate: Rotate an observability credential with a 24-hour overlap after acknowledgement.
  */
 export type TelemetryEnableResult = {
-  status: TelemetryStatusDto;
-  configuration: TelemetryConfigurationDto;
+    status: TelemetryStatusDto;
+    configuration: TelemetryConfigurationDto;
 };
 
 /**
@@ -1179,11 +1179,11 @@ export type TelemetryEnableResult = {
  * Also used by 10 other endpoint/status combinations.
  */
 export type TelemetryStatusDto = {
-  status: string;
-  revision: number | string;
-  acknowledgedRevision: number | string;
-  failure: null | string;
-  previousCredentialExpiresAt?: null | string;
+    status: string;
+    revision: number | string;
+    acknowledgedRevision: number | string;
+    failure: null | string;
+    previousCredentialExpiresAt?: null | string;
 };
 
 /**
@@ -1192,11 +1192,11 @@ export type TelemetryStatusDto = {
  * Response 200 from GET /v1/admin/push/config: Get a tenant push configuration.
  */
 export type TenantPushConfigResponse = {
-  id: string;
-  tenantId: string;
-  platform: PushPlatform;
-  credentials: string;
-  isEnabled: boolean;
+    id: string;
+    tenantId: string;
+    platform: PushPlatform;
+    credentials: string;
+    isEnabled: boolean;
 };
 
 /**
@@ -1205,7 +1205,7 @@ export type TenantPushConfigResponse = {
  * Response 200 from GET /v1/notifications/unread-count: Count the current user's unread notifications.
  */
 export type UnreadCountResponse = {
-  count: number | string;
+    count: number | string;
 };
 
 /**
@@ -1213,13 +1213,13 @@ export type UnreadCountResponse = {
  * Null RefreshTokenLifetime preserves the current lifetime; seconds apply to future tokens.
  */
 export type UpdateClientRequest = {
-  name: string;
-  redirectUris: Array<string>;
-  postLogoutRedirectUris: Array<string>;
-  frontchannelLogoutUri?: null | string;
-  backchannelLogoutUri?: null | string;
-  backchannelLogoutSessionRequired?: boolean;
-  refreshTokenLifetime?: null | number | string;
+    name: string;
+    redirectUris: Array<string>;
+    postLogoutRedirectUris: Array<string>;
+    frontchannelLogoutUri?: null | string;
+    backchannelLogoutUri?: null | string;
+    backchannelLogoutSessionRequired?: boolean;
+    refreshTokenLifetime?: null | number | string;
 };
 
 /**
@@ -1228,7 +1228,7 @@ export type UpdateClientRequest = {
  * Request body for PATCH /v1/inquiries/{id}/status: Advance an inquiry's status.
  */
 export type UpdateInquiryStatusRequest = {
-  newStatus: string;
+    newStatus: string;
 };
 
 /**
@@ -1237,9 +1237,9 @@ export type UpdateInquiryStatusRequest = {
  * Request body for PUT /v1/identity/organizations/{id}/branding: Update organization branding.
  */
 export type UpdateOrganizationBrandingRequest = {
-  displayName: null | string;
-  logoUrl: null | string;
-  primaryColor: null | string;
+    displayName: null | string;
+    logoUrl: null | string;
+    primaryColor: null | string;
 };
 
 /**
@@ -1247,12 +1247,12 @@ export type UpdateOrganizationBrandingRequest = {
  * preserves the current lifetime; a value in seconds applies to future tokens.
  */
 export type UpdateOrganizationClientRequest = {
-  redirectUris: Array<string>;
-  postLogoutRedirectUris: Array<string>;
-  scopes: Array<string>;
-  backchannelLogoutUri?: null | string;
-  backchannelLogoutSessionRequired?: boolean;
-  refreshTokenLifetime?: null | number | string;
+    redirectUris: Array<string>;
+    postLogoutRedirectUris: Array<string>;
+    scopes: Array<string>;
+    backchannelLogoutUri?: null | string;
+    backchannelLogoutSessionRequired?: boolean;
+    refreshTokenLifetime?: null | number | string;
 };
 
 /**
@@ -1260,9 +1260,9 @@ export type UpdateOrganizationClientRequest = {
  * member-management permission; UpdateOrganizationSettingsRequest uses settings permission.
  */
 export type UpdateOrganizationEnrollmentRequest = {
-  enrollmentPolicy: EnrollmentPolicy;
-  accessRequestEmail: null | string;
-  defaultRoleId: null | string;
+    enrollmentPolicy: EnrollmentPolicy;
+    accessRequestEmail: null | string;
+    defaultRoleId: null | string;
 };
 
 /**
@@ -1271,10 +1271,10 @@ export type UpdateOrganizationEnrollmentRequest = {
  * Request body for PUT /v1/identity/organizations/{id}/settings: Replace organization MFA settings.
  */
 export type UpdateOrganizationSettingsRequest = {
-  requireMfa: null | boolean;
-  mfaGracePeriodDays: null | number | string;
-  allowedLoginMethods: null | LoginMethod;
-  defaultMemberRole: null | string;
+    requireMfa: null | boolean;
+    mfaGracePeriodDays: null | number | string;
+    allowedLoginMethods: null | LoginMethod;
+    defaultMemberRole: null | string;
 };
 
 /**
@@ -1283,11 +1283,11 @@ export type UpdateOrganizationSettingsRequest = {
  * Response 201 from POST /v1/storage/upload: Upload and validate a file.
  */
 export type UploadResponse = {
-  fileId: string;
-  fileName: string;
-  sizeBytes: number | string;
-  contentType: string;
-  uploadedAt: string;
+    fileId: string;
+    fileName: string;
+    sizeBytes: number | string;
+    contentType: string;
+    uploadedAt: string;
 };
 
 /**
@@ -1296,8 +1296,8 @@ export type UploadResponse = {
  * Request body for PUT /v1/admin/push/config: Set tenant push provider credentials.
  */
 export type UpsertTenantPushConfigRequest = {
-  platform: PushPlatform;
-  credentials: string;
+    platform: PushPlatform;
+    credentials: string;
 };
 
 /**
@@ -1309,12 +1309,12 @@ export type UpsertTenantPushConfigRequest = {
  * Also used by 1 other endpoint/status combinations.
  */
 export type UserDto = {
-  id: string;
-  email: string;
-  firstName: string;
-  lastName: string;
-  enabled: boolean;
-  roles: Array<string>;
+    id: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+    enabled: boolean;
+    roles: Array<string>;
 };
 
 /**
@@ -1323,8 +1323,8 @@ export type UserDto = {
  * Response 200 from GET /v1/notification-settings: Get the current user's notification preferences.
  */
 export type UserNotificationSettingsResponse = {
-  userId: string;
-  channelSettings: Array<ChannelSettingResponse>;
+    userId: string;
+    channelSettings: Array<ChannelSettingResponse>;
 };
 
 /**
@@ -1333,9 +1333,9 @@ export type UserNotificationSettingsResponse = {
  * Request body for POST /v1/identity/auth/passwordless/otp/verify: Verify an email sign-in code.
  */
 export type VerifyOtpRequest = {
-  email: string;
-  code: string;
-  rememberMe?: boolean;
+    email: string;
+    code: string;
+    rememberMe?: boolean;
 };
 
 /**
@@ -1344,10 +1344,10 @@ export type VerifyOtpRequest = {
  * Response 200 from GET /v1/admin/push/config/web-push/keys: List tenant Web Push signing key versions.
  */
 export type WebPushKeyVersion = {
-  keyId: string;
-  publicKey: string;
-  retired: boolean;
-  current: boolean;
+    keyId: string;
+    publicKey: string;
+    retired: boolean;
+    current: boolean;
 };
 
 /**
@@ -1357,8 +1357,8 @@ export type WebPushKeyVersion = {
  * Response 200 from GET /v1/push/web-push/public-key: Get the current Web Push public key.
  */
 export type WebPushPublicKey = {
-  keyId: string;
-  publicKey: string;
+    keyId: string;
+    publicKey: string;
 };
 
 /**
@@ -1367,9 +1367,9 @@ export type WebPushPublicKey = {
  * Request body for POST /v1/push/devices: Register a push device for the current user.
  */
 export type WebPushSubscription = {
-  endpoint: string;
-  keys: WebPushSubscriptionKeys;
-  expirationTime?: null | number | string;
+    endpoint: string;
+    keys: WebPushSubscriptionKeys;
+    expirationTime?: null | number | string;
 };
 
 /**
@@ -1378,8 +1378,8 @@ export type WebPushSubscription = {
  * Request body for POST /v1/push/devices: Register a push device for the current user.
  */
 export type WebPushSubscriptionKeys = {
-  p256dh: string;
-  auth: string;
+    p256dh: string;
+    auth: string;
 };
 
 /**
@@ -1389,10 +1389,10 @@ export type WebPushSubscriptionKeys = {
  * Endpoint: GET /v1/identity/auth/keys.
  */
 export type ApiKeysListApiKeysData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/auth/keys';
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/auth/keys';
 };
 
 /**
@@ -1402,30 +1402,30 @@ export type ApiKeysListApiKeysData = {
  * Endpoint: GET /v1/identity/auth/keys.
  */
 export type ApiKeysListApiKeysErrors = {
-  /**
-   * Bad Request
-   */
-  400: ProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -1443,10 +1443,10 @@ export type ApiKeysListApiKeysError = ApiKeysListApiKeysErrors[keyof ApiKeysList
  * Endpoint: GET /v1/identity/auth/keys.
  */
 export type ApiKeysListApiKeysResponses = {
-  /**
-   * OK
-   */
-  200: Array<ApiKeyResponse>;
+    /**
+     * OK
+     */
+    200: Array<ApiKeyResponse>;
 };
 
 /**
@@ -1464,10 +1464,10 @@ export type ApiKeysListApiKeysResponse = ApiKeysListApiKeysResponses[keyof ApiKe
  * Endpoint: POST /v1/identity/auth/keys.
  */
 export type ApiKeysCreateApiKeyData = {
-  body: CreateApiKeyRequest;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/auth/keys';
+    body: CreateApiKeyRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/auth/keys';
 };
 
 /**
@@ -1477,34 +1477,34 @@ export type ApiKeysCreateApiKeyData = {
  * Endpoint: POST /v1/identity/auth/keys.
  */
 export type ApiKeysCreateApiKeyErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Unprocessable Entity
-   */
-  422: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Unprocessable Entity
+     */
+    422: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -1522,10 +1522,10 @@ export type ApiKeysCreateApiKeyError = ApiKeysCreateApiKeyErrors[keyof ApiKeysCr
  * Endpoint: POST /v1/identity/auth/keys.
  */
 export type ApiKeysCreateApiKeyResponses = {
-  /**
-   * Created
-   */
-  201: ApiKeyCreatedResponse;
+    /**
+     * Created
+     */
+    201: ApiKeyCreatedResponse;
 };
 
 /**
@@ -1543,15 +1543,15 @@ export type ApiKeysCreateApiKeyResponse = ApiKeysCreateApiKeyResponses[keyof Api
  * Endpoint: DELETE /v1/identity/auth/keys/{keyId}.
  */
 export type ApiKeysRevokeApiKeyData = {
-  body?: never;
-  path: {
-    /**
-     * Key identifier returned by key creation or listing, not the plaintext API key.
-     */
-    keyId: string;
-  };
-  query?: never;
-  url: '/v1/identity/auth/keys/{keyId}';
+    body?: never;
+    path: {
+        /**
+         * Key identifier returned by key creation or listing, not the plaintext API key.
+         */
+        keyId: string;
+    };
+    query?: never;
+    url: '/v1/identity/auth/keys/{keyId}';
 };
 
 /**
@@ -1561,30 +1561,30 @@ export type ApiKeysRevokeApiKeyData = {
  * Endpoint: DELETE /v1/identity/auth/keys/{keyId}.
  */
 export type ApiKeysRevokeApiKeyErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -1602,10 +1602,10 @@ export type ApiKeysRevokeApiKeyError = ApiKeysRevokeApiKeyErrors[keyof ApiKeysRe
  * Endpoint: DELETE /v1/identity/auth/keys/{keyId}.
  */
 export type ApiKeysRevokeApiKeyResponses = {
-  /**
-   * No Content
-   */
-  204: void;
+    /**
+     * No Content
+     */
+    204: void;
 };
 
 /**
@@ -1623,13 +1623,13 @@ export type ApiKeysRevokeApiKeyResponse = ApiKeysRevokeApiKeyResponses[keyof Api
  * Endpoint: GET /v1/identity/organizations/{orgId}/clients/{clientId}/branding.
  */
 export type OrganizationClientBrandingGetBrandingData = {
-  body?: never;
-  path: {
-    orgId: string;
-    clientId: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{orgId}/clients/{clientId}/branding';
+    body?: never;
+    path: {
+        orgId: string;
+        clientId: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{orgId}/clients/{clientId}/branding';
 };
 
 /**
@@ -1639,30 +1639,30 @@ export type OrganizationClientBrandingGetBrandingData = {
  * Endpoint: GET /v1/identity/organizations/{orgId}/clients/{clientId}/branding.
  */
 export type OrganizationClientBrandingGetBrandingErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -1680,10 +1680,10 @@ export type OrganizationClientBrandingGetBrandingError = OrganizationClientBrand
  * Endpoint: GET /v1/identity/organizations/{orgId}/clients/{clientId}/branding.
  */
 export type OrganizationClientBrandingGetBrandingResponses = {
-  /**
-   * OK
-   */
-  200: ClientBrandingDto;
+    /**
+     * OK
+     */
+    200: ClientBrandingDto;
 };
 
 /**
@@ -1701,28 +1701,28 @@ export type OrganizationClientBrandingGetBrandingResponse = OrganizationClientBr
  * Endpoint: PUT /v1/identity/organizations/{orgId}/clients/{clientId}/branding.
  */
 export type OrganizationClientBrandingUpsertBrandingData = {
-  /**
-   * Optional PNG, JPEG, or WebP image up to 2 MiB. Replaces the existing logo; use the logo deletion endpoint to remove it.
-   */
-  body: {
-    DisplayName?: string;
-    Tagline?: string;
-    ThemeJson?: string;
-  } & {
-    logo?: IFormFile;
-  };
-  path: {
     /**
-     * Organization that owns the client.
+     * Optional PNG, JPEG, or WebP image up to 2 MiB. Replaces the existing logo; use the logo deletion endpoint to remove it.
      */
-    orgId: string;
-    /**
-     * Client identifier within the organization.
-     */
-    clientId: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{orgId}/clients/{clientId}/branding';
+    body: {
+        DisplayName?: string;
+        Tagline?: string;
+        ThemeJson?: string;
+    } & {
+        logo?: IFormFile;
+    };
+    path: {
+        /**
+         * Organization that owns the client.
+         */
+        orgId: string;
+        /**
+         * Client identifier within the organization.
+         */
+        clientId: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{orgId}/clients/{clientId}/branding';
 };
 
 /**
@@ -1732,30 +1732,30 @@ export type OrganizationClientBrandingUpsertBrandingData = {
  * Endpoint: PUT /v1/identity/organizations/{orgId}/clients/{clientId}/branding.
  */
 export type OrganizationClientBrandingUpsertBrandingErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -1773,10 +1773,10 @@ export type OrganizationClientBrandingUpsertBrandingError = OrganizationClientBr
  * Endpoint: PUT /v1/identity/organizations/{orgId}/clients/{clientId}/branding.
  */
 export type OrganizationClientBrandingUpsertBrandingResponses = {
-  /**
-   * OK
-   */
-  200: ClientBrandingDto;
+    /**
+     * OK
+     */
+    200: ClientBrandingDto;
 };
 
 /**
@@ -1794,13 +1794,13 @@ export type OrganizationClientBrandingUpsertBrandingResponse = OrganizationClien
  * Endpoint: DELETE /v1/identity/organizations/{orgId}/clients/{clientId}/branding/logo.
  */
 export type OrganizationClientBrandingDeleteLogoData = {
-  body?: never;
-  path: {
-    orgId: string;
-    clientId: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{orgId}/clients/{clientId}/branding/logo';
+    body?: never;
+    path: {
+        orgId: string;
+        clientId: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{orgId}/clients/{clientId}/branding/logo';
 };
 
 /**
@@ -1810,30 +1810,30 @@ export type OrganizationClientBrandingDeleteLogoData = {
  * Endpoint: DELETE /v1/identity/organizations/{orgId}/clients/{clientId}/branding/logo.
  */
 export type OrganizationClientBrandingDeleteLogoErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -1851,10 +1851,10 @@ export type OrganizationClientBrandingDeleteLogoError = OrganizationClientBrandi
  * Endpoint: DELETE /v1/identity/organizations/{orgId}/clients/{clientId}/branding/logo.
  */
 export type OrganizationClientBrandingDeleteLogoResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -1864,10 +1864,10 @@ export type OrganizationClientBrandingDeleteLogoResponses = {
  * Endpoint: GET /v1/identity/auth/external-providers.
  */
 export type AccountGetExternalProvidersData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/auth/external-providers';
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/auth/external-providers';
 };
 
 /**
@@ -1877,30 +1877,30 @@ export type AccountGetExternalProvidersData = {
  * Endpoint: GET /v1/identity/auth/external-providers.
  */
 export type AccountGetExternalProvidersErrors = {
-  /**
-   * Bad Request
-   */
-  400: ProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -1918,10 +1918,10 @@ export type AccountGetExternalProvidersError = AccountGetExternalProvidersErrors
  * Endpoint: GET /v1/identity/auth/external-providers.
  */
 export type AccountGetExternalProvidersResponses = {
-  /**
-   * OK
-   */
-  200: Array<string>;
+    /**
+     * OK
+     */
+    200: Array<string>;
 };
 
 /**
@@ -1939,10 +1939,10 @@ export type AccountGetExternalProvidersResponse = AccountGetExternalProvidersRes
  * Endpoint: POST /v1/identity/auth/login.
  */
 export type AccountLoginData = {
-  body: AccountLoginRequest;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/auth/login';
+    body: AccountLoginRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/auth/login';
 };
 
 /**
@@ -1952,30 +1952,30 @@ export type AccountLoginData = {
  * Endpoint: POST /v1/identity/auth/login.
  */
 export type AccountLoginErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -1993,10 +1993,10 @@ export type AccountLoginError = AccountLoginErrors[keyof AccountLoginErrors];
  * Endpoint: POST /v1/identity/auth/login.
  */
 export type AccountLoginResponses = {
-  /**
-   * OK
-   */
-  200: AccountLoginResponse;
+    /**
+     * OK
+     */
+    200: AccountLoginResponse;
 };
 
 /**
@@ -2014,10 +2014,10 @@ export type AccountLoginResponse2 = AccountLoginResponses[keyof AccountLoginResp
  * Endpoint: POST /v1/identity/auth/mfa/verify.
  */
 export type AccountVerifyMfaChallengeData = {
-  body: MfaVerifyRequest;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/auth/mfa/verify';
+    body: MfaVerifyRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/auth/mfa/verify';
 };
 
 /**
@@ -2027,30 +2027,30 @@ export type AccountVerifyMfaChallengeData = {
  * Endpoint: POST /v1/identity/auth/mfa/verify.
  */
 export type AccountVerifyMfaChallengeErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -2068,10 +2068,10 @@ export type AccountVerifyMfaChallengeError = AccountVerifyMfaChallengeErrors[key
  * Endpoint: POST /v1/identity/auth/mfa/verify.
  */
 export type AccountVerifyMfaChallengeResponses = {
-  /**
-   * OK
-   */
-  200: MfaChallengeResponse;
+    /**
+     * OK
+     */
+    200: MfaChallengeResponse;
 };
 
 /**
@@ -2089,23 +2089,23 @@ export type AccountVerifyMfaChallengeResponse = AccountVerifyMfaChallengeRespons
  * Endpoint: GET /v1/identity/auth/external-login.
  */
 export type AccountExternalLoginData = {
-  body?: never;
-  path?: never;
-  query?: {
-    /**
-     * A scheme name returned by external-providers.
-     */
-    provider?: string;
-    /**
-     * Absolute destination on an allowed redirect origin.
-     */
-    returnUrl?: string;
-    /**
-     * Optional OIDC client identifier used to restrict allowed redirect origins.
-     */
-    clientId?: string;
-  };
-  url: '/v1/identity/auth/external-login';
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * A scheme name returned by external-providers.
+         */
+        provider?: string;
+        /**
+         * Absolute destination on an allowed redirect origin.
+         */
+        returnUrl?: string;
+        /**
+         * Optional OIDC client identifier used to restrict allowed redirect origins.
+         */
+        clientId?: string;
+    };
+    url: '/v1/identity/auth/external-login';
 };
 
 /**
@@ -2115,30 +2115,30 @@ export type AccountExternalLoginData = {
  * Endpoint: GET /v1/identity/auth/external-login.
  */
 export type AccountExternalLoginErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -2156,19 +2156,19 @@ export type AccountExternalLoginError = AccountExternalLoginErrors[keyof Account
  * Endpoint: GET /v1/identity/auth/external-login-callback.
  */
 export type AccountExternalLoginCallbackData = {
-  body?: never;
-  path?: never;
-  query?: {
-    /**
-     * Destination carried through the external sign-in flow.
-     */
-    returnUrl?: string;
-    /**
-     * Optional client identifier; falls back to the value stored in external authentication state.
-     */
-    clientId?: string;
-  };
-  url: '/v1/identity/auth/external-login-callback';
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Destination carried through the external sign-in flow.
+         */
+        returnUrl?: string;
+        /**
+         * Optional client identifier; falls back to the value stored in external authentication state.
+         */
+        clientId?: string;
+    };
+    url: '/v1/identity/auth/external-login-callback';
 };
 
 /**
@@ -2178,30 +2178,30 @@ export type AccountExternalLoginCallbackData = {
  * Endpoint: GET /v1/identity/auth/external-login-callback.
  */
 export type AccountExternalLoginCallbackErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -2219,23 +2219,23 @@ export type AccountExternalLoginCallbackError = AccountExternalLoginCallbackErro
  * Endpoint: GET /v1/identity/auth/complete-external-registration.
  */
 export type AccountCompleteExternalRegistrationData = {
-  body?: never;
-  path?: never;
-  query?: {
-    /**
-     * Whether the user accepted the terms.
-     */
-    acceptedTerms?: boolean;
-    /**
-     * Allowed absolute return destination; otherwise the authentication app is used.
-     */
-    returnUrl?: string;
-    /**
-     * Optional client identifier for redirect-origin validation.
-     */
-    clientId?: string;
-  };
-  url: '/v1/identity/auth/complete-external-registration';
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Whether the user accepted the terms.
+         */
+        acceptedTerms?: boolean;
+        /**
+         * Allowed absolute return destination; otherwise the authentication app is used.
+         */
+        returnUrl?: string;
+        /**
+         * Optional client identifier for redirect-origin validation.
+         */
+        clientId?: string;
+    };
+    url: '/v1/identity/auth/complete-external-registration';
 };
 
 /**
@@ -2245,30 +2245,30 @@ export type AccountCompleteExternalRegistrationData = {
  * Endpoint: GET /v1/identity/auth/complete-external-registration.
  */
 export type AccountCompleteExternalRegistrationErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -2286,23 +2286,23 @@ export type AccountCompleteExternalRegistrationError = AccountCompleteExternalRe
  * Endpoint: GET /v1/identity/auth/exchange-ticket.
  */
 export type AccountExchangeTicketData = {
-  body?: never;
-  path?: never;
-  query?: {
-    /**
-     * The signInTicket returned by login, MFA verification, or passwordless verification.
-     */
-    ticket?: string;
-    /**
-     * Optional local route or allowed absolute return destination.
-     */
-    returnUrl?: string;
-    /**
-     * Optional OIDC client identifier used to restrict allowed redirect origins.
-     */
-    clientId?: string;
-  };
-  url: '/v1/identity/auth/exchange-ticket';
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * The signInTicket returned by login, MFA verification, or passwordless verification.
+         */
+        ticket?: string;
+        /**
+         * Optional local route or allowed absolute return destination.
+         */
+        returnUrl?: string;
+        /**
+         * Optional OIDC client identifier used to restrict allowed redirect origins.
+         */
+        clientId?: string;
+    };
+    url: '/v1/identity/auth/exchange-ticket';
 };
 
 /**
@@ -2312,30 +2312,30 @@ export type AccountExchangeTicketData = {
  * Endpoint: GET /v1/identity/auth/exchange-ticket.
  */
 export type AccountExchangeTicketErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -2353,19 +2353,19 @@ export type AccountExchangeTicketError = AccountExchangeTicketErrors[keyof Accou
  * Endpoint: GET /v1/identity/auth/redirect-uri/validate.
  */
 export type AccountValidateRedirectUriData = {
-  body?: never;
-  path?: never;
-  query?: {
-    /**
-     * Absolute URI whose origin is checked.
-     */
-    uri?: string;
-    /**
-     * Optional OIDC client identifier that limits the registered origins.
-     */
-    clientId?: string;
-  };
-  url: '/v1/identity/auth/redirect-uri/validate';
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Absolute URI whose origin is checked.
+         */
+        uri?: string;
+        /**
+         * Optional OIDC client identifier that limits the registered origins.
+         */
+        clientId?: string;
+    };
+    url: '/v1/identity/auth/redirect-uri/validate';
 };
 
 /**
@@ -2375,30 +2375,30 @@ export type AccountValidateRedirectUriData = {
  * Endpoint: GET /v1/identity/auth/redirect-uri/validate.
  */
 export type AccountValidateRedirectUriErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -2416,10 +2416,10 @@ export type AccountValidateRedirectUriError = AccountValidateRedirectUriErrors[k
  * Endpoint: GET /v1/identity/auth/redirect-uri/validate.
  */
 export type AccountValidateRedirectUriResponses = {
-  /**
-   * OK
-   */
-  200: RedirectUriValidationResponse;
+    /**
+     * OK
+     */
+    200: RedirectUriValidationResponse;
 };
 
 /**
@@ -2437,17 +2437,17 @@ export type AccountValidateRedirectUriResponse = AccountValidateRedirectUriRespo
  * Endpoint: POST /v1/identity/auth/sign-out.
  */
 export type AccountSignOutData = {
-  /**
-   * Optional OIDC client identifier used to restrict allowed redirect origins.
-   */
-  body: {
-    postLogoutRedirectUri?: string;
-  } & {
-    clientId?: string;
-  };
-  path?: never;
-  query?: never;
-  url: '/v1/identity/auth/sign-out';
+    /**
+     * Optional OIDC client identifier used to restrict allowed redirect origins.
+     */
+    body: {
+        postLogoutRedirectUri?: string;
+    } & {
+        clientId?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/identity/auth/sign-out';
 };
 
 /**
@@ -2457,30 +2457,30 @@ export type AccountSignOutData = {
  * Endpoint: POST /v1/identity/auth/sign-out.
  */
 export type AccountSignOutErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -2498,10 +2498,10 @@ export type AccountSignOutError = AccountSignOutErrors[keyof AccountSignOutError
  * Endpoint: POST /v1/identity/auth/register.
  */
 export type AccountRegisterData = {
-  body: AccountRegisterRequest;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/auth/register';
+    body: AccountRegisterRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/auth/register';
 };
 
 /**
@@ -2511,30 +2511,30 @@ export type AccountRegisterData = {
  * Endpoint: POST /v1/identity/auth/register.
  */
 export type AccountRegisterErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -2552,10 +2552,10 @@ export type AccountRegisterError = AccountRegisterErrors[keyof AccountRegisterEr
  * Endpoint: POST /v1/identity/auth/register.
  */
 export type AccountRegisterResponses = {
-  /**
-   * OK
-   */
-  200: AccountOperationResponse;
+    /**
+     * OK
+     */
+    200: AccountOperationResponse;
 };
 
 /**
@@ -2573,15 +2573,15 @@ export type AccountRegisterResponse = AccountRegisterResponses[keyof AccountRegi
  * Endpoint: GET /v1/identity/auth/client-tenant/{clientId}.
  */
 export type AccountGetClientTenantData = {
-  body?: never;
-  path: {
-    /**
-     * The public OIDC client identifier, not the application record ID.
-     */
-    clientId: string;
-  };
-  query?: never;
-  url: '/v1/identity/auth/client-tenant/{clientId}';
+    body?: never;
+    path: {
+        /**
+         * The public OIDC client identifier, not the application record ID.
+         */
+        clientId: string;
+    };
+    query?: never;
+    url: '/v1/identity/auth/client-tenant/{clientId}';
 };
 
 /**
@@ -2591,30 +2591,30 @@ export type AccountGetClientTenantData = {
  * Endpoint: GET /v1/identity/auth/client-tenant/{clientId}.
  */
 export type AccountGetClientTenantErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -2632,10 +2632,10 @@ export type AccountGetClientTenantError = AccountGetClientTenantErrors[keyof Acc
  * Endpoint: GET /v1/identity/auth/client-tenant/{clientId}.
  */
 export type AccountGetClientTenantResponses = {
-  /**
-   * OK
-   */
-  200: ClientTenantResponse;
+    /**
+     * OK
+     */
+    200: ClientTenantResponse;
 };
 
 /**
@@ -2653,10 +2653,10 @@ export type AccountGetClientTenantResponse = AccountGetClientTenantResponses[key
  * Endpoint: POST /v1/identity/auth/forgot-password.
  */
 export type AccountForgotPasswordData = {
-  body: AccountForgotPasswordRequest;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/auth/forgot-password';
+    body: AccountForgotPasswordRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/auth/forgot-password';
 };
 
 /**
@@ -2666,30 +2666,30 @@ export type AccountForgotPasswordData = {
  * Endpoint: POST /v1/identity/auth/forgot-password.
  */
 export type AccountForgotPasswordErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -2707,10 +2707,10 @@ export type AccountForgotPasswordError = AccountForgotPasswordErrors[keyof Accou
  * Endpoint: POST /v1/identity/auth/forgot-password.
  */
 export type AccountForgotPasswordResponses = {
-  /**
-   * OK
-   */
-  200: AccountOperationResponse;
+    /**
+     * OK
+     */
+    200: AccountOperationResponse;
 };
 
 /**
@@ -2728,10 +2728,10 @@ export type AccountForgotPasswordResponse = AccountForgotPasswordResponses[keyof
  * Endpoint: POST /v1/identity/auth/reset-password.
  */
 export type AccountResetPasswordData = {
-  body: AccountResetPasswordRequest;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/auth/reset-password';
+    body: AccountResetPasswordRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/auth/reset-password';
 };
 
 /**
@@ -2741,30 +2741,30 @@ export type AccountResetPasswordData = {
  * Endpoint: POST /v1/identity/auth/reset-password.
  */
 export type AccountResetPasswordErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -2782,10 +2782,10 @@ export type AccountResetPasswordError = AccountResetPasswordErrors[keyof Account
  * Endpoint: POST /v1/identity/auth/reset-password.
  */
 export type AccountResetPasswordResponses = {
-  /**
-   * OK
-   */
-  200: AccountOperationResponse;
+    /**
+     * OK
+     */
+    200: AccountOperationResponse;
 };
 
 /**
@@ -2803,19 +2803,19 @@ export type AccountResetPasswordResponse = AccountResetPasswordResponses[keyof A
  * Endpoint: GET /v1/identity/auth/verify-email.
  */
 export type AccountVerifyEmailData = {
-  body?: never;
-  path?: never;
-  query?: {
-    /**
-     * Email address from the verification link.
-     */
-    email?: string;
-    /**
-     * Email-confirmation token from the verification link.
-     */
-    token?: string;
-  };
-  url: '/v1/identity/auth/verify-email';
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Email address from the verification link.
+         */
+        email?: string;
+        /**
+         * Email-confirmation token from the verification link.
+         */
+        token?: string;
+    };
+    url: '/v1/identity/auth/verify-email';
 };
 
 /**
@@ -2825,30 +2825,30 @@ export type AccountVerifyEmailData = {
  * Endpoint: GET /v1/identity/auth/verify-email.
  */
 export type AccountVerifyEmailErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -2866,10 +2866,10 @@ export type AccountVerifyEmailError = AccountVerifyEmailErrors[keyof AccountVeri
  * Endpoint: GET /v1/identity/auth/verify-email.
  */
 export type AccountVerifyEmailResponses = {
-  /**
-   * OK
-   */
-  200: AccountOperationResponse;
+    /**
+     * OK
+     */
+    200: AccountOperationResponse;
 };
 
 /**
@@ -2887,10 +2887,10 @@ export type AccountVerifyEmailResponse = AccountVerifyEmailResponses[keyof Accou
  * Endpoint: POST /v1/identity/auth/passwordless/magic-link.
  */
 export type AccountSendMagicLinkData = {
-  body: SendMagicLinkRequest;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/auth/passwordless/magic-link';
+    body: SendMagicLinkRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/auth/passwordless/magic-link';
 };
 
 /**
@@ -2900,30 +2900,30 @@ export type AccountSendMagicLinkData = {
  * Endpoint: POST /v1/identity/auth/passwordless/magic-link.
  */
 export type AccountSendMagicLinkErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -2941,10 +2941,10 @@ export type AccountSendMagicLinkError = AccountSendMagicLinkErrors[keyof Account
  * Endpoint: POST /v1/identity/auth/passwordless/magic-link.
  */
 export type AccountSendMagicLinkResponses = {
-  /**
-   * OK
-   */
-  200: AccountOperationResponse;
+    /**
+     * OK
+     */
+    200: AccountOperationResponse;
 };
 
 /**
@@ -2962,19 +2962,19 @@ export type AccountSendMagicLinkResponse = AccountSendMagicLinkResponses[keyof A
  * Endpoint: GET /v1/identity/auth/passwordless/magic-link/verify.
  */
 export type AccountVerifyMagicLinkData = {
-  body?: never;
-  path?: never;
-  query?: {
-    /**
-     * Complete token from the emailed magic link.
-     */
-    token?: string;
-    /**
-     * Whether the eventual browser sign-in cookie persists across browser sessions.
-     */
-    rememberMe?: boolean;
-  };
-  url: '/v1/identity/auth/passwordless/magic-link/verify';
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Complete token from the emailed magic link.
+         */
+        token?: string;
+        /**
+         * Whether the eventual browser sign-in cookie persists across browser sessions.
+         */
+        rememberMe?: boolean;
+    };
+    url: '/v1/identity/auth/passwordless/magic-link/verify';
 };
 
 /**
@@ -2984,30 +2984,30 @@ export type AccountVerifyMagicLinkData = {
  * Endpoint: GET /v1/identity/auth/passwordless/magic-link/verify.
  */
 export type AccountVerifyMagicLinkErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -3025,10 +3025,10 @@ export type AccountVerifyMagicLinkError = AccountVerifyMagicLinkErrors[keyof Acc
  * Endpoint: GET /v1/identity/auth/passwordless/magic-link/verify.
  */
 export type AccountVerifyMagicLinkResponses = {
-  /**
-   * OK
-   */
-  200: PasswordlessVerificationResponse;
+    /**
+     * OK
+     */
+    200: PasswordlessVerificationResponse;
 };
 
 /**
@@ -3046,10 +3046,10 @@ export type AccountVerifyMagicLinkResponse = AccountVerifyMagicLinkResponses[key
  * Endpoint: POST /v1/identity/auth/passwordless/otp.
  */
 export type AccountSendOtpData = {
-  body: SendOtpRequest;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/auth/passwordless/otp';
+    body: SendOtpRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/auth/passwordless/otp';
 };
 
 /**
@@ -3059,30 +3059,30 @@ export type AccountSendOtpData = {
  * Endpoint: POST /v1/identity/auth/passwordless/otp.
  */
 export type AccountSendOtpErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -3100,10 +3100,10 @@ export type AccountSendOtpError = AccountSendOtpErrors[keyof AccountSendOtpError
  * Endpoint: POST /v1/identity/auth/passwordless/otp.
  */
 export type AccountSendOtpResponses = {
-  /**
-   * OK
-   */
-  200: AccountOperationResponse;
+    /**
+     * OK
+     */
+    200: AccountOperationResponse;
 };
 
 /**
@@ -3121,10 +3121,10 @@ export type AccountSendOtpResponse = AccountSendOtpResponses[keyof AccountSendOt
  * Endpoint: POST /v1/identity/auth/passwordless/otp/verify.
  */
 export type AccountVerifyOtpData = {
-  body: VerifyOtpRequest;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/auth/passwordless/otp/verify';
+    body: VerifyOtpRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/auth/passwordless/otp/verify';
 };
 
 /**
@@ -3134,30 +3134,30 @@ export type AccountVerifyOtpData = {
  * Endpoint: POST /v1/identity/auth/passwordless/otp/verify.
  */
 export type AccountVerifyOtpErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -3175,10 +3175,10 @@ export type AccountVerifyOtpError = AccountVerifyOtpErrors[keyof AccountVerifyOt
  * Endpoint: POST /v1/identity/auth/passwordless/otp/verify.
  */
 export type AccountVerifyOtpResponses = {
-  /**
-   * OK
-   */
-  200: PasswordlessVerificationResponse;
+    /**
+     * OK
+     */
+    200: PasswordlessVerificationResponse;
 };
 
 /**
@@ -3196,10 +3196,10 @@ export type AccountVerifyOtpResponse = AccountVerifyOtpResponses[keyof AccountVe
  * Endpoint: POST /v1/identity/auth/change-email.
  */
 export type AccountChangeEmailData = {
-  body: ChangeEmailRequest;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/auth/change-email';
+    body: ChangeEmailRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/auth/change-email';
 };
 
 /**
@@ -3209,30 +3209,30 @@ export type AccountChangeEmailData = {
  * Endpoint: POST /v1/identity/auth/change-email.
  */
 export type AccountChangeEmailErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -3250,10 +3250,10 @@ export type AccountChangeEmailError = AccountChangeEmailErrors[keyof AccountChan
  * Endpoint: POST /v1/identity/auth/change-email.
  */
 export type AccountChangeEmailResponses = {
-  /**
-   * OK
-   */
-  200: AccountOperationResponse;
+    /**
+     * OK
+     */
+    200: AccountOperationResponse;
 };
 
 /**
@@ -3271,23 +3271,23 @@ export type AccountChangeEmailResponse = AccountChangeEmailResponses[keyof Accou
  * Endpoint: GET /v1/identity/auth/confirm-email-change.
  */
 export type AccountConfirmEmailChangeData = {
-  body?: never;
-  path?: never;
-  query?: {
-    /**
-     * Email-change confirmation token from the emailed link.
-     */
-    token?: string;
-    /**
-     * User identifier from the confirmation link.
-     */
-    userId?: string;
-    /**
-     * New email address bound to the confirmation token.
-     */
-    newEmail?: string;
-  };
-  url: '/v1/identity/auth/confirm-email-change';
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Email-change confirmation token from the emailed link.
+         */
+        token?: string;
+        /**
+         * User identifier from the confirmation link.
+         */
+        userId?: string;
+        /**
+         * New email address bound to the confirmation token.
+         */
+        newEmail?: string;
+    };
+    url: '/v1/identity/auth/confirm-email-change';
 };
 
 /**
@@ -3297,30 +3297,30 @@ export type AccountConfirmEmailChangeData = {
  * Endpoint: GET /v1/identity/auth/confirm-email-change.
  */
 export type AccountConfirmEmailChangeErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -3338,10 +3338,10 @@ export type AccountConfirmEmailChangeError = AccountConfirmEmailChangeErrors[key
  * Endpoint: GET /v1/identity/auth/confirm-email-change.
  */
 export type AccountConfirmEmailChangeResponses = {
-  /**
-   * OK
-   */
-  200: AccountOperationResponse;
+    /**
+     * OK
+     */
+    200: AccountOperationResponse;
 };
 
 /**
@@ -3359,19 +3359,19 @@ export type AccountConfirmEmailChangeResponse = AccountConfirmEmailChangeRespons
  * Endpoint: GET /v1/identity/auth/authorize-context.
  */
 export type AuthorizeContextGetData = {
-  body?: never;
-  path?: never;
-  query?: {
-    /**
-     * Local authorization return URL containing client_id and redirect_uri.
-     */
-    returnUrl?: string;
-    /**
-     * Optional space-separated scope names; a nonblank value overrides scope in returnUrl.
-     */
-    scope?: string;
-  };
-  url: '/v1/identity/auth/authorize-context';
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Local authorization return URL containing client_id and redirect_uri.
+         */
+        returnUrl?: string;
+        /**
+         * Optional space-separated scope names; a nonblank value overrides scope in returnUrl.
+         */
+        scope?: string;
+    };
+    url: '/v1/identity/auth/authorize-context';
 };
 
 /**
@@ -3381,30 +3381,30 @@ export type AuthorizeContextGetData = {
  * Endpoint: GET /v1/identity/auth/authorize-context.
  */
 export type AuthorizeContextGetErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -3422,10 +3422,10 @@ export type AuthorizeContextGetError = AuthorizeContextGetErrors[keyof Authorize
  * Endpoint: GET /v1/identity/auth/authorize-context.
  */
 export type AuthorizeContextGetResponses = {
-  /**
-   * OK
-   */
-  200: AuthorizeContextResponse;
+    /**
+     * OK
+     */
+    200: AuthorizeContextResponse;
 };
 
 /**
@@ -3443,10 +3443,10 @@ export type AuthorizeContextGetResponse = AuthorizeContextGetResponses[keyof Aut
  * Endpoint: GET /v1/identity/clients.
  */
 export type ClientsGetAllData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/clients';
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/clients';
 };
 
 /**
@@ -3456,30 +3456,30 @@ export type ClientsGetAllData = {
  * Endpoint: GET /v1/identity/clients.
  */
 export type ClientsGetAllErrors = {
-  /**
-   * Bad Request
-   */
-  400: ProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -3497,10 +3497,10 @@ export type ClientsGetAllError = ClientsGetAllErrors[keyof ClientsGetAllErrors];
  * Endpoint: GET /v1/identity/clients.
  */
 export type ClientsGetAllResponses = {
-  /**
-   * OK
-   */
-  200: Array<ClientResponse>;
+    /**
+     * OK
+     */
+    200: Array<ClientResponse>;
 };
 
 /**
@@ -3518,10 +3518,10 @@ export type ClientsGetAllResponse = ClientsGetAllResponses[keyof ClientsGetAllRe
  * Endpoint: POST /v1/identity/clients.
  */
 export type ClientsCreateData = {
-  body: CreateClientRequest;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/clients';
+    body: CreateClientRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/clients';
 };
 
 /**
@@ -3531,30 +3531,30 @@ export type ClientsCreateData = {
  * Endpoint: POST /v1/identity/clients.
  */
 export type ClientsCreateErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -3572,10 +3572,10 @@ export type ClientsCreateError = ClientsCreateErrors[keyof ClientsCreateErrors];
  * Endpoint: POST /v1/identity/clients.
  */
 export type ClientsCreateResponses = {
-  /**
-   * Created
-   */
-  201: ClientResponse;
+    /**
+     * Created
+     */
+    201: ClientResponse;
 };
 
 /**
@@ -3593,15 +3593,15 @@ export type ClientsCreateResponse = ClientsCreateResponses[keyof ClientsCreateRe
  * Endpoint: DELETE /v1/identity/clients/{id}.
  */
 export type ClientsDeleteData = {
-  body?: never;
-  path: {
-    /**
-     * Application record ID returned by client administration, not the public OIDC clientId.
-     */
-    id: string;
-  };
-  query?: never;
-  url: '/v1/identity/clients/{id}';
+    body?: never;
+    path: {
+        /**
+         * Application record ID returned by client administration, not the public OIDC clientId.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/v1/identity/clients/{id}';
 };
 
 /**
@@ -3611,30 +3611,30 @@ export type ClientsDeleteData = {
  * Endpoint: DELETE /v1/identity/clients/{id}.
  */
 export type ClientsDeleteErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -3652,10 +3652,10 @@ export type ClientsDeleteError = ClientsDeleteErrors[keyof ClientsDeleteErrors];
  * Endpoint: DELETE /v1/identity/clients/{id}.
  */
 export type ClientsDeleteResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -3665,15 +3665,15 @@ export type ClientsDeleteResponses = {
  * Endpoint: GET /v1/identity/clients/{id}.
  */
 export type ClientsGetByIdData = {
-  body?: never;
-  path: {
-    /**
-     * Application record ID returned by client administration, not the public OIDC clientId.
-     */
-    id: string;
-  };
-  query?: never;
-  url: '/v1/identity/clients/{id}';
+    body?: never;
+    path: {
+        /**
+         * Application record ID returned by client administration, not the public OIDC clientId.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/v1/identity/clients/{id}';
 };
 
 /**
@@ -3683,30 +3683,30 @@ export type ClientsGetByIdData = {
  * Endpoint: GET /v1/identity/clients/{id}.
  */
 export type ClientsGetByIdErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -3724,10 +3724,10 @@ export type ClientsGetByIdError = ClientsGetByIdErrors[keyof ClientsGetByIdError
  * Endpoint: GET /v1/identity/clients/{id}.
  */
 export type ClientsGetByIdResponses = {
-  /**
-   * OK
-   */
-  200: ClientResponse;
+    /**
+     * OK
+     */
+    200: ClientResponse;
 };
 
 /**
@@ -3745,18 +3745,18 @@ export type ClientsGetByIdResponse = ClientsGetByIdResponses[keyof ClientsGetByI
  * Endpoint: PUT /v1/identity/clients/{id}.
  */
 export type ClientsUpdateData = {
-  /**
-   * Client configuration fields to update.
-   */
-  body: UpdateClientRequest;
-  path: {
     /**
-     * Application record ID returned by client administration, not the public OIDC clientId.
+     * Client configuration fields to update.
      */
-    id: string;
-  };
-  query?: never;
-  url: '/v1/identity/clients/{id}';
+    body: UpdateClientRequest;
+    path: {
+        /**
+         * Application record ID returned by client administration, not the public OIDC clientId.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/v1/identity/clients/{id}';
 };
 
 /**
@@ -3766,30 +3766,30 @@ export type ClientsUpdateData = {
  * Endpoint: PUT /v1/identity/clients/{id}.
  */
 export type ClientsUpdateErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -3807,10 +3807,10 @@ export type ClientsUpdateError = ClientsUpdateErrors[keyof ClientsUpdateErrors];
  * Endpoint: PUT /v1/identity/clients/{id}.
  */
 export type ClientsUpdateResponses = {
-  /**
-   * OK
-   */
-  200: ClientResponse;
+    /**
+     * OK
+     */
+    200: ClientResponse;
 };
 
 /**
@@ -3828,15 +3828,15 @@ export type ClientsUpdateResponse = ClientsUpdateResponses[keyof ClientsUpdateRe
  * Endpoint: POST /v1/identity/clients/{id}/rotate-secret.
  */
 export type ClientsRotateSecretData = {
-  body?: never;
-  path: {
-    /**
-     * Application record ID returned by client administration, not the public OIDC clientId.
-     */
-    id: string;
-  };
-  query?: never;
-  url: '/v1/identity/clients/{id}/rotate-secret';
+    body?: never;
+    path: {
+        /**
+         * Application record ID returned by client administration, not the public OIDC clientId.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/v1/identity/clients/{id}/rotate-secret';
 };
 
 /**
@@ -3846,30 +3846,30 @@ export type ClientsRotateSecretData = {
  * Endpoint: POST /v1/identity/clients/{id}/rotate-secret.
  */
 export type ClientsRotateSecretErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -3887,10 +3887,10 @@ export type ClientsRotateSecretError = ClientsRotateSecretErrors[keyof ClientsRo
  * Endpoint: POST /v1/identity/clients/{id}/rotate-secret.
  */
 export type ClientsRotateSecretResponses = {
-  /**
-   * OK
-   */
-  200: ClientResponse;
+    /**
+     * OK
+     */
+    200: ClientResponse;
 };
 
 /**
@@ -3908,10 +3908,10 @@ export type ClientsRotateSecretResponse = ClientsRotateSecretResponses[keyof Cli
  * Endpoint: GET /v1/identity/config.
  */
 export type IdentitySettingsGetConfigData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/config';
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/config';
 };
 
 /**
@@ -3921,30 +3921,30 @@ export type IdentitySettingsGetConfigData = {
  * Endpoint: GET /v1/identity/config.
  */
 export type IdentitySettingsGetConfigErrors = {
-  /**
-   * Bad Request
-   */
-  400: ProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -3962,10 +3962,10 @@ export type IdentitySettingsGetConfigError = IdentitySettingsGetConfigErrors[key
  * Endpoint: GET /v1/identity/config.
  */
 export type IdentitySettingsGetConfigResponses = {
-  /**
-   * OK
-   */
-  200: ResolvedSettingsConfig;
+    /**
+     * OK
+     */
+    200: ResolvedSettingsConfig;
 };
 
 /**
@@ -3983,15 +3983,15 @@ export type IdentitySettingsGetConfigResponse = IdentitySettingsGetConfigRespons
  * Endpoint: DELETE /v1/identity/settings/tenant.
  */
 export type IdentitySettingsDeleteTenantSettingData = {
-  body?: never;
-  path?: never;
-  query?: {
-    /**
-     * Registered Identity setting key or custom. key whose override is removed.
-     */
-    key?: string;
-  };
-  url: '/v1/identity/settings/tenant';
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Registered Identity setting key or custom. key whose override is removed.
+         */
+        key?: string;
+    };
+    url: '/v1/identity/settings/tenant';
 };
 
 /**
@@ -4001,30 +4001,30 @@ export type IdentitySettingsDeleteTenantSettingData = {
  * Endpoint: DELETE /v1/identity/settings/tenant.
  */
 export type IdentitySettingsDeleteTenantSettingErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -4042,10 +4042,10 @@ export type IdentitySettingsDeleteTenantSettingError = IdentitySettingsDeleteTen
  * Endpoint: DELETE /v1/identity/settings/tenant.
  */
 export type IdentitySettingsDeleteTenantSettingResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -4055,10 +4055,10 @@ export type IdentitySettingsDeleteTenantSettingResponses = {
  * Endpoint: GET /v1/identity/settings/tenant.
  */
 export type IdentitySettingsGetTenantSettingsData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/settings/tenant';
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/settings/tenant';
 };
 
 /**
@@ -4068,30 +4068,30 @@ export type IdentitySettingsGetTenantSettingsData = {
  * Endpoint: GET /v1/identity/settings/tenant.
  */
 export type IdentitySettingsGetTenantSettingsErrors = {
-  /**
-   * Bad Request
-   */
-  400: ProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -4109,10 +4109,10 @@ export type IdentitySettingsGetTenantSettingsError = IdentitySettingsGetTenantSe
  * Endpoint: GET /v1/identity/settings/tenant.
  */
 export type IdentitySettingsGetTenantSettingsResponses = {
-  /**
-   * OK
-   */
-  200: Array<ResolvedSetting>;
+    /**
+     * OK
+     */
+    200: Array<ResolvedSetting>;
 };
 
 /**
@@ -4130,10 +4130,10 @@ export type IdentitySettingsGetTenantSettingsResponse = IdentitySettingsGetTenan
  * Endpoint: PUT /v1/identity/settings/tenant.
  */
 export type IdentitySettingsUpsertTenantSettingData = {
-  body: SettingUpdateRequest;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/settings/tenant';
+    body: SettingUpdateRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/settings/tenant';
 };
 
 /**
@@ -4143,30 +4143,30 @@ export type IdentitySettingsUpsertTenantSettingData = {
  * Endpoint: PUT /v1/identity/settings/tenant.
  */
 export type IdentitySettingsUpsertTenantSettingErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -4184,10 +4184,10 @@ export type IdentitySettingsUpsertTenantSettingError = IdentitySettingsUpsertTen
  * Endpoint: PUT /v1/identity/settings/tenant.
  */
 export type IdentitySettingsUpsertTenantSettingResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -4197,15 +4197,15 @@ export type IdentitySettingsUpsertTenantSettingResponses = {
  * Endpoint: DELETE /v1/identity/settings/user.
  */
 export type IdentitySettingsDeleteUserSettingData = {
-  body?: never;
-  path?: never;
-  query?: {
-    /**
-     * Registered Identity setting key or custom. key whose override is removed.
-     */
-    key?: string;
-  };
-  url: '/v1/identity/settings/user';
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Registered Identity setting key or custom. key whose override is removed.
+         */
+        key?: string;
+    };
+    url: '/v1/identity/settings/user';
 };
 
 /**
@@ -4215,30 +4215,30 @@ export type IdentitySettingsDeleteUserSettingData = {
  * Endpoint: DELETE /v1/identity/settings/user.
  */
 export type IdentitySettingsDeleteUserSettingErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -4256,10 +4256,10 @@ export type IdentitySettingsDeleteUserSettingError = IdentitySettingsDeleteUserS
  * Endpoint: DELETE /v1/identity/settings/user.
  */
 export type IdentitySettingsDeleteUserSettingResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -4269,10 +4269,10 @@ export type IdentitySettingsDeleteUserSettingResponses = {
  * Endpoint: GET /v1/identity/settings/user.
  */
 export type IdentitySettingsGetUserSettingsData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/settings/user';
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/settings/user';
 };
 
 /**
@@ -4282,30 +4282,30 @@ export type IdentitySettingsGetUserSettingsData = {
  * Endpoint: GET /v1/identity/settings/user.
  */
 export type IdentitySettingsGetUserSettingsErrors = {
-  /**
-   * Bad Request
-   */
-  400: ProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -4323,10 +4323,10 @@ export type IdentitySettingsGetUserSettingsError = IdentitySettingsGetUserSettin
  * Endpoint: GET /v1/identity/settings/user.
  */
 export type IdentitySettingsGetUserSettingsResponses = {
-  /**
-   * OK
-   */
-  200: Array<ResolvedSetting>;
+    /**
+     * OK
+     */
+    200: Array<ResolvedSetting>;
 };
 
 /**
@@ -4344,10 +4344,10 @@ export type IdentitySettingsGetUserSettingsResponse = IdentitySettingsGetUserSet
  * Endpoint: PUT /v1/identity/settings/user.
  */
 export type IdentitySettingsUpsertUserSettingData = {
-  body: SettingUpdateRequest;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/settings/user';
+    body: SettingUpdateRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/settings/user';
 };
 
 /**
@@ -4357,30 +4357,30 @@ export type IdentitySettingsUpsertUserSettingData = {
  * Endpoint: PUT /v1/identity/settings/user.
  */
 export type IdentitySettingsUpsertUserSettingErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -4398,10 +4398,10 @@ export type IdentitySettingsUpsertUserSettingError = IdentitySettingsUpsertUserS
  * Endpoint: PUT /v1/identity/settings/user.
  */
 export type IdentitySettingsUpsertUserSettingResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -4411,13 +4411,13 @@ export type IdentitySettingsUpsertUserSettingResponses = {
  * Endpoint: GET /v1/identity/invitations.
  */
 export type InvitationsGetByTenantData = {
-  body?: never;
-  path?: never;
-  query?: {
-    skip?: number | string;
-    take?: number | string;
-  };
-  url: '/v1/identity/invitations';
+    body?: never;
+    path?: never;
+    query?: {
+        skip?: number | string;
+        take?: number | string;
+    };
+    url: '/v1/identity/invitations';
 };
 
 /**
@@ -4427,30 +4427,30 @@ export type InvitationsGetByTenantData = {
  * Endpoint: GET /v1/identity/invitations.
  */
 export type InvitationsGetByTenantErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -4468,10 +4468,10 @@ export type InvitationsGetByTenantError = InvitationsGetByTenantErrors[keyof Inv
  * Endpoint: GET /v1/identity/invitations.
  */
 export type InvitationsGetByTenantResponses = {
-  /**
-   * OK
-   */
-  200: Array<InvitationResponse>;
+    /**
+     * OK
+     */
+    200: Array<InvitationResponse>;
 };
 
 /**
@@ -4489,10 +4489,10 @@ export type InvitationsGetByTenantResponse = InvitationsGetByTenantResponses[key
  * Endpoint: POST /v1/identity/invitations.
  */
 export type InvitationsCreateData = {
-  body: CreateInvitationRequest;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/invitations';
+    body: CreateInvitationRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/invitations';
 };
 
 /**
@@ -4502,30 +4502,30 @@ export type InvitationsCreateData = {
  * Endpoint: POST /v1/identity/invitations.
  */
 export type InvitationsCreateErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -4543,10 +4543,10 @@ export type InvitationsCreateError = InvitationsCreateErrors[keyof InvitationsCr
  * Endpoint: POST /v1/identity/invitations.
  */
 export type InvitationsCreateResponses = {
-  /**
-   * Created
-   */
-  201: InvitationResponse;
+    /**
+     * Created
+     */
+    201: InvitationResponse;
 };
 
 /**
@@ -4564,12 +4564,12 @@ export type InvitationsCreateResponse = InvitationsCreateResponses[keyof Invitat
  * Endpoint: DELETE /v1/identity/invitations/{id}.
  */
 export type InvitationsRevokeData = {
-  body?: never;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/v1/identity/invitations/{id}';
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/identity/invitations/{id}';
 };
 
 /**
@@ -4579,30 +4579,30 @@ export type InvitationsRevokeData = {
  * Endpoint: DELETE /v1/identity/invitations/{id}.
  */
 export type InvitationsRevokeErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -4620,10 +4620,10 @@ export type InvitationsRevokeError = InvitationsRevokeErrors[keyof InvitationsRe
  * Endpoint: DELETE /v1/identity/invitations/{id}.
  */
 export type InvitationsRevokeResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -4633,12 +4633,12 @@ export type InvitationsRevokeResponses = {
  * Endpoint: GET /v1/identity/invitations/verify/{token}.
  */
 export type InvitationsVerifyData = {
-  body?: never;
-  path: {
-    token: string;
-  };
-  query?: never;
-  url: '/v1/identity/invitations/verify/{token}';
+    body?: never;
+    path: {
+        token: string;
+    };
+    query?: never;
+    url: '/v1/identity/invitations/verify/{token}';
 };
 
 /**
@@ -4648,30 +4648,30 @@ export type InvitationsVerifyData = {
  * Endpoint: GET /v1/identity/invitations/verify/{token}.
  */
 export type InvitationsVerifyErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -4689,10 +4689,10 @@ export type InvitationsVerifyError = InvitationsVerifyErrors[keyof InvitationsVe
  * Endpoint: GET /v1/identity/invitations/verify/{token}.
  */
 export type InvitationsVerifyResponses = {
-  /**
-   * OK
-   */
-  200: InvitationResponse;
+    /**
+     * OK
+     */
+    200: InvitationResponse;
 };
 
 /**
@@ -4710,12 +4710,12 @@ export type InvitationsVerifyResponse = InvitationsVerifyResponses[keyof Invitat
  * Endpoint: POST /v1/identity/invitations/{token}/accept.
  */
 export type InvitationsAcceptData = {
-  body?: never;
-  path: {
-    token: string;
-  };
-  query?: never;
-  url: '/v1/identity/invitations/{token}/accept';
+    body?: never;
+    path: {
+        token: string;
+    };
+    query?: never;
+    url: '/v1/identity/invitations/{token}/accept';
 };
 
 /**
@@ -4725,34 +4725,34 @@ export type InvitationsAcceptData = {
  * Endpoint: POST /v1/identity/invitations/{token}/accept.
  */
 export type InvitationsAcceptErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Unprocessable Entity
-   */
-  422: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Unprocessable Entity
+     */
+    422: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -4770,10 +4770,10 @@ export type InvitationsAcceptError = InvitationsAcceptErrors[keyof InvitationsAc
  * Endpoint: POST /v1/identity/invitations/{token}/accept.
  */
 export type InvitationsAcceptResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -4783,10 +4783,10 @@ export type InvitationsAcceptResponses = {
  * Endpoint: GET /v1/identity/me/authorizations.
  */
 export type MeAuthorizationsListConnectedApplicationsData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/me/authorizations';
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/me/authorizations';
 };
 
 /**
@@ -4796,30 +4796,30 @@ export type MeAuthorizationsListConnectedApplicationsData = {
  * Endpoint: GET /v1/identity/me/authorizations.
  */
 export type MeAuthorizationsListConnectedApplicationsErrors = {
-  /**
-   * Bad Request
-   */
-  400: ProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -4837,10 +4837,10 @@ export type MeAuthorizationsListConnectedApplicationsError = MeAuthorizationsLis
  * Endpoint: GET /v1/identity/me/authorizations.
  */
 export type MeAuthorizationsListConnectedApplicationsResponses = {
-  /**
-   * OK
-   */
-  200: Array<ConnectedApplicationDto>;
+    /**
+     * OK
+     */
+    200: Array<ConnectedApplicationDto>;
 };
 
 /**
@@ -4858,12 +4858,12 @@ export type MeAuthorizationsListConnectedApplicationsResponse = MeAuthorizations
  * Endpoint: DELETE /v1/identity/me/authorizations/{authorizationId}.
  */
 export type MeAuthorizationsWithdrawConsentData = {
-  body?: never;
-  path: {
-    authorizationId: string;
-  };
-  query?: never;
-  url: '/v1/identity/me/authorizations/{authorizationId}';
+    body?: never;
+    path: {
+        authorizationId: string;
+    };
+    query?: never;
+    url: '/v1/identity/me/authorizations/{authorizationId}';
 };
 
 /**
@@ -4873,30 +4873,30 @@ export type MeAuthorizationsWithdrawConsentData = {
  * Endpoint: DELETE /v1/identity/me/authorizations/{authorizationId}.
  */
 export type MeAuthorizationsWithdrawConsentErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -4914,10 +4914,10 @@ export type MeAuthorizationsWithdrawConsentError = MeAuthorizationsWithdrawConse
  * Endpoint: DELETE /v1/identity/me/authorizations/{authorizationId}.
  */
 export type MeAuthorizationsWithdrawConsentResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -4927,10 +4927,10 @@ export type MeAuthorizationsWithdrawConsentResponses = {
  * Endpoint: GET /v1/identity/me/organizations.
  */
 export type MeGetOrganizationsData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/me/organizations';
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/me/organizations';
 };
 
 /**
@@ -4940,30 +4940,30 @@ export type MeGetOrganizationsData = {
  * Endpoint: GET /v1/identity/me/organizations.
  */
 export type MeGetOrganizationsErrors = {
-  /**
-   * Bad Request
-   */
-  400: ProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -4981,10 +4981,10 @@ export type MeGetOrganizationsError = MeGetOrganizationsErrors[keyof MeGetOrgani
  * Endpoint: GET /v1/identity/me/organizations.
  */
 export type MeGetOrganizationsResponses = {
-  /**
-   * OK
-   */
-  200: Array<MyOrganizationDto>;
+    /**
+     * OK
+     */
+    200: Array<MyOrganizationDto>;
 };
 
 /**
@@ -5002,10 +5002,10 @@ export type MeGetOrganizationsResponse = MeGetOrganizationsResponses[keyof MeGet
  * Endpoint: GET /v1/identity/mfa/status.
  */
 export type MfaGetStatusData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/mfa/status';
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/mfa/status';
 };
 
 /**
@@ -5015,30 +5015,30 @@ export type MfaGetStatusData = {
  * Endpoint: GET /v1/identity/mfa/status.
  */
 export type MfaGetStatusErrors = {
-  /**
-   * Bad Request
-   */
-  400: ProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -5056,10 +5056,10 @@ export type MfaGetStatusError = MfaGetStatusErrors[keyof MfaGetStatusErrors];
  * Endpoint: GET /v1/identity/mfa/status.
  */
 export type MfaGetStatusResponses = {
-  /**
-   * OK
-   */
-  200: MfaStatusResponse;
+    /**
+     * OK
+     */
+    200: MfaStatusResponse;
 };
 
 /**
@@ -5077,10 +5077,10 @@ export type MfaGetStatusResponse = MfaGetStatusResponses[keyof MfaGetStatusRespo
  * Endpoint: POST /v1/identity/mfa/enroll/totp.
  */
 export type MfaEnrollTotpData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/mfa/enroll/totp';
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/mfa/enroll/totp';
 };
 
 /**
@@ -5090,30 +5090,30 @@ export type MfaEnrollTotpData = {
  * Endpoint: POST /v1/identity/mfa/enroll/totp.
  */
 export type MfaEnrollTotpErrors = {
-  /**
-   * Bad Request
-   */
-  400: ProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -5131,10 +5131,10 @@ export type MfaEnrollTotpError = MfaEnrollTotpErrors[keyof MfaEnrollTotpErrors];
  * Endpoint: POST /v1/identity/mfa/enroll/totp.
  */
 export type MfaEnrollTotpResponses = {
-  /**
-   * OK
-   */
-  200: MfaEnrollmentSecretResponse;
+    /**
+     * OK
+     */
+    200: MfaEnrollmentSecretResponse;
 };
 
 /**
@@ -5152,10 +5152,10 @@ export type MfaEnrollTotpResponse = MfaEnrollTotpResponses[keyof MfaEnrollTotpRe
  * Endpoint: POST /v1/identity/mfa/enroll/confirm.
  */
 export type MfaConfirmEnrollmentData = {
-  body: MfaConfirmRequest;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/mfa/enroll/confirm';
+    body: MfaConfirmRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/mfa/enroll/confirm';
 };
 
 /**
@@ -5165,30 +5165,30 @@ export type MfaConfirmEnrollmentData = {
  * Endpoint: POST /v1/identity/mfa/enroll/confirm.
  */
 export type MfaConfirmEnrollmentErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -5206,10 +5206,10 @@ export type MfaConfirmEnrollmentError = MfaConfirmEnrollmentErrors[keyof MfaConf
  * Endpoint: POST /v1/identity/mfa/enroll/confirm.
  */
 export type MfaConfirmEnrollmentResponses = {
-  /**
-   * OK
-   */
-  200: MfaEnrollmentConfirmedResponse;
+    /**
+     * OK
+     */
+    200: MfaEnrollmentConfirmedResponse;
 };
 
 /**
@@ -5227,10 +5227,10 @@ export type MfaConfirmEnrollmentResponse = MfaConfirmEnrollmentResponses[keyof M
  * Endpoint: POST /v1/identity/mfa/disable.
  */
 export type MfaDisableData = {
-  body: MfaDisableRequest;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/mfa/disable';
+    body: MfaDisableRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/mfa/disable';
 };
 
 /**
@@ -5240,30 +5240,30 @@ export type MfaDisableData = {
  * Endpoint: POST /v1/identity/mfa/disable.
  */
 export type MfaDisableErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -5281,10 +5281,10 @@ export type MfaDisableError = MfaDisableErrors[keyof MfaDisableErrors];
  * Endpoint: POST /v1/identity/mfa/disable.
  */
 export type MfaDisableResponses = {
-  /**
-   * OK
-   */
-  200: MfaOperationResponse;
+    /**
+     * OK
+     */
+    200: MfaOperationResponse;
 };
 
 /**
@@ -5302,10 +5302,10 @@ export type MfaDisableResponse = MfaDisableResponses[keyof MfaDisableResponses];
  * Endpoint: POST /v1/identity/mfa/backup-codes/regenerate.
  */
 export type MfaRegenerateBackupCodesData = {
-  body: MfaRegenerateBackupCodesRequest;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/mfa/backup-codes/regenerate';
+    body: MfaRegenerateBackupCodesRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/mfa/backup-codes/regenerate';
 };
 
 /**
@@ -5315,30 +5315,30 @@ export type MfaRegenerateBackupCodesData = {
  * Endpoint: POST /v1/identity/mfa/backup-codes/regenerate.
  */
 export type MfaRegenerateBackupCodesErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -5356,10 +5356,10 @@ export type MfaRegenerateBackupCodesError = MfaRegenerateBackupCodesErrors[keyof
  * Endpoint: POST /v1/identity/mfa/backup-codes/regenerate.
  */
 export type MfaRegenerateBackupCodesResponses = {
-  /**
-   * OK
-   */
-  200: MfaBackupCodesResponse;
+    /**
+     * OK
+     */
+    200: MfaBackupCodesResponse;
 };
 
 /**
@@ -5377,15 +5377,15 @@ export type MfaRegenerateBackupCodesResponse = MfaRegenerateBackupCodesResponses
  * Endpoint: POST /v1/identity/mfa/admin/{userId}/disable.
  */
 export type MfaAdminDisableMfaData = {
-  body?: never;
-  path: {
-    /**
-     * Account user identifier whose MFA configuration is cleared.
-     */
-    userId: string;
-  };
-  query?: never;
-  url: '/v1/identity/mfa/admin/{userId}/disable';
+    body?: never;
+    path: {
+        /**
+         * Account user identifier whose MFA configuration is cleared.
+         */
+        userId: string;
+    };
+    query?: never;
+    url: '/v1/identity/mfa/admin/{userId}/disable';
 };
 
 /**
@@ -5395,30 +5395,30 @@ export type MfaAdminDisableMfaData = {
  * Endpoint: POST /v1/identity/mfa/admin/{userId}/disable.
  */
 export type MfaAdminDisableMfaErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -5436,10 +5436,10 @@ export type MfaAdminDisableMfaError = MfaAdminDisableMfaErrors[keyof MfaAdminDis
  * Endpoint: POST /v1/identity/mfa/admin/{userId}/disable.
  */
 export type MfaAdminDisableMfaResponses = {
-  /**
-   * OK
-   */
-  200: MfaOperationResponse;
+    /**
+     * OK
+     */
+    200: MfaOperationResponse;
 };
 
 /**
@@ -5457,15 +5457,15 @@ export type MfaAdminDisableMfaResponse = MfaAdminDisableMfaResponses[keyof MfaAd
  * Endpoint: POST /v1/identity/mfa/admin/{userId}/clear-lockout.
  */
 export type MfaAdminClearLockoutData = {
-  body?: never;
-  path: {
-    /**
-     * Account user identifier whose lockout state is cleared.
-     */
-    userId: string;
-  };
-  query?: never;
-  url: '/v1/identity/mfa/admin/{userId}/clear-lockout';
+    body?: never;
+    path: {
+        /**
+         * Account user identifier whose lockout state is cleared.
+         */
+        userId: string;
+    };
+    query?: never;
+    url: '/v1/identity/mfa/admin/{userId}/clear-lockout';
 };
 
 /**
@@ -5475,30 +5475,30 @@ export type MfaAdminClearLockoutData = {
  * Endpoint: POST /v1/identity/mfa/admin/{userId}/clear-lockout.
  */
 export type MfaAdminClearLockoutErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -5516,10 +5516,10 @@ export type MfaAdminClearLockoutError = MfaAdminClearLockoutErrors[keyof MfaAdmi
  * Endpoint: POST /v1/identity/mfa/admin/{userId}/clear-lockout.
  */
 export type MfaAdminClearLockoutResponses = {
-  /**
-   * OK
-   */
-  200: MfaOperationResponse;
+    /**
+     * OK
+     */
+    200: MfaOperationResponse;
 };
 
 /**
@@ -5537,10 +5537,10 @@ export type MfaAdminClearLockoutResponse = MfaAdminClearLockoutResponses[keyof M
  * Endpoint: POST /v1/identity/mfa/enroll/issue-token.
  */
 export type MfaIssueEnrollmentTokenData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/mfa/enroll/issue-token';
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/mfa/enroll/issue-token';
 };
 
 /**
@@ -5550,30 +5550,30 @@ export type MfaIssueEnrollmentTokenData = {
  * Endpoint: POST /v1/identity/mfa/enroll/issue-token.
  */
 export type MfaIssueEnrollmentTokenErrors = {
-  /**
-   * Bad Request
-   */
-  400: ProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -5591,10 +5591,10 @@ export type MfaIssueEnrollmentTokenError = MfaIssueEnrollmentTokenErrors[keyof M
  * Endpoint: POST /v1/identity/mfa/enroll/issue-token.
  */
 export type MfaIssueEnrollmentTokenResponses = {
-  /**
-   * OK
-   */
-  200: MfaEnrollmentTokenResponse;
+    /**
+     * OK
+     */
+    200: MfaEnrollmentTokenResponse;
 };
 
 /**
@@ -5612,15 +5612,15 @@ export type MfaIssueEnrollmentTokenResponse = MfaIssueEnrollmentTokenResponses[k
  * Endpoint: POST /v1/identity/mfa/enroll/exchange-token.
  */
 export type MfaExchangeEnrollmentTokenData = {
-  body?: never;
-  path?: never;
-  query?: {
-    /**
-     * Enrollment token returned by enroll/issue-token within the last 60 seconds.
-     */
-    token?: string;
-  };
-  url: '/v1/identity/mfa/enroll/exchange-token';
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Enrollment token returned by enroll/issue-token within the last 60 seconds.
+         */
+        token?: string;
+    };
+    url: '/v1/identity/mfa/enroll/exchange-token';
 };
 
 /**
@@ -5630,30 +5630,30 @@ export type MfaExchangeEnrollmentTokenData = {
  * Endpoint: POST /v1/identity/mfa/enroll/exchange-token.
  */
 export type MfaExchangeEnrollmentTokenErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -5671,10 +5671,10 @@ export type MfaExchangeEnrollmentTokenError = MfaExchangeEnrollmentTokenErrors[k
  * Endpoint: POST /v1/identity/mfa/enroll/exchange-token.
  */
 export type MfaExchangeEnrollmentTokenResponses = {
-  /**
-   * OK
-   */
-  200: MfaOperationResponse;
+    /**
+     * OK
+     */
+    200: MfaOperationResponse;
 };
 
 /**
@@ -5692,12 +5692,12 @@ export type MfaExchangeEnrollmentTokenResponse = MfaExchangeEnrollmentTokenRespo
  * Endpoint: GET /v1/identity/organizations/{orgId}/clients.
  */
 export type OrganizationClientsListData = {
-  body?: never;
-  path: {
-    orgId: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{orgId}/clients';
+    body?: never;
+    path: {
+        orgId: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{orgId}/clients';
 };
 
 /**
@@ -5707,30 +5707,30 @@ export type OrganizationClientsListData = {
  * Endpoint: GET /v1/identity/organizations/{orgId}/clients.
  */
 export type OrganizationClientsListErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -5748,10 +5748,10 @@ export type OrganizationClientsListError = OrganizationClientsListErrors[keyof O
  * Endpoint: GET /v1/identity/organizations/{orgId}/clients.
  */
 export type OrganizationClientsListResponses = {
-  /**
-   * OK
-   */
-  200: Array<OrganizationClientResponse>;
+    /**
+     * OK
+     */
+    200: Array<OrganizationClientResponse>;
 };
 
 /**
@@ -5769,12 +5769,12 @@ export type OrganizationClientsListResponse = OrganizationClientsListResponses[k
  * Endpoint: POST /v1/identity/organizations/{orgId}/clients.
  */
 export type OrganizationClientsRegisterData = {
-  body: RegisterOrganizationClientRequest;
-  path: {
-    orgId: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{orgId}/clients';
+    body: RegisterOrganizationClientRequest;
+    path: {
+        orgId: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{orgId}/clients';
 };
 
 /**
@@ -5784,34 +5784,34 @@ export type OrganizationClientsRegisterData = {
  * Endpoint: POST /v1/identity/organizations/{orgId}/clients.
  */
 export type OrganizationClientsRegisterErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Unprocessable Entity
-   */
-  422: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Unprocessable Entity
+     */
+    422: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -5829,10 +5829,10 @@ export type OrganizationClientsRegisterError = OrganizationClientsRegisterErrors
  * Endpoint: POST /v1/identity/organizations/{orgId}/clients.
  */
 export type OrganizationClientsRegisterResponses = {
-  /**
-   * Created
-   */
-  201: OrganizationClientRegistrationResponse;
+    /**
+     * Created
+     */
+    201: OrganizationClientRegistrationResponse;
 };
 
 /**
@@ -5850,13 +5850,13 @@ export type OrganizationClientsRegisterResponse = OrganizationClientsRegisterRes
  * Endpoint: POST /v1/identity/organizations/{orgId}/clients/{clientId}/rotate-secret.
  */
 export type OrganizationClientsRotateSecretData = {
-  body: RotateOrganizationClientSecretRequest;
-  path: {
-    orgId: string;
-    clientId: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{orgId}/clients/{clientId}/rotate-secret';
+    body: RotateOrganizationClientSecretRequest;
+    path: {
+        orgId: string;
+        clientId: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{orgId}/clients/{clientId}/rotate-secret';
 };
 
 /**
@@ -5866,30 +5866,30 @@ export type OrganizationClientsRotateSecretData = {
  * Endpoint: POST /v1/identity/organizations/{orgId}/clients/{clientId}/rotate-secret.
  */
 export type OrganizationClientsRotateSecretErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -5907,10 +5907,10 @@ export type OrganizationClientsRotateSecretError = OrganizationClientsRotateSecr
  * Endpoint: POST /v1/identity/organizations/{orgId}/clients/{clientId}/rotate-secret.
  */
 export type OrganizationClientsRotateSecretResponses = {
-  /**
-   * OK
-   */
-  200: OrganizationClientRegistrationResponse;
+    /**
+     * OK
+     */
+    200: OrganizationClientRegistrationResponse;
 };
 
 /**
@@ -5928,13 +5928,13 @@ export type OrganizationClientsRotateSecretResponse = OrganizationClientsRotateS
  * Endpoint: DELETE /v1/identity/organizations/{orgId}/clients/{clientId}.
  */
 export type OrganizationClientsDeleteData = {
-  body?: never;
-  path: {
-    orgId: string;
-    clientId: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{orgId}/clients/{clientId}';
+    body?: never;
+    path: {
+        orgId: string;
+        clientId: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{orgId}/clients/{clientId}';
 };
 
 /**
@@ -5944,30 +5944,30 @@ export type OrganizationClientsDeleteData = {
  * Endpoint: DELETE /v1/identity/organizations/{orgId}/clients/{clientId}.
  */
 export type OrganizationClientsDeleteErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -5985,10 +5985,10 @@ export type OrganizationClientsDeleteError = OrganizationClientsDeleteErrors[key
  * Endpoint: DELETE /v1/identity/organizations/{orgId}/clients/{clientId}.
  */
 export type OrganizationClientsDeleteResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -5998,13 +5998,13 @@ export type OrganizationClientsDeleteResponses = {
  * Endpoint: GET /v1/identity/organizations/{orgId}/clients/{clientId}.
  */
 export type OrganizationClientsGetByIdData = {
-  body?: never;
-  path: {
-    orgId: string;
-    clientId: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{orgId}/clients/{clientId}';
+    body?: never;
+    path: {
+        orgId: string;
+        clientId: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{orgId}/clients/{clientId}';
 };
 
 /**
@@ -6014,30 +6014,30 @@ export type OrganizationClientsGetByIdData = {
  * Endpoint: GET /v1/identity/organizations/{orgId}/clients/{clientId}.
  */
 export type OrganizationClientsGetByIdErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -6055,10 +6055,10 @@ export type OrganizationClientsGetByIdError = OrganizationClientsGetByIdErrors[k
  * Endpoint: GET /v1/identity/organizations/{orgId}/clients/{clientId}.
  */
 export type OrganizationClientsGetByIdResponses = {
-  /**
-   * OK
-   */
-  200: OrganizationClientResponse;
+    /**
+     * OK
+     */
+    200: OrganizationClientResponse;
 };
 
 /**
@@ -6076,13 +6076,13 @@ export type OrganizationClientsGetByIdResponse = OrganizationClientsGetByIdRespo
  * Endpoint: PATCH /v1/identity/organizations/{orgId}/clients/{clientId}.
  */
 export type OrganizationClientsUpdateData = {
-  body: UpdateOrganizationClientRequest;
-  path: {
-    orgId: string;
-    clientId: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{orgId}/clients/{clientId}';
+    body: UpdateOrganizationClientRequest;
+    path: {
+        orgId: string;
+        clientId: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{orgId}/clients/{clientId}';
 };
 
 /**
@@ -6092,34 +6092,34 @@ export type OrganizationClientsUpdateData = {
  * Endpoint: PATCH /v1/identity/organizations/{orgId}/clients/{clientId}.
  */
 export type OrganizationClientsUpdateErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Unprocessable Entity
-   */
-  422: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Unprocessable Entity
+     */
+    422: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -6137,10 +6137,10 @@ export type OrganizationClientsUpdateError = OrganizationClientsUpdateErrors[key
  * Endpoint: PATCH /v1/identity/organizations/{orgId}/clients/{clientId}.
  */
 export type OrganizationClientsUpdateResponses = {
-  /**
-   * OK
-   */
-  200: OrganizationClientResponse;
+    /**
+     * OK
+     */
+    200: OrganizationClientResponse;
 };
 
 /**
@@ -6158,13 +6158,13 @@ export type OrganizationClientsUpdateResponse = OrganizationClientsUpdateRespons
  * Endpoint: POST /v1/identity/organizations/{orgId}/clients/{clientId}/suspend.
  */
 export type OrganizationClientsSuspendData = {
-  body?: never;
-  path: {
-    orgId: string;
-    clientId: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{orgId}/clients/{clientId}/suspend';
+    body?: never;
+    path: {
+        orgId: string;
+        clientId: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{orgId}/clients/{clientId}/suspend';
 };
 
 /**
@@ -6174,34 +6174,34 @@ export type OrganizationClientsSuspendData = {
  * Endpoint: POST /v1/identity/organizations/{orgId}/clients/{clientId}/suspend.
  */
 export type OrganizationClientsSuspendErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Unprocessable Entity
-   */
-  422: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Unprocessable Entity
+     */
+    422: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -6219,10 +6219,10 @@ export type OrganizationClientsSuspendError = OrganizationClientsSuspendErrors[k
  * Endpoint: POST /v1/identity/organizations/{orgId}/clients/{clientId}/suspend.
  */
 export type OrganizationClientsSuspendResponses = {
-  /**
-   * OK
-   */
-  200: OrganizationClientResponse;
+    /**
+     * OK
+     */
+    200: OrganizationClientResponse;
 };
 
 /**
@@ -6240,13 +6240,13 @@ export type OrganizationClientsSuspendResponse = OrganizationClientsSuspendRespo
  * Endpoint: POST /v1/identity/organizations/{orgId}/clients/{clientId}/reinstate.
  */
 export type OrganizationClientsReinstateData = {
-  body?: never;
-  path: {
-    orgId: string;
-    clientId: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{orgId}/clients/{clientId}/reinstate';
+    body?: never;
+    path: {
+        orgId: string;
+        clientId: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{orgId}/clients/{clientId}/reinstate';
 };
 
 /**
@@ -6256,34 +6256,34 @@ export type OrganizationClientsReinstateData = {
  * Endpoint: POST /v1/identity/organizations/{orgId}/clients/{clientId}/reinstate.
  */
 export type OrganizationClientsReinstateErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Unprocessable Entity
-   */
-  422: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Unprocessable Entity
+     */
+    422: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -6301,10 +6301,10 @@ export type OrganizationClientsReinstateError = OrganizationClientsReinstateErro
  * Endpoint: POST /v1/identity/organizations/{orgId}/clients/{clientId}/reinstate.
  */
 export type OrganizationClientsReinstateResponses = {
-  /**
-   * OK
-   */
-  200: OrganizationClientResponse;
+    /**
+     * OK
+     */
+    200: OrganizationClientResponse;
 };
 
 /**
@@ -6322,13 +6322,13 @@ export type OrganizationClientsReinstateResponse = OrganizationClientsReinstateR
  * Endpoint: DELETE /v1/identity/organizations/{orgId}/clients/{clientId}/platform-suspension.
  */
 export type OrganizationClientsLiftPlatformSuspensionData = {
-  body?: never;
-  path: {
-    orgId: string;
-    clientId: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{orgId}/clients/{clientId}/platform-suspension';
+    body?: never;
+    path: {
+        orgId: string;
+        clientId: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{orgId}/clients/{clientId}/platform-suspension';
 };
 
 /**
@@ -6338,34 +6338,34 @@ export type OrganizationClientsLiftPlatformSuspensionData = {
  * Endpoint: DELETE /v1/identity/organizations/{orgId}/clients/{clientId}/platform-suspension.
  */
 export type OrganizationClientsLiftPlatformSuspensionErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Unprocessable Entity
-   */
-  422: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Unprocessable Entity
+     */
+    422: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -6383,10 +6383,10 @@ export type OrganizationClientsLiftPlatformSuspensionError = OrganizationClients
  * Endpoint: DELETE /v1/identity/organizations/{orgId}/clients/{clientId}/platform-suspension.
  */
 export type OrganizationClientsLiftPlatformSuspensionResponses = {
-  /**
-   * OK
-   */
-  200: OrganizationClientResponse;
+    /**
+     * OK
+     */
+    200: OrganizationClientResponse;
 };
 
 /**
@@ -6404,13 +6404,13 @@ export type OrganizationClientsLiftPlatformSuspensionResponse = OrganizationClie
  * Endpoint: POST /v1/identity/organizations/{orgId}/clients/{clientId}/platform-suspension.
  */
 export type OrganizationClientsPlacePlatformSuspensionData = {
-  body: PlatformSuspensionRequest;
-  path: {
-    orgId: string;
-    clientId: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{orgId}/clients/{clientId}/platform-suspension';
+    body: PlatformSuspensionRequest;
+    path: {
+        orgId: string;
+        clientId: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{orgId}/clients/{clientId}/platform-suspension';
 };
 
 /**
@@ -6420,34 +6420,34 @@ export type OrganizationClientsPlacePlatformSuspensionData = {
  * Endpoint: POST /v1/identity/organizations/{orgId}/clients/{clientId}/platform-suspension.
  */
 export type OrganizationClientsPlacePlatformSuspensionErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Unprocessable Entity
-   */
-  422: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Unprocessable Entity
+     */
+    422: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -6465,10 +6465,10 @@ export type OrganizationClientsPlacePlatformSuspensionError = OrganizationClient
  * Endpoint: POST /v1/identity/organizations/{orgId}/clients/{clientId}/platform-suspension.
  */
 export type OrganizationClientsPlacePlatformSuspensionResponses = {
-  /**
-   * OK
-   */
-  200: OrganizationClientResponse;
+    /**
+     * OK
+     */
+    200: OrganizationClientResponse;
 };
 
 /**
@@ -6486,13 +6486,13 @@ export type OrganizationClientsPlacePlatformSuspensionResponse = OrganizationCli
  * Endpoint: POST /v1/identity/organizations/{orgId}/clients/{clientId}/observability.
  */
 export type OrganizationClientsEnableObservabilityData = {
-  body?: never;
-  path: {
-    orgId: string;
-    clientId: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{orgId}/clients/{clientId}/observability';
+    body?: never;
+    path: {
+        orgId: string;
+        clientId: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{orgId}/clients/{clientId}/observability';
 };
 
 /**
@@ -6502,30 +6502,30 @@ export type OrganizationClientsEnableObservabilityData = {
  * Endpoint: POST /v1/identity/organizations/{orgId}/clients/{clientId}/observability.
  */
 export type OrganizationClientsEnableObservabilityErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -6543,10 +6543,10 @@ export type OrganizationClientsEnableObservabilityError = OrganizationClientsEna
  * Endpoint: POST /v1/identity/organizations/{orgId}/clients/{clientId}/observability.
  */
 export type OrganizationClientsEnableObservabilityResponses = {
-  /**
-   * OK
-   */
-  200: TelemetryEnableResult;
+    /**
+     * OK
+     */
+    200: TelemetryEnableResult;
 };
 
 /**
@@ -6564,13 +6564,13 @@ export type OrganizationClientsEnableObservabilityResponse = OrganizationClients
  * Endpoint: POST /v1/identity/organizations/{orgId}/clients/{clientId}/observability/rotate.
  */
 export type OrganizationClientsRotateObservabilityData = {
-  body?: never;
-  path: {
-    orgId: string;
-    clientId: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{orgId}/clients/{clientId}/observability/rotate';
+    body?: never;
+    path: {
+        orgId: string;
+        clientId: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{orgId}/clients/{clientId}/observability/rotate';
 };
 
 /**
@@ -6580,30 +6580,30 @@ export type OrganizationClientsRotateObservabilityData = {
  * Endpoint: POST /v1/identity/organizations/{orgId}/clients/{clientId}/observability/rotate.
  */
 export type OrganizationClientsRotateObservabilityErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -6621,10 +6621,10 @@ export type OrganizationClientsRotateObservabilityError = OrganizationClientsRot
  * Endpoint: POST /v1/identity/organizations/{orgId}/clients/{clientId}/observability/rotate.
  */
 export type OrganizationClientsRotateObservabilityResponses = {
-  /**
-   * OK
-   */
-  200: TelemetryEnableResult;
+    /**
+     * OK
+     */
+    200: TelemetryEnableResult;
 };
 
 /**
@@ -6642,13 +6642,13 @@ export type OrganizationClientsRotateObservabilityResponse = OrganizationClients
  * Endpoint: POST /v1/identity/organizations/{orgId}/clients/{clientId}/observability/revoke.
  */
 export type OrganizationClientsRevokeObservabilityData = {
-  body?: never;
-  path: {
-    orgId: string;
-    clientId: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{orgId}/clients/{clientId}/observability/revoke';
+    body?: never;
+    path: {
+        orgId: string;
+        clientId: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{orgId}/clients/{clientId}/observability/revoke';
 };
 
 /**
@@ -6658,30 +6658,30 @@ export type OrganizationClientsRevokeObservabilityData = {
  * Endpoint: POST /v1/identity/organizations/{orgId}/clients/{clientId}/observability/revoke.
  */
 export type OrganizationClientsRevokeObservabilityErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -6699,10 +6699,10 @@ export type OrganizationClientsRevokeObservabilityError = OrganizationClientsRev
  * Endpoint: POST /v1/identity/organizations/{orgId}/clients/{clientId}/observability/revoke.
  */
 export type OrganizationClientsRevokeObservabilityResponses = {
-  /**
-   * OK
-   */
-  200: TelemetryStatusDto;
+    /**
+     * OK
+     */
+    200: TelemetryStatusDto;
 };
 
 /**
@@ -6720,13 +6720,13 @@ export type OrganizationClientsRevokeObservabilityResponse = OrganizationClients
  * Endpoint: POST /v1/identity/organizations/{orgId}/clients/{clientId}/observability/disable.
  */
 export type OrganizationClientsDisableObservabilityData = {
-  body?: never;
-  path: {
-    orgId: string;
-    clientId: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{orgId}/clients/{clientId}/observability/disable';
+    body?: never;
+    path: {
+        orgId: string;
+        clientId: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{orgId}/clients/{clientId}/observability/disable';
 };
 
 /**
@@ -6736,30 +6736,30 @@ export type OrganizationClientsDisableObservabilityData = {
  * Endpoint: POST /v1/identity/organizations/{orgId}/clients/{clientId}/observability/disable.
  */
 export type OrganizationClientsDisableObservabilityErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -6777,10 +6777,10 @@ export type OrganizationClientsDisableObservabilityError = OrganizationClientsDi
  * Endpoint: POST /v1/identity/organizations/{orgId}/clients/{clientId}/observability/disable.
  */
 export type OrganizationClientsDisableObservabilityResponses = {
-  /**
-   * OK
-   */
-  200: TelemetryStatusDto;
+    /**
+     * OK
+     */
+    200: TelemetryStatusDto;
 };
 
 /**
@@ -6798,14 +6798,14 @@ export type OrganizationClientsDisableObservabilityResponse = OrganizationClient
  * Endpoint: GET /v1/identity/organizations.
  */
 export type OrganizationsGetAllData = {
-  body?: never;
-  path?: never;
-  query?: {
-    search?: string;
-    first?: number | string;
-    max?: number | string;
-  };
-  url: '/v1/identity/organizations';
+    body?: never;
+    path?: never;
+    query?: {
+        search?: string;
+        first?: number | string;
+        max?: number | string;
+    };
+    url: '/v1/identity/organizations';
 };
 
 /**
@@ -6815,30 +6815,30 @@ export type OrganizationsGetAllData = {
  * Endpoint: GET /v1/identity/organizations.
  */
 export type OrganizationsGetAllErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -6856,10 +6856,10 @@ export type OrganizationsGetAllError = OrganizationsGetAllErrors[keyof Organizat
  * Endpoint: GET /v1/identity/organizations.
  */
 export type OrganizationsGetAllResponses = {
-  /**
-   * OK
-   */
-  200: Array<OrganizationDto>;
+    /**
+     * OK
+     */
+    200: Array<OrganizationDto>;
 };
 
 /**
@@ -6877,10 +6877,10 @@ export type OrganizationsGetAllResponse = OrganizationsGetAllResponses[keyof Org
  * Endpoint: POST /v1/identity/organizations.
  */
 export type OrganizationsCreateData = {
-  body: CreateOrganizationRequest;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/organizations';
+    body: CreateOrganizationRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/organizations';
 };
 
 /**
@@ -6890,30 +6890,30 @@ export type OrganizationsCreateData = {
  * Endpoint: POST /v1/identity/organizations.
  */
 export type OrganizationsCreateErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -6931,10 +6931,10 @@ export type OrganizationsCreateError = OrganizationsCreateErrors[keyof Organizat
  * Endpoint: POST /v1/identity/organizations.
  */
 export type OrganizationsCreateResponses = {
-  /**
-   * OK
-   */
-  200: CreateOrganizationResponse;
+    /**
+     * OK
+     */
+    200: CreateOrganizationResponse;
 };
 
 /**
@@ -6952,12 +6952,12 @@ export type OrganizationsCreateResponse = OrganizationsCreateResponses[keyof Org
  * Endpoint: DELETE /v1/identity/organizations/{id}.
  */
 export type OrganizationsDeleteData = {
-  body: DeleteOrganizationRequest;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{id}';
+    body: DeleteOrganizationRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{id}';
 };
 
 /**
@@ -6967,30 +6967,30 @@ export type OrganizationsDeleteData = {
  * Endpoint: DELETE /v1/identity/organizations/{id}.
  */
 export type OrganizationsDeleteErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -7008,10 +7008,10 @@ export type OrganizationsDeleteError = OrganizationsDeleteErrors[keyof Organizat
  * Endpoint: DELETE /v1/identity/organizations/{id}.
  */
 export type OrganizationsDeleteResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -7021,12 +7021,12 @@ export type OrganizationsDeleteResponses = {
  * Endpoint: GET /v1/identity/organizations/{id}.
  */
 export type OrganizationsGetByIdData = {
-  body?: never;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{id}';
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{id}';
 };
 
 /**
@@ -7036,30 +7036,30 @@ export type OrganizationsGetByIdData = {
  * Endpoint: GET /v1/identity/organizations/{id}.
  */
 export type OrganizationsGetByIdErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -7077,10 +7077,10 @@ export type OrganizationsGetByIdError = OrganizationsGetByIdErrors[keyof Organiz
  * Endpoint: GET /v1/identity/organizations/{id}.
  */
 export type OrganizationsGetByIdResponses = {
-  /**
-   * OK
-   */
-  200: OrganizationDto;
+    /**
+     * OK
+     */
+    200: OrganizationDto;
 };
 
 /**
@@ -7098,12 +7098,12 @@ export type OrganizationsGetByIdResponse = OrganizationsGetByIdResponses[keyof O
  * Endpoint: GET /v1/identity/organizations/{id}/members.
  */
 export type OrganizationsGetMembersData = {
-  body?: never;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{id}/members';
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{id}/members';
 };
 
 /**
@@ -7113,30 +7113,30 @@ export type OrganizationsGetMembersData = {
  * Endpoint: GET /v1/identity/organizations/{id}/members.
  */
 export type OrganizationsGetMembersErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -7154,10 +7154,10 @@ export type OrganizationsGetMembersError = OrganizationsGetMembersErrors[keyof O
  * Endpoint: GET /v1/identity/organizations/{id}/members.
  */
 export type OrganizationsGetMembersResponses = {
-  /**
-   * OK
-   */
-  200: Array<UserDto>;
+    /**
+     * OK
+     */
+    200: Array<UserDto>;
 };
 
 /**
@@ -7175,12 +7175,12 @@ export type OrganizationsGetMembersResponse = OrganizationsGetMembersResponses[k
  * Endpoint: POST /v1/identity/organizations/{id}/members.
  */
 export type OrganizationsAddMemberData = {
-  body: AddMemberRequest;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{id}/members';
+    body: AddMemberRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{id}/members';
 };
 
 /**
@@ -7190,30 +7190,30 @@ export type OrganizationsAddMemberData = {
  * Endpoint: POST /v1/identity/organizations/{id}/members.
  */
 export type OrganizationsAddMemberErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -7231,10 +7231,10 @@ export type OrganizationsAddMemberError = OrganizationsAddMemberErrors[keyof Org
  * Endpoint: POST /v1/identity/organizations/{id}/members.
  */
 export type OrganizationsAddMemberResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -7244,13 +7244,13 @@ export type OrganizationsAddMemberResponses = {
  * Endpoint: DELETE /v1/identity/organizations/{id}/members/{userId}.
  */
 export type OrganizationsRemoveMemberData = {
-  body?: never;
-  path: {
-    id: string;
-    userId: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{id}/members/{userId}';
+    body?: never;
+    path: {
+        id: string;
+        userId: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{id}/members/{userId}';
 };
 
 /**
@@ -7260,30 +7260,30 @@ export type OrganizationsRemoveMemberData = {
  * Endpoint: DELETE /v1/identity/organizations/{id}/members/{userId}.
  */
 export type OrganizationsRemoveMemberErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -7301,10 +7301,10 @@ export type OrganizationsRemoveMemberError = OrganizationsRemoveMemberErrors[key
  * Endpoint: DELETE /v1/identity/organizations/{id}/members/{userId}.
  */
 export type OrganizationsRemoveMemberResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -7314,12 +7314,12 @@ export type OrganizationsRemoveMemberResponses = {
  * Endpoint: GET /v1/identity/organizations/{id}/members/pending.
  */
 export type OrganizationsGetPendingMembersData = {
-  body?: never;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{id}/members/pending';
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{id}/members/pending';
 };
 
 /**
@@ -7329,30 +7329,30 @@ export type OrganizationsGetPendingMembersData = {
  * Endpoint: GET /v1/identity/organizations/{id}/members/pending.
  */
 export type OrganizationsGetPendingMembersErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -7370,12 +7370,12 @@ export type OrganizationsGetPendingMembersError = OrganizationsGetPendingMembers
  * Endpoint: GET /v1/identity/organizations/{id}/members/suspended.
  */
 export type OrganizationsGetSuspendedMembersData = {
-  body?: never;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{id}/members/suspended';
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{id}/members/suspended';
 };
 
 /**
@@ -7385,30 +7385,30 @@ export type OrganizationsGetSuspendedMembersData = {
  * Endpoint: GET /v1/identity/organizations/{id}/members/suspended.
  */
 export type OrganizationsGetSuspendedMembersErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -7426,12 +7426,12 @@ export type OrganizationsGetSuspendedMembersError = OrganizationsGetSuspendedMem
  * Endpoint: GET /v1/identity/organizations/{id}/members/denied.
  */
 export type OrganizationsGetDeniedMembersData = {
-  body?: never;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{id}/members/denied';
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{id}/members/denied';
 };
 
 /**
@@ -7441,30 +7441,30 @@ export type OrganizationsGetDeniedMembersData = {
  * Endpoint: GET /v1/identity/organizations/{id}/members/denied.
  */
 export type OrganizationsGetDeniedMembersErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -7482,13 +7482,13 @@ export type OrganizationsGetDeniedMembersError = OrganizationsGetDeniedMembersEr
  * Endpoint: POST /v1/identity/organizations/{id}/members/{userId}/approve.
  */
 export type OrganizationsApproveMemberData = {
-  body?: never;
-  path: {
-    id: string;
-    userId: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{id}/members/{userId}/approve';
+    body?: never;
+    path: {
+        id: string;
+        userId: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{id}/members/{userId}/approve';
 };
 
 /**
@@ -7498,34 +7498,34 @@ export type OrganizationsApproveMemberData = {
  * Endpoint: POST /v1/identity/organizations/{id}/members/{userId}/approve.
  */
 export type OrganizationsApproveMemberErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Unprocessable Entity
-   */
-  422: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Unprocessable Entity
+     */
+    422: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -7543,10 +7543,10 @@ export type OrganizationsApproveMemberError = OrganizationsApproveMemberErrors[k
  * Endpoint: POST /v1/identity/organizations/{id}/members/{userId}/approve.
  */
 export type OrganizationsApproveMemberResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -7556,13 +7556,13 @@ export type OrganizationsApproveMemberResponses = {
  * Endpoint: POST /v1/identity/organizations/{id}/members/{userId}/deny.
  */
 export type OrganizationsDenyMemberData = {
-  body?: never;
-  path: {
-    id: string;
-    userId: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{id}/members/{userId}/deny';
+    body?: never;
+    path: {
+        id: string;
+        userId: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{id}/members/{userId}/deny';
 };
 
 /**
@@ -7572,34 +7572,34 @@ export type OrganizationsDenyMemberData = {
  * Endpoint: POST /v1/identity/organizations/{id}/members/{userId}/deny.
  */
 export type OrganizationsDenyMemberErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Unprocessable Entity
-   */
-  422: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Unprocessable Entity
+     */
+    422: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -7617,10 +7617,10 @@ export type OrganizationsDenyMemberError = OrganizationsDenyMemberErrors[keyof O
  * Endpoint: POST /v1/identity/organizations/{id}/members/{userId}/deny.
  */
 export type OrganizationsDenyMemberResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -7630,13 +7630,13 @@ export type OrganizationsDenyMemberResponses = {
  * Endpoint: DELETE /v1/identity/organizations/{id}/members/{userId}/denial.
  */
 export type OrganizationsClearDenialData = {
-  body?: never;
-  path: {
-    id: string;
-    userId: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{id}/members/{userId}/denial';
+    body?: never;
+    path: {
+        id: string;
+        userId: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{id}/members/{userId}/denial';
 };
 
 /**
@@ -7646,34 +7646,34 @@ export type OrganizationsClearDenialData = {
  * Endpoint: DELETE /v1/identity/organizations/{id}/members/{userId}/denial.
  */
 export type OrganizationsClearDenialErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Unprocessable Entity
-   */
-  422: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Unprocessable Entity
+     */
+    422: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -7691,10 +7691,10 @@ export type OrganizationsClearDenialError = OrganizationsClearDenialErrors[keyof
  * Endpoint: DELETE /v1/identity/organizations/{id}/members/{userId}/denial.
  */
 export type OrganizationsClearDenialResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -7704,13 +7704,13 @@ export type OrganizationsClearDenialResponses = {
  * Endpoint: POST /v1/identity/organizations/{id}/members/{userId}/suspend.
  */
 export type OrganizationsSuspendMemberData = {
-  body?: never;
-  path: {
-    id: string;
-    userId: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{id}/members/{userId}/suspend';
+    body?: never;
+    path: {
+        id: string;
+        userId: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{id}/members/{userId}/suspend';
 };
 
 /**
@@ -7720,34 +7720,34 @@ export type OrganizationsSuspendMemberData = {
  * Endpoint: POST /v1/identity/organizations/{id}/members/{userId}/suspend.
  */
 export type OrganizationsSuspendMemberErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Unprocessable Entity
-   */
-  422: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Unprocessable Entity
+     */
+    422: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -7765,10 +7765,10 @@ export type OrganizationsSuspendMemberError = OrganizationsSuspendMemberErrors[k
  * Endpoint: POST /v1/identity/organizations/{id}/members/{userId}/suspend.
  */
 export type OrganizationsSuspendMemberResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -7778,13 +7778,13 @@ export type OrganizationsSuspendMemberResponses = {
  * Endpoint: POST /v1/identity/organizations/{id}/members/{userId}/reinstate.
  */
 export type OrganizationsReinstateMemberData = {
-  body?: never;
-  path: {
-    id: string;
-    userId: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{id}/members/{userId}/reinstate';
+    body?: never;
+    path: {
+        id: string;
+        userId: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{id}/members/{userId}/reinstate';
 };
 
 /**
@@ -7794,34 +7794,34 @@ export type OrganizationsReinstateMemberData = {
  * Endpoint: POST /v1/identity/organizations/{id}/members/{userId}/reinstate.
  */
 export type OrganizationsReinstateMemberErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Unprocessable Entity
-   */
-  422: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Unprocessable Entity
+     */
+    422: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -7839,10 +7839,10 @@ export type OrganizationsReinstateMemberError = OrganizationsReinstateMemberErro
  * Endpoint: POST /v1/identity/organizations/{id}/members/{userId}/reinstate.
  */
 export type OrganizationsReinstateMemberResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -7852,12 +7852,12 @@ export type OrganizationsReinstateMemberResponses = {
  * Endpoint: POST /v1/identity/organizations/{id}/leave.
  */
 export type OrganizationsLeaveData = {
-  body?: never;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{id}/leave';
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{id}/leave';
 };
 
 /**
@@ -7867,34 +7867,34 @@ export type OrganizationsLeaveData = {
  * Endpoint: POST /v1/identity/organizations/{id}/leave.
  */
 export type OrganizationsLeaveErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Unprocessable Entity
-   */
-  422: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Unprocessable Entity
+     */
+    422: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -7912,10 +7912,10 @@ export type OrganizationsLeaveError = OrganizationsLeaveErrors[keyof Organizatio
  * Endpoint: POST /v1/identity/organizations/{id}/leave.
  */
 export type OrganizationsLeaveResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -7925,12 +7925,12 @@ export type OrganizationsLeaveResponses = {
  * Endpoint: POST /v1/identity/organizations/{id}/archive.
  */
 export type OrganizationsArchiveData = {
-  body?: never;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{id}/archive';
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{id}/archive';
 };
 
 /**
@@ -7940,30 +7940,30 @@ export type OrganizationsArchiveData = {
  * Endpoint: POST /v1/identity/organizations/{id}/archive.
  */
 export type OrganizationsArchiveErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -7981,10 +7981,10 @@ export type OrganizationsArchiveError = OrganizationsArchiveErrors[keyof Organiz
  * Endpoint: POST /v1/identity/organizations/{id}/archive.
  */
 export type OrganizationsArchiveResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -7994,12 +7994,12 @@ export type OrganizationsArchiveResponses = {
  * Endpoint: POST /v1/identity/organizations/{id}/reactivate.
  */
 export type OrganizationsReactivateData = {
-  body?: never;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{id}/reactivate';
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{id}/reactivate';
 };
 
 /**
@@ -8009,30 +8009,30 @@ export type OrganizationsReactivateData = {
  * Endpoint: POST /v1/identity/organizations/{id}/reactivate.
  */
 export type OrganizationsReactivateErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -8050,10 +8050,10 @@ export type OrganizationsReactivateError = OrganizationsReactivateErrors[keyof O
  * Endpoint: POST /v1/identity/organizations/{id}/reactivate.
  */
 export type OrganizationsReactivateResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -8063,12 +8063,12 @@ export type OrganizationsReactivateResponses = {
  * Endpoint: DELETE /v1/identity/organizations/{id}/platform-suspension.
  */
 export type OrganizationsLiftPlatformSuspensionData = {
-  body?: never;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{id}/platform-suspension';
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{id}/platform-suspension';
 };
 
 /**
@@ -8078,34 +8078,34 @@ export type OrganizationsLiftPlatformSuspensionData = {
  * Endpoint: DELETE /v1/identity/organizations/{id}/platform-suspension.
  */
 export type OrganizationsLiftPlatformSuspensionErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Unprocessable Entity
-   */
-  422: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Unprocessable Entity
+     */
+    422: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -8123,10 +8123,10 @@ export type OrganizationsLiftPlatformSuspensionError = OrganizationsLiftPlatform
  * Endpoint: DELETE /v1/identity/organizations/{id}/platform-suspension.
  */
 export type OrganizationsLiftPlatformSuspensionResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -8136,12 +8136,12 @@ export type OrganizationsLiftPlatformSuspensionResponses = {
  * Endpoint: POST /v1/identity/organizations/{id}/platform-suspension.
  */
 export type OrganizationsPlacePlatformSuspensionData = {
-  body: PlatformSuspensionRequest;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{id}/platform-suspension';
+    body: PlatformSuspensionRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{id}/platform-suspension';
 };
 
 /**
@@ -8151,34 +8151,34 @@ export type OrganizationsPlacePlatformSuspensionData = {
  * Endpoint: POST /v1/identity/organizations/{id}/platform-suspension.
  */
 export type OrganizationsPlacePlatformSuspensionErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Unprocessable Entity
-   */
-  422: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Unprocessable Entity
+     */
+    422: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -8196,10 +8196,10 @@ export type OrganizationsPlacePlatformSuspensionError = OrganizationsPlacePlatfo
  * Endpoint: POST /v1/identity/organizations/{id}/platform-suspension.
  */
 export type OrganizationsPlacePlatformSuspensionResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -8209,12 +8209,12 @@ export type OrganizationsPlacePlatformSuspensionResponses = {
  * Endpoint: GET /v1/identity/organizations/{id}/branding.
  */
 export type OrganizationsGetBrandingData = {
-  body?: never;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{id}/branding';
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{id}/branding';
 };
 
 /**
@@ -8224,30 +8224,30 @@ export type OrganizationsGetBrandingData = {
  * Endpoint: GET /v1/identity/organizations/{id}/branding.
  */
 export type OrganizationsGetBrandingErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -8265,10 +8265,10 @@ export type OrganizationsGetBrandingError = OrganizationsGetBrandingErrors[keyof
  * Endpoint: GET /v1/identity/organizations/{id}/branding.
  */
 export type OrganizationsGetBrandingResponses = {
-  /**
-   * OK
-   */
-  200: OrganizationBrandingResponse;
+    /**
+     * OK
+     */
+    200: OrganizationBrandingResponse;
 };
 
 /**
@@ -8286,12 +8286,12 @@ export type OrganizationsGetBrandingResponse = OrganizationsGetBrandingResponses
  * Endpoint: PUT /v1/identity/organizations/{id}/branding.
  */
 export type OrganizationsUpdateBrandingData = {
-  body: UpdateOrganizationBrandingRequest;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{id}/branding';
+    body: UpdateOrganizationBrandingRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{id}/branding';
 };
 
 /**
@@ -8301,30 +8301,30 @@ export type OrganizationsUpdateBrandingData = {
  * Endpoint: PUT /v1/identity/organizations/{id}/branding.
  */
 export type OrganizationsUpdateBrandingErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -8342,10 +8342,10 @@ export type OrganizationsUpdateBrandingError = OrganizationsUpdateBrandingErrors
  * Endpoint: PUT /v1/identity/organizations/{id}/branding.
  */
 export type OrganizationsUpdateBrandingResponses = {
-  /**
-   * OK
-   */
-  200: OrganizationBrandingResponse;
+    /**
+     * OK
+     */
+    200: OrganizationBrandingResponse;
 };
 
 /**
@@ -8363,14 +8363,14 @@ export type OrganizationsUpdateBrandingResponse = OrganizationsUpdateBrandingRes
  * Endpoint: POST /v1/identity/organizations/{id}/branding/logo.
  */
 export type OrganizationsUploadBrandingLogoData = {
-  body: {
-    file?: IFormFile;
-  };
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{id}/branding/logo';
+    body: {
+        file?: IFormFile;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{id}/branding/logo';
 };
 
 /**
@@ -8380,30 +8380,30 @@ export type OrganizationsUploadBrandingLogoData = {
  * Endpoint: POST /v1/identity/organizations/{id}/branding/logo.
  */
 export type OrganizationsUploadBrandingLogoErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -8421,10 +8421,10 @@ export type OrganizationsUploadBrandingLogoError = OrganizationsUploadBrandingLo
  * Endpoint: POST /v1/identity/organizations/{id}/branding/logo.
  */
 export type OrganizationsUploadBrandingLogoResponses = {
-  /**
-   * OK
-   */
-  200: OrganizationLogoResponse;
+    /**
+     * OK
+     */
+    200: OrganizationLogoResponse;
 };
 
 /**
@@ -8442,12 +8442,12 @@ export type OrganizationsUploadBrandingLogoResponse = OrganizationsUploadBrandin
  * Endpoint: GET /v1/identity/organizations/{id}/settings.
  */
 export type OrganizationsGetSettingsData = {
-  body?: never;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{id}/settings';
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{id}/settings';
 };
 
 /**
@@ -8457,30 +8457,30 @@ export type OrganizationsGetSettingsData = {
  * Endpoint: GET /v1/identity/organizations/{id}/settings.
  */
 export type OrganizationsGetSettingsErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -8498,10 +8498,10 @@ export type OrganizationsGetSettingsError = OrganizationsGetSettingsErrors[keyof
  * Endpoint: GET /v1/identity/organizations/{id}/settings.
  */
 export type OrganizationsGetSettingsResponses = {
-  /**
-   * OK
-   */
-  200: OrganizationSettingsDto;
+    /**
+     * OK
+     */
+    200: OrganizationSettingsDto;
 };
 
 /**
@@ -8519,12 +8519,12 @@ export type OrganizationsGetSettingsResponse = OrganizationsGetSettingsResponses
  * Endpoint: PUT /v1/identity/organizations/{id}/settings.
  */
 export type OrganizationsUpdateSettingsData = {
-  body: UpdateOrganizationSettingsRequest;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{id}/settings';
+    body: UpdateOrganizationSettingsRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{id}/settings';
 };
 
 /**
@@ -8534,30 +8534,30 @@ export type OrganizationsUpdateSettingsData = {
  * Endpoint: PUT /v1/identity/organizations/{id}/settings.
  */
 export type OrganizationsUpdateSettingsErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -8575,10 +8575,10 @@ export type OrganizationsUpdateSettingsError = OrganizationsUpdateSettingsErrors
  * Endpoint: PUT /v1/identity/organizations/{id}/settings.
  */
 export type OrganizationsUpdateSettingsResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -8588,12 +8588,12 @@ export type OrganizationsUpdateSettingsResponses = {
  * Endpoint: PUT /v1/identity/organizations/{id}/enrollment.
  */
 export type OrganizationsUpdateEnrollmentData = {
-  body: UpdateOrganizationEnrollmentRequest;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/v1/identity/organizations/{id}/enrollment';
+    body: UpdateOrganizationEnrollmentRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/identity/organizations/{id}/enrollment';
 };
 
 /**
@@ -8603,34 +8603,34 @@ export type OrganizationsUpdateEnrollmentData = {
  * Endpoint: PUT /v1/identity/organizations/{id}/enrollment.
  */
 export type OrganizationsUpdateEnrollmentErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Unprocessable Entity
-   */
-  422: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Unprocessable Entity
+     */
+    422: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -8648,10 +8648,10 @@ export type OrganizationsUpdateEnrollmentError = OrganizationsUpdateEnrollmentEr
  * Endpoint: PUT /v1/identity/organizations/{id}/enrollment.
  */
 export type OrganizationsUpdateEnrollmentResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -8661,10 +8661,10 @@ export type OrganizationsUpdateEnrollmentResponses = {
  * Endpoint: GET /v1/identity/roles.
  */
 export type RolesGetRolesData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/roles';
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/roles';
 };
 
 /**
@@ -8674,30 +8674,30 @@ export type RolesGetRolesData = {
  * Endpoint: GET /v1/identity/roles.
  */
 export type RolesGetRolesErrors = {
-  /**
-   * Bad Request
-   */
-  400: ProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -8715,10 +8715,10 @@ export type RolesGetRolesError = RolesGetRolesErrors[keyof RolesGetRolesErrors];
  * Endpoint: GET /v1/identity/roles.
  */
 export type RolesGetRolesResponses = {
-  /**
-   * OK
-   */
-  200: Array<RoleResponse>;
+    /**
+     * OK
+     */
+    200: Array<RoleResponse>;
 };
 
 /**
@@ -8736,12 +8736,12 @@ export type RolesGetRolesResponse = RolesGetRolesResponses[keyof RolesGetRolesRe
  * Endpoint: GET /v1/identity/roles/{roleName}/permissions.
  */
 export type RolesGetRolePermissionsData = {
-  body?: never;
-  path: {
-    roleName: string;
-  };
-  query?: never;
-  url: '/v1/identity/roles/{roleName}/permissions';
+    body?: never;
+    path: {
+        roleName: string;
+    };
+    query?: never;
+    url: '/v1/identity/roles/{roleName}/permissions';
 };
 
 /**
@@ -8751,30 +8751,30 @@ export type RolesGetRolePermissionsData = {
  * Endpoint: GET /v1/identity/roles/{roleName}/permissions.
  */
 export type RolesGetRolePermissionsErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -8792,10 +8792,10 @@ export type RolesGetRolePermissionsError = RolesGetRolePermissionsErrors[keyof R
  * Endpoint: GET /v1/identity/roles/{roleName}/permissions.
  */
 export type RolesGetRolePermissionsResponses = {
-  /**
-   * OK
-   */
-  200: Array<string>;
+    /**
+     * OK
+     */
+    200: Array<string>;
 };
 
 /**
@@ -8813,12 +8813,12 @@ export type RolesGetRolePermissionsResponse = RolesGetRolePermissionsResponses[k
  * Endpoint: GET /v1/identity/scopes.
  */
 export type ScopesListData = {
-  body?: never;
-  path?: never;
-  query?: {
-    category?: string;
-  };
-  url: '/v1/identity/scopes';
+    body?: never;
+    path?: never;
+    query?: {
+        category?: string;
+    };
+    url: '/v1/identity/scopes';
 };
 
 /**
@@ -8828,30 +8828,30 @@ export type ScopesListData = {
  * Endpoint: GET /v1/identity/scopes.
  */
 export type ScopesListErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -8869,10 +8869,10 @@ export type ScopesListError = ScopesListErrors[keyof ScopesListErrors];
  * Endpoint: GET /v1/identity/scopes.
  */
 export type ScopesListResponses = {
-  /**
-   * OK
-   */
-  200: Array<ApiScopeDto>;
+    /**
+     * OK
+     */
+    200: Array<ApiScopeDto>;
 };
 
 /**
@@ -8890,10 +8890,10 @@ export type ScopesListResponse = ScopesListResponses[keyof ScopesListResponses];
  * Endpoint: GET /v1/identity/sessions.
  */
 export type SessionListSessionsData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/sessions';
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/sessions';
 };
 
 /**
@@ -8903,30 +8903,30 @@ export type SessionListSessionsData = {
  * Endpoint: GET /v1/identity/sessions.
  */
 export type SessionListSessionsErrors = {
-  /**
-   * Bad Request
-   */
-  400: ProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -8944,10 +8944,10 @@ export type SessionListSessionsError = SessionListSessionsErrors[keyof SessionLi
  * Endpoint: GET /v1/identity/sessions.
  */
 export type SessionListSessionsResponses = {
-  /**
-   * OK
-   */
-  200: Array<SessionDto>;
+    /**
+     * OK
+     */
+    200: Array<SessionDto>;
 };
 
 /**
@@ -8965,15 +8965,15 @@ export type SessionListSessionsResponse = SessionListSessionsResponses[keyof Ses
  * Endpoint: DELETE /v1/identity/sessions/{sessionId}.
  */
 export type SessionRevokeSessionData = {
-  body?: never;
-  path: {
-    /**
-     * Session ID returned by the session list, not an access token.
-     */
-    sessionId: string;
-  };
-  query?: never;
-  url: '/v1/identity/sessions/{sessionId}';
+    body?: never;
+    path: {
+        /**
+         * Session ID returned by the session list, not an access token.
+         */
+        sessionId: string;
+    };
+    query?: never;
+    url: '/v1/identity/sessions/{sessionId}';
 };
 
 /**
@@ -8983,30 +8983,30 @@ export type SessionRevokeSessionData = {
  * Endpoint: DELETE /v1/identity/sessions/{sessionId}.
  */
 export type SessionRevokeSessionErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -9024,10 +9024,10 @@ export type SessionRevokeSessionError = SessionRevokeSessionErrors[keyof Session
  * Endpoint: DELETE /v1/identity/sessions/{sessionId}.
  */
 export type SessionRevokeSessionResponses = {
-  /**
-   * No Content
-   */
-  204: void;
+    /**
+     * No Content
+     */
+    204: void;
 };
 
 /**
@@ -9045,10 +9045,10 @@ export type SessionRevokeSessionResponse = SessionRevokeSessionResponses[keyof S
  * Endpoint: GET /v1/identity/setup/status.
  */
 export type SetupGetStatusData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/setup/status';
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/setup/status';
 };
 
 /**
@@ -9058,30 +9058,30 @@ export type SetupGetStatusData = {
  * Endpoint: GET /v1/identity/setup/status.
  */
 export type SetupGetStatusErrors = {
-  /**
-   * Bad Request
-   */
-  400: ProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -9099,10 +9099,10 @@ export type SetupGetStatusError = SetupGetStatusErrors[keyof SetupGetStatusError
  * Endpoint: GET /v1/identity/setup/status.
  */
 export type SetupGetStatusResponses = {
-  /**
-   * OK
-   */
-  200: SetupStatusResponse;
+    /**
+     * OK
+     */
+    200: SetupStatusResponse;
 };
 
 /**
@@ -9120,10 +9120,10 @@ export type SetupGetStatusResponse = SetupGetStatusResponses[keyof SetupGetStatu
  * Endpoint: POST /v1/identity/setup/admin.
  */
 export type SetupCreateAdminData = {
-  body: CreateAdminRequest;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/setup/admin';
+    body: CreateAdminRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/setup/admin';
 };
 
 /**
@@ -9133,34 +9133,34 @@ export type SetupCreateAdminData = {
  * Endpoint: POST /v1/identity/setup/admin.
  */
 export type SetupCreateAdminErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Conflict
-   */
-  409: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Conflict
+     */
+    409: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -9178,10 +9178,10 @@ export type SetupCreateAdminError = SetupCreateAdminErrors[keyof SetupCreateAdmi
  * Endpoint: POST /v1/identity/setup/admin.
  */
 export type SetupCreateAdminResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -9191,14 +9191,14 @@ export type SetupCreateAdminResponses = {
  * Endpoint: GET /v1/identity/users.
  */
 export type UsersGetUsersData = {
-  body?: never;
-  path?: never;
-  query?: {
-    search?: string;
-    first?: number | string;
-    max?: number | string;
-  };
-  url: '/v1/identity/users';
+    body?: never;
+    path?: never;
+    query?: {
+        search?: string;
+        first?: number | string;
+        max?: number | string;
+    };
+    url: '/v1/identity/users';
 };
 
 /**
@@ -9208,30 +9208,30 @@ export type UsersGetUsersData = {
  * Endpoint: GET /v1/identity/users.
  */
 export type UsersGetUsersErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -9249,10 +9249,10 @@ export type UsersGetUsersError = UsersGetUsersErrors[keyof UsersGetUsersErrors];
  * Endpoint: GET /v1/identity/users.
  */
 export type UsersGetUsersResponses = {
-  /**
-   * OK
-   */
-  200: PagedResultOfUserDto;
+    /**
+     * OK
+     */
+    200: PagedResultOfUserDto;
 };
 
 /**
@@ -9270,10 +9270,10 @@ export type UsersGetUsersResponse = UsersGetUsersResponses[keyof UsersGetUsersRe
  * Endpoint: POST /v1/identity/users.
  */
 export type UsersCreateUserData = {
-  body: CreateUserRequest;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/users';
+    body: CreateUserRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/users';
 };
 
 /**
@@ -9283,30 +9283,30 @@ export type UsersCreateUserData = {
  * Endpoint: POST /v1/identity/users.
  */
 export type UsersCreateUserErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -9324,10 +9324,10 @@ export type UsersCreateUserError = UsersCreateUserErrors[keyof UsersCreateUserEr
  * Endpoint: POST /v1/identity/users.
  */
 export type UsersCreateUserResponses = {
-  /**
-   * Created
-   */
-  201: UserDto;
+    /**
+     * Created
+     */
+    201: UserDto;
 };
 
 /**
@@ -9345,12 +9345,12 @@ export type UsersCreateUserResponse = UsersCreateUserResponses[keyof UsersCreate
  * Endpoint: GET /v1/identity/users/{id}.
  */
 export type UsersGetUserByIdData = {
-  body?: never;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/v1/identity/users/{id}';
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/identity/users/{id}';
 };
 
 /**
@@ -9360,30 +9360,30 @@ export type UsersGetUserByIdData = {
  * Endpoint: GET /v1/identity/users/{id}.
  */
 export type UsersGetUserByIdErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -9401,10 +9401,10 @@ export type UsersGetUserByIdError = UsersGetUserByIdErrors[keyof UsersGetUserByI
  * Endpoint: GET /v1/identity/users/{id}.
  */
 export type UsersGetUserByIdResponses = {
-  /**
-   * OK
-   */
-  200: UserDto;
+    /**
+     * OK
+     */
+    200: UserDto;
 };
 
 /**
@@ -9422,10 +9422,10 @@ export type UsersGetUserByIdResponse = UsersGetUserByIdResponses[keyof UsersGetU
  * Endpoint: GET /v1/identity/users/me.
  */
 export type UsersGetCurrentUserData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/v1/identity/users/me';
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/identity/users/me';
 };
 
 /**
@@ -9435,30 +9435,30 @@ export type UsersGetCurrentUserData = {
  * Endpoint: GET /v1/identity/users/me.
  */
 export type UsersGetCurrentUserErrors = {
-  /**
-   * Bad Request
-   */
-  400: ProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -9476,10 +9476,10 @@ export type UsersGetCurrentUserError = UsersGetCurrentUserErrors[keyof UsersGetC
  * Endpoint: GET /v1/identity/users/me.
  */
 export type UsersGetCurrentUserResponses = {
-  /**
-   * OK
-   */
-  200: CurrentUserResponse;
+    /**
+     * OK
+     */
+    200: CurrentUserResponse;
 };
 
 /**
@@ -9497,12 +9497,12 @@ export type UsersGetCurrentUserResponse = UsersGetCurrentUserResponses[keyof Use
  * Endpoint: POST /v1/identity/users/{id}/deactivate.
  */
 export type UsersDeactivateUserData = {
-  body?: never;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/v1/identity/users/{id}/deactivate';
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/identity/users/{id}/deactivate';
 };
 
 /**
@@ -9512,30 +9512,30 @@ export type UsersDeactivateUserData = {
  * Endpoint: POST /v1/identity/users/{id}/deactivate.
  */
 export type UsersDeactivateUserErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -9553,10 +9553,10 @@ export type UsersDeactivateUserError = UsersDeactivateUserErrors[keyof UsersDeac
  * Endpoint: POST /v1/identity/users/{id}/deactivate.
  */
 export type UsersDeactivateUserResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -9566,12 +9566,12 @@ export type UsersDeactivateUserResponses = {
  * Endpoint: POST /v1/identity/users/{id}/activate.
  */
 export type UsersActivateUserData = {
-  body?: never;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/v1/identity/users/{id}/activate';
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/identity/users/{id}/activate';
 };
 
 /**
@@ -9581,30 +9581,30 @@ export type UsersActivateUserData = {
  * Endpoint: POST /v1/identity/users/{id}/activate.
  */
 export type UsersActivateUserErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -9622,10 +9622,10 @@ export type UsersActivateUserError = UsersActivateUserErrors[keyof UsersActivate
  * Endpoint: POST /v1/identity/users/{id}/activate.
  */
 export type UsersActivateUserResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -9635,12 +9635,12 @@ export type UsersActivateUserResponses = {
  * Endpoint: POST /v1/identity/users/{userId}/roles.
  */
 export type UsersAssignRoleData = {
-  body: AssignRoleRequest;
-  path: {
-    userId: string;
-  };
-  query?: never;
-  url: '/v1/identity/users/{userId}/roles';
+    body: AssignRoleRequest;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/v1/identity/users/{userId}/roles';
 };
 
 /**
@@ -9650,30 +9650,30 @@ export type UsersAssignRoleData = {
  * Endpoint: POST /v1/identity/users/{userId}/roles.
  */
 export type UsersAssignRoleErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -9691,10 +9691,10 @@ export type UsersAssignRoleError = UsersAssignRoleErrors[keyof UsersAssignRoleEr
  * Endpoint: POST /v1/identity/users/{userId}/roles.
  */
 export type UsersAssignRoleResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -9704,13 +9704,13 @@ export type UsersAssignRoleResponses = {
  * Endpoint: DELETE /v1/identity/users/{userId}/roles/{roleName}.
  */
 export type UsersRemoveRoleData = {
-  body?: never;
-  path: {
-    userId: string;
-    roleName: string;
-  };
-  query?: never;
-  url: '/v1/identity/users/{userId}/roles/{roleName}';
+    body?: never;
+    path: {
+        userId: string;
+        roleName: string;
+    };
+    query?: never;
+    url: '/v1/identity/users/{userId}/roles/{roleName}';
 };
 
 /**
@@ -9720,30 +9720,30 @@ export type UsersRemoveRoleData = {
  * Endpoint: DELETE /v1/identity/users/{userId}/roles/{roleName}.
  */
 export type UsersRemoveRoleErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -9761,10 +9761,10 @@ export type UsersRemoveRoleError = UsersRemoveRoleErrors[keyof UsersRemoveRoleEr
  * Endpoint: DELETE /v1/identity/users/{userId}/roles/{roleName}.
  */
 export type UsersRemoveRoleResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -9774,15 +9774,15 @@ export type UsersRemoveRoleResponses = {
  * Endpoint: GET /v1/inquiries.
  */
 export type InquiriesGetAllData = {
-  body?: never;
-  path?: never;
-  query?: {
-    /**
-     * Optional status name, matched case-insensitively. Unrecognized text is ignored.
-     */
-    status?: string;
-  };
-  url: '/v1/inquiries';
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Optional status name, matched case-insensitively. Unrecognized text is ignored.
+         */
+        status?: string;
+    };
+    url: '/v1/inquiries';
 };
 
 /**
@@ -9792,30 +9792,30 @@ export type InquiriesGetAllData = {
  * Endpoint: GET /v1/inquiries.
  */
 export type InquiriesGetAllErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -9833,10 +9833,10 @@ export type InquiriesGetAllError = InquiriesGetAllErrors[keyof InquiriesGetAllEr
  * Endpoint: GET /v1/inquiries.
  */
 export type InquiriesGetAllResponses = {
-  /**
-   * OK
-   */
-  200: Array<InquiryResponse>;
+    /**
+     * OK
+     */
+    200: Array<InquiryResponse>;
 };
 
 /**
@@ -9854,10 +9854,10 @@ export type InquiriesGetAllResponse = InquiriesGetAllResponses[keyof InquiriesGe
  * Endpoint: POST /v1/inquiries.
  */
 export type InquiriesSubmitData = {
-  body: SubmitInquiryRequest;
-  path?: never;
-  query?: never;
-  url: '/v1/inquiries';
+    body: SubmitInquiryRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/inquiries';
 };
 
 /**
@@ -9867,30 +9867,30 @@ export type InquiriesSubmitData = {
  * Endpoint: POST /v1/inquiries.
  */
 export type InquiriesSubmitErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -9908,10 +9908,10 @@ export type InquiriesSubmitError = InquiriesSubmitErrors[keyof InquiriesSubmitEr
  * Endpoint: POST /v1/inquiries.
  */
 export type InquiriesSubmitResponses = {
-  /**
-   * OK
-   */
-  200: InquiryResponse;
+    /**
+     * OK
+     */
+    200: InquiryResponse;
 };
 
 /**
@@ -9929,10 +9929,10 @@ export type InquiriesSubmitResponse = InquiriesSubmitResponses[keyof InquiriesSu
  * Endpoint: GET /v1/inquiries/submitted.
  */
 export type InquiriesGetSubmittedData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/v1/inquiries/submitted';
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/inquiries/submitted';
 };
 
 /**
@@ -9942,30 +9942,30 @@ export type InquiriesGetSubmittedData = {
  * Endpoint: GET /v1/inquiries/submitted.
  */
 export type InquiriesGetSubmittedErrors = {
-  /**
-   * Bad Request
-   */
-  400: ProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -9983,10 +9983,10 @@ export type InquiriesGetSubmittedError = InquiriesGetSubmittedErrors[keyof Inqui
  * Endpoint: GET /v1/inquiries/submitted.
  */
 export type InquiriesGetSubmittedResponses = {
-  /**
-   * OK
-   */
-  200: Array<InquiryResponse>;
+    /**
+     * OK
+     */
+    200: Array<InquiryResponse>;
 };
 
 /**
@@ -10004,12 +10004,12 @@ export type InquiriesGetSubmittedResponse = InquiriesGetSubmittedResponses[keyof
  * Endpoint: GET /v1/inquiries/{id}.
  */
 export type InquiriesGetByIdData = {
-  body?: never;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/v1/inquiries/{id}';
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/inquiries/{id}';
 };
 
 /**
@@ -10019,30 +10019,30 @@ export type InquiriesGetByIdData = {
  * Endpoint: GET /v1/inquiries/{id}.
  */
 export type InquiriesGetByIdErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -10060,10 +10060,10 @@ export type InquiriesGetByIdError = InquiriesGetByIdErrors[keyof InquiriesGetByI
  * Endpoint: GET /v1/inquiries/{id}.
  */
 export type InquiriesGetByIdResponses = {
-  /**
-   * OK
-   */
-  200: InquiryResponse;
+    /**
+     * OK
+     */
+    200: InquiryResponse;
 };
 
 /**
@@ -10081,12 +10081,12 @@ export type InquiriesGetByIdResponse = InquiriesGetByIdResponses[keyof Inquiries
  * Endpoint: PATCH /v1/inquiries/{id}/status.
  */
 export type InquiriesUpdateStatusData = {
-  body: UpdateInquiryStatusRequest;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/v1/inquiries/{id}/status';
+    body: UpdateInquiryStatusRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/inquiries/{id}/status';
 };
 
 /**
@@ -10096,30 +10096,30 @@ export type InquiriesUpdateStatusData = {
  * Endpoint: PATCH /v1/inquiries/{id}/status.
  */
 export type InquiriesUpdateStatusErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -10137,10 +10137,10 @@ export type InquiriesUpdateStatusError = InquiriesUpdateStatusErrors[keyof Inqui
  * Endpoint: PATCH /v1/inquiries/{id}/status.
  */
 export type InquiriesUpdateStatusResponses = {
-  /**
-   * OK
-   */
-  200: InquiryResponse;
+    /**
+     * OK
+     */
+    200: InquiryResponse;
 };
 
 /**
@@ -10158,12 +10158,12 @@ export type InquiriesUpdateStatusResponse = InquiriesUpdateStatusResponses[keyof
  * Endpoint: GET /v1/inquiries/{id}/comments.
  */
 export type InquiriesGetCommentsData = {
-  body?: never;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/v1/inquiries/{id}/comments';
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/inquiries/{id}/comments';
 };
 
 /**
@@ -10173,30 +10173,30 @@ export type InquiriesGetCommentsData = {
  * Endpoint: GET /v1/inquiries/{id}/comments.
  */
 export type InquiriesGetCommentsErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -10214,10 +10214,10 @@ export type InquiriesGetCommentsError = InquiriesGetCommentsErrors[keyof Inquiri
  * Endpoint: GET /v1/inquiries/{id}/comments.
  */
 export type InquiriesGetCommentsResponses = {
-  /**
-   * OK
-   */
-  200: Array<InquiryCommentResponse>;
+    /**
+     * OK
+     */
+    200: Array<InquiryCommentResponse>;
 };
 
 /**
@@ -10235,12 +10235,12 @@ export type InquiriesGetCommentsResponse = InquiriesGetCommentsResponses[keyof I
  * Endpoint: POST /v1/inquiries/{id}/comments.
  */
 export type InquiriesAddCommentData = {
-  body: AddInquiryCommentRequest;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/v1/inquiries/{id}/comments';
+    body: AddInquiryCommentRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/inquiries/{id}/comments';
 };
 
 /**
@@ -10250,30 +10250,30 @@ export type InquiriesAddCommentData = {
  * Endpoint: POST /v1/inquiries/{id}/comments.
  */
 export type InquiriesAddCommentErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -10291,10 +10291,10 @@ export type InquiriesAddCommentError = InquiriesAddCommentErrors[keyof Inquiries
  * Endpoint: POST /v1/inquiries/{id}/comments.
  */
 export type InquiriesAddCommentResponses = {
-  /**
-   * Created
-   */
-  201: InquiryCommentCreatedResponse;
+    /**
+     * Created
+     */
+    201: InquiryCommentCreatedResponse;
 };
 
 /**
@@ -10312,19 +10312,19 @@ export type InquiriesAddCommentResponse = InquiriesAddCommentResponses[keyof Inq
  * Endpoint: GET /v1/notifications.
  */
 export type NotificationsGetNotificationsData = {
-  body?: never;
-  path?: never;
-  query?: {
-    /**
-     * One-based page number; defaults to 1.
-     */
-    pageNumber?: number | string;
-    /**
-     * Number of notifications per page; defaults to 20.
-     */
-    pageSize?: number | string;
-  };
-  url: '/v1/notifications';
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * One-based page number; defaults to 1.
+         */
+        pageNumber?: number | string;
+        /**
+         * Number of notifications per page; defaults to 20.
+         */
+        pageSize?: number | string;
+    };
+    url: '/v1/notifications';
 };
 
 /**
@@ -10334,30 +10334,30 @@ export type NotificationsGetNotificationsData = {
  * Endpoint: GET /v1/notifications.
  */
 export type NotificationsGetNotificationsErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -10375,10 +10375,10 @@ export type NotificationsGetNotificationsError = NotificationsGetNotificationsEr
  * Endpoint: GET /v1/notifications.
  */
 export type NotificationsGetNotificationsResponses = {
-  /**
-   * OK
-   */
-  200: PagedNotificationResponse;
+    /**
+     * OK
+     */
+    200: PagedNotificationResponse;
 };
 
 /**
@@ -10396,10 +10396,10 @@ export type NotificationsGetNotificationsResponse = NotificationsGetNotification
  * Endpoint: GET /v1/notifications/unread-count.
  */
 export type NotificationsGetUnreadCountData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/v1/notifications/unread-count';
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/notifications/unread-count';
 };
 
 /**
@@ -10409,30 +10409,30 @@ export type NotificationsGetUnreadCountData = {
  * Endpoint: GET /v1/notifications/unread-count.
  */
 export type NotificationsGetUnreadCountErrors = {
-  /**
-   * Bad Request
-   */
-  400: ProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -10450,10 +10450,10 @@ export type NotificationsGetUnreadCountError = NotificationsGetUnreadCountErrors
  * Endpoint: GET /v1/notifications/unread-count.
  */
 export type NotificationsGetUnreadCountResponses = {
-  /**
-   * OK
-   */
-  200: UnreadCountResponse;
+    /**
+     * OK
+     */
+    200: UnreadCountResponse;
 };
 
 /**
@@ -10471,12 +10471,12 @@ export type NotificationsGetUnreadCountResponse = NotificationsGetUnreadCountRes
  * Endpoint: POST /v1/notifications/{id}/read.
  */
 export type NotificationsMarkAsReadData = {
-  body?: never;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/v1/notifications/{id}/read';
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/notifications/{id}/read';
 };
 
 /**
@@ -10486,30 +10486,30 @@ export type NotificationsMarkAsReadData = {
  * Endpoint: POST /v1/notifications/{id}/read.
  */
 export type NotificationsMarkAsReadErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -10527,10 +10527,10 @@ export type NotificationsMarkAsReadError = NotificationsMarkAsReadErrors[keyof N
  * Endpoint: POST /v1/notifications/{id}/read.
  */
 export type NotificationsMarkAsReadResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -10540,10 +10540,10 @@ export type NotificationsMarkAsReadResponses = {
  * Endpoint: POST /v1/notifications/read-all.
  */
 export type NotificationsMarkAllAsReadData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/v1/notifications/read-all';
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/notifications/read-all';
 };
 
 /**
@@ -10553,30 +10553,30 @@ export type NotificationsMarkAllAsReadData = {
  * Endpoint: POST /v1/notifications/read-all.
  */
 export type NotificationsMarkAllAsReadErrors = {
-  /**
-   * Bad Request
-   */
-  400: ProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -10594,10 +10594,10 @@ export type NotificationsMarkAllAsReadError = NotificationsMarkAllAsReadErrors[k
  * Endpoint: POST /v1/notifications/read-all.
  */
 export type NotificationsMarkAllAsReadResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -10607,10 +10607,10 @@ export type NotificationsMarkAllAsReadResponses = {
  * Endpoint: GET /v1/admin/push/config/web-push/keys.
  */
 export type PushConfigurationGetWebPushKeysData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/v1/admin/push/config/web-push/keys';
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/push/config/web-push/keys';
 };
 
 /**
@@ -10620,30 +10620,30 @@ export type PushConfigurationGetWebPushKeysData = {
  * Endpoint: GET /v1/admin/push/config/web-push/keys.
  */
 export type PushConfigurationGetWebPushKeysErrors = {
-  /**
-   * Bad Request
-   */
-  400: ProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -10661,10 +10661,10 @@ export type PushConfigurationGetWebPushKeysError = PushConfigurationGetWebPushKe
  * Endpoint: GET /v1/admin/push/config/web-push/keys.
  */
 export type PushConfigurationGetWebPushKeysResponses = {
-  /**
-   * OK
-   */
-  200: Array<WebPushKeyVersion>;
+    /**
+     * OK
+     */
+    200: Array<WebPushKeyVersion>;
 };
 
 /**
@@ -10682,13 +10682,13 @@ export type PushConfigurationGetWebPushKeysResponse = PushConfigurationGetWebPus
  * Endpoint: POST /v1/admin/push/config/web-push/keys.
  */
 export type PushConfigurationRotateWebPushKeyData = {
-  /**
-   * VAPID subject as a mailto address or an HTTPS URI.
-   */
-  body: RotateWebPushKeyRequest;
-  path?: never;
-  query?: never;
-  url: '/v1/admin/push/config/web-push/keys';
+    /**
+     * VAPID subject as a mailto address or an HTTPS URI.
+     */
+    body: RotateWebPushKeyRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/push/config/web-push/keys';
 };
 
 /**
@@ -10698,30 +10698,30 @@ export type PushConfigurationRotateWebPushKeyData = {
  * Endpoint: POST /v1/admin/push/config/web-push/keys.
  */
 export type PushConfigurationRotateWebPushKeyErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -10739,10 +10739,10 @@ export type PushConfigurationRotateWebPushKeyError = PushConfigurationRotateWebP
  * Endpoint: POST /v1/admin/push/config/web-push/keys.
  */
 export type PushConfigurationRotateWebPushKeyResponses = {
-  /**
-   * OK
-   */
-  200: WebPushPublicKey;
+    /**
+     * OK
+     */
+    200: WebPushPublicKey;
 };
 
 /**
@@ -10760,12 +10760,12 @@ export type PushConfigurationRotateWebPushKeyResponse = PushConfigurationRotateW
  * Endpoint: DELETE /v1/admin/push/config/web-push/keys/{keyId}.
  */
 export type PushConfigurationRetireWebPushKeyData = {
-  body?: never;
-  path: {
-    keyId: string;
-  };
-  query?: never;
-  url: '/v1/admin/push/config/web-push/keys/{keyId}';
+    body?: never;
+    path: {
+        keyId: string;
+    };
+    query?: never;
+    url: '/v1/admin/push/config/web-push/keys/{keyId}';
 };
 
 /**
@@ -10775,30 +10775,30 @@ export type PushConfigurationRetireWebPushKeyData = {
  * Endpoint: DELETE /v1/admin/push/config/web-push/keys/{keyId}.
  */
 export type PushConfigurationRetireWebPushKeyErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -10816,10 +10816,10 @@ export type PushConfigurationRetireWebPushKeyError = PushConfigurationRetireWebP
  * Endpoint: DELETE /v1/admin/push/config/web-push/keys/{keyId}.
  */
 export type PushConfigurationRetireWebPushKeyResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -10829,10 +10829,10 @@ export type PushConfigurationRetireWebPushKeyResponses = {
  * Endpoint: GET /v1/admin/push/config.
  */
 export type PushConfigurationGetTenantPushConfigData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/v1/admin/push/config';
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/push/config';
 };
 
 /**
@@ -10842,30 +10842,30 @@ export type PushConfigurationGetTenantPushConfigData = {
  * Endpoint: GET /v1/admin/push/config.
  */
 export type PushConfigurationGetTenantPushConfigErrors = {
-  /**
-   * Bad Request
-   */
-  400: ProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -10883,14 +10883,14 @@ export type PushConfigurationGetTenantPushConfigError = PushConfigurationGetTena
  * Endpoint: GET /v1/admin/push/config.
  */
 export type PushConfigurationGetTenantPushConfigResponses = {
-  /**
-   * OK
-   */
-  200: TenantPushConfigResponse;
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * OK
+     */
+    200: TenantPushConfigResponse;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -10908,10 +10908,10 @@ export type PushConfigurationGetTenantPushConfigResponse = PushConfigurationGetT
  * Endpoint: PUT /v1/admin/push/config.
  */
 export type PushConfigurationUpsertTenantPushConfigData = {
-  body: UpsertTenantPushConfigRequest;
-  path?: never;
-  query?: never;
-  url: '/v1/admin/push/config';
+    body: UpsertTenantPushConfigRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/push/config';
 };
 
 /**
@@ -10921,30 +10921,30 @@ export type PushConfigurationUpsertTenantPushConfigData = {
  * Endpoint: PUT /v1/admin/push/config.
  */
 export type PushConfigurationUpsertTenantPushConfigErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -10962,10 +10962,10 @@ export type PushConfigurationUpsertTenantPushConfigError = PushConfigurationUpse
  * Endpoint: PUT /v1/admin/push/config.
  */
 export type PushConfigurationUpsertTenantPushConfigResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -10975,10 +10975,10 @@ export type PushConfigurationUpsertTenantPushConfigResponses = {
  * Endpoint: PATCH /v1/admin/push/config/enabled.
  */
 export type PushConfigurationSetTenantPushEnabledData = {
-  body: SetTenantPushEnabledRequest;
-  path?: never;
-  query?: never;
-  url: '/v1/admin/push/config/enabled';
+    body: SetTenantPushEnabledRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/push/config/enabled';
 };
 
 /**
@@ -10988,30 +10988,30 @@ export type PushConfigurationSetTenantPushEnabledData = {
  * Endpoint: PATCH /v1/admin/push/config/enabled.
  */
 export type PushConfigurationSetTenantPushEnabledErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -11029,10 +11029,10 @@ export type PushConfigurationSetTenantPushEnabledError = PushConfigurationSetTen
  * Endpoint: PATCH /v1/admin/push/config/enabled.
  */
 export type PushConfigurationSetTenantPushEnabledResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -11042,12 +11042,12 @@ export type PushConfigurationSetTenantPushEnabledResponses = {
  * Endpoint: DELETE /v1/admin/push/config/{platform}.
  */
 export type PushConfigurationRemoveTenantPushConfigData = {
-  body?: never;
-  path: {
-    platform: PushPlatform;
-  };
-  query?: never;
-  url: '/v1/admin/push/config/{platform}';
+    body?: never;
+    path: {
+        platform: PushPlatform;
+    };
+    query?: never;
+    url: '/v1/admin/push/config/{platform}';
 };
 
 /**
@@ -11057,30 +11057,30 @@ export type PushConfigurationRemoveTenantPushConfigData = {
  * Endpoint: DELETE /v1/admin/push/config/{platform}.
  */
 export type PushConfigurationRemoveTenantPushConfigErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -11098,10 +11098,10 @@ export type PushConfigurationRemoveTenantPushConfigError = PushConfigurationRemo
  * Endpoint: DELETE /v1/admin/push/config/{platform}.
  */
 export type PushConfigurationRemoveTenantPushConfigResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -11111,10 +11111,10 @@ export type PushConfigurationRemoveTenantPushConfigResponses = {
  * Endpoint: GET /v1/push/web-push/public-key.
  */
 export type PushDevicesGetWebPushPublicKeyData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/v1/push/web-push/public-key';
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/push/web-push/public-key';
 };
 
 /**
@@ -11124,34 +11124,34 @@ export type PushDevicesGetWebPushPublicKeyData = {
  * Endpoint: GET /v1/push/web-push/public-key.
  */
 export type PushDevicesGetWebPushPublicKeyErrors = {
-  /**
-   * Bad Request
-   */
-  400: ProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Conflict
-   */
-  409: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Conflict
+     */
+    409: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -11169,10 +11169,10 @@ export type PushDevicesGetWebPushPublicKeyError = PushDevicesGetWebPushPublicKey
  * Endpoint: GET /v1/push/web-push/public-key.
  */
 export type PushDevicesGetWebPushPublicKeyResponses = {
-  /**
-   * OK
-   */
-  200: WebPushPublicKey;
+    /**
+     * OK
+     */
+    200: WebPushPublicKey;
 };
 
 /**
@@ -11190,10 +11190,10 @@ export type PushDevicesGetWebPushPublicKeyResponse = PushDevicesGetWebPushPublic
  * Endpoint: GET /v1/push/devices.
  */
 export type PushDevicesGetUserDevicesData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/v1/push/devices';
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/push/devices';
 };
 
 /**
@@ -11203,30 +11203,30 @@ export type PushDevicesGetUserDevicesData = {
  * Endpoint: GET /v1/push/devices.
  */
 export type PushDevicesGetUserDevicesErrors = {
-  /**
-   * Bad Request
-   */
-  400: ProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -11244,10 +11244,10 @@ export type PushDevicesGetUserDevicesError = PushDevicesGetUserDevicesErrors[key
  * Endpoint: GET /v1/push/devices.
  */
 export type PushDevicesGetUserDevicesResponses = {
-  /**
-   * OK
-   */
-  200: Array<DeviceRegistrationResponse>;
+    /**
+     * OK
+     */
+    200: Array<DeviceRegistrationResponse>;
 };
 
 /**
@@ -11265,10 +11265,10 @@ export type PushDevicesGetUserDevicesResponse = PushDevicesGetUserDevicesRespons
  * Endpoint: POST /v1/push/devices.
  */
 export type PushDevicesRegisterDeviceData = {
-  body: RegisterDeviceRequest;
-  path?: never;
-  query?: never;
-  url: '/v1/push/devices';
+    body: RegisterDeviceRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/push/devices';
 };
 
 /**
@@ -11278,34 +11278,34 @@ export type PushDevicesRegisterDeviceData = {
  * Endpoint: POST /v1/push/devices.
  */
 export type PushDevicesRegisterDeviceErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Conflict
-   */
-  409: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Conflict
+     */
+    409: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -11323,10 +11323,10 @@ export type PushDevicesRegisterDeviceError = PushDevicesRegisterDeviceErrors[key
  * Endpoint: POST /v1/push/devices.
  */
 export type PushDevicesRegisterDeviceResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -11336,12 +11336,12 @@ export type PushDevicesRegisterDeviceResponses = {
  * Endpoint: DELETE /v1/push/devices/{id}.
  */
 export type PushDevicesDeregisterDeviceData = {
-  body?: never;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/v1/push/devices/{id}';
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/push/devices/{id}';
 };
 
 /**
@@ -11351,30 +11351,30 @@ export type PushDevicesDeregisterDeviceData = {
  * Endpoint: DELETE /v1/push/devices/{id}.
  */
 export type PushDevicesDeregisterDeviceErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -11392,10 +11392,10 @@ export type PushDevicesDeregisterDeviceError = PushDevicesDeregisterDeviceErrors
  * Endpoint: DELETE /v1/push/devices/{id}.
  */
 export type PushDevicesDeregisterDeviceResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -11405,10 +11405,10 @@ export type PushDevicesDeregisterDeviceResponses = {
  * Endpoint: POST /v1/push/send.
  */
 export type PushDevicesSendPushData = {
-  body: SendPushRequest;
-  path?: never;
-  query?: never;
-  url: '/v1/push/send';
+    body: SendPushRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/push/send';
 };
 
 /**
@@ -11418,34 +11418,34 @@ export type PushDevicesSendPushData = {
  * Endpoint: POST /v1/push/send.
  */
 export type PushDevicesSendPushErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Conflict
-   */
-  409: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Conflict
+     */
+    409: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -11463,10 +11463,10 @@ export type PushDevicesSendPushError = PushDevicesSendPushErrors[keyof PushDevic
  * Endpoint: POST /v1/push/send.
  */
 export type PushDevicesSendPushResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -11476,10 +11476,10 @@ export type PushDevicesSendPushResponses = {
  * Endpoint: GET /v1/notification-settings.
  */
 export type UserNotificationSettingsGetUserNotificationSettingsData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/v1/notification-settings';
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/notification-settings';
 };
 
 /**
@@ -11489,30 +11489,30 @@ export type UserNotificationSettingsGetUserNotificationSettingsData = {
  * Endpoint: GET /v1/notification-settings.
  */
 export type UserNotificationSettingsGetUserNotificationSettingsErrors = {
-  /**
-   * Bad Request
-   */
-  400: ProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -11530,10 +11530,10 @@ export type UserNotificationSettingsGetUserNotificationSettingsError = UserNotif
  * Endpoint: GET /v1/notification-settings.
  */
 export type UserNotificationSettingsGetUserNotificationSettingsResponses = {
-  /**
-   * OK
-   */
-  200: UserNotificationSettingsResponse;
+    /**
+     * OK
+     */
+    200: UserNotificationSettingsResponse;
 };
 
 /**
@@ -11551,10 +11551,10 @@ export type UserNotificationSettingsGetUserNotificationSettingsResponse = UserNo
  * Endpoint: PUT /v1/notification-settings/channel.
  */
 export type UserNotificationSettingsSetChannelEnabledData = {
-  body: SetChannelEnabledRequest;
-  path?: never;
-  query?: never;
-  url: '/v1/notification-settings/channel';
+    body: SetChannelEnabledRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/notification-settings/channel';
 };
 
 /**
@@ -11564,30 +11564,30 @@ export type UserNotificationSettingsSetChannelEnabledData = {
  * Endpoint: PUT /v1/notification-settings/channel.
  */
 export type UserNotificationSettingsSetChannelEnabledErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -11605,10 +11605,10 @@ export type UserNotificationSettingsSetChannelEnabledError = UserNotificationSet
  * Endpoint: PUT /v1/notification-settings/channel.
  */
 export type UserNotificationSettingsSetChannelEnabledResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -11618,10 +11618,10 @@ export type UserNotificationSettingsSetChannelEnabledResponses = {
  * Endpoint: PUT /v1/notification-settings/type.
  */
 export type UserNotificationSettingsSetNotificationTypeEnabledData = {
-  body: SetNotificationTypeEnabledRequest;
-  path?: never;
-  query?: never;
-  url: '/v1/notification-settings/type';
+    body: SetNotificationTypeEnabledRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/notification-settings/type';
 };
 
 /**
@@ -11631,30 +11631,30 @@ export type UserNotificationSettingsSetNotificationTypeEnabledData = {
  * Endpoint: PUT /v1/notification-settings/type.
  */
 export type UserNotificationSettingsSetNotificationTypeEnabledErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -11672,10 +11672,10 @@ export type UserNotificationSettingsSetNotificationTypeEnabledError = UserNotifi
  * Endpoint: PUT /v1/notification-settings/type.
  */
 export type UserNotificationSettingsSetNotificationTypeEnabledResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -11685,10 +11685,10 @@ export type UserNotificationSettingsSetNotificationTypeEnabledResponses = {
  * Endpoint: POST /v1/storage/buckets.
  */
 export type StorageCreateBucketData = {
-  body: CreateBucketRequest;
-  path?: never;
-  query?: never;
-  url: '/v1/storage/buckets';
+    body: CreateBucketRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/storage/buckets';
 };
 
 /**
@@ -11698,34 +11698,34 @@ export type StorageCreateBucketData = {
  * Endpoint: POST /v1/storage/buckets.
  */
 export type StorageCreateBucketErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Conflict
-   */
-  409: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Conflict
+     */
+    409: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -11743,10 +11743,10 @@ export type StorageCreateBucketError = StorageCreateBucketErrors[keyof StorageCr
  * Endpoint: POST /v1/storage/buckets.
  */
 export type StorageCreateBucketResponses = {
-  /**
-   * Created
-   */
-  201: BucketResponse;
+    /**
+     * Created
+     */
+    201: BucketResponse;
 };
 
 /**
@@ -11764,20 +11764,20 @@ export type StorageCreateBucketResponse = StorageCreateBucketResponses[keyof Sto
  * Endpoint: DELETE /v1/storage/buckets/{name}.
  */
 export type StorageDeleteBucketData = {
-  body?: never;
-  path: {
-    /**
-     * Name of the bucket to delete.
-     */
-    name: string;
-  };
-  query?: {
-    /**
-     * Whether to delete the bucket and all of its files. Defaults to false.
-     */
-    force?: boolean;
-  };
-  url: '/v1/storage/buckets/{name}';
+    body?: never;
+    path: {
+        /**
+         * Name of the bucket to delete.
+         */
+        name: string;
+    };
+    query?: {
+        /**
+         * Whether to delete the bucket and all of its files. Defaults to false.
+         */
+        force?: boolean;
+    };
+    url: '/v1/storage/buckets/{name}';
 };
 
 /**
@@ -11787,30 +11787,30 @@ export type StorageDeleteBucketData = {
  * Endpoint: DELETE /v1/storage/buckets/{name}.
  */
 export type StorageDeleteBucketErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -11828,10 +11828,10 @@ export type StorageDeleteBucketError = StorageDeleteBucketErrors[keyof StorageDe
  * Endpoint: DELETE /v1/storage/buckets/{name}.
  */
 export type StorageDeleteBucketResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -11841,12 +11841,12 @@ export type StorageDeleteBucketResponses = {
  * Endpoint: GET /v1/storage/buckets/{name}.
  */
 export type StorageGetBucketData = {
-  body?: never;
-  path: {
-    name: string;
-  };
-  query?: never;
-  url: '/v1/storage/buckets/{name}';
+    body?: never;
+    path: {
+        name: string;
+    };
+    query?: never;
+    url: '/v1/storage/buckets/{name}';
 };
 
 /**
@@ -11856,30 +11856,30 @@ export type StorageGetBucketData = {
  * Endpoint: GET /v1/storage/buckets/{name}.
  */
 export type StorageGetBucketErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -11897,10 +11897,10 @@ export type StorageGetBucketError = StorageGetBucketErrors[keyof StorageGetBucke
  * Endpoint: GET /v1/storage/buckets/{name}.
  */
 export type StorageGetBucketResponses = {
-  /**
-   * OK
-   */
-  200: BucketResponse;
+    /**
+     * OK
+     */
+    200: BucketResponse;
 };
 
 /**
@@ -11918,21 +11918,21 @@ export type StorageGetBucketResponse = StorageGetBucketResponses[keyof StorageGe
  * Endpoint: POST /v1/storage/upload.
  */
 export type StorageUploadData = {
-  /**
-   * File contents and filename supplied as multipart form data.
-   */
-  body: {
-    file?: IFormFile;
-  } & {
-    bucket?: string;
-  } & {
-    path?: string;
-  } & {
-    isPublic?: boolean;
-  };
-  path?: never;
-  query?: never;
-  url: '/v1/storage/upload';
+    /**
+     * File contents and filename supplied as multipart form data.
+     */
+    body: {
+        file?: IFormFile;
+    } & {
+        bucket?: string;
+    } & {
+        path?: string;
+    } & {
+        isPublic?: boolean;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/storage/upload';
 };
 
 /**
@@ -11942,30 +11942,30 @@ export type StorageUploadData = {
  * Endpoint: POST /v1/storage/upload.
  */
 export type StorageUploadErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -11983,10 +11983,10 @@ export type StorageUploadError = StorageUploadErrors[keyof StorageUploadErrors];
  * Endpoint: POST /v1/storage/upload.
  */
 export type StorageUploadResponses = {
-  /**
-   * Created
-   */
-  201: UploadResponse;
+    /**
+     * Created
+     */
+    201: UploadResponse;
 };
 
 /**
@@ -12004,12 +12004,12 @@ export type StorageUploadResponse = StorageUploadResponses[keyof StorageUploadRe
  * Endpoint: DELETE /v1/storage/files/{id}.
  */
 export type StorageDeleteData = {
-  body?: never;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/v1/storage/files/{id}';
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/storage/files/{id}';
 };
 
 /**
@@ -12019,30 +12019,30 @@ export type StorageDeleteData = {
  * Endpoint: DELETE /v1/storage/files/{id}.
  */
 export type StorageDeleteErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -12060,10 +12060,10 @@ export type StorageDeleteError = StorageDeleteErrors[keyof StorageDeleteErrors];
  * Endpoint: DELETE /v1/storage/files/{id}.
  */
 export type StorageDeleteResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -12073,12 +12073,12 @@ export type StorageDeleteResponses = {
  * Endpoint: GET /v1/storage/files/{id}.
  */
 export type StorageGetFileData = {
-  body?: never;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/v1/storage/files/{id}';
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/storage/files/{id}';
 };
 
 /**
@@ -12088,30 +12088,30 @@ export type StorageGetFileData = {
  * Endpoint: GET /v1/storage/files/{id}.
  */
 export type StorageGetFileErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -12129,10 +12129,10 @@ export type StorageGetFileError = StorageGetFileErrors[keyof StorageGetFileError
  * Endpoint: GET /v1/storage/files/{id}.
  */
 export type StorageGetFileResponses = {
-  /**
-   * OK
-   */
-  200: FileMetadataResponse;
+    /**
+     * OK
+     */
+    200: FileMetadataResponse;
 };
 
 /**
@@ -12150,12 +12150,12 @@ export type StorageGetFileResponse = StorageGetFileResponses[keyof StorageGetFil
  * Endpoint: GET /v1/storage/files/{id}/download.
  */
 export type StorageDownloadData = {
-  body?: never;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/v1/storage/files/{id}/download';
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/storage/files/{id}/download';
 };
 
 /**
@@ -12165,30 +12165,30 @@ export type StorageDownloadData = {
  * Endpoint: GET /v1/storage/files/{id}/download.
  */
 export type StorageDownloadErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -12206,27 +12206,27 @@ export type StorageDownloadError = StorageDownloadErrors[keyof StorageDownloadEr
  * Endpoint: GET /v1/storage/files.
  */
 export type StorageListFilesData = {
-  body?: never;
-  path?: never;
-  query?: {
-    /**
-     * Name of an existing bucket in the current tenant.
-     */
-    bucket?: string;
-    /**
-     * Optional prefix of the stored folder path, not an exact folder match; empty or whitespace applies no filter.
-     */
-    path?: string;
-    /**
-     * One-based page number; defaults to 1.
-     */
-    page?: number | string;
-    /**
-     * Number of files per page; defaults to 20.
-     */
-    pageSize?: number | string;
-  };
-  url: '/v1/storage/files';
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Name of an existing bucket in the current tenant.
+         */
+        bucket?: string;
+        /**
+         * Optional prefix of the stored folder path, not an exact folder match; empty or whitespace applies no filter.
+         */
+        path?: string;
+        /**
+         * One-based page number; defaults to 1.
+         */
+        page?: number | string;
+        /**
+         * Number of files per page; defaults to 20.
+         */
+        pageSize?: number | string;
+    };
+    url: '/v1/storage/files';
 };
 
 /**
@@ -12236,30 +12236,30 @@ export type StorageListFilesData = {
  * Endpoint: GET /v1/storage/files.
  */
 export type StorageListFilesErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -12277,10 +12277,10 @@ export type StorageListFilesError = StorageListFilesErrors[keyof StorageListFile
  * Endpoint: GET /v1/storage/files.
  */
 export type StorageListFilesResponses = {
-  /**
-   * OK
-   */
-  200: PagedResultOfFileMetadataResponse;
+    /**
+     * OK
+     */
+    200: PagedResultOfFileMetadataResponse;
 };
 
 /**
@@ -12298,10 +12298,10 @@ export type StorageListFilesResponse = StorageListFilesResponses[keyof StorageLi
  * Endpoint: POST /v1/storage/presigned-upload.
  */
 export type StorageGetPresignedUploadUrlData = {
-  body: PresignedUploadRequest;
-  path?: never;
-  query?: never;
-  url: '/v1/storage/presigned-upload';
+    body: PresignedUploadRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/storage/presigned-upload';
 };
 
 /**
@@ -12311,30 +12311,30 @@ export type StorageGetPresignedUploadUrlData = {
  * Endpoint: POST /v1/storage/presigned-upload.
  */
 export type StorageGetPresignedUploadUrlErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -12352,10 +12352,10 @@ export type StorageGetPresignedUploadUrlError = StorageGetPresignedUploadUrlErro
  * Endpoint: POST /v1/storage/presigned-upload.
  */
 export type StorageGetPresignedUploadUrlResponses = {
-  /**
-   * OK
-   */
-  200: PresignedUploadResponse;
+    /**
+     * OK
+     */
+    200: PresignedUploadResponse;
 };
 
 /**
@@ -12373,12 +12373,12 @@ export type StorageGetPresignedUploadUrlResponse = StorageGetPresignedUploadUrlR
  * Endpoint: POST /v1/storage/files/{id}/complete.
  */
 export type StorageCompletePresignedUploadData = {
-  body?: never;
-  path: {
-    id: string;
-  };
-  query?: never;
-  url: '/v1/storage/files/{id}/complete';
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/storage/files/{id}/complete';
 };
 
 /**
@@ -12388,30 +12388,30 @@ export type StorageCompletePresignedUploadData = {
  * Endpoint: POST /v1/storage/files/{id}/complete.
  */
 export type StorageCompletePresignedUploadErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -12429,10 +12429,10 @@ export type StorageCompletePresignedUploadError = StorageCompletePresignedUpload
  * Endpoint: POST /v1/storage/files/{id}/complete.
  */
 export type StorageCompletePresignedUploadResponses = {
-  /**
-   * OK
-   */
-  200: CompleteUploadResponse;
+    /**
+     * OK
+     */
+    200: CompleteUploadResponse;
 };
 
 /**
@@ -12450,20 +12450,20 @@ export type StorageCompletePresignedUploadResponse = StorageCompletePresignedUpl
  * Endpoint: GET /v1/storage/files/{id}/presigned-url.
  */
 export type StorageGetPresignedDownloadUrlData = {
-  body?: never;
-  path: {
-    /**
-     * Stored file identifier.
-     */
-    id: string;
-  };
-  query?: {
-    /**
-     * Requested URL lifetime in minutes; defaults to 60 and is capped by the server's maximum download lifetime.
-     */
-    expiryMinutes?: number | string;
-  };
-  url: '/v1/storage/files/{id}/presigned-url';
+    body?: never;
+    path: {
+        /**
+         * Stored file identifier.
+         */
+        id: string;
+    };
+    query?: {
+        /**
+         * Requested URL lifetime in minutes; defaults to 60 and is capped by the server's maximum download lifetime.
+         */
+        expiryMinutes?: number | string;
+    };
+    url: '/v1/storage/files/{id}/presigned-url';
 };
 
 /**
@@ -12473,30 +12473,30 @@ export type StorageGetPresignedDownloadUrlData = {
  * Endpoint: GET /v1/storage/files/{id}/presigned-url.
  */
 export type StorageGetPresignedDownloadUrlErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -12514,10 +12514,10 @@ export type StorageGetPresignedDownloadUrlError = StorageGetPresignedDownloadUrl
  * Endpoint: GET /v1/storage/files/{id}/presigned-url.
  */
 export type StorageGetPresignedDownloadUrlResponses = {
-  /**
-   * OK
-   */
-  200: PresignedUrlResponse;
+    /**
+     * OK
+     */
+    200: PresignedUrlResponse;
 };
 
 /**
@@ -12535,10 +12535,10 @@ export type StorageGetPresignedDownloadUrlResponse = StorageGetPresignedDownload
  * Endpoint: GET /v1/storage/config.
  */
 export type StorageSettingsGetConfigData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/v1/storage/config';
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/storage/config';
 };
 
 /**
@@ -12548,30 +12548,30 @@ export type StorageSettingsGetConfigData = {
  * Endpoint: GET /v1/storage/config.
  */
 export type StorageSettingsGetConfigErrors = {
-  /**
-   * Bad Request
-   */
-  400: ProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -12589,10 +12589,10 @@ export type StorageSettingsGetConfigError = StorageSettingsGetConfigErrors[keyof
  * Endpoint: GET /v1/storage/config.
  */
 export type StorageSettingsGetConfigResponses = {
-  /**
-   * OK
-   */
-  200: ResolvedSettingsConfig;
+    /**
+     * OK
+     */
+    200: ResolvedSettingsConfig;
 };
 
 /**
@@ -12610,15 +12610,15 @@ export type StorageSettingsGetConfigResponse = StorageSettingsGetConfigResponses
  * Endpoint: DELETE /v1/storage/settings/tenant.
  */
 export type StorageSettingsDeleteTenantSettingData = {
-  body?: never;
-  path?: never;
-  query?: {
-    /**
-     * Registered storage key or a key beginning with custom.
-     */
-    key?: string;
-  };
-  url: '/v1/storage/settings/tenant';
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Registered storage key or a key beginning with custom.
+         */
+        key?: string;
+    };
+    url: '/v1/storage/settings/tenant';
 };
 
 /**
@@ -12628,30 +12628,30 @@ export type StorageSettingsDeleteTenantSettingData = {
  * Endpoint: DELETE /v1/storage/settings/tenant.
  */
 export type StorageSettingsDeleteTenantSettingErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -12669,10 +12669,10 @@ export type StorageSettingsDeleteTenantSettingError = StorageSettingsDeleteTenan
  * Endpoint: DELETE /v1/storage/settings/tenant.
  */
 export type StorageSettingsDeleteTenantSettingResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -12682,10 +12682,10 @@ export type StorageSettingsDeleteTenantSettingResponses = {
  * Endpoint: GET /v1/storage/settings/tenant.
  */
 export type StorageSettingsGetTenantSettingsData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/v1/storage/settings/tenant';
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/storage/settings/tenant';
 };
 
 /**
@@ -12695,30 +12695,30 @@ export type StorageSettingsGetTenantSettingsData = {
  * Endpoint: GET /v1/storage/settings/tenant.
  */
 export type StorageSettingsGetTenantSettingsErrors = {
-  /**
-   * Bad Request
-   */
-  400: ProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -12736,10 +12736,10 @@ export type StorageSettingsGetTenantSettingsError = StorageSettingsGetTenantSett
  * Endpoint: GET /v1/storage/settings/tenant.
  */
 export type StorageSettingsGetTenantSettingsResponses = {
-  /**
-   * OK
-   */
-  200: Array<ResolvedSetting>;
+    /**
+     * OK
+     */
+    200: Array<ResolvedSetting>;
 };
 
 /**
@@ -12757,10 +12757,10 @@ export type StorageSettingsGetTenantSettingsResponse = StorageSettingsGetTenantS
  * Endpoint: PUT /v1/storage/settings/tenant.
  */
 export type StorageSettingsUpsertTenantSettingData = {
-  body: SettingUpdateRequest;
-  path?: never;
-  query?: never;
-  url: '/v1/storage/settings/tenant';
+    body: SettingUpdateRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/storage/settings/tenant';
 };
 
 /**
@@ -12770,30 +12770,30 @@ export type StorageSettingsUpsertTenantSettingData = {
  * Endpoint: PUT /v1/storage/settings/tenant.
  */
 export type StorageSettingsUpsertTenantSettingErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -12811,10 +12811,10 @@ export type StorageSettingsUpsertTenantSettingError = StorageSettingsUpsertTenan
  * Endpoint: PUT /v1/storage/settings/tenant.
  */
 export type StorageSettingsUpsertTenantSettingResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -12824,15 +12824,15 @@ export type StorageSettingsUpsertTenantSettingResponses = {
  * Endpoint: DELETE /v1/storage/settings/user.
  */
 export type StorageSettingsDeleteUserSettingData = {
-  body?: never;
-  path?: never;
-  query?: {
-    /**
-     * Registered storage key or a key beginning with custom.
-     */
-    key?: string;
-  };
-  url: '/v1/storage/settings/user';
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Registered storage key or a key beginning with custom.
+         */
+        key?: string;
+    };
+    url: '/v1/storage/settings/user';
 };
 
 /**
@@ -12842,30 +12842,30 @@ export type StorageSettingsDeleteUserSettingData = {
  * Endpoint: DELETE /v1/storage/settings/user.
  */
 export type StorageSettingsDeleteUserSettingErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -12883,10 +12883,10 @@ export type StorageSettingsDeleteUserSettingError = StorageSettingsDeleteUserSet
  * Endpoint: DELETE /v1/storage/settings/user.
  */
 export type StorageSettingsDeleteUserSettingResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };
 
 /**
@@ -12896,10 +12896,10 @@ export type StorageSettingsDeleteUserSettingResponses = {
  * Endpoint: GET /v1/storage/settings/user.
  */
 export type StorageSettingsGetUserSettingsData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/v1/storage/settings/user';
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/storage/settings/user';
 };
 
 /**
@@ -12909,30 +12909,30 @@ export type StorageSettingsGetUserSettingsData = {
  * Endpoint: GET /v1/storage/settings/user.
  */
 export type StorageSettingsGetUserSettingsErrors = {
-  /**
-   * Bad Request
-   */
-  400: ProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -12950,10 +12950,10 @@ export type StorageSettingsGetUserSettingsError = StorageSettingsGetUserSettings
  * Endpoint: GET /v1/storage/settings/user.
  */
 export type StorageSettingsGetUserSettingsResponses = {
-  /**
-   * OK
-   */
-  200: Array<ResolvedSetting>;
+    /**
+     * OK
+     */
+    200: Array<ResolvedSetting>;
 };
 
 /**
@@ -12971,10 +12971,10 @@ export type StorageSettingsGetUserSettingsResponse = StorageSettingsGetUserSetti
  * Endpoint: PUT /v1/storage/settings/user.
  */
 export type StorageSettingsUpsertUserSettingData = {
-  body: SettingUpdateRequest;
-  path?: never;
-  query?: never;
-  url: '/v1/storage/settings/user';
+    body: SettingUpdateRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/storage/settings/user';
 };
 
 /**
@@ -12984,30 +12984,30 @@ export type StorageSettingsUpsertUserSettingData = {
  * Endpoint: PUT /v1/storage/settings/user.
  */
 export type StorageSettingsUpsertUserSettingErrors = {
-  /**
-   * Bad Request
-   */
-  400: HttpValidationProblemDetails;
-  /**
-   * Unauthorized
-   */
-  401: ProblemDetails;
-  /**
-   * Forbidden
-   */
-  403: ProblemDetails;
-  /**
-   * Not Found
-   */
-  404: ProblemDetails;
-  /**
-   * Too Many Requests
-   */
-  429: ProblemDetails;
-  /**
-   * Internal Server Error
-   */
-  500: ProblemDetails;
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
 };
 
 /**
@@ -13025,8 +13025,8 @@ export type StorageSettingsUpsertUserSettingError = StorageSettingsUpsertUserSet
  * Endpoint: PUT /v1/storage/settings/user.
  */
 export type StorageSettingsUpsertUserSettingResponses = {
-  /**
-   * No Content
-   */
-  204: unknown;
+    /**
+     * No Content
+     */
+    204: unknown;
 };

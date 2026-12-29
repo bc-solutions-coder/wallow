@@ -32,7 +32,7 @@ WORKDIR /repo
 # dependency changes rather than on every source edit. .npmrc is copied for the
 # @bc-solutions-coder scoped-registry config; the workspace dep is resolved
 # locally so no NODE_AUTH_TOKEN is needed at build time.
-COPY package.json pnpm-workspace.yaml pnpm-lock.yaml .npmrc tsconfig.base.json tsconfig.build.base.json ./
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml .pnpmfile.mjs .npmrc tsconfig.base.json tsconfig.build.base.json ./
 COPY packages/api-errors/package.json packages/api-errors/
 COPY packages/auth/package.json packages/auth/
 COPY packages/config/package.json packages/config/
