@@ -34,7 +34,7 @@ public sealed class IndependentTelemetryTests
             }
             return Results.Ok();
         });
-        await receiver.StartAsync();
+        await receiver.StartAsync(TestContext.Current.CancellationToken);
         WebApplicationBuilder builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
@@ -65,14 +65,14 @@ public sealed class IndependentTelemetryTests
             telemetry.WriteLog(LogLevel.Error, "operation.failed", attributes, error);
             return Results.StatusCode(500);
         });
-        await application.StartAsync();
+        await application.StartAsync(TestContext.Current.CancellationToken);
         using HttpClient caller = new();
         caller.DefaultRequestHeaders.Add("traceparent", "00-0123456789abcdef0123456789abcdef-0123456789abcdef-01");
         using IDisposable suppression = SuppressInstrumentationScope.Begin();
-        using HttpResponseMessage result = await caller.GetAsync(application.Urls.Single() + "/failure");
+        using HttpResponseMessage result = await caller.GetAsync(application.Urls.Single() + "/failure", TestContext.Current.CancellationToken);
         result.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
         await telemetry.FlushAsync(CancellationToken.None);
-        await metricReceived.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await metricReceived.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         await telemetry.FlushAsync(CancellationToken.None);
         string wire = JsonSerializer.Serialize(received);
         wire.Contains("0123456789abcdef0123456789abcdef", StringComparison.Ordinal).Should().BeTrue("the incoming trace is preserved");
@@ -120,17 +120,17 @@ public sealed class IndependentTelemetryTests
             await release.Task;
             return Results.Ok();
         });
-        await receiver.StartAsync();
+        await receiver.StartAsync(TestContext.Current.CancellationToken);
         using IndependentTelemetry telemetry = new(new Uri(receiver.Urls.Single()), "test.credential", "test", "proof");
         telemetry.WriteLog(LogLevel.Information, "before.shutdown", new Dictionary<string, object?>());
         await telemetry.StartAsync(CancellationToken.None);
         try
         {
-            await started.Task.WaitAsync(TimeSpan.FromSeconds(7));
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(7), TestContext.Current.CancellationToken);
             telemetry.WriteLog(LogLevel.Information, "during.shutdown", new Dictionary<string, object?>());
             Task shutdown = telemetry.StopAsync(CancellationToken.None);
             release.TrySetResult();
-            await shutdown.WaitAsync(TimeSpan.FromSeconds(6));
+            await shutdown.WaitAsync(TimeSpan.FromSeconds(6), TestContext.Current.CancellationToken);
             string.Join("", bodies).Should().Contain("during.shutdown");
             telemetry.Stats().QueuedBytes.Should().Be(0);
             telemetry.Stats().Dropped.Should().Be(0);

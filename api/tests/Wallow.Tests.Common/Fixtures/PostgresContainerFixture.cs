@@ -2,7 +2,7 @@ using Testcontainers.PostgreSql;
 
 namespace Wallow.Tests.Common.Fixtures;
 
-public class PostgresContainerFixture : IAsyncLifetime
+public sealed class PostgresContainerFixture : IAsyncLifetime
 {
     private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:18-alpine")
         .WithDatabase("wallow_test")
@@ -13,7 +13,7 @@ public class PostgresContainerFixture : IAsyncLifetime
 
     public string ConnectionString => _container.GetConnectionString();
 
-    public async Task InitializeAsync() => await _container.StartAsync();
+    public async ValueTask InitializeAsync() => await _container.StartAsync();
 
-    public async Task DisposeAsync() => await _container.DisposeAsync();
+    public async ValueTask DisposeAsync() => await _container.DisposeAsync();
 }

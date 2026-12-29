@@ -34,10 +34,9 @@ public sealed class BoundClientRefusalTests(WallowApiFactory factory)
     public async Task Authorize_ForASuspendedMembership_ReturnsAccessDeniedMembershipSuspended()
     {
         Seed seed = await SeedAsync();
-        await AuthorizationCodeFlowHarness.EnrollMemberAsync(
-            ScopedServices, seed.OrganizationId, seed.UserId, "user");
+        await AuthorizationCodeFlowHarness.EnrollMemberAsync(ScopedServices, seed.OrganizationId, seed.UserId, "user", TestContext.Current.CancellationToken);
         IMembershipReviewService review = ScopedServices.GetRequiredService<IMembershipReviewService>();
-        await review.SuspendAsync(seed.OrganizationId, seed.UserId, seed.OwnerId);
+        await review.SuspendAsync(seed.OrganizationId, seed.UserId, seed.OwnerId, TestContext.Current.CancellationToken);
 
         AuthorizeOutcome authorize = await AuthorizeAsync(seed);
 
@@ -62,14 +61,13 @@ public sealed class BoundClientRefusalTests(WallowApiFactory factory)
     public async Task Authorize_UnderRequestApproval_RecordsTheRequestAndReturnsAccessDeniedMembershipPending()
     {
         Seed seed = await SeedAsync();
-        await ScopedServices.GetRequiredService<IOrganizationService>().UpdateEnrollmentAsync(
-            seed.OrganizationId, EnrollmentPolicy.RequestApproval, null, null, seed.OwnerId);
+        await ScopedServices.GetRequiredService<IOrganizationService>().UpdateEnrollmentAsync(seed.OrganizationId, EnrollmentPolicy.RequestApproval, null, null, seed.OwnerId, TestContext.Current.CancellationToken);
 
         AuthorizeOutcome authorize = await AuthorizeAsync(seed);
 
         ShouldRefuseToRelyingParty(authorize, "membership_pending");
         IMembershipRepository memberships = ScopedServices.GetRequiredService<IMembershipRepository>();
-        Membership? recorded = await memberships.GetAsync(seed.UserId, seed.OrganizationId);
+        Membership? recorded = await memberships.GetAsync(seed.UserId, seed.OrganizationId, TestContext.Current.CancellationToken);
         recorded.Should().NotBeNull("the refusal still records the access request for review");
         recorded!.Status.Should().Be(MembershipStatus.Pending);
     }

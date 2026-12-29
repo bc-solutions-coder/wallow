@@ -15,7 +15,7 @@ public class NullSmsProviderTests
     [Fact]
     public async Task SendAsync_AlwaysReturnsSuccess()
     {
-        SmsDeliveryResult result = await _provider.SendAsync("+12025550100", "Test message");
+        SmsDeliveryResult result = await _provider.SendAsync("+12025550100", "Test message", TestContext.Current.CancellationToken);
 
         result.Success.Should().BeTrue();
         result.MessageSid.Should().Be("null-sid");
@@ -25,7 +25,7 @@ public class NullSmsProviderTests
     [Fact]
     public async Task SendAsync_WithDifferentInput_ReturnsSuccess()
     {
-        SmsDeliveryResult result = await _provider.SendAsync("+447911123456", "Another message");
+        SmsDeliveryResult result = await _provider.SendAsync("+447911123456", "Another message", TestContext.Current.CancellationToken);
 
         result.Success.Should().BeTrue();
     }
@@ -45,7 +45,7 @@ public class NullSmsProviderTests
     [Fact]
     public async Task SendAsync_WithEmptyBody_ReturnsSuccess()
     {
-        SmsDeliveryResult result = await _provider.SendAsync("+12025550100", string.Empty);
+        SmsDeliveryResult result = await _provider.SendAsync("+12025550100", string.Empty, TestContext.Current.CancellationToken);
 
         result.Success.Should().BeTrue();
         result.MessageSid.Should().Be("null-sid");
@@ -56,7 +56,7 @@ public class NullSmsProviderTests
     {
         string longMessage = new string('X', 1600);
 
-        SmsDeliveryResult result = await _provider.SendAsync("+12025550100", longMessage);
+        SmsDeliveryResult result = await _provider.SendAsync("+12025550100", longMessage, TestContext.Current.CancellationToken);
 
         result.Success.Should().BeTrue();
         result.MessageSid.Should().Be("null-sid");
@@ -66,8 +66,8 @@ public class NullSmsProviderTests
     [Fact]
     public async Task SendAsync_MultipleCalls_EachReturnsIndependentSuccess()
     {
-        SmsDeliveryResult result1 = await _provider.SendAsync("+11111111111", "First");
-        SmsDeliveryResult result2 = await _provider.SendAsync("+22222222222", "Second");
+        SmsDeliveryResult result1 = await _provider.SendAsync("+11111111111", "First", TestContext.Current.CancellationToken);
+        SmsDeliveryResult result2 = await _provider.SendAsync("+22222222222", "Second", TestContext.Current.CancellationToken);
 
         result1.Success.Should().BeTrue();
         result2.Success.Should().BeTrue();
@@ -81,7 +81,7 @@ public class NullSmsProviderTests
         FakeLogger<NullSmsProvider> fakeLogger = new();
         NullSmsProvider provider = new(fakeLogger);
 
-        await provider.SendAsync("+15551234567", "Hello there");
+        await provider.SendAsync("+15551234567", "Hello there", TestContext.Current.CancellationToken);
 
         fakeLogger.LogEntries.Should().ContainSingle();
         FakeLogEntry entry = fakeLogger.LogEntries[0];
@@ -96,8 +96,8 @@ public class NullSmsProviderTests
         FakeLogger<NullSmsProvider> fakeLogger = new();
         NullSmsProvider provider = new(fakeLogger);
 
-        await provider.SendAsync("+11111111111", "First");
-        await provider.SendAsync("+22222222222", "Second");
+        await provider.SendAsync("+11111111111", "First", TestContext.Current.CancellationToken);
+        await provider.SendAsync("+22222222222", "Second", TestContext.Current.CancellationToken);
 
         fakeLogger.LogEntries.Should().HaveCount(2);
     }
@@ -105,7 +105,7 @@ public class NullSmsProviderTests
     [Fact]
     public async Task SendAsync_WithEmptyPhoneNumber_StillReturnsSuccess()
     {
-        SmsDeliveryResult result = await _provider.SendAsync(string.Empty, "Body text");
+        SmsDeliveryResult result = await _provider.SendAsync(string.Empty, "Body text", TestContext.Current.CancellationToken);
 
         result.Success.Should().BeTrue();
         result.MessageSid.Should().Be("null-sid");
@@ -132,7 +132,7 @@ public class NullSmsProviderTests
     [Fact]
     public async Task SendAsync_ReturnsCompletedTask_Synchronously()
     {
-        Task<SmsDeliveryResult> task = _provider.SendAsync("+12025550100", "Test");
+        Task<SmsDeliveryResult> task = _provider.SendAsync("+12025550100", "Test", TestContext.Current.CancellationToken);
 
         task.IsCompletedSuccessfully.Should().BeTrue();
         SmsDeliveryResult result = await task;
@@ -153,7 +153,7 @@ public class NullSmsProviderTests
             LoggerFactory.Create(b => b.AddSimpleConsole().SetMinimumLevel(LogLevel.None))
                 .CreateLogger<NullSmsProvider>());
 
-        SmsDeliveryResult result = await provider.SendAsync("+12025550100", "Test message");
+        SmsDeliveryResult result = await provider.SendAsync("+12025550100", "Test message", TestContext.Current.CancellationToken);
 
         result.Success.Should().BeTrue();
         result.MessageSid.Should().Be("null-sid");
@@ -167,7 +167,7 @@ public class NullSmsProviderTests
         FakeLogger<NullSmsProvider> fakeLogger = new();
         NullSmsProvider provider = new(fakeLogger);
 
-        await provider.SendAsync("+10000000000", "Test body");
+        await provider.SendAsync("+10000000000", "Test body", TestContext.Current.CancellationToken);
 
         fakeLogger.LogEntries[0].FormattedMessage.Should().Contain("suppressed");
     }

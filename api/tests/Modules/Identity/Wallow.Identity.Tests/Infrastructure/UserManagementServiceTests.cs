@@ -122,7 +122,7 @@ public sealed class UserManagementServiceTests : IDisposable
         _userManager.CreateAsync(Arg.Any<WallowUser>(), Arg.Any<string>())
             .Returns(IdentityResult.Success);
 
-        Guid result = await _sut.CreateUserAsync("john@test.com", "John", "Doe", "Password123!");
+        Guid result = await _sut.CreateUserAsync("john@test.com", "John", "Doe", "Password123!", TestContext.Current.CancellationToken);
 
         result.Should().NotBeEmpty();
         await _userManager.Received(1).CreateAsync(Arg.Any<WallowUser>(), "Password123!");
@@ -136,7 +136,7 @@ public sealed class UserManagementServiceTests : IDisposable
         _userManager.CreateAsync(Arg.Any<WallowUser>(), Arg.Any<string>())
             .Returns(IdentityResult.Success);
 
-        Guid userId = await _sut.CreateUserAsync("john@test.com", "John", "Doe", "Password123!");
+        Guid userId = await _sut.CreateUserAsync("john@test.com", "John", "Doe", "Password123!", TestContext.Current.CancellationToken);
 
         _membershipRepository.Received(1).Add(Arg.Is<Membership>(m =>
             m.UserId == userId
@@ -152,7 +152,7 @@ public sealed class UserManagementServiceTests : IDisposable
         _userManager.CreateAsync(Arg.Any<WallowUser>())
             .Returns(IdentityResult.Success);
 
-        Guid result = await _sut.CreateUserAsync("john@test.com", "John", "Doe");
+        Guid result = await _sut.CreateUserAsync("john@test.com", "John", "Doe", ct: TestContext.Current.CancellationToken);
 
         result.Should().NotBeEmpty();
         await _userManager.Received(1).CreateAsync(Arg.Any<WallowUser>());
@@ -181,7 +181,7 @@ public sealed class UserManagementServiceTests : IDisposable
         Guid adminRoleId = await SeedRoleAsync("admin");
         await PersistMembershipAsync(user.Id, _organizationId, adminRoleId);
 
-        UserDto? result = await _sut.GetUserByIdAsync(userId);
+        UserDto? result = await _sut.GetUserByIdAsync(userId, TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         result!.Email.Should().Be("john@test.com");
@@ -200,7 +200,7 @@ public sealed class UserManagementServiceTests : IDisposable
         Guid adminRoleId = await SeedRoleAsync("admin");
         await PersistMembershipAsync(user.Id, Guid.NewGuid(), adminRoleId);
 
-        UserDto? result = await _sut.GetUserByIdAsync(userId);
+        UserDto? result = await _sut.GetUserByIdAsync(userId, TestContext.Current.CancellationToken);
 
         // Roles granted in another organization must not appear here.
         result.Should().NotBeNull();
@@ -217,9 +217,9 @@ public sealed class UserManagementServiceTests : IDisposable
         Guid adminRoleId = await SeedRoleAsync("admin");
         Membership membership = await PersistMembershipAsync(user.Id, _organizationId, adminRoleId);
         membership.Suspend(Guid.NewGuid(), _timeProvider);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        UserDto? result = await _sut.GetUserByIdAsync(userId);
+        UserDto? result = await _sut.GetUserByIdAsync(userId, TestContext.Current.CancellationToken);
 
         // Same rule the authorization resolver applies: only an Active membership resolves roles.
         result.Should().NotBeNull();
@@ -231,7 +231,7 @@ public sealed class UserManagementServiceTests : IDisposable
     {
         _userManager.FindByIdAsync(Arg.Any<string>()).Returns((WallowUser?)null);
 
-        UserDto? result = await _sut.GetUserByIdAsync(Guid.NewGuid());
+        UserDto? result = await _sut.GetUserByIdAsync(Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         result.Should().BeNull();
     }
@@ -246,7 +246,7 @@ public sealed class UserManagementServiceTests : IDisposable
         Guid userRoleId = await SeedRoleAsync("user");
         await PersistMembershipAsync(user.Id, _organizationId, userRoleId);
 
-        UserDto? result = await _sut.GetUserByEmailAsync("jane@test.com");
+        UserDto? result = await _sut.GetUserByEmailAsync("jane@test.com", TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         result!.Email.Should().Be("jane@test.com");
@@ -258,7 +258,7 @@ public sealed class UserManagementServiceTests : IDisposable
     {
         _userManager.FindByEmailAsync(Arg.Any<string>()).Returns((WallowUser?)null);
 
-        UserDto? result = await _sut.GetUserByEmailAsync("nobody@test.com");
+        UserDto? result = await _sut.GetUserByEmailAsync("nobody@test.com", TestContext.Current.CancellationToken);
 
         result.Should().BeNull();
     }
@@ -273,7 +273,7 @@ public sealed class UserManagementServiceTests : IDisposable
         _userManager.SetLockoutEnabledAsync(user, true).Returns(IdentityResult.Success);
         _userManager.SetLockoutEndDateAsync(user, DateTimeOffset.MaxValue).Returns(IdentityResult.Success);
 
-        await _sut.DeactivateUserAsync(userId);
+        await _sut.DeactivateUserAsync(userId, TestContext.Current.CancellationToken);
 
         await _userManager.Received(1).SetLockoutEnabledAsync(user, true);
         await _userManager.Received(1).SetLockoutEndDateAsync(user, DateTimeOffset.MaxValue);
@@ -313,7 +313,7 @@ public sealed class UserManagementServiceTests : IDisposable
         _userManager.SetLockoutEnabledAsync(user, false).Returns(IdentityResult.Success);
         _userManager.SetLockoutEndDateAsync(user, null).Returns(IdentityResult.Success);
 
-        await _sut.ActivateUserAsync(userId);
+        await _sut.ActivateUserAsync(userId, TestContext.Current.CancellationToken);
 
         await _userManager.Received(1).SetLockoutEnabledAsync(user, false);
         await _userManager.Received(1).SetLockoutEndDateAsync(user, null);
@@ -331,7 +331,7 @@ public sealed class UserManagementServiceTests : IDisposable
         _userManager.FindByIdAsync(userId.ToString()).Returns(user);
         Membership membership = SeedMembership(userId, _organizationId, userRoleId);
 
-        await _sut.AssignRoleAsync(userId, _organizationId, "admin", Guid.NewGuid());
+        await _sut.AssignRoleAsync(userId, _organizationId, "admin", Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         membership.RoleIds.Should().Contain(adminRoleId);
         await _messageBus.Received(1).PublishAsync(Arg.Is<UserRoleChangedEvent>(e =>
@@ -353,7 +353,7 @@ public sealed class UserManagementServiceTests : IDisposable
         _userManager.FindByIdAsync(userId.ToString()).Returns(user);
         Membership membership = SeedMembership(userId, _organizationId, userRoleId);
 
-        await _sut.AssignRoleAsync(userId, _organizationId, "admin", actorId);
+        await _sut.AssignRoleAsync(userId, _organizationId, "admin", actorId, TestContext.Current.CancellationToken);
 
         membership.UpdatedBy.Should().Be(actorId);
     }
@@ -370,7 +370,7 @@ public sealed class UserManagementServiceTests : IDisposable
         _userManager.FindByIdAsync(userId.ToString()).Returns(user);
         Membership membership = SeedMembership(userId, _organizationId, adminRoleId);
 
-        await _sut.RemoveRoleAsync(userId, _organizationId, "admin", actorId);
+        await _sut.RemoveRoleAsync(userId, _organizationId, "admin", actorId, TestContext.Current.CancellationToken);
 
         membership.UpdatedBy.Should().Be(actorId);
     }
@@ -415,7 +415,7 @@ public sealed class UserManagementServiceTests : IDisposable
         Membership membership = SeedMembership(userId, _organizationId, userRoleId);
         membership.AssignRole(adminRoleId, userId, _timeProvider);
 
-        await _sut.RemoveRoleAsync(userId, _organizationId, "admin", Guid.NewGuid());
+        await _sut.RemoveRoleAsync(userId, _organizationId, "admin", Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         membership.RoleIds.Should().NotContain(adminRoleId);
         await _messageBus.Received(1).PublishAsync(Arg.Is<UserRoleChangedEvent>(e =>
@@ -442,7 +442,7 @@ public sealed class UserManagementServiceTests : IDisposable
         Membership membership = SeedMembership(userId, _organizationId, userRoleId);
         membership.AssignRole(adminRoleId, userId, _timeProvider);
 
-        IReadOnlyList<string> result = await _sut.GetUserRolesAsync(userId, _organizationId);
+        IReadOnlyList<string> result = await _sut.GetUserRolesAsync(userId, _organizationId, TestContext.Current.CancellationToken);
 
         result.Should().HaveCount(2);
         result.Should().Contain("admin");
@@ -452,7 +452,7 @@ public sealed class UserManagementServiceTests : IDisposable
     [Fact]
     public async Task GetUserRolesAsync_WithoutAMembership_ReturnsEmpty()
     {
-        IReadOnlyList<string> result = await _sut.GetUserRolesAsync(Guid.NewGuid(), _organizationId);
+        IReadOnlyList<string> result = await _sut.GetUserRolesAsync(Guid.NewGuid(), _organizationId, TestContext.Current.CancellationToken);
 
         result.Should().BeEmpty();
     }
@@ -466,7 +466,7 @@ public sealed class UserManagementServiceTests : IDisposable
         _userManager.FindByIdAsync(userId.ToString()).Returns(user);
         _userManager.DeleteAsync(user).Returns(IdentityResult.Success);
 
-        await _sut.DeleteUserAsync(userId);
+        await _sut.DeleteUserAsync(userId, TestContext.Current.CancellationToken);
 
         await _userManager.Received(1).DeleteAsync(user);
     }

@@ -137,10 +137,7 @@ public sealed class OrganizationClientServiceTests : IDisposable
     [Fact]
     public async Task RegisterAsync_PublishesTheRegistrationEventThroughTheEnrolledOutbox()
     {
-        OrganizationClientRegistrationResult result = await _sut.RegisterAsync(
-            _organizationId,
-            ApplicationInput(brandingDisplayName: "Acme Portal", brandingTagline: "Sign in to Acme"),
-            _actor);
+        OrganizationClientRegistrationResult result = await _sut.RegisterAsync(_organizationId, ApplicationInput(brandingDisplayName: "Acme Portal", brandingTagline: "Sign in to Acme"), _actor, TestContext.Current.CancellationToken);
 
         AssertPublishedThroughTheEnrolledOutbox<ClientRegisteredEvent>();
         await _outbox.Received(1).PublishAsync(Arg.Is<ClientRegisteredEvent>(e =>
@@ -162,7 +159,7 @@ public sealed class OrganizationClientServiceTests : IDisposable
             "Reporting Bot",
             new ClientConfigurationInput([], [], null, []));
 
-        await _sut.RegisterAsync(_organizationId, input, new ClientActorContext(_actorId, null));
+        await _sut.RegisterAsync(_organizationId, input, new ClientActorContext(_actorId, null), TestContext.Current.CancellationToken);
 
         await _outbox.Received(1).PublishAsync(Arg.Is<ClientRegisteredEvent>(e =>
             e.Kind == OrganizationClientKind.ServiceAccount
@@ -199,8 +196,7 @@ public sealed class OrganizationClientServiceTests : IDisposable
         RegisteredClient record = OwnedClient();
         ApplicationExistsFor(record.ClientId);
 
-        OrganizationClientRegistrationResult? result = await _sut.RotateSecretAsync(
-            _organizationId, record.ClientId, revokeActiveTokens: true, _actor);
+        OrganizationClientRegistrationResult? result = await _sut.RotateSecretAsync(_organizationId, record.ClientId, revokeActiveTokens: true, _actor, ct: TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         AssertPublishedThroughTheEnrolledOutbox<ClientSecretRotatedEvent>();
@@ -215,8 +211,7 @@ public sealed class OrganizationClientServiceTests : IDisposable
     [Fact]
     public async Task RotateSecretAsync_ForAClientTheOrganizationDoesNotOwn_PublishesNothing()
     {
-        OrganizationClientRegistrationResult? result = await _sut.RotateSecretAsync(
-            _organizationId, "someone-elses-client", revokeActiveTokens: false, _actor);
+        OrganizationClientRegistrationResult? result = await _sut.RotateSecretAsync(_organizationId, "someone-elses-client", revokeActiveTokens: false, _actor, ct: TestContext.Current.CancellationToken);
 
         result.Should().BeNull();
         await AssertPublishedNothingAsync<ClientSecretRotatedEvent>();
@@ -228,7 +223,7 @@ public sealed class OrganizationClientServiceTests : IDisposable
         RegisteredClient record = OwnedClient();
         ApplicationExistsFor(record.ClientId);
 
-        OrganizationClientDto? result = await _sut.SuspendAsync(_organizationId, record.ClientId, _actor);
+        OrganizationClientDto? result = await _sut.SuspendAsync(_organizationId, record.ClientId, _actor, TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         AssertPublishedThroughTheEnrolledOutbox<ClientSuspendedEvent>();
@@ -246,7 +241,7 @@ public sealed class OrganizationClientServiceTests : IDisposable
         record.Suspend();
         ApplicationExistsFor(record.ClientId);
 
-        OrganizationClientDto? result = await _sut.ReinstateAsync(_organizationId, record.ClientId, _actor);
+        OrganizationClientDto? result = await _sut.ReinstateAsync(_organizationId, record.ClientId, _actor, TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         AssertPublishedThroughTheEnrolledOutbox<ClientReinstatedEvent>();
@@ -268,8 +263,7 @@ public sealed class OrganizationClientServiceTests : IDisposable
         _adminEmails.ResolveAsync(_organizationId, Arg.Any<CancellationToken>())
             .Returns(["owner@acme.test"]);
 
-        OrganizationClientDto? result = await _sut.SuspendByPlatformAsync(
-            _organizationId, record.ClientId, "Terms violation", _actor);
+        OrganizationClientDto? result = await _sut.SuspendByPlatformAsync(_organizationId, record.ClientId, "Terms violation", _actor, TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         AssertPublishedThroughTheEnrolledOutbox<ClientSuspendedByPlatformEvent>();
@@ -291,8 +285,7 @@ public sealed class OrganizationClientServiceTests : IDisposable
         record.SuspendByPlatform("Terms violation", _actorId, TimeProvider.System);
         ApplicationExistsFor(record.ClientId);
 
-        OrganizationClientDto? result = await _sut.ReinstateByPlatformAsync(
-            _organizationId, record.ClientId, _actor);
+        OrganizationClientDto? result = await _sut.ReinstateByPlatformAsync(_organizationId, record.ClientId, _actor, TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         AssertPublishedThroughTheEnrolledOutbox<ClientReinstatedByPlatformEvent>();
@@ -308,7 +301,7 @@ public sealed class OrganizationClientServiceTests : IDisposable
     {
         RegisteredClient record = OwnedClient();
 
-        bool deleted = await _sut.DeleteAsync(_organizationId, record.ClientId, _actor);
+        bool deleted = await _sut.DeleteAsync(_organizationId, record.ClientId, _actor, TestContext.Current.CancellationToken);
 
         deleted.Should().BeTrue();
         AssertPublishedThroughTheEnrolledOutbox<ClientDeletedEvent>();
@@ -328,7 +321,7 @@ public sealed class OrganizationClientServiceTests : IDisposable
         _registeredClients.GetByClientIdAsync(foreign.ClientId, Arg.Any<CancellationToken>())
             .Returns(foreign);
 
-        bool deleted = await _sut.DeleteAsync(_organizationId, foreign.ClientId, _actor);
+        bool deleted = await _sut.DeleteAsync(_organizationId, foreign.ClientId, _actor, TestContext.Current.CancellationToken);
 
         deleted.Should().BeFalse();
         await AssertPublishedNothingAsync<ClientDeletedEvent>();

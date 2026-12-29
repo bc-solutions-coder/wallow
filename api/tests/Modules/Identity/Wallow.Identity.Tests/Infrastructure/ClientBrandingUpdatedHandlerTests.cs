@@ -71,7 +71,7 @@ public sealed class ClientBrandingUpdatedHandlerTests
         await _sut.HandleAsync(Event(), CancellationToken.None);
 
         await _applicationManager.DidNotReceiveWithAnyArgs()
-            .UpdateAsync(default!, default(OpenIddictApplicationDescriptor)!, default);
+            .UpdateAsync(default!, default(OpenIddictApplicationDescriptor)!, TestContext.Current.CancellationToken);
     }
 
     /// <summary>
@@ -89,7 +89,7 @@ public sealed class ClientBrandingUpdatedHandlerTests
         await _sut.HandleAsync(Event(), CancellationToken.None);
 
         await _applicationManager.DidNotReceiveWithAnyArgs()
-            .UpdateAsync(default!, default(OpenIddictApplicationDescriptor)!, default);
+            .UpdateAsync(default!, default(OpenIddictApplicationDescriptor)!, TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -100,8 +100,8 @@ public sealed class ClientBrandingUpdatedHandlerTests
 
         await _sut.HandleAsync(Event(), CancellationToken.None);
 
-        await _brandingProvider.DidNotReceiveWithAnyArgs().FindCurrentDisplayNameAsync(default!, default);
+        await _brandingProvider.DidNotReceiveWithAnyArgs().FindCurrentDisplayNameAsync(default!, TestContext.Current.CancellationToken);
         await _applicationManager.DidNotReceiveWithAnyArgs()
-            .UpdateAsync(default!, default(OpenIddictApplicationDescriptor)!, default);
+            .UpdateAsync(default!, default(OpenIddictApplicationDescriptor)!, TestContext.Current.CancellationToken);
     }
 }

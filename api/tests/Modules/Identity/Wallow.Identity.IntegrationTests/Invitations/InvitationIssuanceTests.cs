@@ -38,7 +38,7 @@ public class InvitationIssuanceTests(WallowApiFactory factory) : IdentityIntegra
         List<Invitation> issued = await DbContext.Invitations
             .IgnoreQueryFilters()
             .Where(i => i.TenantId == TenantId.Create(organizationId))
-            .ToListAsync();
+            .ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         issued.Should().ContainSingle();
     }
@@ -70,7 +70,7 @@ public class InvitationIssuanceTests(WallowApiFactory factory) : IdentityIntegra
 
         bool any = await DbContext.Invitations
             .IgnoreQueryFilters()
-            .AnyAsync(i => i.TenantId == TenantId.Create(organizationId));
+            .AnyAsync(i => i.TenantId == TenantId.Create(organizationId), cancellationToken: TestContext.Current.CancellationToken);
 
         any.Should().BeFalse();
     }

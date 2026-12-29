@@ -48,13 +48,13 @@ public sealed class LocalStorageProviderTests : IDisposable
         using MemoryStream stream = new(content);
 
 
-        string etag = await _provider.UploadAsync(stream, key, "text/plain");
+        string etag = await _provider.UploadAsync(stream, key, "text/plain", TestContext.Current.CancellationToken);
 
 
         etag.Should().NotBeNullOrEmpty();
         string filePath = Path.Combine(_tempPath, key.Replace('/', Path.DirectorySeparatorChar));
         File.Exists(filePath).Should().BeTrue();
-        byte[] savedContent = await File.ReadAllBytesAsync(filePath);
+        byte[] savedContent = await File.ReadAllBytesAsync(filePath, TestContext.Current.CancellationToken);
         savedContent.Should().BeEquivalentTo(content);
     }
 
@@ -66,7 +66,7 @@ public sealed class LocalStorageProviderTests : IDisposable
         using MemoryStream stream = new([1, 2, 3]);
 
 
-        await _provider.UploadAsync(stream, key, "application/pdf");
+        await _provider.UploadAsync(stream, key, "application/pdf", TestContext.Current.CancellationToken);
 
 
         string filePath = Path.Combine(_tempPath, key.Replace('/', Path.DirectorySeparatorChar));
@@ -80,12 +80,12 @@ public sealed class LocalStorageProviderTests : IDisposable
         string key = "test/download.txt";
         byte[] content = "Download test content"u8.ToArray();
         using MemoryStream uploadStream = new(content);
-        await _provider.UploadAsync(uploadStream, key, "text/plain");
+        await _provider.UploadAsync(uploadStream, key, "text/plain", TestContext.Current.CancellationToken);
 
 
-        await using Stream downloadStream = await _provider.DownloadAsync(key);
+        await using Stream downloadStream = await _provider.DownloadAsync(key, TestContext.Current.CancellationToken);
         using MemoryStream memoryStream = new();
-        await downloadStream.CopyToAsync(memoryStream);
+        await downloadStream.CopyToAsync(memoryStream, TestContext.Current.CancellationToken);
 
 
         memoryStream.ToArray().Should().BeEquivalentTo(content);
@@ -110,13 +110,13 @@ public sealed class LocalStorageProviderTests : IDisposable
 
         string key = "test/delete.txt";
         using MemoryStream stream = new([1, 2, 3]);
-        await _provider.UploadAsync(stream, key, "text/plain");
+        await _provider.UploadAsync(stream, key, "text/plain", TestContext.Current.CancellationToken);
 
         string filePath = Path.Combine(_tempPath, key.Replace('/', Path.DirectorySeparatorChar));
         File.Exists(filePath).Should().BeTrue();
 
 
-        await _provider.DeleteAsync(key);
+        await _provider.DeleteAsync(key, TestContext.Current.CancellationToken);
 
 
         File.Exists(filePath).Should().BeFalse();
@@ -141,10 +141,10 @@ public sealed class LocalStorageProviderTests : IDisposable
 
         string key = "test/exists.txt";
         using MemoryStream stream = new([1, 2, 3]);
-        await _provider.UploadAsync(stream, key, "text/plain");
+        await _provider.UploadAsync(stream, key, "text/plain", TestContext.Current.CancellationToken);
 
 
-        bool exists = await _provider.ExistsAsync(key);
+        bool exists = await _provider.ExistsAsync(key, TestContext.Current.CancellationToken);
 
 
         exists.Should().BeTrue();
@@ -157,7 +157,7 @@ public sealed class LocalStorageProviderTests : IDisposable
         string key = "non-existent/file.txt";
 
 
-        bool exists = await _provider.ExistsAsync(key);
+        bool exists = await _provider.ExistsAsync(key, TestContext.Current.CancellationToken);
 
 
         exists.Should().BeFalse();
@@ -170,7 +170,7 @@ public sealed class LocalStorageProviderTests : IDisposable
         string key = "test/presigned.txt";
 
 
-        string url = await _provider.GetPresignedUrlAsync(key, TimeSpan.FromHours(1), forUpload: false);
+        string url = await _provider.GetPresignedUrlAsync(key, TimeSpan.FromHours(1), forUpload: false, ct: TestContext.Current.CancellationToken);
 
 
 
@@ -188,7 +188,7 @@ public sealed class LocalStorageProviderTests : IDisposable
         string key = "test/upload-target.txt";
 
 
-        string url = await _provider.GetPresignedUrlAsync(key, TimeSpan.FromMinutes(15), forUpload: true);
+        string url = await _provider.GetPresignedUrlAsync(key, TimeSpan.FromMinutes(15), forUpload: true, ct: TestContext.Current.CancellationToken);
 
 
         url.Should().StartWith("http://localhost:5001/v1/storage/local/files?");
@@ -204,7 +204,7 @@ public sealed class LocalStorageProviderTests : IDisposable
     public async Task GetPresignedUrlAsync_EmbedsExpiryDerivedFromRequestedLifetime()
     {
         DateTimeOffset before = DateTimeOffset.UtcNow;
-        string url = await _provider.GetPresignedUrlAsync("test/file.txt", TimeSpan.FromMinutes(15), forUpload: false);
+        string url = await _provider.GetPresignedUrlAsync("test/file.txt", TimeSpan.FromMinutes(15), forUpload: false, ct: TestContext.Current.CancellationToken);
         DateTimeOffset after = DateTimeOffset.UtcNow;
 
         (_, long expires, _) = ParsePresignedQuery(url);
@@ -247,7 +247,7 @@ public sealed class LocalStorageProviderTests : IDisposable
         });
         LocalStorageProvider provider = new(options, _signer);
 
-        string url = await provider.GetPresignedUrlAsync("test/file.txt", TimeSpan.FromHours(1));
+        string url = await provider.GetPresignedUrlAsync("test/file.txt", TimeSpan.FromHours(1), ct: TestContext.Current.CancellationToken);
 
         url.Should().StartWith("http://localhost:5001/v1/storage/local/files?");
     }
@@ -262,7 +262,7 @@ public sealed class LocalStorageProviderTests : IDisposable
         byte[] content = "test content"u8.ToArray();
         using MemoryStream stream = new(content);
 
-        string etag = await _provider.UploadAsync(stream, key, "text/plain");
+        string etag = await _provider.UploadAsync(stream, key, "text/plain", TestContext.Current.CancellationToken);
 
         etag.Should().NotBeNullOrEmpty();
         string filePath = Path.Combine(_tempPath, key.Replace('/', Path.DirectorySeparatorChar));
@@ -274,14 +274,14 @@ public sealed class LocalStorageProviderTests : IDisposable
     {
         string key = "test/overwrite.txt";
         using MemoryStream firstStream = new("first"u8.ToArray());
-        await _provider.UploadAsync(firstStream, key, "text/plain");
+        await _provider.UploadAsync(firstStream, key, "text/plain", TestContext.Current.CancellationToken);
 
         byte[] newContent = "second"u8.ToArray();
         using MemoryStream secondStream = new(newContent);
-        await _provider.UploadAsync(secondStream, key, "text/plain");
+        await _provider.UploadAsync(secondStream, key, "text/plain", TestContext.Current.CancellationToken);
 
         string filePath = Path.Combine(_tempPath, key.Replace('/', Path.DirectorySeparatorChar));
-        byte[] savedContent = await File.ReadAllBytesAsync(filePath);
+        byte[] savedContent = await File.ReadAllBytesAsync(filePath, TestContext.Current.CancellationToken);
         savedContent.Should().BeEquivalentTo(newContent);
     }
 
@@ -298,7 +298,7 @@ public sealed class LocalStorageProviderTests : IDisposable
         });
         LocalStorageProvider provider = new(options, _signer);
 
-        string url = await provider.GetPresignedUrlAsync("test/file.txt", TimeSpan.FromHours(1));
+        string url = await provider.GetPresignedUrlAsync("test/file.txt", TimeSpan.FromHours(1), ct: TestContext.Current.CancellationToken);
 
         url.Should().NotContain("//v1");
         url.Should().StartWith("http://localhost:5001/v1/storage/local/files?");
@@ -310,11 +310,11 @@ public sealed class LocalStorageProviderTests : IDisposable
         using MemoryStream contentA = new("a"u8.ToArray());
         using MemoryStream contentB = new("b"u8.ToArray());
         using MemoryStream contentC = new("c"u8.ToArray());
-        await _provider.UploadAsync(contentA, "tenant-1/bucket/a.txt", "text/plain");
-        await _provider.UploadAsync(contentB, "tenant-1/bucket/nested/b.txt", "text/plain");
-        await _provider.UploadAsync(contentC, "client-logos/client-1/logo.png", "image/png");
+        await _provider.UploadAsync(contentA, "tenant-1/bucket/a.txt", "text/plain", TestContext.Current.CancellationToken);
+        await _provider.UploadAsync(contentB, "tenant-1/bucket/nested/b.txt", "text/plain", TestContext.Current.CancellationToken);
+        await _provider.UploadAsync(contentC, "client-logos/client-1/logo.png", "image/png", TestContext.Current.CancellationToken);
 
-        List<StorageObjectInfo> objects = await _provider.ListAsync("tenant-").ToListAsync();
+        List<StorageObjectInfo> objects = await _provider.ListAsync("tenant-", TestContext.Current.CancellationToken).ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         objects.Select(o => o.Key).Should().BeEquivalentTo(
             "tenant-1/bucket/a.txt",
@@ -335,7 +335,7 @@ public sealed class LocalStorageProviderTests : IDisposable
         });
         LocalStorageProvider provider = new(options, _signer);
 
-        List<StorageObjectInfo> objects = await provider.ListAsync("tenant-").ToListAsync();
+        List<StorageObjectInfo> objects = await provider.ListAsync("tenant-", TestContext.Current.CancellationToken).ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         objects.Should().BeEmpty();
     }

@@ -53,9 +53,9 @@ public sealed class NotificationRepositoryTests : RepositoryTestBase
         Notification notification = CreateNotification();
 
         _repository.Add(notification);
-        await Context.SaveChangesAsync();
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        Notification? result = await _repository.GetByIdAsync(notification.Id);
+        Notification? result = await _repository.GetByIdAsync(notification.Id, TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         result!.Title.Should().Be("Test Title");
@@ -65,7 +65,7 @@ public sealed class NotificationRepositoryTests : RepositoryTestBase
     [Fact]
     public async Task GetByIdAsync_WhenNotExists_ReturnsNull()
     {
-        Notification? result = await _repository.GetByIdAsync(NotificationId.New());
+        Notification? result = await _repository.GetByIdAsync(NotificationId.New(), TestContext.Current.CancellationToken);
 
         result.Should().BeNull();
     }
@@ -77,9 +77,9 @@ public sealed class NotificationRepositoryTests : RepositoryTestBase
         _repository.Add(CreateNotification(userId: userId, title: "User1"));
         _repository.Add(CreateNotification(userId: userId, title: "User2"));
         _repository.Add(CreateNotification(userId: Guid.NewGuid(), title: "OtherUser"));
-        await Context.SaveChangesAsync();
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        PagedResult<Notification> result = await _repository.GetByUserIdPagedAsync(userId, 1, 10);
+        PagedResult<Notification> result = await _repository.GetByUserIdPagedAsync(userId, 1, 10, TestContext.Current.CancellationToken);
 
         result.Items.Should().HaveCount(2);
         result.TotalCount.Should().Be(2);
@@ -91,9 +91,9 @@ public sealed class NotificationRepositoryTests : RepositoryTestBase
         Guid userId = Guid.NewGuid();
         _repository.Add(CreateNotification(userId: userId, title: "Active"));
         _repository.Add(CreateNotification(userId: userId, isArchived: true));
-        await Context.SaveChangesAsync();
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        PagedResult<Notification> result = await _repository.GetByUserIdPagedAsync(userId, 1, 10);
+        PagedResult<Notification> result = await _repository.GetByUserIdPagedAsync(userId, 1, 10, TestContext.Current.CancellationToken);
 
         result.Items.Should().HaveCount(1);
         result.Items[0].Title.Should().Be("Active");
@@ -106,9 +106,9 @@ public sealed class NotificationRepositoryTests : RepositoryTestBase
         _repository.Add(CreateNotification(userId: userId, title: "NoExpiry"));
         _repository.Add(CreateNotification(userId: userId, title: "FutureExpiry", expiresAt: DateTime.UtcNow.AddDays(1)));
         _repository.Add(CreateNotification(userId: userId, title: "Expired", expiresAt: DateTime.UtcNow.AddDays(-1)));
-        await Context.SaveChangesAsync();
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        PagedResult<Notification> result = await _repository.GetByUserIdPagedAsync(userId, 1, 10);
+        PagedResult<Notification> result = await _repository.GetByUserIdPagedAsync(userId, 1, 10, TestContext.Current.CancellationToken);
 
         result.Items.Should().HaveCount(2);
         result.Items.Should().NotContain(n => n.Title == "Expired");
@@ -123,9 +123,9 @@ public sealed class NotificationRepositoryTests : RepositoryTestBase
             _repository.Add(CreateNotification(userId: userId, title: $"Notification {i}"));
         }
 
-        await Context.SaveChangesAsync();
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        PagedResult<Notification> result = await _repository.GetByUserIdPagedAsync(userId, 1, 2);
+        PagedResult<Notification> result = await _repository.GetByUserIdPagedAsync(userId, 1, 2, TestContext.Current.CancellationToken);
 
         result.Items.Should().HaveCount(2);
         result.TotalCount.Should().Be(5);
@@ -139,9 +139,9 @@ public sealed class NotificationRepositoryTests : RepositoryTestBase
         _repository.Add(CreateNotification(userId: userId));
         _repository.Add(CreateNotification(userId: userId));
         _repository.Add(CreateNotification(userId: userId, isRead: true));
-        await Context.SaveChangesAsync();
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        int count = await _repository.GetUnreadCountAsync(userId);
+        int count = await _repository.GetUnreadCountAsync(userId, TestContext.Current.CancellationToken);
 
         count.Should().Be(2);
     }
@@ -153,12 +153,12 @@ public sealed class NotificationRepositoryTests : RepositoryTestBase
         _repository.Add(CreateNotification(userId: userId, title: "Unread1"));
         _repository.Add(CreateNotification(userId: userId, title: "Unread2"));
         _repository.Add(CreateNotification(userId: userId, isRead: true));
-        await Context.SaveChangesAsync();
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         DateTime readAt = DateTime.UtcNow;
-        await _repository.MarkAllAsReadAsync(userId, readAt);
+        await _repository.MarkAllAsReadAsync(userId, readAt, TestContext.Current.CancellationToken);
 
-        int unreadCount = await _repository.GetUnreadCountAsync(userId);
+        int unreadCount = await _repository.GetUnreadCountAsync(userId, TestContext.Current.CancellationToken);
         unreadCount.Should().Be(0);
     }
 
@@ -168,9 +168,9 @@ public sealed class NotificationRepositoryTests : RepositoryTestBase
         Notification notification = CreateNotification();
         _repository.Add(notification);
 
-        await _repository.SaveChangesAsync();
+        await _repository.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        Notification? result = await _repository.GetByIdAsync(notification.Id);
+        Notification? result = await _repository.GetByIdAsync(notification.Id, TestContext.Current.CancellationToken);
         result.Should().NotBeNull();
     }
 }

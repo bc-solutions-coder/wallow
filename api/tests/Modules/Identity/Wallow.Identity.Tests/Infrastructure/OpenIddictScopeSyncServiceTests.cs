@@ -38,7 +38,7 @@ public sealed class OpenIddictScopeSyncServiceTests : IDisposable
     {
         await GivenCatalogScopeAsync("storage.write", "Write Storage", "Access to upload files");
 
-        await _sut.SyncAsync();
+        await _sut.SyncAsync(TestContext.Current.CancellationToken);
 
         await _scopeManager.Received(1).CreateAsync(
             Arg.Is<OpenIddictScopeDescriptor>(d =>
@@ -52,7 +52,7 @@ public sealed class OpenIddictScopeSyncServiceTests : IDisposable
     [MemberData(nameof(ProtocolScopes))]
     public async Task SyncAsync_DescribesEveryProtocolScope(string name)
     {
-        await _sut.SyncAsync();
+        await _sut.SyncAsync(TestContext.Current.CancellationToken);
 
         await _scopeManager.Received(1).CreateAsync(
             Arg.Is<OpenIddictScopeDescriptor>(d =>
@@ -68,7 +68,7 @@ public sealed class OpenIddictScopeSyncServiceTests : IDisposable
         await GivenCatalogScopeAsync("storage.read", "Read Storage", "Access to read files");
         GivenDescriptor("storage.read", "Read Storage", "Access to read files");
 
-        await _sut.SyncAsync();
+        await _sut.SyncAsync(TestContext.Current.CancellationToken);
 
         await _scopeManager.DidNotReceive().UpdateAsync(
             Arg.Any<object>(), Arg.Any<OpenIddictScopeDescriptor>(), Arg.Any<CancellationToken>());
@@ -83,7 +83,7 @@ public sealed class OpenIddictScopeSyncServiceTests : IDisposable
         await GivenCatalogScopeAsync("storage.read", "Read Storage", "Access to read files");
         object existing = GivenDescriptor("storage.read", "Read Storage", "Stale wording");
 
-        await _sut.SyncAsync();
+        await _sut.SyncAsync(TestContext.Current.CancellationToken);
 
         await _scopeManager.Received(1).UpdateAsync(
             existing,

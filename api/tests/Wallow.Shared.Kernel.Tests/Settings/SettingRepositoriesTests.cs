@@ -32,7 +32,7 @@ public class SettingRepositoriesTests
         await using TestDbContext context = CreateContext();
         TenantSettingRepository<TestDbContext> repo = new(context);
 
-        TenantSettingEntity? result = await repo.GetAsync(_tenantId, "billing", "feature.enabled");
+        TenantSettingEntity? result = await repo.GetAsync(_tenantId, "billing", "feature.enabled", TestContext.Current.CancellationToken);
 
         result.Should().BeNull();
     }
@@ -43,7 +43,7 @@ public class SettingRepositoriesTests
         await using TestDbContext context = CreateContext();
         TenantSettingRepository<TestDbContext> repo = new(context);
 
-        IReadOnlyList<TenantSettingEntity> result = await repo.GetAllAsync(_tenantId, "billing");
+        IReadOnlyList<TenantSettingEntity> result = await repo.GetAllAsync(_tenantId, "billing", TestContext.Current.CancellationToken);
 
         result.Should().BeEmpty();
     }
@@ -55,9 +55,9 @@ public class SettingRepositoriesTests
         TenantSettingRepository<TestDbContext> repo = new(context);
         TenantSettingEntity entity = new(_tenantId, "billing", "feature.enabled", "true");
 
-        await repo.UpsertAsync(entity);
+        await repo.UpsertAsync(entity, TestContext.Current.CancellationToken);
 
-        IReadOnlyList<TenantSettingEntity> all = await repo.GetAllAsync(_tenantId, "billing");
+        IReadOnlyList<TenantSettingEntity> all = await repo.GetAllAsync(_tenantId, "billing", TestContext.Current.CancellationToken);
         all.Should().HaveCount(1);
         all[0].Value.Should().Be("true");
     }
@@ -68,12 +68,12 @@ public class SettingRepositoriesTests
         await using TestDbContext context = CreateContext();
         TenantSettingRepository<TestDbContext> repo = new(context);
         TenantSettingEntity entity = new(_tenantId, "billing", "feature.enabled", "false");
-        await repo.UpsertAsync(entity);
+        await repo.UpsertAsync(entity, TestContext.Current.CancellationToken);
 
         TenantSettingEntity update = new(_tenantId, "billing", "feature.enabled", "true");
-        await repo.UpsertAsync(update);
+        await repo.UpsertAsync(update, TestContext.Current.CancellationToken);
 
-        IReadOnlyList<TenantSettingEntity> all = await repo.GetAllAsync(_tenantId, "billing");
+        IReadOnlyList<TenantSettingEntity> all = await repo.GetAllAsync(_tenantId, "billing", TestContext.Current.CancellationToken);
         all.Should().HaveCount(1);
         all[0].Value.Should().Be("true");
     }
@@ -84,9 +84,9 @@ public class SettingRepositoriesTests
         await using TestDbContext context = CreateContext();
         TenantSettingRepository<TestDbContext> repo = new(context);
         TenantSettingEntity entity = new(_tenantId, "billing", "max.users", "100");
-        await repo.UpsertAsync(entity);
+        await repo.UpsertAsync(entity, TestContext.Current.CancellationToken);
 
-        TenantSettingEntity? result = await repo.GetAsync(_tenantId, "billing", "max.users");
+        TenantSettingEntity? result = await repo.GetAsync(_tenantId, "billing", "max.users", TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         result!.Value.Should().Be("100");
@@ -98,11 +98,11 @@ public class SettingRepositoriesTests
         await using TestDbContext context = CreateContext();
         TenantSettingRepository<TestDbContext> repo = new(context);
         TenantSettingEntity entity = new(_tenantId, "billing", "feature.enabled", "true");
-        await repo.UpsertAsync(entity);
+        await repo.UpsertAsync(entity, TestContext.Current.CancellationToken);
 
-        await repo.DeleteAsync(_tenantId, "billing", "feature.enabled");
+        await repo.DeleteAsync(_tenantId, "billing", "feature.enabled", TestContext.Current.CancellationToken);
 
-        IReadOnlyList<TenantSettingEntity> all = await repo.GetAllAsync(_tenantId, "billing");
+        IReadOnlyList<TenantSettingEntity> all = await repo.GetAllAsync(_tenantId, "billing", TestContext.Current.CancellationToken);
         all.Should().BeEmpty();
     }
 
@@ -122,10 +122,10 @@ public class SettingRepositoriesTests
     {
         await using TestDbContext context = CreateContext();
         TenantSettingRepository<TestDbContext> repo = new(context);
-        await repo.UpsertAsync(new TenantSettingEntity(_tenantId, "billing", "key1", "val1"));
-        await repo.UpsertAsync(new TenantSettingEntity(_tenantId, "identity", "key2", "val2"));
+        await repo.UpsertAsync(new TenantSettingEntity(_tenantId, "billing", "key1", "val1"), TestContext.Current.CancellationToken);
+        await repo.UpsertAsync(new TenantSettingEntity(_tenantId, "identity", "key2", "val2"), TestContext.Current.CancellationToken);
 
-        IReadOnlyList<TenantSettingEntity> billingSettings = await repo.GetAllAsync(_tenantId, "billing");
+        IReadOnlyList<TenantSettingEntity> billingSettings = await repo.GetAllAsync(_tenantId, "billing", TestContext.Current.CancellationToken);
 
         billingSettings.Should().HaveCount(1);
         billingSettings[0].SettingKey.Should().Be("key1");
@@ -139,7 +139,7 @@ public class SettingRepositoriesTests
         UserSettingRepository<TestDbContext> repo = new(context);
         string userId = Guid.NewGuid().ToString("D");
 
-        UserSettingEntity? result = await repo.GetAsync(_tenantId, userId, "billing", "theme");
+        UserSettingEntity? result = await repo.GetAsync(_tenantId, userId, "billing", "theme", TestContext.Current.CancellationToken);
 
         result.Should().BeNull();
     }
@@ -151,7 +151,7 @@ public class SettingRepositoriesTests
         UserSettingRepository<TestDbContext> repo = new(context);
         string userId = Guid.NewGuid().ToString("D");
 
-        IReadOnlyList<UserSettingEntity> result = await repo.GetAllAsync(_tenantId, userId, "billing");
+        IReadOnlyList<UserSettingEntity> result = await repo.GetAllAsync(_tenantId, userId, "billing", TestContext.Current.CancellationToken);
 
         result.Should().BeEmpty();
     }
@@ -164,9 +164,9 @@ public class SettingRepositoriesTests
         string userId = Guid.NewGuid().ToString("D");
         UserSettingEntity entity = new(_tenantId, userId, "identity", "theme", "dark");
 
-        await repo.UpsertAsync(entity);
+        await repo.UpsertAsync(entity, TestContext.Current.CancellationToken);
 
-        IReadOnlyList<UserSettingEntity> all = await repo.GetAllAsync(_tenantId, userId, "identity");
+        IReadOnlyList<UserSettingEntity> all = await repo.GetAllAsync(_tenantId, userId, "identity", TestContext.Current.CancellationToken);
         all.Should().HaveCount(1);
         all[0].Value.Should().Be("dark");
     }
@@ -177,11 +177,11 @@ public class SettingRepositoriesTests
         await using TestDbContext context = CreateContext();
         UserSettingRepository<TestDbContext> repo = new(context);
         string userId = Guid.NewGuid().ToString("D");
-        await repo.UpsertAsync(new UserSettingEntity(_tenantId, userId, "identity", "theme", "light"));
+        await repo.UpsertAsync(new UserSettingEntity(_tenantId, userId, "identity", "theme", "light"), TestContext.Current.CancellationToken);
 
-        await repo.UpsertAsync(new UserSettingEntity(_tenantId, userId, "identity", "theme", "dark"));
+        await repo.UpsertAsync(new UserSettingEntity(_tenantId, userId, "identity", "theme", "dark"), TestContext.Current.CancellationToken);
 
-        IReadOnlyList<UserSettingEntity> all = await repo.GetAllAsync(_tenantId, userId, "identity");
+        IReadOnlyList<UserSettingEntity> all = await repo.GetAllAsync(_tenantId, userId, "identity", TestContext.Current.CancellationToken);
         all.Should().HaveCount(1);
         all[0].Value.Should().Be("dark");
     }
@@ -192,11 +192,11 @@ public class SettingRepositoriesTests
         await using TestDbContext context = CreateContext();
         UserSettingRepository<TestDbContext> repo = new(context);
         string userId = Guid.NewGuid().ToString("D");
-        await repo.UpsertAsync(new UserSettingEntity(_tenantId, userId, "identity", "theme", "dark"));
+        await repo.UpsertAsync(new UserSettingEntity(_tenantId, userId, "identity", "theme", "dark"), TestContext.Current.CancellationToken);
 
-        await repo.DeleteAsync(_tenantId, userId, "identity", "theme");
+        await repo.DeleteAsync(_tenantId, userId, "identity", "theme", TestContext.Current.CancellationToken);
 
-        IReadOnlyList<UserSettingEntity> all = await repo.GetAllAsync(_tenantId, userId, "identity");
+        IReadOnlyList<UserSettingEntity> all = await repo.GetAllAsync(_tenantId, userId, "identity", TestContext.Current.CancellationToken);
         all.Should().BeEmpty();
     }
 
@@ -218,9 +218,9 @@ public class SettingRepositoriesTests
         await using TestDbContext context = CreateContext();
         UserSettingRepository<TestDbContext> repo = new(context);
         string userId = Guid.NewGuid().ToString("D");
-        await repo.UpsertAsync(new UserSettingEntity(_tenantId, userId, "billing", "currency", "EUR"));
+        await repo.UpsertAsync(new UserSettingEntity(_tenantId, userId, "billing", "currency", "EUR"), TestContext.Current.CancellationToken);
 
-        UserSettingEntity? result = await repo.GetAsync(_tenantId, userId, "billing", "currency");
+        UserSettingEntity? result = await repo.GetAsync(_tenantId, userId, "billing", "currency", TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         result!.Value.Should().Be("EUR");
@@ -233,10 +233,10 @@ public class SettingRepositoriesTests
         UserSettingRepository<TestDbContext> repo = new(context);
         string userId1 = Guid.NewGuid().ToString("D");
         string userId2 = Guid.NewGuid().ToString("D");
-        await repo.UpsertAsync(new UserSettingEntity(_tenantId, userId1, "billing", "theme", "dark"));
-        await repo.UpsertAsync(new UserSettingEntity(_tenantId, userId2, "billing", "theme", "light"));
+        await repo.UpsertAsync(new UserSettingEntity(_tenantId, userId1, "billing", "theme", "dark"), TestContext.Current.CancellationToken);
+        await repo.UpsertAsync(new UserSettingEntity(_tenantId, userId2, "billing", "theme", "light"), TestContext.Current.CancellationToken);
 
-        IReadOnlyList<UserSettingEntity> user1Settings = await repo.GetAllAsync(_tenantId, userId1, "billing");
+        IReadOnlyList<UserSettingEntity> user1Settings = await repo.GetAllAsync(_tenantId, userId1, "billing", TestContext.Current.CancellationToken);
 
         user1Settings.Should().HaveCount(1);
         user1Settings[0].Value.Should().Be("dark");

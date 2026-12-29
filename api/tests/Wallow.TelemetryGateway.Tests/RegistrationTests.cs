@@ -18,22 +18,22 @@ public sealed class RegistrationTests
         string first;
         await using (WebApplication app = await GatewayControl.CreateAsync(database, "management-secret", TimeProvider.System))
         {
-            await app.StartAsync();
+            await app.StartAsync(TestContext.Current.CancellationToken);
             using HttpClient client = new() { BaseAddress = new Uri(app.Urls.Single()) };
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "management-secret");
-            using HttpResponseMessage response = await client.PutAsJsonAsync($"/control/v1/registrations/{registrationId}", desired);
+            using HttpResponseMessage response = await client.PutAsJsonAsync($"/control/v1/registrations/{registrationId}", desired, cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            first = await response.Content.ReadAsStringAsync();
+            first = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         }
 
         await using (WebApplication app = await GatewayControl.CreateAsync(database, "management-secret", TimeProvider.System))
         {
-            await app.StartAsync();
+            await app.StartAsync(TestContext.Current.CancellationToken);
             using HttpClient client = new() { BaseAddress = new Uri(app.Urls.Single()) };
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "management-secret");
-            using HttpResponseMessage response = await client.PutAsJsonAsync($"/control/v1/registrations/{registrationId}", desired);
+            using HttpResponseMessage response = await client.PutAsJsonAsync($"/control/v1/registrations/{registrationId}", desired, cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            Assert.Equal(first, await response.Content.ReadAsStringAsync());
+            Assert.Equal(first, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         }
     }
     [Fact]
@@ -42,30 +42,30 @@ public sealed class RegistrationTests
         string directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         await using WebApplication app = await GatewayControl.CreateAsync(Path.Combine(directory, "registry.db"), "management-secret", TimeProvider.System);
-        await app.StartAsync();
+        await app.StartAsync(TestContext.Current.CancellationToken);
         using HttpClient client = new() { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "management-secret");
         string path = $"/control/v1/registrations/{Guid.NewGuid()}";
         DesiredRegistration desired = new(1, "client-a", "application-a", "browser-a", "server-a",
             ["test"], RegistrationState.Disabled, [], null);
-        using HttpResponseMessage first = await client.PutAsJsonAsync(path, desired);
+        using HttpResponseMessage first = await client.PutAsJsonAsync(path, desired, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, first.StatusCode);
-        using HttpResponseMessage conflict = await client.PutAsJsonAsync(path, desired with { ApplicationId = "forged" });
+        using HttpResponseMessage conflict = await client.PutAsJsonAsync(path, desired with { ApplicationId = "forged" }, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.Conflict, conflict.StatusCode);
-        using HttpResponseMessage deletion = await client.PutAsJsonAsync(path, desired with { Revision = 2, State = RegistrationState.Deleted });
+        using HttpResponseMessage deletion = await client.PutAsJsonAsync(path, desired with { Revision = 2, State = RegistrationState.Deleted }, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, deletion.StatusCode);
-        using HttpResponseMessage stale = await client.PutAsJsonAsync(path, desired);
+        using HttpResponseMessage stale = await client.PutAsJsonAsync(path, desired, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
-        using HttpResponseMessage resurrect = await client.PutAsJsonAsync(path, desired with { Revision = 3 });
+        using HttpResponseMessage resurrect = await client.PutAsJsonAsync(path, desired with { Revision = 3 }, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.Conflict, resurrect.StatusCode);
-        await app.StopAsync();
+        await app.StopAsync(TestContext.Current.CancellationToken);
         await using WebApplication restarted = await GatewayControl.CreateAsync(Path.Combine(directory, "registry.db"), "management-secret", TimeProvider.System);
-        await restarted.StartAsync();
+        await restarted.StartAsync(TestContext.Current.CancellationToken);
         using HttpClient afterRestart = new() { BaseAddress = new Uri(restarted.Urls.Single()) };
         afterRestart.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "management-secret");
-        using HttpResponseMessage deletedRetry = await afterRestart.PutAsJsonAsync(path, desired with { Revision = 2, State = RegistrationState.Deleted });
-        Assert.Equal(await deletion.Content.ReadAsStringAsync(), await deletedRetry.Content.ReadAsStringAsync());
-        using HttpResponseMessage resurrectAfterRestart = await afterRestart.PutAsJsonAsync(path, desired with { Revision = 4 });
+        using HttpResponseMessage deletedRetry = await afterRestart.PutAsJsonAsync(path, desired with { Revision = 2, State = RegistrationState.Deleted }, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(await deletion.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), await deletedRetry.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        using HttpResponseMessage resurrectAfterRestart = await afterRestart.PutAsJsonAsync(path, desired with { Revision = 4 }, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.Conflict, resurrectAfterRestart.StatusCode);
     }
 
@@ -75,7 +75,7 @@ public sealed class RegistrationTests
         string directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         await using WebApplication app = await GatewayControl.CreateAsync(Path.Combine(directory, "registry.db"), "management-secret", TimeProvider.System);
-        await app.StartAsync();
+        await app.StartAsync(TestContext.Current.CancellationToken);
         using HttpClient client = new() { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "management-secret");
         string path = $"/control/v1/registrations/{Guid.NewGuid()}";
@@ -102,12 +102,12 @@ public sealed class RegistrationTests
         string directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         await using WebApplication app = await GatewayControl.CreateAsync(Path.Combine(directory, "registry.db"), "management-secret", TimeProvider.System);
-        await app.StartAsync();
+        await app.StartAsync(TestContext.Current.CancellationToken);
         using HttpClient client = new() { BaseAddress = new Uri(app.Urls.Single()) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "management-secret");
         DesiredRegistration desired = new(revision, "client-a", "application-a", "browser-a", "server-a",
             ["test"], RegistrationState.Disabled, [], null);
-        using HttpResponseMessage response = await client.PutAsJsonAsync($"/control/v1/registrations/{Guid.NewGuid()}", desired);
+        using HttpResponseMessage response = await client.PutAsJsonAsync($"/control/v1/registrations/{Guid.NewGuid()}", desired, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 

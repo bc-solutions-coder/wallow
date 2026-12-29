@@ -44,8 +44,7 @@ public sealed class ChannelPreferenceRepositoryTests : RepositoryTestBase
 
         await AddWithTenantAsync(preference);
 
-        ChannelPreference? result = await _repository.GetByUserChannelAndNotificationTypeAsync(
-            userId, ChannelType.Sms, "SystemAlert");
+        ChannelPreference? result = await _repository.GetByUserChannelAndNotificationTypeAsync(userId, ChannelType.Sms, "SystemAlert", TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         result!.UserId.Should().Be(userId);
@@ -57,8 +56,7 @@ public sealed class ChannelPreferenceRepositoryTests : RepositoryTestBase
     [Fact]
     public async Task GetByUserChannelAndNotificationTypeAsync_WhenNotFound_ReturnsNull()
     {
-        ChannelPreference? result = await _repository.GetByUserChannelAndNotificationTypeAsync(
-            Guid.NewGuid(), ChannelType.Email, "NonExistent");
+        ChannelPreference? result = await _repository.GetByUserChannelAndNotificationTypeAsync(Guid.NewGuid(), ChannelType.Email, "NonExistent", TestContext.Current.CancellationToken);
 
         result.Should().BeNull();
     }
@@ -75,7 +73,7 @@ public sealed class ChannelPreferenceRepositoryTests : RepositoryTestBase
         await AddWithTenantAsync(pref2);
         await AddWithTenantAsync(otherPref);
 
-        IReadOnlyList<ChannelPreference> result = await _repository.GetByUserIdAsync(userId);
+        IReadOnlyList<ChannelPreference> result = await _repository.GetByUserIdAsync(userId, TestContext.Current.CancellationToken);
 
         result.Should().HaveCount(2);
     }
@@ -83,7 +81,7 @@ public sealed class ChannelPreferenceRepositoryTests : RepositoryTestBase
     [Fact]
     public async Task GetByUserIdAsync_WhenNoPreferences_ReturnsEmpty()
     {
-        IReadOnlyList<ChannelPreference> result = await _repository.GetByUserIdAsync(Guid.NewGuid());
+        IReadOnlyList<ChannelPreference> result = await _repository.GetByUserIdAsync(Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         result.Should().BeEmpty();
     }
@@ -96,10 +94,9 @@ public sealed class ChannelPreferenceRepositoryTests : RepositoryTestBase
         _repository.Add(preference);
         SetTenantId(preference);
 
-        await _repository.SaveChangesAsync();
+        await _repository.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        ChannelPreference? result = await _repository.GetByUserChannelAndNotificationTypeAsync(
-            userId, ChannelType.Email, "SaveTest");
+        ChannelPreference? result = await _repository.GetByUserChannelAndNotificationTypeAsync(userId, ChannelType.Email, "SaveTest", TestContext.Current.CancellationToken);
         result.Should().NotBeNull();
     }
 }

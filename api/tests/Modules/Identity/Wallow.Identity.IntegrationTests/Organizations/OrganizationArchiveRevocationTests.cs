@@ -29,8 +29,8 @@ public class OrganizationArchiveRevocationTests(WallowApiFactory factory) : Orga
         CancellationToken clientStream = OpenRealtimeStreamAsync(userId, orgId, clientId);
         CancellationToken memberStream = OpenRealtimeStreamAsync(userId, orgId, clientId: null);
 
-        HttpResponseMessage archived = await Client.PostAsync($"/identity/organizations/{orgId}/archive", null);
-        archived.StatusCode.Should().Be(HttpStatusCode.NoContent, await archived.Content.ReadAsStringAsync());
+        HttpResponseMessage archived = await Client.PostAsync($"/identity/organizations/{orgId}/archive", null, TestContext.Current.CancellationToken);
+        archived.StatusCode.Should().Be(HttpStatusCode.NoContent, await archived.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         await HarnessTokenShouldDieAsync(
             tokens.AccessToken!, "an archived organization's member tokens are dead");
@@ -47,7 +47,7 @@ public class OrganizationArchiveRevocationTests(WallowApiFactory factory) : Orga
         clientStream.IsCancellationRequested.Should().BeTrue("a bound client's realtime stream is hung up");
         memberStream.IsCancellationRequested.Should().BeTrue("a member's realtime stream is hung up");
 
-        HttpResponseMessage reactivated = await Client.PostAsync($"/identity/organizations/{orgId}/reactivate", null);
+        HttpResponseMessage reactivated = await Client.PostAsync($"/identity/organizations/{orgId}/reactivate", null, TestContext.Current.CancellationToken);
         reactivated.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         // Reactivation requires new consent before this client can issue fresh tokens.
@@ -67,21 +67,20 @@ public class OrganizationArchiveRevocationTests(WallowApiFactory factory) : Orga
         (string workingId, string workingSecret) = await RegisterServiceAccountAsync(orgId, "Working Worker");
         (string suspendedId, string suspendedSecret) = await RegisterServiceAccountAsync(orgId, "Suspended Worker");
 
-        HttpResponseMessage suspend = await Client.PostAsync(
-            $"/identity/organizations/{orgId}/clients/{suspendedId}/suspend", null);
-        suspend.StatusCode.Should().Be(HttpStatusCode.OK, await suspend.Content.ReadAsStringAsync());
+        HttpResponseMessage suspend = await Client.PostAsync($"/identity/organizations/{orgId}/clients/{suspendedId}/suspend", null, TestContext.Current.CancellationToken);
+        suspend.StatusCode.Should().Be(HttpStatusCode.OK, await suspend.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         (await ClientCredentialsAsync(workingId, workingSecret)).StatusCode.Should().Be(HttpStatusCode.OK);
 
-        (await Client.PostAsync($"/identity/organizations/{orgId}/archive", null))
+        (await Client.PostAsync($"/identity/organizations/{orgId}/archive", null, TestContext.Current.CancellationToken))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         HttpResponseMessage refused = await ClientCredentialsAsync(workingId, workingSecret);
         refused.StatusCode.Should().Be(HttpStatusCode.Unauthorized,
             "an archived organization's service accounts get no tokens");
-        (await refused.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error").GetString()
+        (await refused.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken)).GetProperty("error").GetString()
             .Should().Be("invalid_client");
 
-        (await Client.PostAsync($"/identity/organizations/{orgId}/reactivate", null))
+        (await Client.PostAsync($"/identity/organizations/{orgId}/reactivate", null, TestContext.Current.CancellationToken))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         (await ClientCredentialsAsync(workingId, workingSecret)).StatusCode

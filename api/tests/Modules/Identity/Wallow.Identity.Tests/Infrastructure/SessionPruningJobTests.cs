@@ -37,7 +37,7 @@ public sealed class SessionPruningJobTests : IDisposable
         ActiveSession active = ActiveSession.Create(Guid.NewGuid(), Guid.NewGuid(), TimeSpan.FromHours(4), _timeProvider);
 
         _dbContext.ActiveSessions.AddRange(expired, active);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         _timeProvider.Advance(TimeSpan.FromHours(1));
 
@@ -45,7 +45,7 @@ public sealed class SessionPruningJobTests : IDisposable
         int deleted = await job.ExecuteAsync();
 
         deleted.Should().Be(1);
-        List<ActiveSession> remaining = await _dbContext.ActiveSessions.ToListAsync();
+        List<ActiveSession> remaining = await _dbContext.ActiveSessions.ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         remaining.Should().HaveCount(1);
         remaining[0].Id.Should().Be(active.Id);
     }
@@ -58,13 +58,13 @@ public sealed class SessionPruningJobTests : IDisposable
         ActiveSession active = ActiveSession.Create(Guid.NewGuid(), Guid.NewGuid(), TimeSpan.FromHours(4), _timeProvider);
 
         _dbContext.ActiveSessions.AddRange(revoked, active);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         SessionPruningJob job = new(_dbContext, _timeProvider, NullLogger<SessionPruningJob>.Instance);
         int deleted = await job.ExecuteAsync();
 
         deleted.Should().Be(1);
-        List<ActiveSession> remaining = await _dbContext.ActiveSessions.ToListAsync();
+        List<ActiveSession> remaining = await _dbContext.ActiveSessions.ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         remaining.Should().HaveCount(1);
         remaining[0].Id.Should().Be(active.Id);
     }
@@ -76,13 +76,13 @@ public sealed class SessionPruningJobTests : IDisposable
         ActiveSession active2 = ActiveSession.Create(Guid.NewGuid(), Guid.NewGuid(), TimeSpan.FromHours(8), _timeProvider);
 
         _dbContext.ActiveSessions.AddRange(active1, active2);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         SessionPruningJob job = new(_dbContext, _timeProvider, NullLogger<SessionPruningJob>.Instance);
         int deleted = await job.ExecuteAsync();
 
         deleted.Should().Be(0);
-        List<ActiveSession> remaining = await _dbContext.ActiveSessions.ToListAsync();
+        List<ActiveSession> remaining = await _dbContext.ActiveSessions.ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         remaining.Should().HaveCount(2);
     }
 
@@ -96,13 +96,13 @@ public sealed class SessionPruningJobTests : IDisposable
         ActiveSession active = ActiveSession.Create(Guid.NewGuid(), Guid.NewGuid(), TimeSpan.FromHours(4), _timeProvider);
 
         _dbContext.ActiveSessions.AddRange(expired, revoked, active);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         SessionPruningJob job = new(_dbContext, _timeProvider, NullLogger<SessionPruningJob>.Instance);
         int deleted = await job.ExecuteAsync();
 
         deleted.Should().Be(2);
-        List<ActiveSession> remaining = await _dbContext.ActiveSessions.ToListAsync();
+        List<ActiveSession> remaining = await _dbContext.ActiveSessions.ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         remaining.Should().HaveCount(1);
         remaining[0].Id.Should().Be(active.Id);
     }
@@ -125,12 +125,12 @@ public sealed class SessionPruningJobTests : IDisposable
         SsoSessionClient fresh = SsoSessionClient.Create("sid-new", "web", Guid.NewGuid(), _timeProvider);
 
         _dbContext.SsoSessionClients.AddRange(stale, fresh);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         SessionPruningJob job = new(_dbContext, _timeProvider, NullLogger<SessionPruningJob>.Instance);
         await job.ExecuteAsync();
 
-        List<SsoSessionClient> remaining = await _dbContext.SsoSessionClients.ToListAsync();
+        List<SsoSessionClient> remaining = await _dbContext.SsoSessionClients.ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         remaining.Should().HaveCount(1);
         remaining[0].Sid.Should().Be("sid-new");
     }
@@ -140,11 +140,11 @@ public sealed class SessionPruningJobTests : IDisposable
     {
         SsoSessionClient fresh = SsoSessionClient.Create("sid-new", "web", Guid.NewGuid(), _timeProvider);
         _dbContext.SsoSessionClients.Add(fresh);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         SessionPruningJob job = new(_dbContext, _timeProvider, NullLogger<SessionPruningJob>.Instance);
         await job.ExecuteAsync();
 
-        (await _dbContext.SsoSessionClients.CountAsync()).Should().Be(1);
+        (await _dbContext.SsoSessionClients.CountAsync(cancellationToken: TestContext.Current.CancellationToken)).Should().Be(1);
     }
 }

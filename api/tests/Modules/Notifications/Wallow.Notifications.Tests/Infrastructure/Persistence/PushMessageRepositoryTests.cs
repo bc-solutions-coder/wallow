@@ -36,9 +36,9 @@ public sealed class PushMessageRepositoryTests : RepositoryTestBase
         PushMessage message = CreatePushMessage(title: "Hello Push");
 
         _repository.Add(message);
-        await Context.SaveChangesAsync();
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        PushMessage? result = await _repository.GetByIdAsync(message.Id);
+        PushMessage? result = await _repository.GetByIdAsync(message.Id, TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         result!.Title.Should().Be("Hello Push");
@@ -48,7 +48,7 @@ public sealed class PushMessageRepositoryTests : RepositoryTestBase
     [Fact]
     public async Task GetByIdAsync_WhenNotExists_ReturnsNull()
     {
-        PushMessage? result = await _repository.GetByIdAsync(PushMessageId.New());
+        PushMessage? result = await _repository.GetByIdAsync(PushMessageId.New(), TestContext.Current.CancellationToken);
 
         result.Should().BeNull();
     }
@@ -58,14 +58,14 @@ public sealed class PushMessageRepositoryTests : RepositoryTestBase
     {
         PushMessage message = CreatePushMessage();
         _repository.Add(message);
-        await Context.SaveChangesAsync();
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         message.MarkAccepted(TimeProvider.System);
         message.ClearDomainEvents();
         _repository.Update(message);
-        await Context.SaveChangesAsync();
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        PushMessage? result = await _repository.GetByIdAsync(message.Id);
+        PushMessage? result = await _repository.GetByIdAsync(message.Id, TestContext.Current.CancellationToken);
         result.Should().NotBeNull();
         result!.Status.Should().Be(PushStatus.Accepted);
     }
@@ -76,9 +76,9 @@ public sealed class PushMessageRepositoryTests : RepositoryTestBase
         PushMessage message = CreatePushMessage();
         _repository.Add(message);
 
-        await _repository.SaveChangesAsync();
+        await _repository.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        PushMessage? result = await _repository.GetByIdAsync(message.Id);
+        PushMessage? result = await _repository.GetByIdAsync(message.Id, TestContext.Current.CancellationToken);
         result.Should().NotBeNull();
     }
 }

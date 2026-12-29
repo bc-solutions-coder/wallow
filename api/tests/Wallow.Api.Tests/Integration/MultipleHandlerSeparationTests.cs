@@ -50,7 +50,7 @@ public sealed class MultipleHandlerSeparationTests(WallowApiFactory factory)
 
         using IServiceScope scope = factory.Services.CreateScope();
         IInquiryRepository repository = scope.ServiceProvider.GetRequiredService<IInquiryRepository>();
-        Inquiry? linked = await repository.GetByIdAsync(inquiryId);
+        Inquiry? linked = await repository.GetByIdAsync(inquiryId, TestContext.Current.CancellationToken);
 
         linked.Should().NotBeNull();
         linked!.SubmitterId.Should().Be(

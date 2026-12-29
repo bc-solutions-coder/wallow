@@ -48,8 +48,8 @@ public sealed class SessionRevocationTests(WallowApiFactory factory)
 
         using HttpClient client = ActingClient(seed.UserId);
         using HttpResponseMessage deleted = await client.DeleteAsync(new Uri(
-            $"/v1/identity/sessions/{sessionId}", UriKind.Relative));
-        deleted.StatusCode.Should().Be(HttpStatusCode.NoContent, await deleted.Content.ReadAsStringAsync());
+            $"/v1/identity/sessions/{sessionId}", UriKind.Relative), TestContext.Current.CancellationToken);
+        deleted.StatusCode.Should().Be(HttpStatusCode.NoContent, await deleted.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         TokenOutcome refreshed = await harness.RefreshAsync(
             seed.ClientId, ClientSecret, tokens.RefreshToken!);
@@ -70,8 +70,8 @@ public sealed class SessionRevocationTests(WallowApiFactory factory)
 
         using HttpClient client = ActingClient(seed.UserId);
         using HttpResponseMessage deleted = await client.DeleteAsync(new Uri(
-            $"/v1/identity/sessions/{Guid.ParseExact(deadSid, "N")}", UriKind.Relative));
-        deleted.StatusCode.Should().Be(HttpStatusCode.NoContent, await deleted.Content.ReadAsStringAsync());
+            $"/v1/identity/sessions/{Guid.ParseExact(deadSid, "N")}", UriKind.Relative), TestContext.Current.CancellationToken);
+        deleted.StatusCode.Should().Be(HttpStatusCode.NoContent, await deleted.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         // Reauthorization with the surviving cookie must create and list a different session.
         TokenOutcome fresh = await AcquireTokensAsync(harness, seed);

@@ -23,7 +23,7 @@ public class ServiceAccountFlowTests(WallowApiFactory factory) : IdentityIntegra
 
         HttpClient apiClient = Factory.CreateClient();
         apiClient.DefaultRequestHeaders.Add("Authorization", $"Bearer {token}");
-        HttpResponseMessage response = await apiClient.GetAsync("/identity/scopes");
+        HttpResponseMessage response = await apiClient.GetAsync("/identity/scopes", TestContext.Current.CancellationToken);
 
 
         response.StatusCode.Should().NotBe(HttpStatusCode.Unauthorized);
@@ -58,10 +58,10 @@ public class ServiceAccountFlowTests(WallowApiFactory factory) : IdentityIntegra
             ["client_secret"] = IdentityFixture.ApiClientSecret,
             ["scope"] = "openid"
         });
-        HttpResponseMessage response = await tokenClient.PostAsync("/connect/token", tokenContent);
+        HttpResponseMessage response = await tokenClient.PostAsync("/connect/token", tokenContent, TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        TokenResponse? content = await response.Content.ReadFromJsonAsync<TokenResponse>();
+        TokenResponse? content = await response.Content.ReadFromJsonAsync<TokenResponse>(cancellationToken: TestContext.Current.CancellationToken);
         content.Should().NotBeNull();
         content!.AccessToken.Should().NotBeNullOrWhiteSpace();
         content.TokenType.Should().Be("Bearer");

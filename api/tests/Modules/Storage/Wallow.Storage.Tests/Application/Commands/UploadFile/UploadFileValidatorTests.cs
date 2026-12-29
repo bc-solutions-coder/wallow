@@ -13,7 +13,7 @@ public class UploadFileValidatorTests
     {
         UploadFileCommand command = CreateValidCommand();
 
-        TestValidationResult<UploadFileCommand> result = await _validator.TestValidateAsync(command);
+        TestValidationResult<UploadFileCommand> result = await _validator.TestValidateAsync(command, cancellationToken: TestContext.Current.CancellationToken);
 
         result.ShouldNotHaveValidationErrorFor(x => x.TenantId);
         result.ShouldNotHaveValidationErrorFor(x => x.UserId);
@@ -29,7 +29,7 @@ public class UploadFileValidatorTests
     {
         UploadFileCommand command = CreateValidCommand(tenantId: Guid.Empty);
 
-        TestValidationResult<UploadFileCommand> result = await _validator.TestValidateAsync(command);
+        TestValidationResult<UploadFileCommand> result = await _validator.TestValidateAsync(command, cancellationToken: TestContext.Current.CancellationToken);
 
         result.ShouldHaveValidationErrorFor(x => x.TenantId);
     }
@@ -39,7 +39,7 @@ public class UploadFileValidatorTests
     {
         UploadFileCommand command = CreateValidCommand(userId: Guid.Empty);
 
-        TestValidationResult<UploadFileCommand> result = await _validator.TestValidateAsync(command);
+        TestValidationResult<UploadFileCommand> result = await _validator.TestValidateAsync(command, cancellationToken: TestContext.Current.CancellationToken);
 
         result.ShouldHaveValidationErrorFor(x => x.UserId);
     }
@@ -51,7 +51,7 @@ public class UploadFileValidatorTests
     {
         UploadFileCommand command = CreateValidCommand(bucketName: bucketName!);
 
-        TestValidationResult<UploadFileCommand> result = await _validator.TestValidateAsync(command);
+        TestValidationResult<UploadFileCommand> result = await _validator.TestValidateAsync(command, cancellationToken: TestContext.Current.CancellationToken);
 
         result.ShouldHaveValidationErrorFor(x => x.BucketName);
     }
@@ -62,7 +62,7 @@ public class UploadFileValidatorTests
         string longName = new('a', 101);
         UploadFileCommand command = CreateValidCommand(bucketName: longName);
 
-        TestValidationResult<UploadFileCommand> result = await _validator.TestValidateAsync(command);
+        TestValidationResult<UploadFileCommand> result = await _validator.TestValidateAsync(command, cancellationToken: TestContext.Current.CancellationToken);
 
         result.ShouldHaveValidationErrorFor(x => x.BucketName);
     }
@@ -74,7 +74,7 @@ public class UploadFileValidatorTests
     {
         UploadFileCommand command = CreateValidCommand(fileName: fileName!);
 
-        TestValidationResult<UploadFileCommand> result = await _validator.TestValidateAsync(command);
+        TestValidationResult<UploadFileCommand> result = await _validator.TestValidateAsync(command, cancellationToken: TestContext.Current.CancellationToken);
 
         result.ShouldHaveValidationErrorFor(x => x.FileName);
     }
@@ -85,7 +85,7 @@ public class UploadFileValidatorTests
         string longFileName = new('x', 501);
         UploadFileCommand command = CreateValidCommand(fileName: longFileName);
 
-        TestValidationResult<UploadFileCommand> result = await _validator.TestValidateAsync(command);
+        TestValidationResult<UploadFileCommand> result = await _validator.TestValidateAsync(command, cancellationToken: TestContext.Current.CancellationToken);
 
         result.ShouldHaveValidationErrorFor(x => x.FileName);
     }
@@ -95,7 +95,7 @@ public class UploadFileValidatorTests
     {
         UploadFileCommand command = CreateValidCommand(contentType: "");
 
-        TestValidationResult<UploadFileCommand> result = await _validator.TestValidateAsync(command);
+        TestValidationResult<UploadFileCommand> result = await _validator.TestValidateAsync(command, cancellationToken: TestContext.Current.CancellationToken);
 
         result.ShouldHaveValidationErrorFor(x => x.ContentType);
     }
@@ -106,7 +106,7 @@ public class UploadFileValidatorTests
         string longContentType = new('x', 201);
         UploadFileCommand command = CreateValidCommand(contentType: longContentType);
 
-        TestValidationResult<UploadFileCommand> result = await _validator.TestValidateAsync(command);
+        TestValidationResult<UploadFileCommand> result = await _validator.TestValidateAsync(command, cancellationToken: TestContext.Current.CancellationToken);
 
         result.ShouldHaveValidationErrorFor(x => x.ContentType);
     }
@@ -118,7 +118,7 @@ public class UploadFileValidatorTests
     {
         UploadFileCommand command = CreateValidCommand(sizeBytes: sizeBytes);
 
-        TestValidationResult<UploadFileCommand> result = await _validator.TestValidateAsync(command);
+        TestValidationResult<UploadFileCommand> result = await _validator.TestValidateAsync(command, cancellationToken: TestContext.Current.CancellationToken);
 
         result.ShouldHaveValidationErrorFor(x => x.SizeBytes);
     }
@@ -129,7 +129,7 @@ public class UploadFileValidatorTests
         UploadFileCommand command = new(
             Guid.NewGuid(), Guid.NewGuid(), "bucket", "file.txt", "text/plain", null!, 100);
 
-        TestValidationResult<UploadFileCommand> result = await _validator.TestValidateAsync(command);
+        TestValidationResult<UploadFileCommand> result = await _validator.TestValidateAsync(command, cancellationToken: TestContext.Current.CancellationToken);
 
         result.ShouldHaveValidationErrorFor(x => x.Content);
     }
@@ -140,7 +140,7 @@ public class UploadFileValidatorTests
         string longPath = new('a', 501);
         UploadFileCommand command = CreateValidCommand(path: longPath);
 
-        TestValidationResult<UploadFileCommand> result = await _validator.TestValidateAsync(command);
+        TestValidationResult<UploadFileCommand> result = await _validator.TestValidateAsync(command, cancellationToken: TestContext.Current.CancellationToken);
 
         result.ShouldHaveValidationErrorFor(x => x.Path);
     }
@@ -150,7 +150,7 @@ public class UploadFileValidatorTests
     {
         UploadFileCommand command = CreateValidCommand();
 
-        TestValidationResult<UploadFileCommand> result = await _validator.TestValidateAsync(command);
+        TestValidationResult<UploadFileCommand> result = await _validator.TestValidateAsync(command, cancellationToken: TestContext.Current.CancellationToken);
 
         result.ShouldNotHaveValidationErrorFor(x => x.Path);
     }
@@ -163,7 +163,7 @@ public class UploadFileValidatorTests
         UploadFileCommand command = new(
             Guid.NewGuid(), Guid.NewGuid(), "bucket", "fake.jpg", "image/jpeg", stream, pngBytes.Length);
 
-        FluentValidation.Results.ValidationResult result = await _validator.ValidateAsync(command);
+        FluentValidation.Results.ValidationResult result = await _validator.ValidateAsync(command, TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e => e.ErrorMessage == "File content does not match the declared content type");
@@ -177,7 +177,7 @@ public class UploadFileValidatorTests
         UploadFileCommand command = new(
             Guid.NewGuid(), Guid.NewGuid(), "bucket", "photo.jpg", "image/jpeg", stream, jpegBytes.Length);
 
-        FluentValidation.Results.ValidationResult result = await _validator.ValidateAsync(command);
+        FluentValidation.Results.ValidationResult result = await _validator.ValidateAsync(command, TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeTrue();
     }
@@ -190,7 +190,7 @@ public class UploadFileValidatorTests
         UploadFileCommand command = new(
             Guid.NewGuid(), Guid.NewGuid(), "bucket", "hello.txt", "text/plain", stream, textBytes.Length);
 
-        FluentValidation.Results.ValidationResult result = await _validator.ValidateAsync(command);
+        FluentValidation.Results.ValidationResult result = await _validator.ValidateAsync(command, TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeTrue();
     }
@@ -203,7 +203,7 @@ public class UploadFileValidatorTests
         UploadFileCommand command = new(
             Guid.NewGuid(), Guid.NewGuid(), "bucket", "fake.png", "image/png", stream, jpegBytes.Length);
 
-        FluentValidation.Results.ValidationResult result = await _validator.ValidateAsync(command);
+        FluentValidation.Results.ValidationResult result = await _validator.ValidateAsync(command, TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e => e.ErrorMessage == "File content does not match the declared content type");
@@ -217,7 +217,7 @@ public class UploadFileValidatorTests
         UploadFileCommand command = new(
             Guid.NewGuid(), Guid.NewGuid(), "bucket", "doc.pdf", "application/pdf", stream, pdfBytes.Length);
 
-        FluentValidation.Results.ValidationResult result = await _validator.ValidateAsync(command);
+        FluentValidation.Results.ValidationResult result = await _validator.ValidateAsync(command, TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeTrue();
     }
@@ -232,7 +232,7 @@ public class UploadFileValidatorTests
     {
         UploadFileCommand command = CreateValidCommand(fileName: fileName);
 
-        FluentValidation.Results.ValidationResult result = await _validator.ValidateAsync(command);
+        FluentValidation.Results.ValidationResult result = await _validator.ValidateAsync(command, TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e => e.ErrorMessage == "File name must not contain path traversal sequences");
@@ -246,7 +246,7 @@ public class UploadFileValidatorTests
     {
         UploadFileCommand command = CreateValidCommand(path: path);
 
-        FluentValidation.Results.ValidationResult result = await _validator.ValidateAsync(command);
+        FluentValidation.Results.ValidationResult result = await _validator.ValidateAsync(command, TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e => e.ErrorMessage == "Path must not contain path traversal sequences");
@@ -260,7 +260,7 @@ public class UploadFileValidatorTests
         UploadFileCommand command = new(
             Guid.NewGuid(), Guid.NewGuid(), "bucket", "program.exe", "application/octet-stream", stream, mzBytes.Length);
 
-        FluentValidation.Results.ValidationResult result = await _validator.ValidateAsync(command);
+        FluentValidation.Results.ValidationResult result = await _validator.ValidateAsync(command, TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e => e.ErrorMessage == "File contains a blocked file type signature (HTML, SVG, or executable)");
@@ -274,7 +274,7 @@ public class UploadFileValidatorTests
         UploadFileCommand command = new(
             Guid.NewGuid(), Guid.NewGuid(), "bucket", "page.html", "text/plain", stream, htmlBytes.Length);
 
-        FluentValidation.Results.ValidationResult result = await _validator.ValidateAsync(command);
+        FluentValidation.Results.ValidationResult result = await _validator.ValidateAsync(command, TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e => e.ErrorMessage == "File contains a blocked file type signature (HTML, SVG, or executable)");
@@ -288,7 +288,7 @@ public class UploadFileValidatorTests
         UploadFileCommand command = new(
             Guid.NewGuid(), Guid.NewGuid(), "bucket", "image.svg", "text/plain", stream, svgBytes.Length);
 
-        FluentValidation.Results.ValidationResult result = await _validator.ValidateAsync(command);
+        FluentValidation.Results.ValidationResult result = await _validator.ValidateAsync(command, TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e => e.ErrorMessage == "File contains a blocked file type signature (HTML, SVG, or executable)");
@@ -302,7 +302,7 @@ public class UploadFileValidatorTests
         UploadFileCommand command = new(
             Guid.NewGuid(), Guid.NewGuid(), "bucket", "page.htm", "text/plain", stream, doctypeBytes.Length);
 
-        FluentValidation.Results.ValidationResult result = await _validator.ValidateAsync(command);
+        FluentValidation.Results.ValidationResult result = await _validator.ValidateAsync(command, TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e => e.ErrorMessage == "File contains a blocked file type signature (HTML, SVG, or executable)");
@@ -316,7 +316,7 @@ public class UploadFileValidatorTests
         UploadFileCommand command = new(
             Guid.NewGuid(), Guid.NewGuid(), "bucket", "fake.gif", "image/gif", stream, randomBytes.Length);
 
-        FluentValidation.Results.ValidationResult result = await _validator.ValidateAsync(command);
+        FluentValidation.Results.ValidationResult result = await _validator.ValidateAsync(command, TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e => e.ErrorMessage == "File content does not match the declared content type");
@@ -330,7 +330,7 @@ public class UploadFileValidatorTests
         UploadFileCommand command = new(
             Guid.NewGuid(), Guid.NewGuid(), "bucket", "archive.zip", "application/zip", stream, zipBytes.Length);
 
-        FluentValidation.Results.ValidationResult result = await _validator.ValidateAsync(command);
+        FluentValidation.Results.ValidationResult result = await _validator.ValidateAsync(command, TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeTrue();
     }
@@ -343,7 +343,7 @@ public class UploadFileValidatorTests
         UploadFileCommand command = new(
             Guid.NewGuid(), Guid.NewGuid(), "bucket", "tiny.jpg", "image/jpeg", stream, tinyBytes.Length);
 
-        FluentValidation.Results.ValidationResult result = await _validator.ValidateAsync(command);
+        FluentValidation.Results.ValidationResult result = await _validator.ValidateAsync(command, TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeFalse();
     }

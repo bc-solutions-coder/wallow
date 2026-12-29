@@ -44,7 +44,7 @@ public class InstrumentedDistributedCacheTests
         byte[] value = [10, 20];
         _inner.GetAsync("notifications:data", Arg.Any<CancellationToken>()).Returns(value);
 
-        byte[]? result = await _sut.GetAsync("notifications:data");
+        byte[]? result = await _sut.GetAsync("notifications:data", TestContext.Current.CancellationToken);
 
         result.Should().BeEquivalentTo(value);
     }
@@ -54,7 +54,7 @@ public class InstrumentedDistributedCacheTests
     {
         _inner.GetAsync("nope", Arg.Any<CancellationToken>()).Returns((byte[]?)null);
 
-        byte[]? result = await _sut.GetAsync("nope");
+        byte[]? result = await _sut.GetAsync("nope", TestContext.Current.CancellationToken);
 
         result.Should().BeNull();
     }
@@ -76,7 +76,7 @@ public class InstrumentedDistributedCacheTests
         byte[] value = [1, 2, 3];
         DistributedCacheEntryOptions options = new();
 
-        await _sut.SetAsync("key", value, options);
+        await _sut.SetAsync("key", value, options, TestContext.Current.CancellationToken);
 
         await _inner.Received(1).SetAsync("key", value, options, Arg.Any<CancellationToken>());
     }
@@ -92,7 +92,7 @@ public class InstrumentedDistributedCacheTests
     [Fact]
     public async Task RefreshAsync_DelegatesToInner()
     {
-        await _sut.RefreshAsync("key");
+        await _sut.RefreshAsync("key", TestContext.Current.CancellationToken);
 
         await _inner.Received(1).RefreshAsync("key", Arg.Any<CancellationToken>());
     }
@@ -108,7 +108,7 @@ public class InstrumentedDistributedCacheTests
     [Fact]
     public async Task RemoveAsync_DelegatesToInner()
     {
-        await _sut.RemoveAsync("key");
+        await _sut.RemoveAsync("key", TestContext.Current.CancellationToken);
 
         await _inner.Received(1).RemoveAsync("key", Arg.Any<CancellationToken>());
     }

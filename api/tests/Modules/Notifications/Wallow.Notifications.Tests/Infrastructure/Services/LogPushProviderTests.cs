@@ -20,7 +20,7 @@ public class LogPushProviderTests
         PushMessage message = PushMessage.Create(
             TenantId.New(), new UserId(Guid.NewGuid()), "Test Title", "Test Body", TimeProvider.System);
 
-        PushDeliveryResult result = await _provider.SendAsync(message, "device-token-abc");
+        PushDeliveryResult result = await _provider.SendAsync(message, "device-token-abc", TestContext.Current.CancellationToken);
 
         result.Success.Should().BeTrue();
         result.ErrorMessage.Should().BeNull();
@@ -32,7 +32,7 @@ public class LogPushProviderTests
         PushMessage message = PushMessage.Create(
             TenantId.New(), new UserId(Guid.NewGuid()), "Alert", "Something happened", TimeProvider.System);
 
-        PushDeliveryResult result = await _provider.SendAsync(message, "another-device-token-xyz");
+        PushDeliveryResult result = await _provider.SendAsync(message, "another-device-token-xyz", TestContext.Current.CancellationToken);
 
         result.Success.Should().BeTrue();
         result.ErrorMessage.Should().BeNull();
@@ -44,7 +44,7 @@ public class LogPushProviderTests
         PushMessage message = PushMessage.Create(
             TenantId.New(), new UserId(Guid.NewGuid()), "Title Only", ".", TimeProvider.System);
 
-        PushDeliveryResult result = await _provider.SendAsync(message, "device-token");
+        PushDeliveryResult result = await _provider.SendAsync(message, "device-token", TestContext.Current.CancellationToken);
 
         result.Success.Should().BeTrue();
     }
@@ -69,7 +69,7 @@ public class LogPushProviderTests
         PushMessage message = PushMessage.Create(
             TenantId.New(), new UserId(Guid.NewGuid()), longTitle, "Body", TimeProvider.System);
 
-        PushDeliveryResult result = await _provider.SendAsync(message, "device-token");
+        PushDeliveryResult result = await _provider.SendAsync(message, "device-token", TestContext.Current.CancellationToken);
 
         result.Success.Should().BeTrue();
     }
@@ -82,7 +82,7 @@ public class LogPushProviderTests
         PushMessage message = PushMessage.Create(
             TenantId.New(), new UserId(Guid.NewGuid()), "Alert Title", "Alert Body", TimeProvider.System);
 
-        await provider.SendAsync(message, "device-abc-123");
+        await provider.SendAsync(message, "device-abc-123", TestContext.Current.CancellationToken);
 
         fakeLogger.LogEntries.Should().ContainSingle();
         FakeLogEntry entry = fakeLogger.LogEntries[0];
@@ -98,7 +98,7 @@ public class LogPushProviderTests
         PushMessage message = PushMessage.Create(
             TenantId.New(), new UserId(Guid.NewGuid()), "Title", "Body", TimeProvider.System);
 
-        PushDeliveryResult result = await _provider.SendAsync(message, string.Empty);
+        PushDeliveryResult result = await _provider.SendAsync(message, string.Empty, TestContext.Current.CancellationToken);
 
         result.Success.Should().BeTrue();
         result.ErrorMessage.Should().BeNull();
@@ -111,7 +111,7 @@ public class LogPushProviderTests
         PushMessage message = PushMessage.Create(
             TenantId.New(), new UserId(Guid.NewGuid()), "Title", longBody, TimeProvider.System);
 
-        PushDeliveryResult result = await _provider.SendAsync(message, "device-token");
+        PushDeliveryResult result = await _provider.SendAsync(message, "device-token", TestContext.Current.CancellationToken);
 
         result.Success.Should().BeTrue();
         result.ErrorMessage.Should().BeNull();
@@ -125,8 +125,8 @@ public class LogPushProviderTests
         PushMessage message2 = PushMessage.Create(
             TenantId.New(), new UserId(Guid.NewGuid()), "Second", "Body2", TimeProvider.System);
 
-        PushDeliveryResult result1 = await _provider.SendAsync(message1, "token-1");
-        PushDeliveryResult result2 = await _provider.SendAsync(message2, "token-2");
+        PushDeliveryResult result1 = await _provider.SendAsync(message1, "token-1", TestContext.Current.CancellationToken);
+        PushDeliveryResult result2 = await _provider.SendAsync(message2, "token-2", TestContext.Current.CancellationToken);
 
         result1.Success.Should().BeTrue();
         result2.Success.Should().BeTrue();
@@ -165,8 +165,8 @@ public class LogPushProviderTests
         PushMessage message2 = PushMessage.Create(
             TenantId.New(), new UserId(Guid.NewGuid()), "T2", "B2", TimeProvider.System);
 
-        await provider.SendAsync(message1, "tok-1");
-        await provider.SendAsync(message2, "tok-2");
+        await provider.SendAsync(message1, "tok-1", TestContext.Current.CancellationToken);
+        await provider.SendAsync(message2, "tok-2", TestContext.Current.CancellationToken);
 
         fakeLogger.LogEntries.Should().HaveCount(2);
     }
@@ -177,7 +177,7 @@ public class LogPushProviderTests
         PushMessage message = PushMessage.Create(
             TenantId.New(), new UserId(Guid.NewGuid()), "Title", "Body", TimeProvider.System);
 
-        Task<PushDeliveryResult> task = _provider.SendAsync(message, "device-token");
+        Task<PushDeliveryResult> task = _provider.SendAsync(message, "device-token", TestContext.Current.CancellationToken);
 
         task.IsCompletedSuccessfully.Should().BeTrue();
         PushDeliveryResult result = await task;
@@ -200,7 +200,7 @@ public class LogPushProviderTests
         PushMessage message = PushMessage.Create(
             TenantId.New(), new UserId(Guid.NewGuid()), "Title", "Body", TimeProvider.System);
 
-        PushDeliveryResult result = await provider.SendAsync(message, "device-token");
+        PushDeliveryResult result = await provider.SendAsync(message, "device-token", TestContext.Current.CancellationToken);
 
         result.Success.Should().BeTrue();
         result.ErrorMessage.Should().BeNull();

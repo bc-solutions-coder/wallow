@@ -24,12 +24,10 @@ public class ServiceAccountRegistrationTests(WallowApiFactory factory) : Identit
         Guid orgId = await OrganizationOwnedBySomeoneElseAsync("Robot Org");
         await ActAsEnrolledAsync(orgId, "manager");
 
-        HttpResponseMessage response = await Client.PostAsJsonAsync(
-            $"/identity/organizations/{orgId}/clients",
-            RegisterBody("Nightly Sync", ["organizations.read"]));
+        HttpResponseMessage response = await Client.PostAsJsonAsync($"/identity/organizations/{orgId}/clients", RegisterBody("Nightly Sync", ["organizations.read"]), cancellationToken: TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.Created);
-        JsonElement body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        JsonElement body = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken);
         JsonElement client = body.GetProperty("client");
         client.GetProperty("clientId").GetString().Should().Be("sa-robot-org-nightly-sync");
         client.GetProperty("kind").GetString().Should().Be("service-account");
@@ -49,12 +47,10 @@ public class ServiceAccountRegistrationTests(WallowApiFactory factory) : Identit
         Guid orgId = await OrganizationOwnedBySomeoneElseAsync("Ceiling Org");
         await ActAsEnrolledAsync(orgId, "manager");
 
-        HttpResponseMessage response = await Client.PostAsJsonAsync(
-            $"/identity/organizations/{orgId}/clients",
-            RegisterBody("Escalator", ["users.manage"]));
+        HttpResponseMessage response = await Client.PostAsJsonAsync($"/identity/organizations/{orgId}/clients", RegisterBody("Escalator", ["users.manage"]), cancellationToken: TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
-        JsonElement problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+        JsonElement problem = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken);
         problem.GetProperty("code").GetString().Should().Be("Identity.PlatformOnlyScope");
     }
 
@@ -64,20 +60,18 @@ public class ServiceAccountRegistrationTests(WallowApiFactory factory) : Identit
         Guid orgId = await OrganizationOwnedBySomeoneElseAsync("Uri Org");
         await ActAsEnrolledAsync(orgId, "manager");
 
-        HttpResponseMessage response = await Client.PostAsJsonAsync(
-            $"/identity/organizations/{orgId}/clients",
-            new
-            {
-                kind = "service-account",
-                name = "Importer",
-                redirectUris = _malformedRedirects,
-                postLogoutRedirectUris = _relativePostLogouts,
-                backchannelLogoutUri = "nope",
-                scopes = _readScopes,
-            });
+        HttpResponseMessage response = await Client.PostAsJsonAsync($"/identity/organizations/{orgId}/clients", new
+        {
+            kind = "service-account",
+            name = "Importer",
+            redirectUris = _malformedRedirects,
+            postLogoutRedirectUris = _relativePostLogouts,
+            backchannelLogoutUri = "nope",
+            scopes = _readScopes,
+        }, cancellationToken: TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.Created);
-        JsonElement client = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("client");
+        JsonElement client = (await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken)).GetProperty("client");
         client.GetProperty("redirectUris").GetArrayLength().Should().Be(0);
         client.GetProperty("postLogoutRedirectUris").GetArrayLength().Should().Be(0);
         client.GetProperty("backchannelLogoutUri").ValueKind.Should().Be(JsonValueKind.Null);
@@ -90,23 +84,21 @@ public class ServiceAccountRegistrationTests(WallowApiFactory factory) : Identit
         await ActAsEnrolledAsync(orgId, "manager");
         string baseUrl = $"/identity/organizations/{orgId}/clients";
 
-        HttpResponseMessage registered = await Client.PostAsJsonAsync(baseUrl, RegisterBody("Reporter", _readScopes));
+        HttpResponseMessage registered = await Client.PostAsJsonAsync(baseUrl, RegisterBody("Reporter", _readScopes), cancellationToken: TestContext.Current.CancellationToken);
         registered.StatusCode.Should().Be(HttpStatusCode.Created);
-        string clientId = (await registered.Content.ReadFromJsonAsync<JsonElement>())
+        string clientId = (await registered.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken))
             .GetProperty("client").GetProperty("clientId").GetString()!;
 
-        HttpResponseMessage patched = await Client.PatchAsJsonAsync(
-            $"{baseUrl}/{clientId}",
-            new
-            {
-                redirectUris = _malformedRedirects,
-                postLogoutRedirectUris = _relativePostLogouts,
-                backchannelLogoutUri = "nope",
-                scopes = _inquiryScopes,
-            });
+        HttpResponseMessage patched = await Client.PatchAsJsonAsync($"{baseUrl}/{clientId}", new
+        {
+            redirectUris = _malformedRedirects,
+            postLogoutRedirectUris = _relativePostLogouts,
+            backchannelLogoutUri = "nope",
+            scopes = _inquiryScopes,
+        }, cancellationToken: TestContext.Current.CancellationToken);
 
-        patched.StatusCode.Should().Be(HttpStatusCode.OK, await patched.Content.ReadAsStringAsync());
-        JsonElement updated = await patched.Content.ReadFromJsonAsync<JsonElement>();
+        patched.StatusCode.Should().Be(HttpStatusCode.OK, await patched.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        JsonElement updated = await patched.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken);
         updated.GetProperty("scopes").EnumerateArray().Select(u => u.GetString()).Should().Equal("inquiries.read");
         updated.GetProperty("redirectUris").GetArrayLength().Should().Be(0);
         updated.GetProperty("postLogoutRedirectUris").GetArrayLength().Should().Be(0);
@@ -119,12 +111,10 @@ public class ServiceAccountRegistrationTests(WallowApiFactory factory) : Identit
         Guid orgId = await OrganizationOwnedBySomeoneElseAsync("Blank Org");
         await ActAsEnrolledAsync(orgId, "manager");
 
-        HttpResponseMessage response = await Client.PostAsJsonAsync(
-            $"/identity/organizations/{orgId}/clients",
-            RegisterBody("", []));
+        HttpResponseMessage response = await Client.PostAsJsonAsync($"/identity/organizations/{orgId}/clients", RegisterBody("", []), cancellationToken: TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        JsonElement problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+        JsonElement problem = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken);
         List<string> fields = problem.GetProperty("errors").EnumerateObject().Select(e => e.Name.ToLowerInvariant()).ToList();
         fields.Should().Contain("name").And.Contain("scopes").And.NotContain("redirecturis");
     }

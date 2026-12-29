@@ -43,10 +43,10 @@ public class OrganizationDeletionTests(WallowApiFactory factory) : OrganizationC
         // A case-mismatched confirmation name must leave the organization addressable.
         (await DeleteOrganizationAsync(Client, orgId, "deletion cascade org"))
             .StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, "the typed name must match exactly");
-        (await Client.GetAsync($"/identity/organizations/{orgId}")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await Client.GetAsync($"/identity/organizations/{orgId}", TestContext.Current.CancellationToken)).StatusCode.Should().Be(HttpStatusCode.OK);
 
         HttpResponseMessage deleted = await DeleteOrganizationAsync(Client, orgId, "Deletion Cascade Org");
-        deleted.StatusCode.Should().Be(HttpStatusCode.NoContent, await deleted.Content.ReadAsStringAsync());
+        deleted.StatusCode.Should().Be(HttpStatusCode.NoContent, await deleted.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         await HarnessTokenShouldDieAsync(
             tokens.AccessToken!, "a deleted organization's member tokens are dead");
@@ -65,7 +65,7 @@ public class OrganizationDeletionTests(WallowApiFactory factory) : OrganizationC
         memberStream.IsCancellationRequested.Should().BeTrue("a member's realtime stream is hung up");
 
         await ActAsGlobalAdminAsync();
-        (await Client.GetAsync($"/identity/organizations/{orgId}")).StatusCode
+        (await Client.GetAsync($"/identity/organizations/{orgId}", TestContext.Current.CancellationToken)).StatusCode
             .Should().Be(HttpStatusCode.NotFound, "the organization row itself is gone");
 
         // Wait for event-driven branding cleanup.
@@ -78,9 +78,9 @@ public class OrganizationDeletionTests(WallowApiFactory factory) : OrganizationC
         // The former member must retain password sign-in and lose the organization listing.
         await Harness.SignInAsync(email, MemberPassword);
         SetTestUser(adminId.ToString(), "user");
-        HttpResponseMessage mine = await Client.GetAsync("/identity/me/organizations");
+        HttpResponseMessage mine = await Client.GetAsync("/identity/me/organizations", TestContext.Current.CancellationToken);
         mine.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await mine.Content.ReadAsStringAsync()).Should().NotContain(orgId.ToString());
+        (await mine.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).Should().NotContain(orgId.ToString());
     }
 
     [Fact]
@@ -90,22 +90,20 @@ public class OrganizationDeletionTests(WallowApiFactory factory) : OrganizationC
         (Guid adminId, _) = await EnrollAndActAsync(orgId, "admin");
 
         await ActAsGlobalAdminAsync();
-        HttpResponseMessage placed = await Client.PostAsJsonAsync(
-            $"/identity/organizations/{orgId}/platform-suspension",
-            new { reason = "Under investigation" });
-        placed.StatusCode.Should().Be(HttpStatusCode.NoContent, await placed.Content.ReadAsStringAsync());
+        HttpResponseMessage placed = await Client.PostAsJsonAsync($"/identity/organizations/{orgId}/platform-suspension", new { reason = "Under investigation" }, cancellationToken: TestContext.Current.CancellationToken);
+        placed.StatusCode.Should().Be(HttpStatusCode.NoContent, await placed.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         // Platform suspension must block deletion by the organization administrator.
         SetTestUser(adminId.ToString(), "admin");
         SetTestTenant(orgId);
         (await DeleteOrganizationAsync(Client, orgId, "Deletion While Frozen Org"))
             .StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, "the freeze is not the admin's to end");
-        (await Client.GetAsync($"/identity/organizations/{orgId}")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await Client.GetAsync($"/identity/organizations/{orgId}", TestContext.Current.CancellationToken)).StatusCode.Should().Be(HttpStatusCode.OK);
 
         await ActAsGlobalAdminAsync();
         HttpResponseMessage deleted = await DeleteOrganizationAsync(Client, orgId, "Deletion While Frozen Org");
-        deleted.StatusCode.Should().Be(HttpStatusCode.NoContent, await deleted.Content.ReadAsStringAsync());
-        (await Client.GetAsync($"/identity/organizations/{orgId}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        deleted.StatusCode.Should().Be(HttpStatusCode.NoContent, await deleted.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        (await Client.GetAsync($"/identity/organizations/{orgId}", TestContext.Current.CancellationToken)).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Fact]
@@ -130,7 +128,7 @@ public class OrganizationDeletionTests(WallowApiFactory factory) : OrganizationC
             .StatusCode.Should().Be(HttpStatusCode.InternalServerError, "the cascade died mid-transaction");
 
         // After rollback, the organization and issued tokens must remain usable.
-        (await Client.GetAsync($"/identity/organizations/{orgId}")).StatusCode
+        (await Client.GetAsync($"/identity/organizations/{orgId}", TestContext.Current.CancellationToken)).StatusCode
             .Should().Be(HttpStatusCode.OK, "a failed cascade leaves the organization intact");
         await HarnessTokenShouldBeAliveAsync(tokens.AccessToken!, "the rollback undid the token revocations");
         TokenOutcome refresh = await Harness.RefreshAsync(clientId, secret, tokens.RefreshToken!);
@@ -169,7 +167,7 @@ public class OrganizationDeletionTests(WallowApiFactory factory) : OrganizationC
 
         using HttpClient actingClient = ActingClient(withApiKeys, adminId, "admin", orgId);
         HttpResponseMessage deleted = await DeleteOrganizationAsync(actingClient, orgId, "Deletion ApiKeys Org");
-        deleted.StatusCode.Should().Be(HttpStatusCode.NoContent, await deleted.Content.ReadAsStringAsync());
+        deleted.StatusCode.Should().Be(HttpStatusCode.NoContent, await deleted.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         // Wait for the event handler to revoke the persisted key.
         await WaitForAsync(async () => (await TenantKeysAsync(withApiKeys, orgId)).All(k => k.IsRevoked));

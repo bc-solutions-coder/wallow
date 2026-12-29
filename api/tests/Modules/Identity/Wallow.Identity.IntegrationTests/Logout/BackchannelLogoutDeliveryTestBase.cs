@@ -24,7 +24,7 @@ public abstract class BackchannelLogoutDeliveryTestBase(BackchannelLogoutTestFac
 
     protected BackchannelLogoutTestFactory LogoutFactory { get; } = factory;
 
-    public override async Task InitializeAsync()
+    public override async ValueTask InitializeAsync()
     {
         await base.InitializeAsync();
         IdentityDbContext dbContext = ScopedServices.GetRequiredService<IdentityDbContext>();

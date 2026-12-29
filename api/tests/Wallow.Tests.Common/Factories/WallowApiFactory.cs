@@ -52,7 +52,7 @@ public class WallowApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     private string _signingCertPath = string.Empty;
     private string _encryptionCertPath = string.Empty;
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         // Replace the shared logger before starting this fixture.
         await Log.CloseAndFlushAsync();
@@ -87,7 +87,7 @@ public class WallowApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     }
 
     // Allow derived fixtures to extend cleanup through IAsyncLifetime.
-    public new virtual async Task DisposeAsync()
+    public override async ValueTask DisposeAsync()
     {
         Console.WriteLine("[WallowApiFactory] DisposeAsync called");
 
@@ -134,6 +134,7 @@ public class WallowApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         Console.WriteLine("[WallowApiFactory] Disposing containers...");
         await DisposeContainerSafelyAsync(_postgres, "postgres");
         await DisposeContainerSafelyAsync(_redis, "redis");
+        GC.SuppressFinalize(this);
         Console.WriteLine("[WallowApiFactory] Containers disposed");
     }
 

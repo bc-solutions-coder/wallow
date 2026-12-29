@@ -132,14 +132,14 @@ public class AsyncApiEndpointExtensionsTests
     public async Task AsyncApiJsonEndpoint_ReturnsJsonDocument()
     {
         await using WebApplication app = CreateDevAppWithAsyncApi();
-        await app.StartAsync();
+        await app.StartAsync(TestContext.Current.CancellationToken);
         HttpClient client = app.GetTestClient();
 
-        HttpResponseMessage response = await client.GetAsync("/asyncapi/v1.json");
+        HttpResponseMessage response = await client.GetAsync("/asyncapi/v1.json", TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         response.Content.Headers.ContentType!.MediaType.Should().Be("application/json");
-        string body = await response.Content.ReadAsStringAsync();
+        string body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         body.Should().Contain("asyncapi");
     }
 
@@ -147,10 +147,10 @@ public class AsyncApiEndpointExtensionsTests
     public async Task AsyncApiFlowsEndpoint_ReturnsMermaidText()
     {
         await using WebApplication app = CreateDevAppWithAsyncApi();
-        await app.StartAsync();
+        await app.StartAsync(TestContext.Current.CancellationToken);
         HttpClient client = app.GetTestClient();
 
-        HttpResponseMessage response = await client.GetAsync("/asyncapi/v1/flows");
+        HttpResponseMessage response = await client.GetAsync("/asyncapi/v1/flows", TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         response.Content.Headers.ContentType!.MediaType.Should().Be("text/plain");
@@ -160,14 +160,14 @@ public class AsyncApiEndpointExtensionsTests
     public async Task AsyncApiViewerEndpoint_ReturnsHtml()
     {
         await using WebApplication app = CreateDevAppWithAsyncApi();
-        await app.StartAsync();
+        await app.StartAsync(TestContext.Current.CancellationToken);
         HttpClient client = app.GetTestClient();
 
-        HttpResponseMessage response = await client.GetAsync("/asyncapi");
+        HttpResponseMessage response = await client.GetAsync("/asyncapi", TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         response.Content.Headers.ContentType!.MediaType.Should().Be("text/html");
-        string body = await response.Content.ReadAsStringAsync();
+        string body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         body.Should().Contain("Wallow AsyncAPI");
         body.Should().Contain("asyncapi/v1.json");
     }

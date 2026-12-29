@@ -197,7 +197,7 @@ public class ResilienceExtensionsLoggingTests
     public async Task OnRetry_WithNoLoggerInContext_DoesNotLog()
     {
         HttpStandardResilienceOptions options = BuildResilienceOptions("default");
-        ResilienceContext context = ResilienceContextPool.Shared.Get();
+        ResilienceContext context = ResilienceContextPool.Shared.Get(TestContext.Current.CancellationToken);
 
         await options.Retry.OnRetry!(new OnRetryArguments<HttpResponseMessage>(
             context,
@@ -217,7 +217,7 @@ public class ResilienceExtensionsLoggingTests
     public async Task OnCircuitBreakerOpened_WithNoLoggerInContext_DoesNotLog()
     {
         HttpStandardResilienceOptions options = BuildResilienceOptions("default");
-        ResilienceContext context = ResilienceContextPool.Shared.Get();
+        ResilienceContext context = ResilienceContextPool.Shared.Get(TestContext.Current.CancellationToken);
 
         await options.CircuitBreaker.OnOpened!(new OnCircuitOpenedArguments<HttpResponseMessage>(
             context,

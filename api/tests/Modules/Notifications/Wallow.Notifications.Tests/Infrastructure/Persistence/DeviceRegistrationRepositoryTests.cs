@@ -42,9 +42,9 @@ public sealed class DeviceRegistrationRepositoryTests : RepositoryTestBase
         DeviceRegistration registration = CreateRegistration(token: "device-123");
 
         Context.DeviceRegistrations.Add(registration);
-        await Context.SaveChangesAsync();
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        DeviceRegistration? result = await _repository.GetByIdAsync(registration.Id);
+        DeviceRegistration? result = await _repository.GetByIdAsync(registration.Id, TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         result!.Token.Should().Be("device-123");
@@ -54,7 +54,7 @@ public sealed class DeviceRegistrationRepositoryTests : RepositoryTestBase
     [Fact]
     public async Task GetByIdAsync_WhenNotExists_ReturnsNull()
     {
-        DeviceRegistration? result = await _repository.GetByIdAsync(DeviceRegistrationId.New());
+        DeviceRegistration? result = await _repository.GetByIdAsync(DeviceRegistrationId.New(), TestContext.Current.CancellationToken);
 
         result.Should().BeNull();
     }
@@ -66,9 +66,9 @@ public sealed class DeviceRegistrationRepositoryTests : RepositoryTestBase
         Context.DeviceRegistrations.Add(CreateRegistration(userId: userId, token: "active1"));
         Context.DeviceRegistrations.Add(CreateRegistration(userId: userId, token: "active2"));
         Context.DeviceRegistrations.Add(CreateRegistration(userId: userId, token: "inactive", isActive: false));
-        await Context.SaveChangesAsync();
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        IReadOnlyList<DeviceRegistration> result = await _repository.GetActiveByUserAsync(userId);
+        IReadOnlyList<DeviceRegistration> result = await _repository.GetActiveByUserAsync(userId, TestContext.Current.CancellationToken);
 
         result.Should().HaveCount(2);
         result.Should().OnlyContain(d => d.IsActive);
@@ -81,9 +81,9 @@ public sealed class DeviceRegistrationRepositoryTests : RepositoryTestBase
         UserId otherUserId = UserId.New();
         Context.DeviceRegistrations.Add(CreateRegistration(userId: userId, token: "mine"));
         Context.DeviceRegistrations.Add(CreateRegistration(userId: otherUserId, token: "theirs"));
-        await Context.SaveChangesAsync();
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        IReadOnlyList<DeviceRegistration> result = await _repository.GetActiveByUserAsync(userId);
+        IReadOnlyList<DeviceRegistration> result = await _repository.GetActiveByUserAsync(userId, TestContext.Current.CancellationToken);
 
         result.Should().HaveCount(1);
         result[0].Token.Should().Be("mine");
@@ -92,7 +92,7 @@ public sealed class DeviceRegistrationRepositoryTests : RepositoryTestBase
     [Fact]
     public async Task GetActiveByUserAsync_WhenNoRegistrations_ReturnsEmpty()
     {
-        IReadOnlyList<DeviceRegistration> result = await _repository.GetActiveByUserAsync(UserId.New());
+        IReadOnlyList<DeviceRegistration> result = await _repository.GetActiveByUserAsync(UserId.New(), TestContext.Current.CancellationToken);
 
         result.Should().BeEmpty();
     }

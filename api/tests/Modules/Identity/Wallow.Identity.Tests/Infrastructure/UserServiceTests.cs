@@ -24,7 +24,7 @@ public class UserServiceTests
         UserDto userDto = new(userId, "test@example.com", "John", "Doe", true, _userRole);
         _userManagement.GetUserByIdAsync(userId, Arg.Any<CancellationToken>()).Returns(userDto);
 
-        UserInfo? result = await _service.GetUserByIdAsync(userId);
+        UserInfo? result = await _service.GetUserByIdAsync(userId, TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         result.Id.Should().Be(userId);
@@ -40,7 +40,7 @@ public class UserServiceTests
         Guid userId = Guid.NewGuid();
         _userManagement.GetUserByIdAsync(userId, Arg.Any<CancellationToken>()).Returns((UserDto?)null);
 
-        UserInfo? result = await _service.GetUserByIdAsync(userId);
+        UserInfo? result = await _service.GetUserByIdAsync(userId, TestContext.Current.CancellationToken);
 
         result.Should().BeNull();
     }
@@ -53,7 +53,7 @@ public class UserServiceTests
         UserDto userDto = new(userId, email, "Jane", "Smith", false, _adminRole);
         _userManagement.GetUserByEmailAsync(email, Arg.Any<CancellationToken>()).Returns(userDto);
 
-        UserInfo? result = await _service.GetUserByEmailAsync(email);
+        UserInfo? result = await _service.GetUserByEmailAsync(email, TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         result.Id.Should().Be(userId);
@@ -68,7 +68,7 @@ public class UserServiceTests
     {
         _userManagement.GetUserByEmailAsync("unknown@example.com", Arg.Any<CancellationToken>()).Returns((UserDto?)null);
 
-        UserInfo? result = await _service.GetUserByEmailAsync("unknown@example.com");
+        UserInfo? result = await _service.GetUserByEmailAsync("unknown@example.com", TestContext.Current.CancellationToken);
 
         result.Should().BeNull();
     }

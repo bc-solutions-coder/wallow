@@ -190,7 +190,7 @@ public class RetryFailedEmailsJobTests
             .GetFailedRetryableAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(emptyList);
 
-        await _sut.ExecuteAsync();
+        await _sut.ExecuteAsync(TestContext.Current.CancellationToken);
 
         await _emailMessageRepository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }

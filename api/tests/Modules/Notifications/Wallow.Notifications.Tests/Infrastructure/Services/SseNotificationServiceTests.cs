@@ -29,7 +29,7 @@ public class SseNotificationServiceTests
     {
         Guid userId = Guid.NewGuid();
 
-        await _sut.SendToUserAsync(userId, "Test Title", "Test Message", "info");
+        await _sut.SendToUserAsync(userId, "Test Title", "Test Message", "info", cancellationToken: TestContext.Current.CancellationToken);
 
         await _dispatcher.Received(1).SendToUserAsync(
             userId.ToString(),
@@ -73,7 +73,7 @@ public class SseNotificationServiceTests
     {
         Guid userId = Guid.NewGuid();
 
-        await _sut.SendToUserAsync(userId, "Title", "Message", "info");
+        await _sut.SendToUserAsync(userId, "Title", "Message", "info", cancellationToken: TestContext.Current.CancellationToken);
 
         await _dispatcher.Received(1).SendToUserAsync(
             userId.ToString(),
@@ -91,7 +91,7 @@ public class SseNotificationServiceTests
             Arg.Do<RealtimeEnvelope>(e => capturedEnvelope = e),
             Arg.Any<CancellationToken>());
 
-        await _sut.SendToUserAsync(userId, "My Title", "My Message", "warning");
+        await _sut.SendToUserAsync(userId, "My Title", "My Message", "warning", cancellationToken: TestContext.Current.CancellationToken);
 
         capturedEnvelope.Should().NotBeNull();
         capturedEnvelope!.Type.Should().Be("NotificationCreated");
@@ -105,7 +105,7 @@ public class SseNotificationServiceTests
         _timeProvider.GetUtcNow().Returns(fixedTime);
         Guid userId = Guid.NewGuid();
 
-        await _sut.SendToUserAsync(userId, "Title", "Message", "info");
+        await _sut.SendToUserAsync(userId, "Title", "Message", "info", cancellationToken: TestContext.Current.CancellationToken);
 
         _timeProvider.Received(1).GetUtcNow();
     }
@@ -115,7 +115,7 @@ public class SseNotificationServiceTests
     {
         Guid userId = Guid.NewGuid();
 
-        await _sut.SendToUserAsync(userId, string.Empty, string.Empty, string.Empty);
+        await _sut.SendToUserAsync(userId, string.Empty, string.Empty, string.Empty, cancellationToken: TestContext.Current.CancellationToken);
 
         await _dispatcher.Received(1).SendToUserAsync(
             userId.ToString(),
@@ -130,7 +130,7 @@ public class SseNotificationServiceTests
         SseNotificationService sut = new(_dispatcher, _timeProvider, fakeLogger);
         Guid userId = Guid.NewGuid();
 
-        await sut.SendToUserAsync(userId, "Log Title", "Log Message", "info");
+        await sut.SendToUserAsync(userId, "Log Title", "Log Message", "info", cancellationToken: TestContext.Current.CancellationToken);
 
         fakeLogger.LogEntries.Should().ContainSingle();
         FakeLogEntry entry = fakeLogger.LogEntries[0];
@@ -150,12 +150,9 @@ public class SseNotificationServiceTests
     {
         Guid userId = Guid.NewGuid();
 
-        await _sut.SendToUserAsync(userId, "Title", "Message", "info");
+        await _sut.SendToUserAsync(userId, "Title", "Message", "info", cancellationToken: TestContext.Current.CancellationToken);
 
-        await _dispatcher.Received(1).SendToUserAsync(
-            Arg.Any<string>(),
-            Arg.Any<RealtimeEnvelope>(),
-            default);
+        await _dispatcher.Received(1).SendToUserAsync(Arg.Any<string>(), Arg.Any<RealtimeEnvelope>(), TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -164,8 +161,8 @@ public class SseNotificationServiceTests
         Guid userId1 = Guid.NewGuid();
         Guid userId2 = Guid.NewGuid();
 
-        await _sut.SendToUserAsync(userId1, "Title1", "Msg1", "info");
-        await _sut.SendToUserAsync(userId2, "Title2", "Msg2", "warning");
+        await _sut.SendToUserAsync(userId1, "Title1", "Msg1", "info", cancellationToken: TestContext.Current.CancellationToken);
+        await _sut.SendToUserAsync(userId2, "Title2", "Msg2", "warning", cancellationToken: TestContext.Current.CancellationToken);
 
         await _dispatcher.Received(1).SendToUserAsync(
             userId1.ToString(), Arg.Any<RealtimeEnvelope>(), Arg.Any<CancellationToken>());

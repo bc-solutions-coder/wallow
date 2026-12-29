@@ -98,7 +98,7 @@ public class ProblemResultTests
         httpContext.Response.StatusCode.Should().Be(422);
         httpContext.Response.ContentType.Should().StartWith(ProblemContract.ContentType);
         httpContext.Response.Body.Position = 0;
-        using JsonDocument document = await JsonDocument.ParseAsync(httpContext.Response.Body);
+        using JsonDocument document = await JsonDocument.ParseAsync(httpContext.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
         JsonElement body = document.RootElement;
         body.GetProperty("type").GetString().Should().Be("about:blank");
         body.GetProperty("title").GetString().Should().Be("Unprocessable Entity");

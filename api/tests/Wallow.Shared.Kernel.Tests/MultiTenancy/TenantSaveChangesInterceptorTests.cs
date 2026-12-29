@@ -37,7 +37,7 @@ public class TenantSaveChangesInterceptorTests
         await using TestDbContext dbContext = CreateDbContext();
         dbContext.TenantEntities.Add(new TestTenantEntity { Name = "Test" });
 
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         TestTenantEntity saved = dbContext.TenantEntities.Single();
         saved.TenantId.Should().Be(tenantId);

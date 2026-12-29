@@ -44,9 +44,9 @@ public sealed class SmsMessageRepositoryTests : RepositoryTestBase
         SmsMessage message = CreateSmsMessage();
 
         _repository.Add(message);
-        await Context.SaveChangesAsync();
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        SmsMessage? result = await Context.SmsMessages.FindAsync(message.Id);
+        SmsMessage? result = await Context.SmsMessages.FindAsync(new object?[] { message.Id }, TestContext.Current.CancellationToken);
         result.Should().NotBeNull();
         result!.Status.Should().Be(SmsStatus.Pending);
     }
@@ -58,9 +58,9 @@ public sealed class SmsMessageRepositoryTests : RepositoryTestBase
         _repository.Add(CreateSmsMessage());
         _repository.Add(CreateSmsMessage(status: SmsStatus.Sent));
         _repository.Add(CreateSmsMessage(status: SmsStatus.Failed));
-        await Context.SaveChangesAsync();
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        IReadOnlyList<SmsMessage> result = await _repository.GetPendingAsync(10);
+        IReadOnlyList<SmsMessage> result = await _repository.GetPendingAsync(10, TestContext.Current.CancellationToken);
 
         result.Should().HaveCount(2);
         result.Should().OnlyContain(m => m.Status == SmsStatus.Pending);
@@ -74,9 +74,9 @@ public sealed class SmsMessageRepositoryTests : RepositoryTestBase
             _repository.Add(CreateSmsMessage());
         }
 
-        await Context.SaveChangesAsync();
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        IReadOnlyList<SmsMessage> result = await _repository.GetPendingAsync(3);
+        IReadOnlyList<SmsMessage> result = await _repository.GetPendingAsync(3, TestContext.Current.CancellationToken);
 
         result.Should().HaveCount(3);
     }
@@ -85,9 +85,9 @@ public sealed class SmsMessageRepositoryTests : RepositoryTestBase
     public async Task GetPendingAsync_WhenNoPending_ReturnsEmpty()
     {
         _repository.Add(CreateSmsMessage(status: SmsStatus.Sent));
-        await Context.SaveChangesAsync();
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        IReadOnlyList<SmsMessage> result = await _repository.GetPendingAsync(10);
+        IReadOnlyList<SmsMessage> result = await _repository.GetPendingAsync(10, TestContext.Current.CancellationToken);
 
         result.Should().BeEmpty();
     }
@@ -98,9 +98,9 @@ public sealed class SmsMessageRepositoryTests : RepositoryTestBase
         SmsMessage message = CreateSmsMessage();
         _repository.Add(message);
 
-        await _repository.SaveChangesAsync();
+        await _repository.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        SmsMessage? result = await Context.SmsMessages.FindAsync(message.Id);
+        SmsMessage? result = await Context.SmsMessages.FindAsync(new object?[] { message.Id }, TestContext.Current.CancellationToken);
         result.Should().NotBeNull();
     }
 }

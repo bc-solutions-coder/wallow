@@ -90,7 +90,7 @@ public sealed class OrphanedObjectSweepJobTests : IDisposable
         int deleted = await _job.ExecuteAsync(CancellationToken.None);
 
         deleted.Should().Be(0);
-        await _storageProvider.DidNotReceiveWithAnyArgs().DeleteAsync(default!, default);
+        await _storageProvider.DidNotReceiveWithAnyArgs().DeleteAsync(default!, TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -101,7 +101,7 @@ public sealed class OrphanedObjectSweepJobTests : IDisposable
         int deleted = await _job.ExecuteAsync(CancellationToken.None);
 
         deleted.Should().Be(0);
-        await _storageProvider.DidNotReceiveWithAnyArgs().DeleteAsync(default!, default);
+        await _storageProvider.DidNotReceiveWithAnyArgs().DeleteAsync(default!, TestContext.Current.CancellationToken);
     }
 
     [Fact]

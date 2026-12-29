@@ -51,7 +51,7 @@ public class EmailProviderAdapterTests
             .SendAsync(Arg.Any<EmailDeliveryRequest>(), Arg.Any<CancellationToken>())
             .Returns(new EmailDeliveryResult(true, null));
 
-        await _adapter.SendAsync("to@test.com", "from@test.com", "Subject", "Body");
+        await _adapter.SendAsync("to@test.com", "from@test.com", "Subject", "Body", TestContext.Current.CancellationToken);
 
         await _emailProvider.Received(1).SendAsync(
             Arg.Is<EmailDeliveryRequest>(r => r.From == "from@test.com"),

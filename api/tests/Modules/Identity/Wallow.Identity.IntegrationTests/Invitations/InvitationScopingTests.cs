@@ -31,7 +31,7 @@ public class InvitationScopingTests(WallowApiFactory factory) : IdentityIntegrat
         // A different ambient tenant distinguishes explicit list scoping from the query filter.
         DbContext.SetTenant(TenantId.Create(Guid.NewGuid()));
 
-        List<Invitation> listed = await Invitations.GetPagedByTenantAsync(orgA, take: 100);
+        List<Invitation> listed = await Invitations.GetPagedByTenantAsync(orgA, take: 100, ct: TestContext.Current.CancellationToken);
 
         listed.Select(i => i.Email).Should().Contain(inA);
         listed.Select(i => i.Email).Should().NotContain(inB);
@@ -49,10 +49,10 @@ public class InvitationScopingTests(WallowApiFactory factory) : IdentityIntegrat
         SetTestUser(TestConstants.AdminUserId.ToString(), "admin");
         SetTestTenant(orgA);
 
-        HttpResponseMessage response = await Client.GetAsync("/identity/invitations?skip=0&take=100");
+        HttpResponseMessage response = await Client.GetAsync("/identity/invitations?skip=0&take=100", TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        List<InvitationRow>? rows = await response.Content.ReadFromJsonAsync<List<InvitationRow>>();
+        List<InvitationRow>? rows = await response.Content.ReadFromJsonAsync<List<InvitationRow>>(cancellationToken: TestContext.Current.CancellationToken);
         rows.Should().NotBeNull();
         rows!.Select(r => r.Email).Should().Contain(inA);
         rows!.Select(r => r.Email).Should().NotContain(inB);
@@ -67,14 +67,13 @@ public class InvitationScopingTests(WallowApiFactory factory) : IdentityIntegrat
         SetTestUser(TestConstants.AdminUserId.ToString(), "admin");
         SetTestTenant(organizationId);
 
-        HttpResponseMessage response = await Client.PostAsJsonAsync(
-            "/identity/invitations", new { email });
+        HttpResponseMessage response = await Client.PostAsJsonAsync("/identity/invitations", new { email }, cancellationToken: TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.Created);
 
         Invitation created = await DbContext.Invitations
             .IgnoreQueryFilters()
-            .SingleAsync(i => i.Email == email);
+            .SingleAsync(i => i.Email == email, cancellationToken: TestContext.Current.CancellationToken);
 
         created.TenantId.Value.Should().Be(organizationId);
     }

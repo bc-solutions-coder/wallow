@@ -63,20 +63,18 @@ public class ClientBrandingTests(WallowApiFactory factory) : OrganizationClients
         Guid orgId = await OrganizationOwnedBySomeoneElseAsync($"Reserved Name Org {Guid.NewGuid():N}");
         await ActAsEnrolledAsync(orgId, "manager");
 
-        HttpResponseMessage response = await Client.PostAsJsonAsync(
-            $"/identity/organizations/{orgId}/clients",
-            new
-            {
-                kind = "application",
-                name = "Honest Name",
-                redirectUris = _redirects,
-                postLogoutRedirectUris = Array.Empty<string>(),
-                scopes = _openidScope,
-                branding = new { displayName = reserved },
-            });
+        HttpResponseMessage response = await Client.PostAsJsonAsync($"/identity/organizations/{orgId}/clients", new
+        {
+            kind = "application",
+            name = "Honest Name",
+            redirectUris = _redirects,
+            postLogoutRedirectUris = Array.Empty<string>(),
+            scopes = _openidScope,
+            branding = new { displayName = reserved },
+        }, cancellationToken: TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        string body = await response.Content.ReadAsStringAsync();
+        string body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         body.Should().Contain("reserved");
     }
 
@@ -91,8 +89,8 @@ public class ClientBrandingTests(WallowApiFactory factory) : OrganizationClients
             orgId, clientId, "Customer Portal", "The friendly one", ValidTheme,
             logo: (PngBytes(), "image/png", "logo.png"));
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
-        JsonElement branding = await response.Content.ReadFromJsonAsync<JsonElement>();
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        JsonElement branding = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken);
         branding.GetProperty("displayName").GetString().Should().Be("Customer Portal");
         branding.GetProperty("tagline").GetString().Should().Be("The friendly one");
         branding.GetProperty("themeJson").GetString().Should().Be(ValidTheme);
@@ -142,15 +140,15 @@ public class ClientBrandingTests(WallowApiFactory factory) : OrganizationClients
         HttpResponseMessage first = await PutBrandingAsync(
             orgId, clientId, "Full Branding", "A tagline to lose", ValidTheme,
             logo: (PngBytes(), "image/png", "logo.png"));
-        first.StatusCode.Should().Be(HttpStatusCode.OK, await first.Content.ReadAsStringAsync());
-        JsonElement saved = await first.Content.ReadFromJsonAsync<JsonElement>();
+        first.StatusCode.Should().Be(HttpStatusCode.OK, await first.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        JsonElement saved = await first.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken);
         saved.GetProperty("tagline").GetString().Should().Be("A tagline to lose");
         saved.GetProperty("themeJson").GetString().Should().Be(ValidTheme);
 
         HttpResponseMessage second = await PutBrandingAsync(orgId, clientId, "Name Only");
-        second.StatusCode.Should().Be(HttpStatusCode.OK, await second.Content.ReadAsStringAsync());
+        second.StatusCode.Should().Be(HttpStatusCode.OK, await second.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
-        JsonElement branding = await second.Content.ReadFromJsonAsync<JsonElement>();
+        JsonElement branding = await second.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken);
         branding.GetProperty("displayName").GetString().Should().Be("Name Only");
         branding.GetProperty("tagline").ValueKind.Should().Be(JsonValueKind.Null);
         branding.GetProperty("themeJson").ValueKind.Should().Be(JsonValueKind.Null);
@@ -170,7 +168,7 @@ public class ClientBrandingTests(WallowApiFactory factory) : OrganizationClients
         HttpResponseMessage response = await PutBrandingAsync(orgId, clientId, reserved);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        string body = await response.Content.ReadAsStringAsync();
+        string body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         body.Should().Contain("reserved");
     }
 
@@ -185,7 +183,7 @@ public class ClientBrandingTests(WallowApiFactory factory) : OrganizationClients
             orgId, clientId, "Fine Name", logo: (PngBytes(), "image/gif", "logo.gif"));
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        string body = await response.Content.ReadAsStringAsync();
+        string body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         body.Should().Contain("logo");
     }
 
@@ -201,7 +199,7 @@ public class ClientBrandingTests(WallowApiFactory factory) : OrganizationClients
             logo: (PngBytes((2 * 1024 * 1024) + 1), "image/png", "logo.png"));
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        string body = await response.Content.ReadAsStringAsync();
+        string body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         body.Should().Contain("logo");
     }
 
@@ -218,7 +216,7 @@ public class ClientBrandingTests(WallowApiFactory factory) : OrganizationClients
             orgId, clientId, "Fine Name", logo: (jpegBytes, "image/png", "logo.png"));
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        string body = await response.Content.ReadAsStringAsync();
+        string body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         body.Should().Contain("logo");
     }
 
@@ -233,8 +231,7 @@ public class ClientBrandingTests(WallowApiFactory factory) : OrganizationClients
         Guid foreignOrgId = await OrganizationOwnedBySomeoneElseAsync("Foreign Manager Org");
         await ActAsEnrolledAsync(foreignOrgId, "manager");
 
-        HttpResponseMessage read = await Client.GetAsync(
-            $"/identity/organizations/{ownerOrgId}/clients/{clientId}/branding");
+        HttpResponseMessage read = await Client.GetAsync($"/identity/organizations/{ownerOrgId}/clients/{clientId}/branding", TestContext.Current.CancellationToken);
         read.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
         HttpResponseMessage write = await PutBrandingAsync(ownerOrgId, clientId, "Taken Over");
@@ -248,8 +245,7 @@ public class ClientBrandingTests(WallowApiFactory factory) : OrganizationClients
         await ActAsEnrolledAsync(orgId, "manager");
         (string clientId, _) = await RegisterServiceAccountAsync(orgId, "Robot");
 
-        HttpResponseMessage response = await Client.GetAsync(
-            $"/identity/organizations/{orgId}/clients/{clientId}/branding");
+        HttpResponseMessage response = await Client.GetAsync($"/identity/organizations/{orgId}/clients/{clientId}/branding", TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
@@ -264,10 +260,9 @@ public class ClientBrandingTests(WallowApiFactory factory) : OrganizationClients
         HttpResponseMessage put = await PutBrandingAsync(
             orgId, clientId, "Logo Bearer", "Keeps its tagline",
             logo: (PngBytes(), "image/png", "logo.png"));
-        put.StatusCode.Should().Be(HttpStatusCode.OK, await put.Content.ReadAsStringAsync());
+        put.StatusCode.Should().Be(HttpStatusCode.OK, await put.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
-        HttpResponseMessage delete = await Client.DeleteAsync(
-            $"/identity/organizations/{orgId}/clients/{clientId}/branding/logo");
+        HttpResponseMessage delete = await Client.DeleteAsync($"/identity/organizations/{orgId}/clients/{clientId}/branding/logo", TestContext.Current.CancellationToken);
         delete.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         JsonElement branding = await BrandingRowAsync(orgId, clientId);

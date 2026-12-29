@@ -18,11 +18,11 @@ public class MyOrganizationsTests(WallowApiFactory factory) : IdentityIntegratio
         Guid first = await CreateOrganizationAsync("Mine First");
         Guid second = await CreateOrganizationAsync("Mine Second");
 
-        HttpResponseMessage response = await Client.GetAsync("/identity/me/organizations");
+        HttpResponseMessage response = await Client.GetAsync("/identity/me/organizations", TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         IReadOnlyList<MyOrganizationDto>? mine =
-            await response.Content.ReadFromJsonAsync<IReadOnlyList<MyOrganizationDto>>();
+            await response.Content.ReadFromJsonAsync<IReadOnlyList<MyOrganizationDto>>(cancellationToken: TestContext.Current.CancellationToken);
         mine.Should().NotBeNull();
         mine!.Where(o => o.OrganizationId == first || o.OrganizationId == second)
             .Should().HaveCount(2)
@@ -39,11 +39,11 @@ public class MyOrganizationsTests(WallowApiFactory factory) : IdentityIntegratio
         Guid someoneElses = await CreateOrganizationAsync("Not Mine");
 
         SetTestUser(IdentityFixture.TestUserId.ToString(), "user");
-        HttpResponseMessage response = await Client.GetAsync("/identity/me/organizations");
+        HttpResponseMessage response = await Client.GetAsync("/identity/me/organizations", TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         IReadOnlyList<MyOrganizationDto>? mine =
-            await response.Content.ReadFromJsonAsync<IReadOnlyList<MyOrganizationDto>>();
+            await response.Content.ReadFromJsonAsync<IReadOnlyList<MyOrganizationDto>>(cancellationToken: TestContext.Current.CancellationToken);
         mine.Should().NotBeNull();
         mine!.Should().NotContain(o => o.OrganizationId == someoneElses);
     }

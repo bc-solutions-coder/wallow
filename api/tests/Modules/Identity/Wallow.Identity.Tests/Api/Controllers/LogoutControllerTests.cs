@@ -261,8 +261,7 @@ public sealed class LogoutControllerTests : IDisposable
         };
         _controller.HttpContext.Features.Set(new OpenIddictServerAspNetCoreFeature { Transaction = transaction });
         _redirectUriValidator
-            .IsAllowedAsync("https://evil.example.com/phish", Arg.Any<string?>())
-            .Returns(Task.FromResult(false));
+            .IsAllowedAsync("https://evil.example.com/phish", Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult(false));
 
         IActionResult result = await _controller.Logout();
 

@@ -32,7 +32,7 @@ public sealed class ModuleGatedPipelineTests(WallowApiFactory factory)
         using HttpClient client = CreateAdminClient(Factory);
         client.DefaultRequestHeaders.Add("X-Api-Key", BogusApiKey);
 
-        HttpResponseMessage response = await client.GetAsync(StorageConfigPath);
+        HttpResponseMessage response = await client.GetAsync(StorageConfigPath, TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(
             HttpStatusCode.OK,
@@ -50,7 +50,7 @@ public sealed class ModuleGatedPipelineTests(WallowApiFactory factory)
         using HttpClient client = CreateAdminClient(apiKeysEnabled);
         client.DefaultRequestHeaders.Add("X-Api-Key", BogusApiKey);
 
-        HttpResponseMessage response = await client.GetAsync(StorageConfigPath);
+        HttpResponseMessage response = await client.GetAsync(StorageConfigPath, TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(
             HttpStatusCode.Unauthorized,

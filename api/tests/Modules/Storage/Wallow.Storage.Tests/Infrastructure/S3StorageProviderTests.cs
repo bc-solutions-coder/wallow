@@ -58,7 +58,7 @@ public sealed class S3StorageProviderTests : IDisposable
             .Returns(_ => new PutObjectResponse { ETag = etag });
 
 
-        string result = await _provider.UploadAsync(stream, key, "text/plain");
+        string result = await _provider.UploadAsync(stream, key, "text/plain", TestContext.Current.CancellationToken);
 
 
         result.Should().Be(etag);
@@ -80,7 +80,7 @@ public sealed class S3StorageProviderTests : IDisposable
             .Returns(_ => new PutObjectResponse { ETag = "\"xyz\"" });
 
 
-        await _provider.UploadAsync(stream, key, "image/jpeg");
+        await _provider.UploadAsync(stream, key, "image/jpeg", TestContext.Current.CancellationToken);
 
 
         await _mockS3Client.Received(1).PutObjectAsync(
@@ -105,9 +105,9 @@ public sealed class S3StorageProviderTests : IDisposable
             .Returns(getObjectResponse);
 
 
-        Stream downloadStream = await _provider.DownloadAsync(key);
+        Stream downloadStream = await _provider.DownloadAsync(key, TestContext.Current.CancellationToken);
         using MemoryStream memoryStream = new();
-        await downloadStream.CopyToAsync(memoryStream);
+        await downloadStream.CopyToAsync(memoryStream, TestContext.Current.CancellationToken);
 
 
         memoryStream.ToArray().Should().BeEquivalentTo(content);
@@ -153,7 +153,7 @@ public sealed class S3StorageProviderTests : IDisposable
             .Returns(_ => new DeleteObjectResponse());
 
 
-        await _provider.DeleteAsync(key);
+        await _provider.DeleteAsync(key, TestContext.Current.CancellationToken);
 
 
         await _mockS3Client.Received(1).DeleteObjectAsync(
@@ -193,7 +193,7 @@ public sealed class S3StorageProviderTests : IDisposable
             .Returns(_ => new GetObjectMetadataResponse());
 
 
-        bool exists = await _provider.ExistsAsync(key);
+        bool exists = await _provider.ExistsAsync(key, TestContext.Current.CancellationToken);
 
 
         exists.Should().BeTrue();
@@ -215,7 +215,7 @@ public sealed class S3StorageProviderTests : IDisposable
             .Returns<GetObjectMetadataResponse>(_ => throw s3Exception);
 
 
-        bool exists = await _provider.ExistsAsync(key);
+        bool exists = await _provider.ExistsAsync(key, TestContext.Current.CancellationToken);
 
 
         exists.Should().BeFalse();
@@ -259,7 +259,7 @@ public sealed class S3StorageProviderTests : IDisposable
             .Returns(expectedUrl);
 
 
-        string url = await _provider.GetPresignedUrlAsync(key, TimeSpan.FromHours(1), forUpload: false);
+        string url = await _provider.GetPresignedUrlAsync(key, TimeSpan.FromHours(1), forUpload: false, ct: TestContext.Current.CancellationToken);
 
 
         url.Should().Be(expectedUrl);
@@ -282,7 +282,7 @@ public sealed class S3StorageProviderTests : IDisposable
             .Returns(expectedUrl);
 
 
-        string url = await _provider.GetPresignedUrlAsync(key, TimeSpan.FromMinutes(15), forUpload: true);
+        string url = await _provider.GetPresignedUrlAsync(key, TimeSpan.FromMinutes(15), forUpload: true, ct: TestContext.Current.CancellationToken);
 
 
         url.Should().Be(expectedUrl);
@@ -304,7 +304,7 @@ public sealed class S3StorageProviderTests : IDisposable
             .Returns("http://test-url");
 
 
-        await _provider.GetPresignedUrlAsync(key, expiry, forUpload: false);
+        await _provider.GetPresignedUrlAsync(key, expiry, forUpload: false, ct: TestContext.Current.CancellationToken);
 
 
         await _mockS3Client.Received(1).GetPreSignedURLAsync(
@@ -341,7 +341,7 @@ public sealed class S3StorageProviderTests : IDisposable
             .Returns(secondPage);
 
 
-        List<StorageObjectInfo> objects = await _provider.ListAsync("tenant-").ToListAsync();
+        List<StorageObjectInfo> objects = await _provider.ListAsync("tenant-", TestContext.Current.CancellationToken).ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
 
 
         objects.Select(o => o.Key).Should().Equal("tenant-1/bucket/a.txt", "tenant-1/bucket/b.txt");

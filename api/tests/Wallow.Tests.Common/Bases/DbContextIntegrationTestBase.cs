@@ -31,7 +31,7 @@ public abstract class DbContextIntegrationTestBase<TDbContext> : IAsyncLifetime
         _fixture = fixture;
     }
 
-    public virtual async Task InitializeAsync()
+    public virtual async ValueTask InitializeAsync()
     {
         TenantContext = new TenantContext();
         TestTenantId = TenantId.New();
@@ -90,8 +90,9 @@ public abstract class DbContextIntegrationTestBase<TDbContext> : IAsyncLifetime
         return ctx;
     }
 
-    public virtual async Task DisposeAsync()
+    public virtual async ValueTask DisposeAsync()
     {
         await DbContext.DisposeAsync();
+        GC.SuppressFinalize(this);
     }
 }

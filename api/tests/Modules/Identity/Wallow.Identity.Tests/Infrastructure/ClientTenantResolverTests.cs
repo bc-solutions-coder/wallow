@@ -40,7 +40,7 @@ public sealed class ClientTenantResolverTests
         _organizationService.GetOrganizationByIdAsync(tenantId, Arg.Any<CancellationToken>())
             .Returns(new OrganizationDto(tenantId, "Acme Corp", null, 5));
 
-        ClientTenantInfo? result = await _sut.ResolveAsync(clientId);
+        ClientTenantInfo? result = await _sut.ResolveAsync(clientId, TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         result!.TenantId.Should().Be(tenantId);
@@ -53,7 +53,7 @@ public sealed class ClientTenantResolverTests
         _applicationManager.FindByClientIdAsync("unknown-client", Arg.Any<CancellationToken>())
             .Returns((object?)null);
 
-        ClientTenantInfo? result = await _sut.ResolveAsync("unknown-client");
+        ClientTenantInfo? result = await _sut.ResolveAsync("unknown-client", TestContext.Current.CancellationToken);
 
         result.Should().BeNull();
     }
@@ -73,7 +73,7 @@ public sealed class ClientTenantResolverTests
             application,
             Arg.Any<CancellationToken>());
 
-        ClientTenantInfo? result = await _sut.ResolveAsync(clientId);
+        ClientTenantInfo? result = await _sut.ResolveAsync(clientId, TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         result!.TenantId.Should().Be(Guid.Empty);

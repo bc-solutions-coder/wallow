@@ -44,7 +44,7 @@ public class RedisApiKeyServiceAdditionalTests
 
         RedisApiKeyService service = new(_db, _apiKeyRepository, TimeProvider.System, _logger);
 
-        ApiKeyValidationResult result = await service.ValidateApiKeyAsync("sk_live_somekeydata123456");
+        ApiKeyValidationResult result = await service.ValidateApiKeyAsync("sk_live_somekeydata123456", TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeTrue();
         result.KeyId.Should().Be("key-1");
@@ -78,7 +78,7 @@ public class RedisApiKeyServiceAdditionalTests
 
         RedisApiKeyService service = new(_db, _apiKeyRepository, TimeProvider.System, _logger);
 
-        ApiKeyValidationResult result = await service.ValidateApiKeyAsync("sk_live_somekeydata123456");
+        ApiKeyValidationResult result = await service.ValidateApiKeyAsync("sk_live_somekeydata123456", TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeFalse();
         result.KeyId.Should().Be("key-expired");
@@ -93,7 +93,7 @@ public class RedisApiKeyServiceAdditionalTests
 
         RedisApiKeyService service = new(_db, _apiKeyRepository, TimeProvider.System, _logger);
 
-        ApiKeyValidationResult result = await service.ValidateApiKeyAsync("sk_live_somekeydata123456");
+        ApiKeyValidationResult result = await service.ValidateApiKeyAsync("sk_live_somekeydata123456", TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeFalse();
     }
@@ -106,7 +106,7 @@ public class RedisApiKeyServiceAdditionalTests
 
         RedisApiKeyService service = new(_db, _apiKeyRepository, TimeProvider.System, _logger);
 
-        ApiKeyValidationResult result = await service.ValidateApiKeyAsync("sk_live_somekeydata123456");
+        ApiKeyValidationResult result = await service.ValidateApiKeyAsync("sk_live_somekeydata123456", TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeFalse();
         result.Error.Should().Contain("Invalid API key data");
@@ -122,7 +122,7 @@ public class RedisApiKeyServiceAdditionalTests
 
         RedisApiKeyService service = new(_db, _apiKeyRepository, TimeProvider.System, _logger);
 
-        int result = await service.GetApiKeyCountAsync(userId);
+        int result = await service.GetApiKeyCountAsync(userId, TestContext.Current.CancellationToken);
 
         result.Should().Be(5);
     }
@@ -137,7 +137,7 @@ public class RedisApiKeyServiceAdditionalTests
 
         RedisApiKeyService service = new(_db, _apiKeyRepository, TimeProvider.System, _logger);
 
-        int result = await service.GetApiKeyCountAsync(userId);
+        int result = await service.GetApiKeyCountAsync(userId, TestContext.Current.CancellationToken);
 
         result.Should().Be(0);
     }
@@ -171,7 +171,7 @@ public class RedisApiKeyServiceAdditionalTests
 
         RedisApiKeyService service = new(_db, _apiKeyRepository, TimeProvider.System, _logger);
 
-        ApiKeyValidationResult result = await service.ValidateApiKeyAsync("sk_live_somekeydata123456");
+        ApiKeyValidationResult result = await service.ValidateApiKeyAsync("sk_live_somekeydata123456", TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeTrue();
         result.KeyId.Should().Be("key-noexpiry");

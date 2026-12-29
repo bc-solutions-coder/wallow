@@ -34,9 +34,9 @@ public sealed class ApiScopeSeederTests : IDisposable
         ILogger<ApiScopeSeeder> logger = Substitute.For<ILogger<ApiScopeSeeder>>();
         ApiScopeSeeder seeder = new(logger);
 
-        await seeder.SeedAsync(_dbContext);
+        await seeder.SeedAsync(_dbContext, TestContext.Current.CancellationToken);
 
-        List<ApiScope> scopes = await _dbContext.ApiScopes.IgnoreQueryFilters().ToListAsync();
+        List<ApiScope> scopes = await _dbContext.ApiScopes.IgnoreQueryFilters().ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         scopes.Should().NotBeEmpty();
         scopes.Select(s => s.Code).Should().Contain("users.read");
         scopes.Select(s => s.Code).Should().Contain("storage.read");
@@ -49,11 +49,11 @@ public sealed class ApiScopeSeederTests : IDisposable
         ApiScopeSeeder seeder = new(logger);
 
 
-        await seeder.SeedAsync(_dbContext);
-        int firstCount = await _dbContext.ApiScopes.IgnoreQueryFilters().CountAsync();
+        await seeder.SeedAsync(_dbContext, TestContext.Current.CancellationToken);
+        int firstCount = await _dbContext.ApiScopes.IgnoreQueryFilters().CountAsync(cancellationToken: TestContext.Current.CancellationToken);
 
-        await seeder.SeedAsync(_dbContext);
-        int secondCount = await _dbContext.ApiScopes.IgnoreQueryFilters().CountAsync();
+        await seeder.SeedAsync(_dbContext, TestContext.Current.CancellationToken);
+        int secondCount = await _dbContext.ApiScopes.IgnoreQueryFilters().CountAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         secondCount.Should().Be(firstCount);
     }
@@ -65,7 +65,7 @@ public sealed class ApiScopeSeederTests : IDisposable
         ApiScopeSeeder seeder = new(logger);
 
 
-        await seeder.SeedAsync(_dbContext);
+        await seeder.SeedAsync(_dbContext, TestContext.Current.CancellationToken);
 
 
         Func<Task> act = () => seeder.SeedAsync(_dbContext);
@@ -79,9 +79,9 @@ public sealed class ApiScopeSeederTests : IDisposable
         ILogger<ApiScopeSeeder> logger = Substitute.For<ILogger<ApiScopeSeeder>>();
         ApiScopeSeeder seeder = new(logger);
 
-        await seeder.SeedAsync(_dbContext);
+        await seeder.SeedAsync(_dbContext, TestContext.Current.CancellationToken);
 
-        List<ApiScope> scopes = await _dbContext.ApiScopes.IgnoreQueryFilters().ToListAsync();
+        List<ApiScope> scopes = await _dbContext.ApiScopes.IgnoreQueryFilters().ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         scopes.Select(s => s.Category).Distinct().Should().Contain("Identity");
         scopes.Select(s => s.Category).Distinct().Should().Contain("Storage");
     }
@@ -92,12 +92,12 @@ public sealed class ApiScopeSeederTests : IDisposable
         ILogger<ApiScopeSeeder> logger = Substitute.For<ILogger<ApiScopeSeeder>>();
         ApiScopeSeeder seeder = new(logger);
 
-        await seeder.SeedAsync(_dbContext);
+        await seeder.SeedAsync(_dbContext, TestContext.Current.CancellationToken);
 
         List<ApiScope> defaultScopes = await _dbContext.ApiScopes
             .IgnoreQueryFilters()
             .Where(s => s.IsDefault)
-            .ToListAsync();
+            .ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         defaultScopes.Should().NotBeEmpty();
         defaultScopes.Select(s => s.Code).Should().Contain("users.read");

@@ -44,7 +44,7 @@ public sealed class TwilioSmsProviderTests : IDisposable
         _handler = new MockHttpMessageHandler(HttpStatusCode.OK, responseJson);
         TwilioSmsProvider sut = CreateSut(_handler);
 
-        SmsDeliveryResult result = await sut.SendAsync("+15559876543", "Hello from tests");
+        SmsDeliveryResult result = await sut.SendAsync("+15559876543", "Hello from tests", TestContext.Current.CancellationToken);
 
         result.Success.Should().BeTrue();
         result.MessageSid.Should().Be("SM_test_message_sid");
@@ -57,7 +57,7 @@ public sealed class TwilioSmsProviderTests : IDisposable
         _handler = new MockHttpMessageHandler(HttpStatusCode.OK, """{"sid": "SM1"}""");
         TwilioSmsProvider sut = CreateSut(_handler);
 
-        await sut.SendAsync("+15559876543", "test");
+        await sut.SendAsync("+15559876543", "test", TestContext.Current.CancellationToken);
 
         string expectedCredentials = Convert.ToBase64String(Encoding.ASCII.GetBytes($"{AccountSid}:{AuthToken}"));
         _handler.LastRequest!.Headers.Authorization.Should().NotBeNull();
@@ -71,7 +71,7 @@ public sealed class TwilioSmsProviderTests : IDisposable
         _handler = new MockHttpMessageHandler(HttpStatusCode.OK, """{"sid": "SM1"}""");
         TwilioSmsProvider sut = CreateSut(_handler);
 
-        await sut.SendAsync("+15559876543", "test");
+        await sut.SendAsync("+15559876543", "test", TestContext.Current.CancellationToken);
 
         string expectedUrl = $"https://api.twilio.com/2010-04-01/Accounts/{AccountSid}/Messages.json";
         _handler.LastRequest!.RequestUri!.ToString().Should().Be(expectedUrl);
@@ -84,7 +84,7 @@ public sealed class TwilioSmsProviderTests : IDisposable
         _handler = new MockHttpMessageHandler(HttpStatusCode.OK, """{"sid": "SM1"}""");
         TwilioSmsProvider sut = CreateSut(_handler);
 
-        await sut.SendAsync("+15559876543", "Hello from tests");
+        await sut.SendAsync("+15559876543", "Hello from tests", TestContext.Current.CancellationToken);
 
         _handler.LastRequestBody.Should().Contain("To=%2B15559876543");
         _handler.LastRequestBody.Should().Contain("From=%2B15551234567");
@@ -97,7 +97,7 @@ public sealed class TwilioSmsProviderTests : IDisposable
         _handler = new MockHttpMessageHandler(HttpStatusCode.OK, """{"status": "queued"}""");
         TwilioSmsProvider sut = CreateSut(_handler);
 
-        SmsDeliveryResult result = await sut.SendAsync("+15559876543", "test");
+        SmsDeliveryResult result = await sut.SendAsync("+15559876543", "test", TestContext.Current.CancellationToken);
 
         result.Success.Should().BeTrue();
         result.MessageSid.Should().BeNull();
@@ -110,7 +110,7 @@ public sealed class TwilioSmsProviderTests : IDisposable
         _handler = new MockHttpMessageHandler(HttpStatusCode.BadRequest, responseJson);
         TwilioSmsProvider sut = CreateSut(_handler);
 
-        SmsDeliveryResult result = await sut.SendAsync("invalid-number", "test");
+        SmsDeliveryResult result = await sut.SendAsync("invalid-number", "test", TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
         result.MessageSid.Should().BeNull();
@@ -123,7 +123,7 @@ public sealed class TwilioSmsProviderTests : IDisposable
         _handler = new MockHttpMessageHandler(HttpStatusCode.InternalServerError, """{}""");
         TwilioSmsProvider sut = CreateSut(_handler);
 
-        SmsDeliveryResult result = await sut.SendAsync("+15559876543", "test");
+        SmsDeliveryResult result = await sut.SendAsync("+15559876543", "test", TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().NotBeNullOrWhiteSpace();
@@ -135,7 +135,7 @@ public sealed class TwilioSmsProviderTests : IDisposable
         using ThrowingHttpMessageHandler handler = new(new HttpRequestException("Network error"));
         TwilioSmsProvider sut = CreateSut(handler);
 
-        SmsDeliveryResult result = await sut.SendAsync("+15559876543", "test");
+        SmsDeliveryResult result = await sut.SendAsync("+15559876543", "test", TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().Contain("Network error");
@@ -148,7 +148,7 @@ public sealed class TwilioSmsProviderTests : IDisposable
         _handler = new MockHttpMessageHandler(HttpStatusCode.Unauthorized, responseJson);
         TwilioSmsProvider sut = CreateSut(_handler);
 
-        SmsDeliveryResult result = await sut.SendAsync("+15559876543", "test");
+        SmsDeliveryResult result = await sut.SendAsync("+15559876543", "test", TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().Be("Authenticate");
@@ -161,7 +161,7 @@ public sealed class TwilioSmsProviderTests : IDisposable
         _handler = new MockHttpMessageHandler(HttpStatusCode.TooManyRequests, responseJson);
         TwilioSmsProvider sut = CreateSut(_handler);
 
-        SmsDeliveryResult result = await sut.SendAsync("+15559876543", "test");
+        SmsDeliveryResult result = await sut.SendAsync("+15559876543", "test", TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().Be("Rate limit exceeded");
@@ -174,7 +174,7 @@ public sealed class TwilioSmsProviderTests : IDisposable
         _handler = new MockHttpMessageHandler(HttpStatusCode.OK, responseJson);
         TwilioSmsProvider sut = CreateSut(_handler);
 
-        SmsDeliveryResult result = await sut.SendAsync("+15559876543", "test");
+        SmsDeliveryResult result = await sut.SendAsync("+15559876543", "test", TestContext.Current.CancellationToken);
 
         result.Success.Should().BeTrue();
         result.MessageSid.Should().BeNull();
@@ -187,7 +187,7 @@ public sealed class TwilioSmsProviderTests : IDisposable
         _handler = new MockHttpMessageHandler(HttpStatusCode.BadRequest, responseJson);
         TwilioSmsProvider sut = CreateSut(_handler);
 
-        SmsDeliveryResult result = await sut.SendAsync("+15559876543", "test");
+        SmsDeliveryResult result = await sut.SendAsync("+15559876543", "test", TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
         // This checks failure only; a present null message does not use ReasonPhrase.
@@ -200,7 +200,7 @@ public sealed class TwilioSmsProviderTests : IDisposable
         _handler = new MockHttpMessageHandler(HttpStatusCode.Forbidden, responseJson);
         TwilioSmsProvider sut = CreateSut(_handler);
 
-        SmsDeliveryResult result = await sut.SendAsync("+15559876543", "test");
+        SmsDeliveryResult result = await sut.SendAsync("+15559876543", "test", TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().Be("Permission denied");
@@ -212,7 +212,7 @@ public sealed class TwilioSmsProviderTests : IDisposable
         using ThrowingHttpMessageHandler handler = new(new TaskCanceledException("Request timed out"));
         TwilioSmsProvider sut = CreateSut(handler);
 
-        SmsDeliveryResult result = await sut.SendAsync("+15559876543", "test");
+        SmsDeliveryResult result = await sut.SendAsync("+15559876543", "test", TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().Contain("timed out");
@@ -224,7 +224,7 @@ public sealed class TwilioSmsProviderTests : IDisposable
         _handler = new MockHttpMessageHandler(HttpStatusCode.OK, """{"sid": "SM1"}""");
         TwilioSmsProvider sut = CreateSut(_handler);
 
-        SmsDeliveryResult result = await sut.SendAsync("+15559876543", "");
+        SmsDeliveryResult result = await sut.SendAsync("+15559876543", "", TestContext.Current.CancellationToken);
 
         result.Success.Should().BeTrue();
         _handler.LastRequestBody.Should().Contain("Body=");
@@ -237,7 +237,7 @@ public sealed class TwilioSmsProviderTests : IDisposable
         _handler = new MockHttpMessageHandler(HttpStatusCode.ServiceUnavailable, responseJson);
         TwilioSmsProvider sut = CreateSut(_handler);
 
-        SmsDeliveryResult result = await sut.SendAsync("+15559876543", "test");
+        SmsDeliveryResult result = await sut.SendAsync("+15559876543", "test", TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().Be("Service temporarily unavailable");

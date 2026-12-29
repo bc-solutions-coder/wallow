@@ -50,7 +50,7 @@ public sealed class SmtpEmailProviderTests
         SmtpEmailProvider sut = CreateSut();
         EmailDeliveryRequest request = new("recipient@test.com", null, "Test Subject", "<p>Hello</p>");
 
-        EmailDeliveryResult result = await sut.SendAsync(request);
+        EmailDeliveryResult result = await sut.SendAsync(request, TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().NotBeNullOrWhiteSpace();
@@ -83,7 +83,7 @@ public sealed class SmtpEmailProviderTests
             AttachmentName: "report.pdf",
             AttachmentContentType: "application/pdf");
 
-        EmailDeliveryResult result = await sut.SendAsync(request);
+        EmailDeliveryResult result = await sut.SendAsync(request, TestContext.Current.CancellationToken);
 
 
         result.Success.Should().BeFalse();
@@ -97,7 +97,7 @@ public sealed class SmtpEmailProviderTests
         EmailDeliveryRequest request = new("recipient@test.com", null, "Subject", "Body");
 
 
-        EmailDeliveryResult result = await sut.SendAsync(request);
+        EmailDeliveryResult result = await sut.SendAsync(request, TestContext.Current.CancellationToken);
 
         result.ErrorMessage.Should().NotBeNull();
     }
@@ -108,7 +108,7 @@ public sealed class SmtpEmailProviderTests
         SmtpEmailProvider sut = CreateSut();
         EmailDeliveryRequest request = new("recipient@test.com", "custom@sender.com", "Subject", "Body");
 
-        EmailDeliveryResult result = await sut.SendAsync(request);
+        EmailDeliveryResult result = await sut.SendAsync(request, TestContext.Current.CancellationToken);
 
         result.ErrorMessage.Should().NotBeNull();
     }
@@ -119,7 +119,7 @@ public sealed class SmtpEmailProviderTests
         SmtpEmailProvider sut = CreateSut();
         EmailDeliveryRequest request = new("recipient@test.com", "  ", "Subject", "Body");
 
-        EmailDeliveryResult result = await sut.SendAsync(request);
+        EmailDeliveryResult result = await sut.SendAsync(request, TestContext.Current.CancellationToken);
 
         result.ErrorMessage.Should().NotBeNull();
     }
@@ -130,7 +130,7 @@ public sealed class SmtpEmailProviderTests
         SmtpEmailProvider sut = CreateSut();
         EmailDeliveryRequest request = new("recipient@test.com", null, null!, "Body");
 
-        EmailDeliveryResult result = await sut.SendAsync(request);
+        EmailDeliveryResult result = await sut.SendAsync(request, TestContext.Current.CancellationToken);
 
 
         result.ErrorMessage.Should().NotBeNull();
@@ -146,7 +146,7 @@ public sealed class SmtpEmailProviderTests
             Attachment: new ReadOnlyMemory<byte>(data),
             AttachmentName: null);
 
-        EmailDeliveryResult result = await sut.SendAsync(request);
+        EmailDeliveryResult result = await sut.SendAsync(request, TestContext.Current.CancellationToken);
 
         result.ErrorMessage.Should().NotContain("exceeds maximum allowed size");
     }
@@ -161,7 +161,7 @@ public sealed class SmtpEmailProviderTests
             Attachment: new ReadOnlyMemory<byte>(exactLimit),
             AttachmentName: "exact.bin");
 
-        EmailDeliveryResult result = await sut.SendAsync(request);
+        EmailDeliveryResult result = await sut.SendAsync(request, TestContext.Current.CancellationToken);
 
 
         result.ErrorMessage.Should().NotContain("exceeds maximum allowed size");
@@ -173,7 +173,7 @@ public sealed class SmtpEmailProviderTests
         SmtpEmailProvider sut = CreateSut();
         EmailDeliveryRequest request = new("recipient@test.com", null, "Subject", "");
 
-        EmailDeliveryResult result = await sut.SendAsync(request);
+        EmailDeliveryResult result = await sut.SendAsync(request, TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
     }
@@ -189,7 +189,7 @@ public sealed class SmtpEmailProviderTests
             AttachmentName: "file.txt",
             AttachmentContentType: "text/plain");
 
-        EmailDeliveryResult result = await sut.SendAsync(request);
+        EmailDeliveryResult result = await sut.SendAsync(request, TestContext.Current.CancellationToken);
 
 
         result.Success.Should().BeFalse();
@@ -207,7 +207,7 @@ public sealed class SmtpEmailProviderTests
             AttachmentName: "doc.pdf",
             AttachmentContentType: "application/pdf");
 
-        EmailDeliveryResult result = await sut.SendAsync(request);
+        EmailDeliveryResult result = await sut.SendAsync(request, TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().NotContain("exceeds maximum allowed size");
@@ -223,7 +223,7 @@ public sealed class SmtpEmailProviderTests
             Attachment: new ReadOnlyMemory<byte>(data),
             AttachmentName: "file.bin");
 
-        EmailDeliveryResult result = await sut.SendAsync(request);
+        EmailDeliveryResult result = await sut.SendAsync(request, TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
     }
@@ -238,7 +238,7 @@ public sealed class SmtpEmailProviderTests
             Attachment: new ReadOnlyMemory<byte>(data),
             AttachmentName: "unknown.dat");
 
-        EmailDeliveryResult result = await sut.SendAsync(request);
+        EmailDeliveryResult result = await sut.SendAsync(request, TestContext.Current.CancellationToken);
 
 
         result.Success.Should().BeFalse();
@@ -250,7 +250,7 @@ public sealed class SmtpEmailProviderTests
         SmtpEmailProvider sut = CreateSut();
         EmailDeliveryRequest request = new("recipient@test.com", null, "Subject", "Body");
 
-        EmailDeliveryResult result = await sut.SendAsync(request);
+        EmailDeliveryResult result = await sut.SendAsync(request, TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().NotBeNullOrEmpty();
@@ -271,7 +271,7 @@ public sealed class SmtpEmailProviderTests
         SmtpEmailProvider sut = CreateSut();
         EmailDeliveryRequest request = new("recipient@test.com", null, "Test Subject", "<p>Body</p>");
 
-        EmailDeliveryResult result = await sut.SendAsync(request);
+        EmailDeliveryResult result = await sut.SendAsync(request, TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
         if (activities.Count > 0)
@@ -297,7 +297,7 @@ public sealed class SmtpEmailProviderTests
         SmtpEmailProvider sut = CreateSut();
         EmailDeliveryRequest request = new("recipient@test.com", null, "Tagged Subject", "Body");
 
-        await sut.SendAsync(request);
+        await sut.SendAsync(request, TestContext.Current.CancellationToken);
 
         if (activities.Count > 0)
         {
@@ -318,7 +318,7 @@ public sealed class SmtpEmailProviderTests
             AttachmentName: "report.csv",
             AttachmentContentType: "text/csv");
 
-        EmailDeliveryResult result = await sut.SendAsync(request);
+        EmailDeliveryResult result = await sut.SendAsync(request, TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().NotBeNullOrEmpty();

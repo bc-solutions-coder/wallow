@@ -83,7 +83,7 @@ public sealed class InvitationServiceTests : IDisposable
     [Fact]
     public async Task CreateInvitation_PersistsAndPublishes()
     {
-        Invitation r = await _sut.CreateInvitationAsync("i@t.com", Guid.NewGuid());
+        Invitation r = await _sut.CreateInvitationAsync("i@t.com", Guid.NewGuid(), TestContext.Current.CancellationToken);
         r.Email.Should().Be("i@t.com");
         r.TenantId.Value.Should().Be(_tenantId);
         r.Token.Should().NotBeNullOrEmpty();
@@ -96,7 +96,7 @@ public sealed class InvitationServiceTests : IDisposable
     {
         Invitation inv = Invitation.Create(new TenantId(_tenantId), "r@t.com", DateTimeOffset.UtcNow.AddDays(7), Guid.NewGuid(), TimeProvider.System);
         _invRepo.GetByIdAsync(Arg.Any<InvitationId>(), Arg.Any<CancellationToken>()).Returns(inv);
-        await _sut.RevokeInvitationAsync(inv.Id.Value, Guid.NewGuid());
+        await _sut.RevokeInvitationAsync(inv.Id.Value, Guid.NewGuid(), TestContext.Current.CancellationToken);
         await _invRepo.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -113,7 +113,7 @@ public sealed class InvitationServiceTests : IDisposable
     {
         Invitation inv = Invitation.Create(new TenantId(_tenantId), "g@t.com", DateTimeOffset.UtcNow.AddDays(7), Guid.NewGuid(), TimeProvider.System);
         _invRepo.GetByTokenAsync("tk", Arg.Any<CancellationToken>()).Returns(inv);
-        Invitation? r = await _sut.GetInvitationByTokenAsync("tk");
+        Invitation? r = await _sut.GetInvitationByTokenAsync("tk", TestContext.Current.CancellationToken);
         r.Should().NotBeNull();
     }
 
@@ -124,10 +124,10 @@ public sealed class InvitationServiceTests : IDisposable
         Guid userId = await SeedUserAsync("a@t.com");
         Invitation inv = SeedInvitation("a@t.com");
 
-        await _sut.AcceptInvitationAsync(inv.Token, userId);
+        await _sut.AcceptInvitationAsync(inv.Token, userId, TestContext.Current.CancellationToken);
 
         inv.Status.Should().Be(InvitationStatus.Accepted);
-        Membership? membership = await _memberships.GetAsync(userId, _tenantId);
+        Membership? membership = await _memberships.GetAsync(userId, _tenantId, TestContext.Current.CancellationToken);
         membership.Should().NotBeNull();
         membership!.Status.Should().Be(MembershipStatus.Active);
         membership.RoleIds.Should().ContainSingle().Which.Should().Be(roleId);
@@ -148,7 +148,7 @@ public sealed class InvitationServiceTests : IDisposable
 
         await act.Should().ThrowAsync<BusinessRuleException>();
         inv.Status.Should().Be(InvitationStatus.Pending);
-        (await _memberships.GetAsync(intruderId, _tenantId)).Should().BeNull();
+        (await _memberships.GetAsync(intruderId, _tenantId, TestContext.Current.CancellationToken)).Should().BeNull();
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public sealed class InvitationServiceTests : IDisposable
         Func<Task> act = () => _sut.AcceptInvitationAsync(inv.Token, userId);
 
         await act.Should().ThrowAsync<BusinessRuleException>();
-        (await _memberships.GetAsync(userId, _tenantId)).Should().BeNull();
+        (await _memberships.GetAsync(userId, _tenantId, TestContext.Current.CancellationToken)).Should().BeNull();
     }
 
     /// <summary>
@@ -174,9 +174,9 @@ public sealed class InvitationServiceTests : IDisposable
         Guid userId = await SeedUserAsync("a@t.com");
         Invitation inv = SeedInvitation("A@T.CoM");
 
-        await _sut.AcceptInvitationAsync(inv.Token, userId);
+        await _sut.AcceptInvitationAsync(inv.Token, userId, TestContext.Current.CancellationToken);
 
-        (await _memberships.GetAsync(userId, _tenantId)).Should().NotBeNull();
+        (await _memberships.GetAsync(userId, _tenantId, TestContext.Current.CancellationToken)).Should().NotBeNull();
     }
 
     /// <summary>
@@ -195,7 +195,7 @@ public sealed class InvitationServiceTests : IDisposable
 
         await act.Should().ThrowAsync<BusinessRuleException>();
         inv.Status.Should().Be(InvitationStatus.Expired);
-        (await _memberships.GetAsync(userId, _tenantId)).Should().BeNull();
+        (await _memberships.GetAsync(userId, _tenantId, TestContext.Current.CancellationToken)).Should().BeNull();
     }
 
     /// <summary>
@@ -207,12 +207,12 @@ public sealed class InvitationServiceTests : IDisposable
         Guid roleId = await SeedMemberRoleAsync();
         Guid userId = await SeedUserAsync("a@t.com");
         _dbContext.Memberships.Add(Membership.RequestAccess(userId, OrganizationId.Create(_tenantId), _tp));
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
         Invitation inv = SeedInvitation("a@t.com");
 
-        await _sut.AcceptInvitationAsync(inv.Token, userId);
+        await _sut.AcceptInvitationAsync(inv.Token, userId, TestContext.Current.CancellationToken);
 
-        Membership? membership = await _memberships.GetAsync(userId, _tenantId);
+        Membership? membership = await _memberships.GetAsync(userId, _tenantId, TestContext.Current.CancellationToken);
         membership!.Status.Should().Be(MembershipStatus.Active);
         membership.RoleIds.Should().ContainSingle().Which.Should().Be(roleId);
     }
@@ -223,10 +223,10 @@ public sealed class InvitationServiceTests : IDisposable
         Guid roleId = await SeedMemberRoleAsync();
         Guid userId = await SeedUserAsync("a@t.com");
         _dbContext.Memberships.Add(Membership.Enroll(userId, OrganizationId.Create(_tenantId), roleId, _tp));
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
         Invitation inv = SeedInvitation("a@t.com");
 
-        await _sut.AcceptInvitationAsync(inv.Token, userId);
+        await _sut.AcceptInvitationAsync(inv.Token, userId, TestContext.Current.CancellationToken);
 
         inv.Status.Should().Be(InvitationStatus.Accepted);
         _dbContext.Memberships.IgnoreQueryFilters().Count(m => m.UserId == userId).Should().Be(1);
@@ -241,7 +241,7 @@ public sealed class InvitationServiceTests : IDisposable
         Membership suspended = Membership.Enroll(userId, OrganizationId.Create(_tenantId), roleId, _tp);
         suspended.Suspend(Guid.NewGuid(), _tp);
         _dbContext.Memberships.Add(suspended);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
         Invitation inv = SeedInvitation("a@t.com");
 
         Func<Task> act = () => _sut.AcceptInvitationAsync(inv.Token, userId);
@@ -261,9 +261,9 @@ public sealed class InvitationServiceTests : IDisposable
     public async Task CleanupExpired_MarksExpired()
     {
         Invitation expired = Invitation.Create(new TenantId(_tenantId), "e@t.com", _tp.GetUtcNow().AddDays(-1), Guid.NewGuid(), _tp);
-        _dbContext.Invitations.Add(expired); await _dbContext.SaveChangesAsync();
-        await _sut.CleanupExpiredAsync();
-        Invitation? r = await _dbContext.Invitations.AsTracking().FirstOrDefaultAsync(i => i.Id == expired.Id);
+        _dbContext.Invitations.Add(expired); await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _sut.CleanupExpiredAsync(TestContext.Current.CancellationToken);
+        Invitation? r = await _dbContext.Invitations.AsTracking().FirstOrDefaultAsync(i => i.Id == expired.Id, cancellationToken: TestContext.Current.CancellationToken);
         r!.Status.Should().Be(InvitationStatus.Expired);
     }
 
@@ -274,13 +274,13 @@ public sealed class InvitationServiceTests : IDisposable
     public async Task CleanupExpired_MarksExpired_WhenNoTenantIsResolved()
     {
         Invitation expired = Invitation.Create(new TenantId(_tenantId), "e@t.com", _tp.GetUtcNow().AddDays(-1), Guid.NewGuid(), _tp);
-        _dbContext.Invitations.Add(expired); await _dbContext.SaveChangesAsync();
+        _dbContext.Invitations.Add(expired); await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         _dbContext.SetTenant(default);
-        await _sut.CleanupExpiredAsync();
+        await _sut.CleanupExpiredAsync(TestContext.Current.CancellationToken);
 
         _dbContext.SetTenant(new TenantId(_tenantId));
-        Invitation? r = await _dbContext.Invitations.AsTracking().FirstOrDefaultAsync(i => i.Id == expired.Id);
+        Invitation? r = await _dbContext.Invitations.AsTracking().FirstOrDefaultAsync(i => i.Id == expired.Id, cancellationToken: TestContext.Current.CancellationToken);
         r!.Status.Should().Be(InvitationStatus.Expired);
     }
 
@@ -288,9 +288,9 @@ public sealed class InvitationServiceTests : IDisposable
     public async Task CleanupExpired_DoesNotMarkValid()
     {
         Invitation valid = Invitation.Create(new TenantId(_tenantId), "v@t.com", _tp.GetUtcNow().AddDays(7), Guid.NewGuid(), _tp);
-        _dbContext.Invitations.Add(valid); await _dbContext.SaveChangesAsync();
-        await _sut.CleanupExpiredAsync();
-        Invitation? r = await _dbContext.Invitations.AsTracking().FirstOrDefaultAsync(i => i.Id == valid.Id);
+        _dbContext.Invitations.Add(valid); await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _sut.CleanupExpiredAsync(TestContext.Current.CancellationToken);
+        Invitation? r = await _dbContext.Invitations.AsTracking().FirstOrDefaultAsync(i => i.Id == valid.Id, cancellationToken: TestContext.Current.CancellationToken);
         r!.Status.Should().Be(InvitationStatus.Pending);
     }
 }

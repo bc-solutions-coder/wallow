@@ -27,7 +27,7 @@ public sealed class PushDeviceOwnershipTests(WallowApiFactory factory) : Identit
     private readonly PushDeliveryGate _deliveryGate = new();
     private WebApplicationFactory<Program> _apiFactory = null!;
 
-    public override async Task InitializeAsync()
+    public override async ValueTask InitializeAsync()
     {
         await base.InitializeAsync();
         _apiFactory = Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
@@ -39,7 +39,7 @@ public sealed class PushDeviceOwnershipTests(WallowApiFactory factory) : Identit
         }));
     }
 
-    public override async Task DisposeAsync()
+    public override async ValueTask DisposeAsync()
     {
         await _apiFactory.DisposeAsync();
         await base.DisposeAsync();
@@ -57,17 +57,17 @@ public sealed class PushDeviceOwnershipTests(WallowApiFactory factory) : Identit
         Device[] devices = await DevicesAsync(owner);
         Guid deviceId = devices.Single().Id;
 
-        using HttpResponseMessage crossOrganization = await outsider.DeleteAsync($"/v1/push/devices/{deviceId}");
+        using HttpResponseMessage crossOrganization = await outsider.DeleteAsync($"/v1/push/devices/{deviceId}", TestContext.Current.CancellationToken);
         crossOrganization.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        using HttpResponseMessage crossUser = await peer.DeleteAsync($"/v1/push/devices/{deviceId}");
+        using HttpResponseMessage crossUser = await peer.DeleteAsync($"/v1/push/devices/{deviceId}", TestContext.Current.CancellationToken);
         crossUser.StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await DevicesAsync(owner)).Should().ContainSingle();
         (await DevicesAsync(peer)).Should().BeEmpty();
         (await DevicesAsync(outsider)).Should().BeEmpty();
 
-        using HttpResponseMessage removed = await owner.DeleteAsync($"/v1/push/devices/{deviceId}");
+        using HttpResponseMessage removed = await owner.DeleteAsync($"/v1/push/devices/{deviceId}", TestContext.Current.CancellationToken);
         removed.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        using HttpResponseMessage repeated = await owner.DeleteAsync($"/v1/push/devices/{deviceId}");
+        using HttpResponseMessage repeated = await owner.DeleteAsync($"/v1/push/devices/{deviceId}", TestContext.Current.CancellationToken);
         repeated.StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await DevicesAsync(owner)).Should().BeEmpty();
     }
@@ -84,23 +84,23 @@ public sealed class PushDeviceOwnershipTests(WallowApiFactory factory) : Identit
         Device original = (await DevicesAsync(owner)).Single();
         await RegisterAsync(owner, "shared-token");
         (await DevicesAsync(owner)).Should().ContainSingle().Which.Id.Should().Be(original.Id);
-        using HttpResponseMessage conflict = await peer.PostAsJsonAsync("/v1/push/devices", new { platform = 0, token = "shared-token" });
+        using HttpResponseMessage conflict = await peer.PostAsJsonAsync("/v1/push/devices", new { platform = 0, token = "shared-token" }, cancellationToken: TestContext.Current.CancellationToken);
         conflict.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await DevicesAsync(peer)).Should().BeEmpty();
         await RegisterAsync(outsider, "shared-token");
         (await DevicesAsync(outsider)).Should().ContainSingle();
 
-        using HttpResponseMessage removed = await owner.DeleteAsync($"/v1/push/devices/{original.Id}");
+        using HttpResponseMessage removed = await owner.DeleteAsync($"/v1/push/devices/{original.Id}", TestContext.Current.CancellationToken);
         removed.StatusCode.Should().Be(HttpStatusCode.NoContent);
         await RegisterAsync(owner, "shared-token");
         Device reactivated = (await DevicesAsync(owner)).Single();
-        using HttpResponseMessage removedAgain = await owner.DeleteAsync($"/v1/push/devices/{reactivated.Id}");
+        using HttpResponseMessage removedAgain = await owner.DeleteAsync($"/v1/push/devices/{reactivated.Id}", TestContext.Current.CancellationToken);
         removedAgain.StatusCode.Should().Be(HttpStatusCode.NoContent);
         await RegisterAsync(peer, "shared-token");
         Device transferred = (await DevicesAsync(peer)).Single();
-        using HttpResponseMessage staleRemoval = await owner.DeleteAsync($"/v1/push/devices/{transferred.Id}");
+        using HttpResponseMessage staleRemoval = await owner.DeleteAsync($"/v1/push/devices/{transferred.Id}", TestContext.Current.CancellationToken);
         staleRemoval.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        using HttpResponseMessage reclaim = await owner.PostAsJsonAsync("/v1/push/devices", new { platform = 0, token = "shared-token" });
+        using HttpResponseMessage reclaim = await owner.PostAsJsonAsync("/v1/push/devices", new { platform = 0, token = "shared-token" }, cancellationToken: TestContext.Current.CancellationToken);
         reclaim.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await DevicesAsync(peer)).Should().ContainSingle();
         (await DevicesAsync(owner)).Should().BeEmpty();
@@ -113,8 +113,8 @@ public sealed class PushDeviceOwnershipTests(WallowApiFactory factory) : Identit
         using HttpClient first = await MemberAsync(organization, application);
         using HttpClient second = await MemberAsync(organization, application);
         HttpResponseMessage[] responses = await Task.WhenAll(
-            first.PostAsJsonAsync("/v1/push/devices", new { platform = 0, token = "contested-token" }),
-            second.PostAsJsonAsync("/v1/push/devices", new { platform = 0, token = "contested-token" }));
+            first.PostAsJsonAsync("/v1/push/devices", new { platform = 0, token = "contested-token" }, TestContext.Current.CancellationToken),
+            second.PostAsJsonAsync("/v1/push/devices", new { platform = 0, token = "contested-token" }, TestContext.Current.CancellationToken));
         try
         {
             responses.Select(response => response.StatusCode).Should().BeEquivalentTo([HttpStatusCode.NoContent, HttpStatusCode.Conflict]);
@@ -143,7 +143,7 @@ public sealed class PushDeviceOwnershipTests(WallowApiFactory factory) : Identit
         Device senderDevice = (await DevicesAsync(sender)).Single();
         Device peerDevice = (await DevicesAsync(peer)).Single();
         (Guid otherOrganization, string otherApplication) = await OrganizationAsync();
-        await AuthorizationCodeFlowHarness.EnrollMemberAsync(ScopedServices, otherOrganization, senderDevice.UserId, "user");
+        await AuthorizationCodeFlowHarness.EnrollMemberAsync(ScopedServices, otherOrganization, senderDevice.UserId, "user", TestContext.Current.CancellationToken);
         string email = AuthorizationCodeFlowHarness.ReadClaimValues(sender.DefaultRequestHeaders.Authorization!.Parameter!, "email").Single();
         using HttpClient otherSession = await AuthenticateAsync(email, otherApplication);
         await RegisterAsync(otherSession, "other-organization-device");
@@ -212,7 +212,7 @@ public sealed class PushDeviceOwnershipTests(WallowApiFactory factory) : Identit
             scope.ServiceProvider.GetRequiredService<TenantContext>().SetTenant(TenantId.Create(organization));
             NotificationsDbContext context = scope.ServiceProvider.GetRequiredService<NotificationsDbContext>();
             context.ChannelPreferences.Add(ChannelPreference.Create(device.UserId, ChannelType.Push, "*", TimeProvider.System, false));
-            await context.SaveChangesAsync();
+            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         await _apiFactory.Services.ExecuteAndWaitAsync(async () =>
@@ -242,7 +242,7 @@ public sealed class PushDeviceOwnershipTests(WallowApiFactory factory) : Identit
     {
         string suffix = Guid.NewGuid().ToString("N");
         string application = $"push-first-party-{suffix}";
-        await AuthorizationCodeFlowHarness.RegisterClientAsync(ScopedServices, application, ClientSecret, null, ["openid", "profile", "email"], firstParty: true);
+        await AuthorizationCodeFlowHarness.RegisterClientAsync(ScopedServices, application, ClientSecret, null, ["openid", "profile", "email"], firstParty: true, ct: TestContext.Current.CancellationToken);
         using HttpClient client = await MemberAsync(null, application);
         await AssertOperationsDeniedAsync(client, HttpStatusCode.Forbidden);
     }

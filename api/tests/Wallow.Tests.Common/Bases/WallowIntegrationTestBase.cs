@@ -21,17 +21,18 @@ public abstract class WallowIntegrationTestBase : IAsyncLifetime
         Client.DefaultRequestHeaders.Add("Authorization", "Bearer test-token");
     }
 
-    public virtual Task InitializeAsync()
+    public virtual ValueTask InitializeAsync()
     {
         _scope = Factory.Services.CreateScope();
         ScopedServices = _scope.ServiceProvider;
-        return Task.CompletedTask;
+        return ValueTask.CompletedTask;
     }
 
-    public virtual Task DisposeAsync()
+    public virtual ValueTask DisposeAsync()
     {
         _scope?.Dispose();
-        return Task.CompletedTask;
+        GC.SuppressFinalize(this);
+        return ValueTask.CompletedTask;
     }
 
     protected void SetTestUser(string userId, string roles = "User")

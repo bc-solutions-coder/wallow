@@ -98,8 +98,7 @@ public sealed class RefreshTokenLifetimeTests(WallowApiFactory factory)
         await sync.SyncAsync(CancellationToken.None);
 
         Guid userId = await AuthorizationCodeFlowHarness.CreateUserAsync(ScopedServices, email, Password);
-        Guid organizationId = await AuthorizationCodeFlowHarness.CreateOrganizationAsync(
-            ScopedServices, $"Lifetime FP {suffix}", userId);
+        Guid organizationId = await AuthorizationCodeFlowHarness.CreateOrganizationAsync(ScopedServices, $"Lifetime FP {suffix}", userId, TestContext.Current.CancellationToken);
 
         using AuthorizationCodeFlowHarness harness = new(Factory);
         await harness.SignInAsync(email, Password);
@@ -123,12 +122,9 @@ public sealed class RefreshTokenLifetimeTests(WallowApiFactory factory)
         StoredToken original = await NewestValidRefreshTokenAsync(seed.UserId, seed.ClientId);
 
         IOrganizationClientService clients = ScopedServices.GetRequiredService<IOrganizationClientService>();
-        OrganizationClientDto? updated = await clients.UpdateAsync(
-            seed.OrganizationId,
-            seed.ClientId,
-            new ClientConfigurationInput(
+        OrganizationClientDto? updated = await clients.UpdateAsync(seed.OrganizationId, seed.ClientId, new ClientConfigurationInput(
                 [new Uri(AuthorizationCodeFlowHarness.RedirectUri)], [], null, _clientScopes,
-                RefreshTokenLifetime: 60));
+                RefreshTokenLifetime: 60), TestContext.Current.CancellationToken);
         updated.Should().NotBeNull();
         updated!.RefreshTokenLifetime.Should().Be(60);
 
@@ -177,7 +173,7 @@ public sealed class RefreshTokenLifetimeTests(WallowApiFactory factory)
         successor.RefreshToken.Should().NotBeNull(successor.Body);
 
         // Wait beyond the two-second reuse leeway before replaying the old token.
-        await Task.Delay(TimeSpan.FromSeconds(3.5));
+        await Task.Delay(TimeSpan.FromSeconds(3.5), TestContext.Current.CancellationToken);
 
         TokenOutcome replay = await harness.RefreshAsync(
             seed.ClientId, seed.ClientSecret, issued.RefreshToken!);

@@ -37,7 +37,7 @@ public sealed class DefaultMemberRoleResolverTests : IDisposable
     {
         Guid baselineId = await GivenRoleAsync("user", "USER");
 
-        Guid resolved = await _sut.ResolveAsync(_orgId);
+        Guid resolved = await _sut.ResolveAsync(_orgId, TestContext.Current.CancellationToken);
 
         resolved.Should().Be(baselineId);
     }
@@ -49,7 +49,7 @@ public sealed class DefaultMemberRoleResolverTests : IDisposable
         Guid configuredId = await GivenRoleAsync("member", "MEMBER");
         await GivenSettingsAsync(configuredId);
 
-        Guid resolved = await _sut.ResolveAsync(_orgId);
+        Guid resolved = await _sut.ResolveAsync(_orgId, TestContext.Current.CancellationToken);
 
         resolved.Should().Be(configuredId);
     }
@@ -60,7 +60,7 @@ public sealed class DefaultMemberRoleResolverTests : IDisposable
         Guid baselineId = await GivenRoleAsync("user", "USER");
         await GivenSettingsAsync(Guid.NewGuid());
 
-        Guid resolved = await _sut.ResolveAsync(_orgId);
+        Guid resolved = await _sut.ResolveAsync(_orgId, TestContext.Current.CancellationToken);
 
         resolved.Should().Be(baselineId);
     }

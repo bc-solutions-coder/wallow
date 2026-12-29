@@ -54,7 +54,7 @@ public class InquiryCommentRepositoryTests(PostgresContainerFixture fixture)
         InquiryComment comment = CreateComment(inquiry.Id, "Hello world");
 
         await repository.AddAsync(comment, CancellationToken.None);
-        await DbContext.SaveChangesAsync();
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         InquiryComment? result = await repository.GetByIdAsync(comment.Id, CancellationToken.None);
 
@@ -85,7 +85,7 @@ public class InquiryCommentRepositoryTests(PostgresContainerFixture fixture)
         comment.ClearDomainEvents();
 
         await repository.AddAsync(comment, CancellationToken.None);
-        await DbContext.SaveChangesAsync();
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         InquiryComment? result = await repository.GetByIdAsync(comment.Id, CancellationToken.None);
 
@@ -109,7 +109,7 @@ public class InquiryCommentRepositoryTests(PostgresContainerFixture fixture)
 
         await repository.AddAsync(publicComment, CancellationToken.None);
         await repository.AddAsync(internalComment, CancellationToken.None);
-        await DbContext.SaveChangesAsync();
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         IReadOnlyList<InquiryComment> result = await repository.GetByInquiryIdAsync(inquiry.Id, includeInternal: true, CancellationToken.None);
 
@@ -128,7 +128,7 @@ public class InquiryCommentRepositoryTests(PostgresContainerFixture fixture)
 
         await repository.AddAsync(publicComment, CancellationToken.None);
         await repository.AddAsync(internalComment, CancellationToken.None);
-        await DbContext.SaveChangesAsync();
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         IReadOnlyList<InquiryComment> result = await repository.GetByInquiryIdAsync(inquiry.Id, includeInternal: false, CancellationToken.None);
 
@@ -145,13 +145,13 @@ public class InquiryCommentRepositoryTests(PostgresContainerFixture fixture)
 
         InquiryComment first = CreateComment(inquiry.Id, "First");
         await repository.AddAsync(first, CancellationToken.None);
-        await DbContext.SaveChangesAsync();
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        await Task.Delay(10);
+        await Task.Delay(10, TestContext.Current.CancellationToken);
 
         InquiryComment second = CreateComment(inquiry.Id, "Second");
         await repository.AddAsync(second, CancellationToken.None);
-        await DbContext.SaveChangesAsync();
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         IReadOnlyList<InquiryComment> result = await repository.GetByInquiryIdAsync(inquiry.Id, includeInternal: true, CancellationToken.None);
 
@@ -177,7 +177,7 @@ public class InquiryCommentRepositoryTests(PostgresContainerFixture fixture)
         Inquiry inquiry2 = CreateInquiry("Other User");
         InquiryRepository inquiryRepo = new(DbContext);
         await inquiryRepo.AddAsync(inquiry2, CancellationToken.None);
-        await DbContext.SaveChangesAsync();
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         InquiryCommentRepository repository = CreateRepository();
         InquiryComment comment1 = CreateComment(inquiry1.Id, "Comment on inquiry 1");
@@ -185,7 +185,7 @@ public class InquiryCommentRepositoryTests(PostgresContainerFixture fixture)
 
         await repository.AddAsync(comment1, CancellationToken.None);
         await repository.AddAsync(comment2, CancellationToken.None);
-        await DbContext.SaveChangesAsync();
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         IReadOnlyList<InquiryComment> result = await repository.GetByInquiryIdAsync(inquiry1.Id, includeInternal: true, CancellationToken.None);
 

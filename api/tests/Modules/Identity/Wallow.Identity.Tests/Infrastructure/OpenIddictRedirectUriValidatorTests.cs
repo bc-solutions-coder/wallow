@@ -29,7 +29,7 @@ public sealed class OpenIddictRedirectUriValidatorTests
     [Fact]
     public async Task IsAllowedAsync_NullUri_ReturnsFalse()
     {
-        bool result = await _sut.IsAllowedAsync(null!);
+        bool result = await _sut.IsAllowedAsync(null!, ct: TestContext.Current.CancellationToken);
 
         result.Should().BeFalse();
     }
@@ -37,7 +37,7 @@ public sealed class OpenIddictRedirectUriValidatorTests
     [Fact]
     public async Task IsAllowedAsync_EmptyUri_ReturnsFalse()
     {
-        bool result = await _sut.IsAllowedAsync("");
+        bool result = await _sut.IsAllowedAsync("", ct: TestContext.Current.CancellationToken);
 
         result.Should().BeFalse();
     }
@@ -45,7 +45,7 @@ public sealed class OpenIddictRedirectUriValidatorTests
     [Fact]
     public async Task IsAllowedAsync_WhitespaceUri_ReturnsFalse()
     {
-        bool result = await _sut.IsAllowedAsync("   ");
+        bool result = await _sut.IsAllowedAsync("   ", ct: TestContext.Current.CancellationToken);
 
         result.Should().BeFalse();
     }
@@ -53,7 +53,7 @@ public sealed class OpenIddictRedirectUriValidatorTests
     [Fact]
     public async Task IsAllowedAsync_RelativeUri_ReturnsFalse()
     {
-        bool result = await _sut.IsAllowedAsync("/callback");
+        bool result = await _sut.IsAllowedAsync("/callback", ct: TestContext.Current.CancellationToken);
 
         result.Should().BeFalse();
     }
@@ -68,7 +68,7 @@ public sealed class OpenIddictRedirectUriValidatorTests
         _applicationManager.GetPostLogoutRedirectUrisAsync(app, Arg.Any<CancellationToken>())
             .Returns(ImmutableArray<string>.Empty);
 
-        bool result = await _sut.IsAllowedAsync("https://myapp.com/other-path");
+        bool result = await _sut.IsAllowedAsync("https://myapp.com/other-path", ct: TestContext.Current.CancellationToken);
 
         result.Should().BeTrue();
     }
@@ -83,7 +83,7 @@ public sealed class OpenIddictRedirectUriValidatorTests
         _applicationManager.GetPostLogoutRedirectUrisAsync(app, Arg.Any<CancellationToken>())
             .Returns(ImmutableArray.Create("https://myapp.com/logout"));
 
-        bool result = await _sut.IsAllowedAsync("https://myapp.com/any-path");
+        bool result = await _sut.IsAllowedAsync("https://myapp.com/any-path", ct: TestContext.Current.CancellationToken);
 
         result.Should().BeTrue();
     }
@@ -98,7 +98,7 @@ public sealed class OpenIddictRedirectUriValidatorTests
         _applicationManager.GetPostLogoutRedirectUrisAsync(app, Arg.Any<CancellationToken>())
             .Returns(ImmutableArray<string>.Empty);
 
-        bool result = await _sut.IsAllowedAsync("https://evil.com/callback");
+        bool result = await _sut.IsAllowedAsync("https://evil.com/callback", ct: TestContext.Current.CancellationToken);
 
         result.Should().BeFalse();
     }
@@ -113,7 +113,7 @@ public sealed class OpenIddictRedirectUriValidatorTests
         _applicationManager.GetPostLogoutRedirectUrisAsync(app, Arg.Any<CancellationToken>())
             .Returns(ImmutableArray<string>.Empty);
 
-        bool result = await _sut.IsAllowedAsync("http://localhost:3000/other");
+        bool result = await _sut.IsAllowedAsync("http://localhost:3000/other", ct: TestContext.Current.CancellationToken);
 
         result.Should().BeTrue();
     }
@@ -128,7 +128,7 @@ public sealed class OpenIddictRedirectUriValidatorTests
         _applicationManager.GetPostLogoutRedirectUrisAsync(app, Arg.Any<CancellationToken>())
             .Returns(ImmutableArray<string>.Empty);
 
-        bool result = await _sut.IsAllowedAsync("http://localhost:4000/callback");
+        bool result = await _sut.IsAllowedAsync("http://localhost:4000/callback", ct: TestContext.Current.CancellationToken);
 
         result.Should().BeFalse();
     }
@@ -143,7 +143,7 @@ public sealed class OpenIddictRedirectUriValidatorTests
         _applicationManager.GetPostLogoutRedirectUrisAsync(app, Arg.Any<CancellationToken>())
             .Returns(ImmutableArray<string>.Empty);
 
-        bool result = await _sut.IsAllowedAsync("https://myapp.com/other");
+        bool result = await _sut.IsAllowedAsync("https://myapp.com/other", ct: TestContext.Current.CancellationToken);
 
         result.Should().BeTrue();
     }
@@ -157,7 +157,7 @@ public sealed class OpenIddictRedirectUriValidatorTests
             .Build();
         OpenIddictRedirectUriValidator sut = new(_applicationManager, new NoOpHybridCache(), config);
 
-        bool result = await sut.IsAllowedAsync("https://auth.example.com/login");
+        bool result = await sut.IsAllowedAsync("https://auth.example.com/login", ct: TestContext.Current.CancellationToken);
 
         result.Should().BeTrue();
     }
@@ -172,8 +172,8 @@ public sealed class OpenIddictRedirectUriValidatorTests
         _applicationManager.GetPostLogoutRedirectUrisAsync(app, Arg.Any<CancellationToken>())
             .Returns(ImmutableArray<string>.Empty);
 
-        await _sut.IsAllowedAsync("https://myapp.com/first");
-        await _sut.IsAllowedAsync("https://myapp.com/second");
+        await _sut.IsAllowedAsync("https://myapp.com/first", ct: TestContext.Current.CancellationToken);
+        await _sut.IsAllowedAsync("https://myapp.com/second", ct: TestContext.Current.CancellationToken);
 
         // NoOpHybridCache does not cache, so the factory is invoked on every call
         await _applicationManager.Received(2).GetRedirectUrisAsync(app, Arg.Any<CancellationToken>());
@@ -185,7 +185,7 @@ public sealed class OpenIddictRedirectUriValidatorTests
         SetupClient("client-a", ["https://a.example.com/callback"], []);
         SetupClient("client-b", ["https://b.example.com/callback"], []);
 
-        bool result = await _sut.IsAllowedAsync("https://b.example.com/callback", "client-a");
+        bool result = await _sut.IsAllowedAsync("https://b.example.com/callback", "client-a", TestContext.Current.CancellationToken);
 
         result.Should().BeFalse();
     }
@@ -196,7 +196,7 @@ public sealed class OpenIddictRedirectUriValidatorTests
         SetupClient("client-a", ["https://a.example.com/callback"], []);
         SetupClient("client-b", ["https://b.example.com/callback"], []);
 
-        bool result = await _sut.IsAllowedAsync("https://a.example.com/callback", "client-a");
+        bool result = await _sut.IsAllowedAsync("https://a.example.com/callback", "client-a", TestContext.Current.CancellationToken);
 
         result.Should().BeTrue();
     }
@@ -207,7 +207,7 @@ public sealed class OpenIddictRedirectUriValidatorTests
         SetupClient("client-a", ["https://a.example.com/callback"], ["https://a.example.com/logout"]);
         SetupClient("client-b", [], ["https://b.example.com/logout"]);
 
-        bool result = await _sut.IsAllowedAsync("https://b.example.com/logout", "client-a");
+        bool result = await _sut.IsAllowedAsync("https://b.example.com/logout", "client-a", TestContext.Current.CancellationToken);
 
         result.Should().BeFalse();
     }
@@ -217,7 +217,7 @@ public sealed class OpenIddictRedirectUriValidatorTests
     {
         SetupClient("client-a", ["https://a.example.com/callback"], []);
 
-        await _sut.IsAllowedAsync("https://a.example.com/callback", "client-a");
+        await _sut.IsAllowedAsync("https://a.example.com/callback", "client-a", TestContext.Current.CancellationToken);
 
         await _applicationManager.Received().FindByClientIdAsync("client-a", Arg.Any<CancellationToken>());
         _applicationManager.DidNotReceive().ListAsync(Arg.Any<int?>(), Arg.Any<int?>(), Arg.Any<CancellationToken>());
@@ -228,7 +228,7 @@ public sealed class OpenIddictRedirectUriValidatorTests
     {
         SetupClient("client-a", ["https://a.example.com/callback"], []);
 
-        bool result = await _sut.IsAllowedAsync("https://a.example.com/callback", "no-such-client");
+        bool result = await _sut.IsAllowedAsync("https://a.example.com/callback", "no-such-client", TestContext.Current.CancellationToken);
 
         result.Should().BeFalse();
     }
@@ -239,7 +239,7 @@ public sealed class OpenIddictRedirectUriValidatorTests
         OpenIddictRedirectUriValidator sut = CreateSutWithAuthUrl("https://auth.example.com");
         SetupClient("client-a", ["https://a.example.com/callback"], []);
 
-        bool result = await sut.IsAllowedAsync("https://auth.example.com/login", "no-such-client");
+        bool result = await sut.IsAllowedAsync("https://auth.example.com/login", "no-such-client", TestContext.Current.CancellationToken);
 
         result.Should().BeTrue();
     }
@@ -250,7 +250,7 @@ public sealed class OpenIddictRedirectUriValidatorTests
         OpenIddictRedirectUriValidator sut = CreateSutWithAuthUrl("https://auth.example.com");
         SetupClient("client-a", ["https://a.example.com/callback"], []);
 
-        bool result = await sut.IsAllowedAsync("https://auth.example.com/login", "client-a");
+        bool result = await sut.IsAllowedAsync("https://auth.example.com/login", "client-a", TestContext.Current.CancellationToken);
 
         result.Should().BeTrue();
     }

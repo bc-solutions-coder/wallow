@@ -83,7 +83,7 @@ public class MfaExemptionCheckerTests(WallowApiFactory factory) : IdentityIntegr
 
         WallowUser user = PasswordlessUser();
         Repository.Add(Membership.RequestAccess(user.Id, lax, TimeProvider.System));
-        await Repository.SaveChangesAsync();
+        await Repository.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         bool exempt = await Checker.IsExemptAsync(user, CancellationToken.None);
 
@@ -99,7 +99,7 @@ public class MfaExemptionCheckerTests(WallowApiFactory factory) : IdentityIntegr
         Membership membership = Membership.Enroll(user.Id, lax, await SeededUserRoleIdAsync(), TimeProvider.System);
         membership.Suspend(Guid.NewGuid(), TimeProvider.System);
         Repository.Add(membership);
-        await Repository.SaveChangesAsync();
+        await Repository.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         bool exempt = await Checker.IsExemptAsync(user, CancellationToken.None);
 

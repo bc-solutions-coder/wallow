@@ -6,7 +6,7 @@ namespace Wallow.Identity.IntegrationTests.Resilience;
 /// </summary>
 [Collection("IdentityResilience")]
 [Trait("Category", "Integration")]
-public class HealthCheckResilienceTests : IAsyncLifetime
+public sealed class HealthCheckResilienceTests : IAsyncLifetime
 {
     private readonly IdentityResilienceTestFactory _factory;
     private HttpClient _appClient = null!;
@@ -16,16 +16,16 @@ public class HealthCheckResilienceTests : IAsyncLifetime
         _factory = factory;
     }
 
-    public Task InitializeAsync()
+    public ValueTask InitializeAsync()
     {
         _appClient = _factory.CreateClient();
-        return Task.CompletedTask;
+        return ValueTask.CompletedTask;
     }
 
-    public Task DisposeAsync()
+    public ValueTask DisposeAsync()
     {
         _appClient.Dispose();
-        return Task.CompletedTask;
+        return ValueTask.CompletedTask;
     }
 
     [Fact]
@@ -33,7 +33,7 @@ public class HealthCheckResilienceTests : IAsyncLifetime
     {
         _factory.SetupAllEndpointsReturn200();
 
-        HttpResponseMessage response = await _appClient.GetAsync("/health");
+        HttpResponseMessage response = await _appClient.GetAsync("/health", TestContext.Current.CancellationToken);
 
         response.Should().NotBeNull();
     }

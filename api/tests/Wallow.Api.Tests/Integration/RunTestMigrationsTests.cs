@@ -90,7 +90,7 @@ public sealed class RunTestMigrationsTests : IDisposable
         await using AsyncServiceScope scope = _factory.Services.CreateAsyncScope();
 
         IEnumerable<string> authAudit = await scope.ServiceProvider
-            .GetRequiredService<AuthAuditDbContext>().Database.GetAppliedMigrationsAsync();
+            .GetRequiredService<AuthAuditDbContext>().Database.GetAppliedMigrationsAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         authAudit.Should().NotBeEmpty("the Testing host boot is the only thing that migrates this database");
     }
@@ -105,7 +105,7 @@ public sealed class RunTestMigrationsTests : IDisposable
         await using AsyncServiceScope scope = apiKeysEnabled.Services.CreateAsyncScope();
         ApiKeysDbContext context = scope.ServiceProvider.GetRequiredService<ApiKeysDbContext>();
 
-        IEnumerable<string> applied = await context.Database.GetAppliedMigrationsAsync();
+        IEnumerable<string> applied = await context.Database.GetAppliedMigrationsAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         applied.Should().NotBeEmpty(
             "a module enabled by configuration is part of the enabled set and must be migrated with it");

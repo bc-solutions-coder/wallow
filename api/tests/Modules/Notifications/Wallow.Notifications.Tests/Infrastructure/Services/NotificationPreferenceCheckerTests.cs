@@ -38,8 +38,7 @@ public sealed class NotificationPreferenceCheckerTests : IDisposable
     [Fact]
     public async Task IsChannelEnabledAsync_WhenNoPreferencesExist_ReturnsTrue()
     {
-        bool result = await _checker.IsChannelEnabledAsync(
-            _userId, ChannelType.Email, "order.created");
+        bool result = await _checker.IsChannelEnabledAsync(_userId, ChannelType.Email, "order.created", TestContext.Current.CancellationToken);
 
         result.Should().BeTrue();
     }
@@ -50,10 +49,9 @@ public sealed class NotificationPreferenceCheckerTests : IDisposable
         ChannelPreference preference = ChannelPreference.Create(
             _userId.Value, ChannelType.Email, "*", TimeProvider.System, isEnabled: false);
         StampTenantId(preference);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        bool result = await _checker.IsChannelEnabledAsync(
-            _userId, ChannelType.Email, "order.created");
+        bool result = await _checker.IsChannelEnabledAsync(_userId, ChannelType.Email, "order.created", TestContext.Current.CancellationToken);
 
         result.Should().BeFalse();
     }
@@ -64,10 +62,9 @@ public sealed class NotificationPreferenceCheckerTests : IDisposable
         ChannelPreference preference = ChannelPreference.Create(
             _userId.Value, ChannelType.Email, "*", TimeProvider.System, isEnabled: true);
         StampTenantId(preference);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        bool result = await _checker.IsChannelEnabledAsync(
-            _userId, ChannelType.Email, "order.created");
+        bool result = await _checker.IsChannelEnabledAsync(_userId, ChannelType.Email, "order.created", TestContext.Current.CancellationToken);
 
         result.Should().BeTrue();
     }
@@ -78,10 +75,9 @@ public sealed class NotificationPreferenceCheckerTests : IDisposable
         ChannelPreference preference = ChannelPreference.Create(
             _userId.Value, ChannelType.Email, "order.created", TimeProvider.System, isEnabled: false);
         StampTenantId(preference);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        bool result = await _checker.IsChannelEnabledAsync(
-            _userId, ChannelType.Email, "order.created");
+        bool result = await _checker.IsChannelEnabledAsync(_userId, ChannelType.Email, "order.created", TestContext.Current.CancellationToken);
 
         result.Should().BeFalse();
     }
@@ -92,10 +88,9 @@ public sealed class NotificationPreferenceCheckerTests : IDisposable
         ChannelPreference preference = ChannelPreference.Create(
             _userId.Value, ChannelType.Email, "order.created", TimeProvider.System, isEnabled: true);
         StampTenantId(preference);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        bool result = await _checker.IsChannelEnabledAsync(
-            _userId, ChannelType.Email, "order.created");
+        bool result = await _checker.IsChannelEnabledAsync(_userId, ChannelType.Email, "order.created", TestContext.Current.CancellationToken);
 
         result.Should().BeTrue();
     }
@@ -109,10 +104,9 @@ public sealed class NotificationPreferenceCheckerTests : IDisposable
             _userId.Value, ChannelType.Email, "order.created", TimeProvider.System, isEnabled: true);
         StampTenantId(globalPref);
         StampTenantId(specificPref);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        bool result = await _checker.IsChannelEnabledAsync(
-            _userId, ChannelType.Email, "order.created");
+        bool result = await _checker.IsChannelEnabledAsync(_userId, ChannelType.Email, "order.created", TestContext.Current.CancellationToken);
 
         result.Should().BeFalse();
     }
@@ -123,10 +117,9 @@ public sealed class NotificationPreferenceCheckerTests : IDisposable
         ChannelPreference preference = ChannelPreference.Create(
             _userId.Value, ChannelType.Sms, "*", TimeProvider.System, isEnabled: false);
         StampTenantId(preference);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        bool result = await _checker.IsChannelEnabledAsync(
-            _userId, ChannelType.Email, "order.created");
+        bool result = await _checker.IsChannelEnabledAsync(_userId, ChannelType.Email, "order.created", TestContext.Current.CancellationToken);
 
         result.Should().BeTrue();
     }

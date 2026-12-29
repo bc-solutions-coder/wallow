@@ -17,11 +17,11 @@ public sealed class HealthCheckTests(WallowApiFactory factory) : IDisposable
     [Fact]
     public async Task Health_Endpoint_Returns_Status()
     {
-        HttpResponseMessage response = await _client.GetAsync("/health");
+        HttpResponseMessage response = await _client.GetAsync("/health", TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().BeOneOf(HttpStatusCode.OK, HttpStatusCode.ServiceUnavailable);
 
-        HealthResponse? healthReport = await response.Content.ReadFromJsonAsync<HealthResponse>();
+        HealthResponse? healthReport = await response.Content.ReadFromJsonAsync<HealthResponse>(cancellationToken: TestContext.Current.CancellationToken);
         healthReport.Should().NotBeNull();
         healthReport.Status.Should().BeOneOf("Healthy", "Degraded", "Unhealthy");
     }
@@ -29,7 +29,7 @@ public sealed class HealthCheckTests(WallowApiFactory factory) : IDisposable
     [Fact]
     public async Task HealthReady_Endpoint_Returns_Status()
     {
-        HttpResponseMessage response = await _client.GetAsync("/health/ready");
+        HttpResponseMessage response = await _client.GetAsync("/health/ready", TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().BeOneOf(HttpStatusCode.OK, HttpStatusCode.ServiceUnavailable);
     }
@@ -37,7 +37,7 @@ public sealed class HealthCheckTests(WallowApiFactory factory) : IDisposable
     [Fact]
     public async Task HealthLive_Endpoint_Returns_Status()
     {
-        HttpResponseMessage response = await _client.GetAsync("/health/live");
+        HttpResponseMessage response = await _client.GetAsync("/health/live", TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
@@ -45,11 +45,11 @@ public sealed class HealthCheckTests(WallowApiFactory factory) : IDisposable
     [Fact]
     public async Task Root_Endpoint_Returns_Api_Info()
     {
-        HttpResponseMessage response = await _client.GetAsync("/");
+        HttpResponseMessage response = await _client.GetAsync("/", TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        ApiInfo? info = await response.Content.ReadFromJsonAsync<ApiInfo>();
+        ApiInfo? info = await response.Content.ReadFromJsonAsync<ApiInfo>(cancellationToken: TestContext.Current.CancellationToken);
         info.Should().NotBeNull();
         info.Name.Should().Be("Wallow API");
         info.Version.Should().NotBeNullOrEmpty();

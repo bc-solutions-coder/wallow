@@ -48,7 +48,7 @@ public class AuthorizeContextServiceTests
         _appManager.FindByClientIdAsync("missing", Arg.Any<CancellationToken>())
             .Returns(ValueTask.FromResult<object?>(null));
 
-        AuthorizeContextDto? context = await _sut.ResolveAsync("missing", RedirectUri, ["openid"]);
+        AuthorizeContextDto? context = await _sut.ResolveAsync("missing", RedirectUri, ["openid"], TestContext.Current.CancellationToken);
 
         context.Should().BeNull();
     }
@@ -59,11 +59,10 @@ public class AuthorizeContextServiceTests
         _appManager.ValidateRedirectUriAsync(_app, "https://attacker.example.com/", Arg.Any<CancellationToken>())
             .Returns(ValueTask.FromResult(false));
 
-        AuthorizeContextDto? context = await _sut.ResolveAsync(
-            ClientId, "https://attacker.example.com/", ["openid"]);
+        AuthorizeContextDto? context = await _sut.ResolveAsync(ClientId, "https://attacker.example.com/", ["openid"], TestContext.Current.CancellationToken);
 
         context.Should().BeNull();
-        await _brandingProvider.DidNotReceiveWithAnyArgs().FindAsync(default!, default);
+        await _brandingProvider.DidNotReceiveWithAnyArgs().FindAsync(default!, TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -72,7 +71,7 @@ public class AuthorizeContextServiceTests
         _accessPolicy.EvaluateAsync(ClientId, Arg.Any<CancellationToken>())
             .Returns(new ClientAccessRefusal("client_suspended", "The client is suspended."));
 
-        AuthorizeContextDto? context = await _sut.ResolveAsync(ClientId, RedirectUri, ["openid"]);
+        AuthorizeContextDto? context = await _sut.ResolveAsync(ClientId, RedirectUri, ["openid"], TestContext.Current.CancellationToken);
 
         context.Should().BeNull();
     }
@@ -92,8 +91,7 @@ public class AuthorizeContextServiceTests
         _scopeManager.FindByNameAsync("openid", Arg.Any<CancellationToken>())
             .Returns(ValueTask.FromResult<object?>(null));
 
-        AuthorizeContextDto? context = await _sut.ResolveAsync(
-            ClientId, RedirectUri, ["openid", "storage.read"]);
+        AuthorizeContextDto? context = await _sut.ResolveAsync(ClientId, RedirectUri, ["openid", "storage.read"], TestContext.Current.CancellationToken);
 
         context.Should().NotBeNull();
         context!.DisplayName.Should().Be("Acme Portal Branded");
@@ -112,7 +110,7 @@ public class AuthorizeContextServiceTests
     [Fact]
     public async Task ResolveAsync_NoBrandingRow_FallsBackToOpenIddictDisplayName()
     {
-        AuthorizeContextDto? context = await _sut.ResolveAsync(ClientId, RedirectUri, []);
+        AuthorizeContextDto? context = await _sut.ResolveAsync(ClientId, RedirectUri, [], TestContext.Current.CancellationToken);
 
         context.Should().NotBeNull();
         context!.DisplayName.Should().Be("Acme Portal");
@@ -127,7 +125,7 @@ public class AuthorizeContextServiceTests
         _appManager.GetDisplayNameAsync(_app, Arg.Any<CancellationToken>())
             .Returns(ValueTask.FromResult<string?>(null));
 
-        AuthorizeContextDto? context = await _sut.ResolveAsync(ClientId, RedirectUri, []);
+        AuthorizeContextDto? context = await _sut.ResolveAsync(ClientId, RedirectUri, [], TestContext.Current.CancellationToken);
 
         context!.DisplayName.Should().Be(ClientId);
     }
@@ -140,7 +138,7 @@ public class AuthorizeContextServiceTests
         _tenantResolver.ResolveAsync(ClientId, Arg.Any<CancellationToken>())
             .Returns(new ClientTenantInfo(Guid.Empty, null));
 
-        AuthorizeContextDto? context = await _sut.ResolveAsync(ClientId, RedirectUri, []);
+        AuthorizeContextDto? context = await _sut.ResolveAsync(ClientId, RedirectUri, [], TestContext.Current.CancellationToken);
 
         context.Should().NotBeNull();
         context!.FirstParty.Should().BeTrue();

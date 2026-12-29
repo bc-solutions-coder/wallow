@@ -34,11 +34,11 @@ public class IdentitySettingsResolutionTests(WallowApiFactory factory) : Identit
     {
         SetTestUser(TestConstants.AdminUserId.ToString(), "admin");
 
-        HttpResponseMessage response = await Client.GetAsync("/identity/settings/tenant");
+        HttpResponseMessage response = await Client.GetAsync("/identity/settings/tenant", TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         IReadOnlyList<ResolvedSetting>? settings =
-            await response.Content.ReadFromJsonAsync<IReadOnlyList<ResolvedSetting>>();
+            await response.Content.ReadFromJsonAsync<IReadOnlyList<ResolvedSetting>>(cancellationToken: TestContext.Current.CancellationToken);
         settings.Should().NotBeNull();
     }
 
@@ -50,11 +50,11 @@ public class IdentitySettingsResolutionTests(WallowApiFactory factory) : Identit
     {
         SetTestUser(TestConstants.AdminUserId.ToString(), "admin");
 
-        HttpResponseMessage response = await Client.GetAsync("/identity/settings/user");
+        HttpResponseMessage response = await Client.GetAsync("/identity/settings/user", TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         IReadOnlyList<ResolvedSetting>? settings =
-            await response.Content.ReadFromJsonAsync<IReadOnlyList<ResolvedSetting>>();
+            await response.Content.ReadFromJsonAsync<IReadOnlyList<ResolvedSetting>>(cancellationToken: TestContext.Current.CancellationToken);
         settings.Should().NotBeNull();
     }
 
@@ -67,7 +67,7 @@ public class IdentitySettingsResolutionTests(WallowApiFactory factory) : Identit
         SetTestUser(TestConstants.AdminUserId.ToString(), "admin");
 
         object request = new { key = "wallow.dvbc.unknown.key", value = "any" };
-        HttpResponseMessage response = await Client.PutAsJsonAsync("/identity/settings/tenant", request);
+        HttpResponseMessage response = await Client.PutAsJsonAsync("/identity/settings/tenant", request, cancellationToken: TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }

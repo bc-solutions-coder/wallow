@@ -73,10 +73,8 @@ public sealed class EndSessionRevocationTests(WallowApiFactory factory)
         string email = $"end-session-fp-{suffix}@wallow.dev";
         string clientId = $"end-session-console-{suffix}";
         Guid userId = await AuthorizationCodeFlowHarness.CreateUserAsync(ScopedServices, email, Password);
-        await AuthorizationCodeFlowHarness.CreateOrganizationAsync(
-            ScopedServices, $"End Session FP {suffix}", userId);
-        await AuthorizationCodeFlowHarness.RegisterClientAsync(
-            ScopedServices, clientId, ClientSecret, tenantId: null, _clientScopes, firstParty: true);
+        await AuthorizationCodeFlowHarness.CreateOrganizationAsync(ScopedServices, $"End Session FP {suffix}", userId, TestContext.Current.CancellationToken);
+        await AuthorizationCodeFlowHarness.RegisterClientAsync(ScopedServices, clientId, ClientSecret, tenantId: null, _clientScopes, firstParty: true, ct: TestContext.Current.CancellationToken);
 
         using AuthorizationCodeFlowHarness harness = new(Factory);
         await harness.SignInAsync(email, Password);
@@ -106,8 +104,8 @@ public sealed class EndSessionRevocationTests(WallowApiFactory factory)
             new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
         using HttpResponseMessage logout = await anonymous.GetAsync(new Uri(
             $"/connect/logout?id_token_hint={Uri.EscapeDataString(tokens.RequireIdToken())}&client_id={seed.ClientId}",
-            UriKind.Relative));
-        logout.StatusCode.Should().Be(HttpStatusCode.OK, await logout.Content.ReadAsStringAsync());
+            UriKind.Relative), TestContext.Current.CancellationToken);
+        logout.StatusCode.Should().Be(HttpStatusCode.OK, await logout.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         TokenOutcome refreshed = await harness.RefreshAsync(
             seed.ClientId, ClientSecret, tokens.RefreshToken!);
@@ -123,8 +121,7 @@ public sealed class EndSessionRevocationTests(WallowApiFactory factory)
     {
         Seed seed = await SeedAsync();
         string otherClientId = $"end-session-other-{Guid.NewGuid().ToString("N")}";
-        await AuthorizationCodeFlowHarness.RegisterClientAsync(
-            ScopedServices, otherClientId, ClientSecret, seed.OrganizationId, _clientScopes);
+        await AuthorizationCodeFlowHarness.RegisterClientAsync(ScopedServices, otherClientId, ClientSecret, seed.OrganizationId, _clientScopes, ct: TestContext.Current.CancellationToken);
 
         using AuthorizationCodeFlowHarness harness = await SignedInAsync(seed);
         TokenOutcome tokens = await ConsentedTokensAsync(harness, seed);
@@ -134,7 +131,7 @@ public sealed class EndSessionRevocationTests(WallowApiFactory factory)
             new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
         using HttpResponseMessage logout = await anonymous.GetAsync(new Uri(
             $"/connect/logout?id_token_hint={Uri.EscapeDataString(tokens.RequireIdToken())}&client_id={otherClientId}",
-            UriKind.Relative));
+            UriKind.Relative), TestContext.Current.CancellationToken);
 
         TokenOutcome refreshed = await harness.RefreshAsync(
             seed.ClientId, ClientSecret, tokens.RefreshToken!);
@@ -157,7 +154,7 @@ public sealed class EndSessionRevocationTests(WallowApiFactory factory)
             new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
         using HttpResponseMessage logout = await anonymous.GetAsync(new Uri(
             $"/connect/logout?id_token_hint={Uri.EscapeDataString(tampered)}&client_id={seed.ClientId}",
-            UriKind.Relative));
+            UriKind.Relative), TestContext.Current.CancellationToken);
 
         TokenOutcome refreshed = await harness.RefreshAsync(
             seed.ClientId, ClientSecret, tokens.RefreshToken!);

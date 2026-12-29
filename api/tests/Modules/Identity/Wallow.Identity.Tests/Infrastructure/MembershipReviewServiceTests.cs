@@ -73,7 +73,7 @@ public sealed class MembershipReviewServiceTests : IDisposable
         _time.Advance(TimeSpan.FromDays(6));
         await GivenPendingRequestAsync(recent.Id);
 
-        IReadOnlyList<PendingMembershipDto> pending = await _sut.GetPendingAsync(_orgId);
+        IReadOnlyList<PendingMembershipDto> pending = await _sut.GetPendingAsync(_orgId, TestContext.Current.CancellationToken);
 
         pending.Select(p => p.UserId).Should().ContainInOrder(waiting.Id, recent.Id);
         pending[0].Email.Should().Be("bob@acme.test");
@@ -88,7 +88,7 @@ public sealed class MembershipReviewServiceTests : IDisposable
         WallowUser member = await GivenUserAsync("ada@acme.test");
         await GivenActiveMembershipAsync(member.Id);
 
-        IReadOnlyList<PendingMembershipDto> pending = await _sut.GetPendingAsync(_orgId);
+        IReadOnlyList<PendingMembershipDto> pending = await _sut.GetPendingAsync(_orgId, TestContext.Current.CancellationToken);
 
         pending.Should().BeEmpty();
     }
@@ -99,9 +99,9 @@ public sealed class MembershipReviewServiceTests : IDisposable
         WallowUser requester = await GivenUserAsync("ada@acme.test");
         _dbContext.Memberships.Add(Membership.RequestAccess(
             requester.Id, OrganizationId.Create(Guid.NewGuid()), _time));
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        IReadOnlyList<PendingMembershipDto> pending = await _sut.GetPendingAsync(_orgId);
+        IReadOnlyList<PendingMembershipDto> pending = await _sut.GetPendingAsync(_orgId, TestContext.Current.CancellationToken);
 
         pending.Should().BeEmpty();
     }
@@ -112,9 +112,9 @@ public sealed class MembershipReviewServiceTests : IDisposable
         WallowUser member = await GivenUserAsync("ada@acme.test", "Ada", "Lovelace");
         await GivenActiveMembershipAsync(member.Id);
         _time.Advance(TimeSpan.FromDays(2));
-        await _sut.SuspendAsync(_orgId, member.Id, _actorId);
+        await _sut.SuspendAsync(_orgId, member.Id, _actorId, TestContext.Current.CancellationToken);
 
-        IReadOnlyList<ReviewedMembershipDto> suspended = await _sut.GetSuspendedAsync(_orgId);
+        IReadOnlyList<ReviewedMembershipDto> suspended = await _sut.GetSuspendedAsync(_orgId, TestContext.Current.CancellationToken);
 
         ReviewedMembershipDto row = suspended.Should().ContainSingle().Subject;
         row.UserId.Should().Be(member.Id);
@@ -132,11 +132,11 @@ public sealed class MembershipReviewServiceTests : IDisposable
         WallowUser later = await GivenUserAsync("cara@acme.test", "Cara", "Later");
         await GivenActiveMembershipAsync(earlier.Id);
         await GivenActiveMembershipAsync(later.Id);
-        await _sut.SuspendAsync(_orgId, earlier.Id, _actorId);
+        await _sut.SuspendAsync(_orgId, earlier.Id, _actorId, TestContext.Current.CancellationToken);
         _time.Advance(TimeSpan.FromDays(3));
-        await _sut.SuspendAsync(_orgId, later.Id, _actorId);
+        await _sut.SuspendAsync(_orgId, later.Id, _actorId, TestContext.Current.CancellationToken);
 
-        IReadOnlyList<ReviewedMembershipDto> suspended = await _sut.GetSuspendedAsync(_orgId);
+        IReadOnlyList<ReviewedMembershipDto> suspended = await _sut.GetSuspendedAsync(_orgId, TestContext.Current.CancellationToken);
 
         suspended.Select(s => s.UserId).Should().ContainInOrder(later.Id, earlier.Id);
     }
@@ -150,9 +150,9 @@ public sealed class MembershipReviewServiceTests : IDisposable
         await GivenActiveMembershipAsync(member.Id);
         await GivenPendingRequestAsync(waiting.Id);
         await GivenPendingRequestAsync(refused.Id);
-        await _sut.DenyAsync(_orgId, refused.Id, _actorId);
+        await _sut.DenyAsync(_orgId, refused.Id, _actorId, TestContext.Current.CancellationToken);
 
-        IReadOnlyList<ReviewedMembershipDto> suspended = await _sut.GetSuspendedAsync(_orgId);
+        IReadOnlyList<ReviewedMembershipDto> suspended = await _sut.GetSuspendedAsync(_orgId, TestContext.Current.CancellationToken);
 
         suspended.Should().BeEmpty();
     }
@@ -163,7 +163,7 @@ public sealed class MembershipReviewServiceTests : IDisposable
         WallowUser member = await GivenUserAsync("ada@acme.test");
         await GivenSuspendedMembershipElsewhereAsync(member.Id);
 
-        IReadOnlyList<ReviewedMembershipDto> suspended = await _sut.GetSuspendedAsync(_orgId);
+        IReadOnlyList<ReviewedMembershipDto> suspended = await _sut.GetSuspendedAsync(_orgId, TestContext.Current.CancellationToken);
 
         suspended.Should().BeEmpty();
     }
@@ -174,9 +174,9 @@ public sealed class MembershipReviewServiceTests : IDisposable
         WallowUser requester = await GivenUserAsync("ada@acme.test", "Ada", "Lovelace");
         await GivenPendingRequestAsync(requester.Id);
         _time.Advance(TimeSpan.FromDays(2));
-        await _sut.DenyAsync(_orgId, requester.Id, _actorId);
+        await _sut.DenyAsync(_orgId, requester.Id, _actorId, TestContext.Current.CancellationToken);
 
-        IReadOnlyList<ReviewedMembershipDto> denied = await _sut.GetDeniedAsync(_orgId);
+        IReadOnlyList<ReviewedMembershipDto> denied = await _sut.GetDeniedAsync(_orgId, TestContext.Current.CancellationToken);
 
         ReviewedMembershipDto row = denied.Should().ContainSingle().Subject;
         row.UserId.Should().Be(requester.Id);
@@ -194,11 +194,11 @@ public sealed class MembershipReviewServiceTests : IDisposable
         WallowUser later = await GivenUserAsync("cara@acme.test", "Cara", "Later");
         await GivenPendingRequestAsync(earlier.Id);
         await GivenPendingRequestAsync(later.Id);
-        await _sut.DenyAsync(_orgId, earlier.Id, _actorId);
+        await _sut.DenyAsync(_orgId, earlier.Id, _actorId, TestContext.Current.CancellationToken);
         _time.Advance(TimeSpan.FromDays(3));
-        await _sut.DenyAsync(_orgId, later.Id, _actorId);
+        await _sut.DenyAsync(_orgId, later.Id, _actorId, TestContext.Current.CancellationToken);
 
-        IReadOnlyList<ReviewedMembershipDto> denied = await _sut.GetDeniedAsync(_orgId);
+        IReadOnlyList<ReviewedMembershipDto> denied = await _sut.GetDeniedAsync(_orgId, TestContext.Current.CancellationToken);
 
         denied.Select(d => d.UserId).Should().ContainInOrder(later.Id, earlier.Id);
     }
@@ -212,9 +212,9 @@ public sealed class MembershipReviewServiceTests : IDisposable
         await GivenActiveMembershipAsync(member.Id);
         await GivenPendingRequestAsync(waiting.Id);
         await GivenActiveMembershipAsync(suspendedMember.Id);
-        await _sut.SuspendAsync(_orgId, suspendedMember.Id, _actorId);
+        await _sut.SuspendAsync(_orgId, suspendedMember.Id, _actorId, TestContext.Current.CancellationToken);
 
-        IReadOnlyList<ReviewedMembershipDto> denied = await _sut.GetDeniedAsync(_orgId);
+        IReadOnlyList<ReviewedMembershipDto> denied = await _sut.GetDeniedAsync(_orgId, TestContext.Current.CancellationToken);
 
         denied.Should().BeEmpty();
     }
@@ -225,7 +225,7 @@ public sealed class MembershipReviewServiceTests : IDisposable
         WallowUser requester = await GivenUserAsync("ada@acme.test");
         await GivenDeniedRequestElsewhereAsync(requester.Id);
 
-        IReadOnlyList<ReviewedMembershipDto> denied = await _sut.GetDeniedAsync(_orgId);
+        IReadOnlyList<ReviewedMembershipDto> denied = await _sut.GetDeniedAsync(_orgId, TestContext.Current.CancellationToken);
 
         denied.Should().BeEmpty();
     }
@@ -236,7 +236,7 @@ public sealed class MembershipReviewServiceTests : IDisposable
         WallowUser requester = await GivenUserAsync("ada@acme.test");
         await GivenPendingRequestAsync(requester.Id);
 
-        await _sut.ApproveAsync(_orgId, requester.Id, _actorId);
+        await _sut.ApproveAsync(_orgId, requester.Id, _actorId, TestContext.Current.CancellationToken);
 
         Membership membership = await LoadMembershipAsync(requester.Id);
         membership.Status.Should().Be(MembershipStatus.Active);
@@ -251,7 +251,7 @@ public sealed class MembershipReviewServiceTests : IDisposable
         WallowUser requester = await GivenUserAsync("ada@acme.test");
         await GivenPendingRequestAsync(requester.Id);
 
-        await _sut.ApproveAsync(_orgId, requester.Id, _actorId);
+        await _sut.ApproveAsync(_orgId, requester.Id, _actorId, TestContext.Current.CancellationToken);
 
         await _messageBus.Received(1).PublishAsync(Arg.Is<OrganizationMemberAddedEvent>(e =>
             e.OrganizationId == _orgId && e.UserId == requester.Id && e.Email == "ada@acme.test"));
@@ -275,7 +275,7 @@ public sealed class MembershipReviewServiceTests : IDisposable
         WallowUser requester = await GivenUserAsync("ada@acme.test");
         await GivenPendingRequestAsync(requester.Id);
 
-        await _sut.DenyAsync(_orgId, requester.Id, _actorId);
+        await _sut.DenyAsync(_orgId, requester.Id, _actorId, TestContext.Current.CancellationToken);
 
         Membership membership = await LoadMembershipAsync(requester.Id);
         membership.Status.Should().Be(MembershipStatus.Denied);
@@ -290,7 +290,7 @@ public sealed class MembershipReviewServiceTests : IDisposable
         WallowUser member = await GivenUserAsync("ada@acme.test");
         await GivenActiveMembershipAsync(member.Id);
 
-        await _sut.SuspendAsync(_orgId, member.Id, _actorId);
+        await _sut.SuspendAsync(_orgId, member.Id, _actorId, TestContext.Current.CancellationToken);
 
         (await LoadMembershipAsync(member.Id)).Status.Should().Be(MembershipStatus.Suspended);
         await _accessRevoker.Received(1).RevokeMembershipAsync(member.Id, _orgId, Arg.Any<CancellationToken>());
@@ -301,9 +301,9 @@ public sealed class MembershipReviewServiceTests : IDisposable
     {
         WallowUser member = await GivenUserAsync("ada@acme.test");
         await GivenActiveMembershipAsync(member.Id);
-        await _sut.SuspendAsync(_orgId, member.Id, _actorId);
+        await _sut.SuspendAsync(_orgId, member.Id, _actorId, TestContext.Current.CancellationToken);
 
-        await _sut.ReinstateAsync(_orgId, member.Id, _actorId);
+        await _sut.ReinstateAsync(_orgId, member.Id, _actorId, TestContext.Current.CancellationToken);
 
         (await LoadMembershipAsync(member.Id)).Status.Should().Be(MembershipStatus.Active);
     }
@@ -325,7 +325,7 @@ public sealed class MembershipReviewServiceTests : IDisposable
         WallowUser member = await GivenUserAsync("ada@acme.test");
         await GivenActiveMembershipAsync(member.Id);
 
-        await _sut.LeaveAsync(_orgId, member.Id);
+        await _sut.LeaveAsync(_orgId, member.Id, TestContext.Current.CancellationToken);
 
         await _accessRevoker.Received(1).RevokeMembershipAsync(member.Id, _orgId, Arg.Any<CancellationToken>());
         await _messageBus.Received(1).PublishAsync(Arg.Is<OrganizationMemberRemovedEvent>(e =>
@@ -338,11 +338,11 @@ public sealed class MembershipReviewServiceTests : IDisposable
         WallowUser member = await GivenUserAsync("ada@acme.test");
         await GivenActiveMembershipAsync(member.Id);
 
-        await _sut.LeaveAsync(_orgId, member.Id);
+        await _sut.LeaveAsync(_orgId, member.Id, TestContext.Current.CancellationToken);
 
         bool remains = await _dbContext.Memberships
             .IgnoreQueryFilters()
-            .AnyAsync(m => m.UserId == member.Id);
+            .AnyAsync(m => m.UserId == member.Id, cancellationToken: TestContext.Current.CancellationToken);
         remains.Should().BeFalse();
     }
 
@@ -352,11 +352,11 @@ public sealed class MembershipReviewServiceTests : IDisposable
         WallowUser requester = await GivenUserAsync("ada@acme.test");
         await GivenPendingRequestAsync(requester.Id);
 
-        await _sut.LeaveAsync(_orgId, requester.Id);
+        await _sut.LeaveAsync(_orgId, requester.Id, TestContext.Current.CancellationToken);
 
         bool remains = await _dbContext.Memberships
             .IgnoreQueryFilters()
-            .AnyAsync(m => m.UserId == requester.Id);
+            .AnyAsync(m => m.UserId == requester.Id, cancellationToken: TestContext.Current.CancellationToken);
         remains.Should().BeFalse();
     }
 
@@ -389,7 +389,7 @@ public sealed class MembershipReviewServiceTests : IDisposable
         WallowUser requester = await GivenUserAsync("ada@acme.test");
         await GivenPendingRequestAsync(requester.Id);
 
-        await _sut.ApproveAsync(_orgId, requester.Id, _actorId);
+        await _sut.ApproveAsync(_orgId, requester.Id, _actorId, TestContext.Current.CancellationToken);
 
         await ThenTransitionPublished(MembershipTransition.Approved, requester.Id, _actorId);
     }
@@ -400,7 +400,7 @@ public sealed class MembershipReviewServiceTests : IDisposable
         WallowUser requester = await GivenUserAsync("ada@acme.test");
         await GivenPendingRequestAsync(requester.Id);
 
-        await _sut.DenyAsync(_orgId, requester.Id, _actorId);
+        await _sut.DenyAsync(_orgId, requester.Id, _actorId, TestContext.Current.CancellationToken);
 
         await ThenTransitionPublished(MembershipTransition.Denied, requester.Id, _actorId);
     }
@@ -410,9 +410,9 @@ public sealed class MembershipReviewServiceTests : IDisposable
     {
         WallowUser requester = await GivenUserAsync("ada@acme.test");
         await GivenPendingRequestAsync(requester.Id);
-        await _sut.DenyAsync(_orgId, requester.Id, _actorId);
+        await _sut.DenyAsync(_orgId, requester.Id, _actorId, TestContext.Current.CancellationToken);
 
-        await _sut.ClearDenialAsync(_orgId, requester.Id, _actorId);
+        await _sut.ClearDenialAsync(_orgId, requester.Id, _actorId, TestContext.Current.CancellationToken);
 
         await ThenTransitionPublished(MembershipTransition.DenialCleared, requester.Id, _actorId);
     }
@@ -423,7 +423,7 @@ public sealed class MembershipReviewServiceTests : IDisposable
         WallowUser member = await GivenUserAsync("ada@acme.test");
         await GivenActiveMembershipAsync(member.Id);
 
-        await _sut.SuspendAsync(_orgId, member.Id, _actorId);
+        await _sut.SuspendAsync(_orgId, member.Id, _actorId, TestContext.Current.CancellationToken);
 
         await ThenTransitionPublished(MembershipTransition.Suspended, member.Id, _actorId);
     }
@@ -433,9 +433,9 @@ public sealed class MembershipReviewServiceTests : IDisposable
     {
         WallowUser member = await GivenUserAsync("ada@acme.test");
         await GivenActiveMembershipAsync(member.Id);
-        await _sut.SuspendAsync(_orgId, member.Id, _actorId);
+        await _sut.SuspendAsync(_orgId, member.Id, _actorId, TestContext.Current.CancellationToken);
 
-        await _sut.ReinstateAsync(_orgId, member.Id, _actorId);
+        await _sut.ReinstateAsync(_orgId, member.Id, _actorId, TestContext.Current.CancellationToken);
 
         await ThenTransitionPublished(MembershipTransition.Reinstated, member.Id, _actorId);
     }
@@ -449,7 +449,7 @@ public sealed class MembershipReviewServiceTests : IDisposable
         WallowUser member = await GivenUserAsync("ada@acme.test");
         await GivenActiveMembershipAsync(member.Id);
 
-        await _sut.LeaveAsync(_orgId, member.Id);
+        await _sut.LeaveAsync(_orgId, member.Id, TestContext.Current.CancellationToken);
 
         await ThenTransitionPublished(MembershipTransition.Left, member.Id, member.Id);
     }
@@ -460,7 +460,7 @@ public sealed class MembershipReviewServiceTests : IDisposable
         WallowUser requester = await GivenUserAsync("ada@acme.test");
         await GivenPendingRequestAsync(requester.Id);
 
-        await _sut.ApproveAsync(_orgId, requester.Id, _actorId);
+        await _sut.ApproveAsync(_orgId, requester.Id, _actorId, TestContext.Current.CancellationToken);
 
         await _messageBus.Received(1).PublishAsync(Arg.Is<MembershipTransitionedEvent>(e =>
             e.OccurredAt == _time.GetUtcNow().UtcDateTime));

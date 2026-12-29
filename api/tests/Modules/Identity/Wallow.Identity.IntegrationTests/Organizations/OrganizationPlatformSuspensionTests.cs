@@ -32,10 +32,8 @@ public class OrganizationPlatformSuspensionTests(WallowApiFactory factory) : Org
         CancellationToken memberStream = OpenRealtimeStreamAsync(userId, orgId);
 
         Guid operatorId = await ActAsGlobalAdminAsync();
-        HttpResponseMessage placed = await Client.PostAsJsonAsync(
-            $"/identity/organizations/{orgId}/platform-suspension",
-            new { reason = "Fraud investigation" });
-        placed.StatusCode.Should().Be(HttpStatusCode.NoContent, await placed.Content.ReadAsStringAsync());
+        HttpResponseMessage placed = await Client.PostAsJsonAsync($"/identity/organizations/{orgId}/platform-suspension", new { reason = "Fraud investigation" }, cancellationToken: TestContext.Current.CancellationToken);
+        placed.StatusCode.Should().Be(HttpStatusCode.NoContent, await placed.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         await HarnessTokenShouldDieAsync(
             tokens.AccessToken!, "a platform-suspended organization's member tokens are dead");
@@ -51,17 +49,17 @@ public class OrganizationPlatformSuspensionTests(WallowApiFactory factory) : Org
 
         // The organization administrator can read the reason but cannot archive or lift suspension.
         await ActAsEnrolledAsync(orgId, "admin");
-        HttpResponseMessage seen = await Client.GetAsync($"/identity/organizations/{orgId}");
+        HttpResponseMessage seen = await Client.GetAsync($"/identity/organizations/{orgId}", TestContext.Current.CancellationToken);
         seen.StatusCode.Should().Be(HttpStatusCode.OK);
-        JsonElement org = await seen.Content.ReadFromJsonAsync<JsonElement>();
+        JsonElement org = await seen.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken);
         org.GetProperty("platformSuspensionReason").GetString().Should().Be("Fraud investigation");
-        (await Client.PostAsync($"/identity/organizations/{orgId}/archive", null))
+        (await Client.PostAsync($"/identity/organizations/{orgId}/archive", null, TestContext.Current.CancellationToken))
             .StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
-        (await Client.DeleteAsync($"/identity/organizations/{orgId}/platform-suspension"))
+        (await Client.DeleteAsync($"/identity/organizations/{orgId}/platform-suspension", TestContext.Current.CancellationToken))
             .StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, "the freeze answers before the forbidden lift");
 
         Guid liftingOperatorId = await ActAsGlobalAdminAsync();
-        (await Client.DeleteAsync($"/identity/organizations/{orgId}/platform-suspension"))
+        (await Client.DeleteAsync($"/identity/organizations/{orgId}/platform-suspension", TestContext.Current.CancellationToken))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await ClientCredentialsAsync(workerId, workerSecret)).StatusCode
             .Should().Be(HttpStatusCode.OK, "the lift restores a client the organization never suspended itself");
@@ -79,18 +77,17 @@ public class OrganizationPlatformSuspensionTests(WallowApiFactory factory) : Org
     {
         Guid orgId = await OrganizationOwnedBySomeoneElseAsync("Org Platform Suspend Rules Org");
         await ActAsEnrolledAsync(orgId, "admin");
-        (await Client.PostAsJsonAsync(
-                $"/identity/organizations/{orgId}/platform-suspension", new { reason = "not mine to place" }))
+        (await Client.PostAsJsonAsync($"/identity/organizations/{orgId}/platform-suspension", new { reason = "not mine to place" }, cancellationToken: TestContext.Current.CancellationToken))
             .StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
         await ActAsGlobalAdminAsync();
-        (await Client.DeleteAsync($"/identity/organizations/{orgId}/platform-suspension"))
+        (await Client.DeleteAsync($"/identity/organizations/{orgId}/platform-suspension", TestContext.Current.CancellationToken))
             .StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, "there is no suspension to lift");
-        (await Client.PostAsJsonAsync($"/identity/organizations/{orgId}/platform-suspension", new { reason = " " }))
+        (await Client.PostAsJsonAsync($"/identity/organizations/{orgId}/platform-suspension", new { reason = " " }, cancellationToken: TestContext.Current.CancellationToken))
             .StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, "a platform suspension carries its reason");
-        (await Client.PostAsJsonAsync($"/identity/organizations/{orgId}/platform-suspension", new { reason = "Abuse" }))
+        (await Client.PostAsJsonAsync($"/identity/organizations/{orgId}/platform-suspension", new { reason = "Abuse" }, cancellationToken: TestContext.Current.CancellationToken))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await Client.PostAsJsonAsync($"/identity/organizations/{orgId}/platform-suspension", new { reason = "Again" }))
+        (await Client.PostAsJsonAsync($"/identity/organizations/{orgId}/platform-suspension", new { reason = "Again" }, cancellationToken: TestContext.Current.CancellationToken))
             .StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, "one suspension is already in force");
     }
 

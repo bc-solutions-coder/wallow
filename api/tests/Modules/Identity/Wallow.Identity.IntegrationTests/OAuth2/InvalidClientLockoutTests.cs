@@ -41,7 +41,7 @@ public class InvalidClientLockoutTests(WallowApiFactory factory) : OrganizationC
         using HttpResponseMessage lockedOut = await ClientCredentialsAsync(lockedId, lockedSecret);
         lockedOut.StatusCode.Should().Be(HttpStatusCode.Unauthorized,
             "a locked-out client must be rejected even with the correct secret");
-        (await lockedOut.Content.ReadAsStringAsync()).Should().Contain("invalid_client");
+        (await lockedOut.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).Should().Contain("invalid_client");
         (await AuditRowCountAsync("ClientAuthenticationFailed", lockedId)).Should().Be(
             _lockoutOptions.FailureThreshold,
             "the lockout's own refusal is not a failed authentication and must be neither audited nor counted");

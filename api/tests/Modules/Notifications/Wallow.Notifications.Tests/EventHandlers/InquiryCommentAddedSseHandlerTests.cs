@@ -53,7 +53,7 @@ public class InquiryCommentAddedSseHandlerTests
                 e.Module == "Inquiries" &&
                 e.Type == "InquiryCommentAdded"),
             Arg.Any<CancellationToken>());
-        await _dispatcher.DidNotReceiveWithAnyArgs().SendToUserAsync(default!, default!, default);
+        await _dispatcher.DidNotReceiveWithAnyArgs().SendToUserAsync(default!, default!, TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -74,8 +74,8 @@ public class InquiryCommentAddedSseHandlerTests
                 e.Module == "Inquiries" &&
                 e.Type == "InquiryCommentAdded"),
             Arg.Any<CancellationToken>());
-        await _dispatcher.DidNotReceiveWithAnyArgs().SendToTenantAsync(default, default!, default);
-        await _dispatcher.DidNotReceiveWithAnyArgs().SendToTenantPermissionAsync(default, default!, default!, default);
+        await _dispatcher.DidNotReceiveWithAnyArgs().SendToTenantAsync(default, default!, TestContext.Current.CancellationToken);
+        await _dispatcher.DidNotReceiveWithAnyArgs().SendToTenantPermissionAsync(default, default!, default!, TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public class InquiryCommentAddedSseHandlerTests
                 e.Module == "Inquiries" &&
                 e.Type == "InquiryCommentAdded"),
             Arg.Any<CancellationToken>());
-        await _dispatcher.DidNotReceiveWithAnyArgs().SendToUserAsync(default!, default!, default);
+        await _dispatcher.DidNotReceiveWithAnyArgs().SendToUserAsync(default!, default!, TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -113,9 +113,9 @@ public class InquiryCommentAddedSseHandlerTests
 
         await InquiryCommentAddedSseHandler.Handle(@event, _tenantContext, _dispatcher);
 
-        await _dispatcher.DidNotReceiveWithAnyArgs().SendToUserAsync(default!, default!, default);
-        await _dispatcher.DidNotReceiveWithAnyArgs().SendToTenantAsync(default, default!, default);
-        await _dispatcher.DidNotReceiveWithAnyArgs().SendToTenantPermissionAsync(default, default!, default!, default);
+        await _dispatcher.DidNotReceiveWithAnyArgs().SendToUserAsync(default!, default!, TestContext.Current.CancellationToken);
+        await _dispatcher.DidNotReceiveWithAnyArgs().SendToTenantAsync(default, default!, TestContext.Current.CancellationToken);
+        await _dispatcher.DidNotReceiveWithAnyArgs().SendToTenantPermissionAsync(default, default!, default!, TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -125,8 +125,8 @@ public class InquiryCommentAddedSseHandlerTests
 
         await InquiryCommentAddedSseHandler.Handle(BuildEvent(), _tenantContext, _dispatcher);
 
-        await _dispatcher.DidNotReceiveWithAnyArgs().SendToTenantAsync(default, default!, default);
-        await _dispatcher.DidNotReceiveWithAnyArgs().SendToTenantPermissionAsync(default, default!, default!, default);
-        await _dispatcher.DidNotReceiveWithAnyArgs().SendToUserAsync(default!, default!, default);
+        await _dispatcher.DidNotReceiveWithAnyArgs().SendToTenantAsync(default, default!, TestContext.Current.CancellationToken);
+        await _dispatcher.DidNotReceiveWithAnyArgs().SendToTenantPermissionAsync(default, default!, default!, TestContext.Current.CancellationToken);
+        await _dispatcher.DidNotReceiveWithAnyArgs().SendToUserAsync(default!, default!, TestContext.Current.CancellationToken);
     }
 }

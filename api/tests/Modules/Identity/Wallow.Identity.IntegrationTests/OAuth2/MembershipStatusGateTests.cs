@@ -31,8 +31,7 @@ public sealed class MembershipStatusGateTests(WallowApiFactory factory)
     public async Task Authorize_ForAnActiveMembership_IssuesAToken()
     {
         Seed seed = await SeedAsync();
-        await AuthorizationCodeFlowHarness.EnrollMemberAsync(
-            ScopedServices, seed.OrganizationId, seed.UserId, "user");
+        await AuthorizationCodeFlowHarness.EnrollMemberAsync(ScopedServices, seed.OrganizationId, seed.UserId, "user", TestContext.Current.CancellationToken);
 
         using AuthorizationCodeFlowHarness harness = new(Factory);
         await harness.SignInAsync(seed.Email, Password);
@@ -63,8 +62,7 @@ public sealed class MembershipStatusGateTests(WallowApiFactory factory)
     public async Task Authorize_ForASuspendedMembership_IssuesNoCode()
     {
         Seed seed = await SeedAsync();
-        await AuthorizationCodeFlowHarness.EnrollMemberAsync(
-            ScopedServices, seed.OrganizationId, seed.UserId, "user");
+        await AuthorizationCodeFlowHarness.EnrollMemberAsync(ScopedServices, seed.OrganizationId, seed.UserId, "user", TestContext.Current.CancellationToken);
 
         await SuspendAsync(seed);
 
@@ -114,8 +112,7 @@ public sealed class MembershipStatusGateTests(WallowApiFactory factory)
     public async Task Refresh_AfterTheMembershipIsSuspended_IsRefused()
     {
         Seed seed = await SeedAsync();
-        await AuthorizationCodeFlowHarness.EnrollMemberAsync(
-            ScopedServices, seed.OrganizationId, seed.UserId, "user");
+        await AuthorizationCodeFlowHarness.EnrollMemberAsync(ScopedServices, seed.OrganizationId, seed.UserId, "user", TestContext.Current.CancellationToken);
 
         using AuthorizationCodeFlowHarness harness = new(Factory);
         await harness.SignInAsync(seed.Email, Password);
@@ -137,8 +134,7 @@ public sealed class MembershipStatusGateTests(WallowApiFactory factory)
     public async Task Suspending_RejectsAnAccessTokenIssuedBeforeIt()
     {
         Seed seed = await SeedAsync();
-        await AuthorizationCodeFlowHarness.EnrollMemberAsync(
-            ScopedServices, seed.OrganizationId, seed.UserId, "user");
+        await AuthorizationCodeFlowHarness.EnrollMemberAsync(ScopedServices, seed.OrganizationId, seed.UserId, "user", TestContext.Current.CancellationToken);
 
         using AuthorizationCodeFlowHarness harness = new(Factory);
         await harness.SignInAsync(seed.Email, Password);
@@ -149,14 +145,14 @@ public sealed class MembershipStatusGateTests(WallowApiFactory factory)
 
         harness.Client.DefaultRequestHeaders.Add("Authorization", $"Bearer {tokens.AccessToken}");
 
-        HttpResponseMessage before = await harness.Client.GetAsync(_userinfo);
-        before.StatusCode.Should().Be(HttpStatusCode.OK, await before.Content.ReadAsStringAsync());
+        HttpResponseMessage before = await harness.Client.GetAsync(_userinfo, TestContext.Current.CancellationToken);
+        before.StatusCode.Should().Be(HttpStatusCode.OK, await before.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         IMembershipReviewService review = ScopedServices.GetRequiredService<IMembershipReviewService>();
-        await review.SuspendAsync(seed.OrganizationId, seed.UserId, seed.OwnerId);
+        await review.SuspendAsync(seed.OrganizationId, seed.UserId, seed.OwnerId, TestContext.Current.CancellationToken);
 
-        HttpResponseMessage after = await harness.Client.GetAsync(_userinfo);
-        after.StatusCode.Should().Be(HttpStatusCode.Unauthorized, await after.Content.ReadAsStringAsync());
+        HttpResponseMessage after = await harness.Client.GetAsync(_userinfo, TestContext.Current.CancellationToken);
+        after.StatusCode.Should().Be(HttpStatusCode.Unauthorized, await after.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }
 
     private async Task SuspendAsync(Seed seed)

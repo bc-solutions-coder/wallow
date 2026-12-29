@@ -25,7 +25,7 @@ public class RedisSseDispatcherTests
     {
         RealtimeEnvelope envelope = RealtimeEnvelope.Create("Notifications", "TaskAssigned", new { TaskId = 42 });
 
-        await _sut.SendToTenantAsync(_tenantId, envelope);
+        await _sut.SendToTenantAsync(_tenantId, envelope, TestContext.Current.CancellationToken);
 
         await _subscriber.Received(1).PublishAsync(
             Arg.Is<RedisChannel>(ch => ch == new RedisChannel($"sse:tenant:{_tenantId}", RedisChannel.PatternMode.Literal)),
@@ -39,7 +39,7 @@ public class RedisSseDispatcherTests
         string userId = "user-42";
         RealtimeEnvelope envelope = RealtimeEnvelope.Create("Billing", "InvoiceCreated", new { InvoiceId = 7 });
 
-        await _sut.SendToUserAsync(userId, envelope);
+        await _sut.SendToUserAsync(userId, envelope, TestContext.Current.CancellationToken);
 
         await _subscriber.Received(1).PublishAsync(
             Arg.Is<RedisChannel>(ch => ch == new RedisChannel($"sse:user:{userId}", RedisChannel.PatternMode.Literal)),
@@ -53,7 +53,7 @@ public class RedisSseDispatcherTests
         string permission = "billing:read";
         RealtimeEnvelope envelope = RealtimeEnvelope.Create("Billing", "InvoiceCreated", new { InvoiceId = 1 });
 
-        await _sut.SendToTenantPermissionAsync(_tenantId, permission, envelope);
+        await _sut.SendToTenantPermissionAsync(_tenantId, permission, envelope, TestContext.Current.CancellationToken);
 
         await _subscriber.Received(1).PublishAsync(
             Arg.Is<RedisChannel>(ch => ch == new RedisChannel($"sse:tenant:{_tenantId}", RedisChannel.PatternMode.Literal)),
@@ -67,7 +67,7 @@ public class RedisSseDispatcherTests
         string role = "Admin";
         RealtimeEnvelope envelope = RealtimeEnvelope.Create("Identity", "RoleChanged", new { UserId = "u1" });
 
-        await _sut.SendToTenantRoleAsync(_tenantId, role, envelope);
+        await _sut.SendToTenantRoleAsync(_tenantId, role, envelope, TestContext.Current.CancellationToken);
 
         await _subscriber.Received(1).PublishAsync(
             Arg.Is<RedisChannel>(ch => ch == new RedisChannel($"sse:tenant:{_tenantId}", RedisChannel.PatternMode.Literal)),
@@ -141,7 +141,7 @@ public class RedisSseDispatcherTests
                 return 1L;
             });
 
-        await _sut.SendToTenantPermissionAsync(_tenantId, permission, envelope);
+        await _sut.SendToTenantPermissionAsync(_tenantId, permission, envelope, TestContext.Current.CancellationToken);
 
         string json = capturedValue.ToString();
         json.Should().Contain("inquiries:manage");
@@ -160,7 +160,7 @@ public class RedisSseDispatcherTests
                 return 1L;
             });
 
-        await _sut.SendToTenantAsync(_tenantId, envelope);
+        await _sut.SendToTenantAsync(_tenantId, envelope, TestContext.Current.CancellationToken);
 
         RealtimeEnvelope? deserialized = JsonSerializer.Deserialize<RealtimeEnvelope>(capturedValue.ToString());
         deserialized.Should().NotBeNull();

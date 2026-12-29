@@ -30,7 +30,7 @@ public sealed class DisabledModuleHttpSurfaceTests(WallowApiFactory factory)
         // The default configuration disables ApiKeys.
         SetTestUser(TestConstants.AdminUserId.ToString(), "admin");
 
-        HttpResponseMessage response = await Client.GetAsync(ApiKeysPath);
+        HttpResponseMessage response = await Client.GetAsync(ApiKeysPath, TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(
             HttpStatusCode.NotFound,
@@ -43,7 +43,7 @@ public sealed class DisabledModuleHttpSurfaceTests(WallowApiFactory factory)
         // An enabled Storage route is the positive control.
         SetTestUser(TestConstants.AdminUserId.ToString(), "admin");
 
-        HttpResponseMessage response = await Client.GetAsync(StorageConfigPath);
+        HttpResponseMessage response = await Client.GetAsync(StorageConfigPath, TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(
             HttpStatusCode.OK,
@@ -79,7 +79,7 @@ public sealed class DisabledModuleHttpSurfaceTests(WallowApiFactory factory)
 
         using HttpClient client = CreateAdminClient(withoutTheFake);
 
-        HttpResponseMessage response = await client.GetAsync(ApiKeysPath);
+        HttpResponseMessage response = await client.GetAsync(ApiKeysPath, TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(
             HttpStatusCode.NotFound,
@@ -95,7 +95,7 @@ public sealed class DisabledModuleHttpSurfaceTests(WallowApiFactory factory)
 
         using HttpClient client = CreateAdminClient(apiKeysEnabled);
 
-        HttpResponseMessage response = await client.GetAsync(ApiKeysPath);
+        HttpResponseMessage response = await client.GetAsync(ApiKeysPath, TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(
             HttpStatusCode.OK,
@@ -111,7 +111,7 @@ public sealed class DisabledModuleHttpSurfaceTests(WallowApiFactory factory)
 
         using HttpClient client = CreateAdminClient(storageDisabled);
 
-        HttpResponseMessage response = await client.GetAsync(StorageConfigPath);
+        HttpResponseMessage response = await client.GetAsync(StorageConfigPath, TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(
             HttpStatusCode.NotFound,

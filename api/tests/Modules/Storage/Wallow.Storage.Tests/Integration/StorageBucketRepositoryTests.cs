@@ -15,7 +15,7 @@ public sealed class StorageBucketRepositoryTests : DbContextIntegrationTestBase<
 
     public StorageBucketRepositoryTests(PostgresContainerFixture fixture) : base(fixture) { }
 
-    public override async Task InitializeAsync()
+    public override async ValueTask InitializeAsync()
     {
         await base.InitializeAsync();
         _repository = new StorageBucketRepository(DbContext);
@@ -27,10 +27,10 @@ public sealed class StorageBucketRepositoryTests : DbContextIntegrationTestBase<
         StorageBucket bucket = StorageBucket.Create(TenantId.New(), $"test-bucket-{Guid.NewGuid()}");
 
         _repository.Add(bucket);
-        await _repository.SaveChangesAsync();
+        await _repository.SaveChangesAsync(TestContext.Current.CancellationToken);
         DbContext.ChangeTracker.Clear();
 
-        StorageBucket? retrieved = await _repository.GetByNameAsync(bucket.Name);
+        StorageBucket? retrieved = await _repository.GetByNameAsync(bucket.Name, TestContext.Current.CancellationToken);
 
         retrieved.Should().NotBeNull();
         retrieved!.Name.Should().Be(bucket.Name);
@@ -43,10 +43,10 @@ public sealed class StorageBucketRepositoryTests : DbContextIntegrationTestBase<
         StorageBucket bucket = StorageBucket.Create(TenantId.New(), bucketName, "test description");
 
         _repository.Add(bucket);
-        await _repository.SaveChangesAsync();
+        await _repository.SaveChangesAsync(TestContext.Current.CancellationToken);
         DbContext.ChangeTracker.Clear();
 
-        StorageBucket? retrieved = await _repository.GetByNameAsync(bucketName);
+        StorageBucket? retrieved = await _repository.GetByNameAsync(bucketName, TestContext.Current.CancellationToken);
 
         retrieved.Should().NotBeNull();
         retrieved!.Name.Should().Be(bucketName);
@@ -56,7 +56,7 @@ public sealed class StorageBucketRepositoryTests : DbContextIntegrationTestBase<
     [Fact]
     public async Task GetByNameAsync_WhenNotExists_ReturnsNull()
     {
-        StorageBucket? retrieved = await _repository.GetByNameAsync($"nonexistent-{Guid.NewGuid()}");
+        StorageBucket? retrieved = await _repository.GetByNameAsync($"nonexistent-{Guid.NewGuid()}", TestContext.Current.CancellationToken);
 
         retrieved.Should().BeNull();
     }
@@ -68,9 +68,9 @@ public sealed class StorageBucketRepositoryTests : DbContextIntegrationTestBase<
         StorageBucket bucket = StorageBucket.Create(TenantId.New(), bucketName);
 
         _repository.Add(bucket);
-        await _repository.SaveChangesAsync();
+        await _repository.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        bool exists = await _repository.ExistsByNameAsync(bucketName);
+        bool exists = await _repository.ExistsByNameAsync(bucketName, TestContext.Current.CancellationToken);
 
         exists.Should().BeTrue();
     }
@@ -78,7 +78,7 @@ public sealed class StorageBucketRepositoryTests : DbContextIntegrationTestBase<
     [Fact]
     public async Task ExistsByNameAsync_WhenNotExists_ReturnsFalse()
     {
-        bool exists = await _repository.ExistsByNameAsync($"nonexistent-{Guid.NewGuid()}");
+        bool exists = await _repository.ExistsByNameAsync($"nonexistent-{Guid.NewGuid()}", TestContext.Current.CancellationToken);
 
         exists.Should().BeFalse();
     }
@@ -90,16 +90,16 @@ public sealed class StorageBucketRepositoryTests : DbContextIntegrationTestBase<
         StorageBucket bucket = StorageBucket.Create(TenantId.New(), bucketName);
 
         _repository.Add(bucket);
-        await _repository.SaveChangesAsync();
+        await _repository.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        StorageBucket? toRemove = await _repository.GetByNameAsync(bucketName);
+        StorageBucket? toRemove = await _repository.GetByNameAsync(bucketName, TestContext.Current.CancellationToken);
         toRemove.Should().NotBeNull();
 
         _repository.Remove(toRemove!);
-        await _repository.SaveChangesAsync();
+        await _repository.SaveChangesAsync(TestContext.Current.CancellationToken);
         DbContext.ChangeTracker.Clear();
 
-        StorageBucket? retrieved = await _repository.GetByNameAsync(bucketName);
+        StorageBucket? retrieved = await _repository.GetByNameAsync(bucketName, TestContext.Current.CancellationToken);
         retrieved.Should().BeNull();
     }
 
@@ -110,10 +110,10 @@ public sealed class StorageBucketRepositoryTests : DbContextIntegrationTestBase<
         StorageBucket bucket = StorageBucket.Create(TenantId.New(), bucketName);
 
         _repository.Add(bucket);
-        await _repository.SaveChangesAsync();
+        await _repository.SaveChangesAsync(TestContext.Current.CancellationToken);
         DbContext.ChangeTracker.Clear();
 
-        StorageBucket? retrieved = await _repository.GetByNameAsync(bucketName);
+        StorageBucket? retrieved = await _repository.GetByNameAsync(bucketName, TestContext.Current.CancellationToken);
 
         retrieved.Should().NotBeNull();
         DbContext.Entry(retrieved!).State.Should().Be(Microsoft.EntityFrameworkCore.EntityState.Unchanged);

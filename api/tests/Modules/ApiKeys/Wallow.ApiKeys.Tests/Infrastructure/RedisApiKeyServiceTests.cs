@@ -36,8 +36,7 @@ public class RedisApiKeyServiceTests
 
         RedisApiKeyService service = new(_db, _apiKeyRepository, TimeProvider.System, _logger);
 
-        ApiKeyCreateResult result = await service.CreateApiKeyAsync(
-            "Test Key", userId, tenantId, _invoicesReadScope);
+        ApiKeyCreateResult result = await service.CreateApiKeyAsync("Test Key", userId, tenantId, _invoicesReadScope, ct: TestContext.Current.CancellationToken);
 
         result.Success.Should().BeTrue();
         result.ApiKey.Should().StartWith("sk_live_");
@@ -69,8 +68,7 @@ public class RedisApiKeyServiceTests
 
         RedisApiKeyService service = new(_db, _apiKeyRepository, TimeProvider.System, _logger);
 
-        ApiKeyCreateResult result = await service.CreateApiKeyAsync(
-            "Expiring Key", userId, tenantId, null, expiresAt);
+        ApiKeyCreateResult result = await service.CreateApiKeyAsync("Expiring Key", userId, tenantId, null, expiresAt, TestContext.Current.CancellationToken);
 
         result.Success.Should().BeTrue();
     }
@@ -88,8 +86,7 @@ public class RedisApiKeyServiceTests
 
         RedisApiKeyService service = new(_db, _apiKeyRepository, TimeProvider.System, _logger);
 
-        ApiKeyCreateResult result = await service.CreateApiKeyAsync(
-            "Test Key", userId, tenantId);
+        ApiKeyCreateResult result = await service.CreateApiKeyAsync("Test Key", userId, tenantId, ct: TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
         result.Error.Should().Contain("Failed");
@@ -100,7 +97,7 @@ public class RedisApiKeyServiceTests
     {
         RedisApiKeyService service = new(_db, _apiKeyRepository, TimeProvider.System, _logger);
 
-        ApiKeyValidationResult result = await service.ValidateApiKeyAsync("");
+        ApiKeyValidationResult result = await service.ValidateApiKeyAsync("", TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeFalse();
         result.Error.Should().Contain("Invalid API key format");
@@ -111,7 +108,7 @@ public class RedisApiKeyServiceTests
     {
         RedisApiKeyService service = new(_db, _apiKeyRepository, TimeProvider.System, _logger);
 
-        ApiKeyValidationResult result = await service.ValidateApiKeyAsync("pk_test_something");
+        ApiKeyValidationResult result = await service.ValidateApiKeyAsync("pk_test_something", TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeFalse();
         result.Error.Should().Contain("Invalid API key format");
@@ -125,7 +122,7 @@ public class RedisApiKeyServiceTests
 
         RedisApiKeyService service = new(_db, _apiKeyRepository, TimeProvider.System, _logger);
 
-        ApiKeyValidationResult result = await service.ValidateApiKeyAsync("sk_live_somekeydata123456");
+        ApiKeyValidationResult result = await service.ValidateApiKeyAsync("sk_live_somekeydata123456", TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeFalse();
         result.Error.Should().Contain("not found");
@@ -139,7 +136,7 @@ public class RedisApiKeyServiceTests
 
         RedisApiKeyService service = new(_db, _apiKeyRepository, TimeProvider.System, _logger);
 
-        ApiKeyValidationResult result = await service.ValidateApiKeyAsync("sk_live_somekeydata123456");
+        ApiKeyValidationResult result = await service.ValidateApiKeyAsync("sk_live_somekeydata123456", TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeFalse();
         result.Error.Should().Contain("Validation error");
@@ -166,7 +163,7 @@ public class RedisApiKeyServiceTests
 
         RedisApiKeyService service = new(_db, _apiKeyRepository, TimeProvider.System, _logger);
 
-        IReadOnlyList<ApiKeyMetadata> result = await service.ListApiKeysAsync(userId, tenantId);
+        IReadOnlyList<ApiKeyMetadata> result = await service.ListApiKeysAsync(userId, tenantId, TestContext.Current.CancellationToken);
 
         result.Should().HaveCount(1);
         result[0].KeyId.Should().Be(apiKey.Id.Value.ToString());
@@ -184,7 +181,7 @@ public class RedisApiKeyServiceTests
 
         RedisApiKeyService service = new(_db, _apiKeyRepository, TimeProvider.System, _logger);
 
-        IReadOnlyList<ApiKeyMetadata> result = await service.ListApiKeysAsync(userId, tenantId);
+        IReadOnlyList<ApiKeyMetadata> result = await service.ListApiKeysAsync(userId, tenantId, TestContext.Current.CancellationToken);
 
         result.Should().BeEmpty();
     }
@@ -200,7 +197,7 @@ public class RedisApiKeyServiceTests
 
         RedisApiKeyService service = new(_db, _apiKeyRepository, TimeProvider.System, _logger);
 
-        IReadOnlyList<ApiKeyMetadata> result = await service.ListApiKeysAsync(userId, tenantId);
+        IReadOnlyList<ApiKeyMetadata> result = await service.ListApiKeysAsync(userId, tenantId, TestContext.Current.CancellationToken);
 
         result.Should().BeEmpty();
     }
@@ -215,7 +212,7 @@ public class RedisApiKeyServiceTests
 
         RedisApiKeyService service = new(_db, _apiKeyRepository, TimeProvider.System, _logger);
 
-        bool result = await service.RevokeApiKeyAsync(Guid.NewGuid().ToString(), userId);
+        bool result = await service.RevokeApiKeyAsync(Guid.NewGuid().ToString(), userId, TestContext.Current.CancellationToken);
 
         result.Should().BeFalse();
     }
@@ -233,7 +230,7 @@ public class RedisApiKeyServiceTests
 
         RedisApiKeyService service = new(_db, _apiKeyRepository, TimeProvider.System, _logger);
 
-        bool result = await service.RevokeApiKeyAsync(key.Id.Value.ToString(), userId);
+        bool result = await service.RevokeApiKeyAsync(key.Id.Value.ToString(), userId, TestContext.Current.CancellationToken);
 
         result.Should().BeFalse();
         await _apiKeyRepository.DidNotReceive().RevokeAsync(
@@ -255,7 +252,7 @@ public class RedisApiKeyServiceTests
         RedisApiKeyService service = new(_db, _apiKeyRepository, TimeProvider.System, _logger);
 
         string keyId = key.Id.Value.ToString();
-        bool result = await service.RevokeApiKeyAsync(keyId, userId);
+        bool result = await service.RevokeApiKeyAsync(keyId, userId, TestContext.Current.CancellationToken);
 
         result.Should().BeTrue();
         await _apiKeyRepository.Received(1).RevokeAsync(key.Id, tenantId, userId, Arg.Any<CancellationToken>());
@@ -278,7 +275,7 @@ public class RedisApiKeyServiceTests
 
         RedisApiKeyService service = new(_db, _apiKeyRepository, TimeProvider.System, _logger);
 
-        bool result = await service.RevokeApiKeyAsync(key.Id.Value.ToString(), userId);
+        bool result = await service.RevokeApiKeyAsync(key.Id.Value.ToString(), userId, TestContext.Current.CancellationToken);
 
         result.Should().BeFalse();
     }

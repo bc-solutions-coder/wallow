@@ -88,7 +88,7 @@ public class ApiKeyAuthenticationMiddlewareGapTests
         context.Response.ContentType.Should().StartWith("application/problem+json");
 
         context.Response.Body.Position = 0;
-        JsonElement body = await JsonSerializer.DeserializeAsync<JsonElement>(context.Response.Body);
+        JsonElement body = await JsonSerializer.DeserializeAsync<JsonElement>(context.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
         body.GetProperty("status").GetInt32().Should().Be(401);
         body.GetProperty("code").GetString().Should().Be(ApiKeysErrors.ApiKeyInvalid.Code);
         body.GetProperty("detail").GetString().Should().Be(ApiKeysErrors.ApiKeyInvalid.DefaultMessage);
@@ -113,7 +113,7 @@ public class ApiKeyAuthenticationMiddlewareGapTests
 
         context.Response.StatusCode.Should().Be(401);
         context.Response.Body.Position = 0;
-        JsonElement body = await JsonSerializer.DeserializeAsync<JsonElement>(context.Response.Body);
+        JsonElement body = await JsonSerializer.DeserializeAsync<JsonElement>(context.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
         body.GetProperty("detail").GetString().Should().Be(ApiKeysErrors.ApiKeyInvalid.DefaultMessage);
     }
 

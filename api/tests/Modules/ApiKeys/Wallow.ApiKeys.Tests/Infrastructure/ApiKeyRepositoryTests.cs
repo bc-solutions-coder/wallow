@@ -59,7 +59,7 @@ public sealed class ApiKeyRepositoryTests : IDisposable
 
         await _sut.AddAsync(key, CancellationToken.None);
 
-        ApiKey? found = await _context.ApiKeys.FirstOrDefaultAsync(k => k.Id == key.Id);
+        ApiKey? found = await _context.ApiKeys.FirstOrDefaultAsync(k => k.Id == key.Id, cancellationToken: TestContext.Current.CancellationToken);
         found.Should().NotBeNull();
         found!.DisplayName.Should().Be("Test Key");
         found.ServiceAccountId.Should().Be("sa-test");
@@ -71,7 +71,7 @@ public sealed class ApiKeyRepositoryTests : IDisposable
     {
         ApiKey key = CreateApiKey(hashedKey: "unique-hash");
         _context.ApiKeys.Add(key);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         ApiKey? result = await _sut.GetByHashAsync("unique-hash", _tenantId.Value, CancellationToken.None);
 
@@ -92,7 +92,7 @@ public sealed class ApiKeyRepositoryTests : IDisposable
     {
         ApiKey key = CreateApiKey(hashedKey: "tenant-specific-hash");
         _context.ApiKeys.Add(key);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         ApiKey? result = await _sut.GetByHashAsync("tenant-specific-hash", Guid.NewGuid(), CancellationToken.None);
 
@@ -106,7 +106,7 @@ public sealed class ApiKeyRepositoryTests : IDisposable
         ApiKey key2 = CreateApiKey(serviceAccountId: "sa-1", hashedKey: "hash-2", displayName: "Key 2");
         ApiKey key3 = CreateApiKey(serviceAccountId: "sa-other", hashedKey: "hash-3", displayName: "Key 3");
         _context.ApiKeys.AddRange(key1, key2, key3);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         List<ApiKey> result = await _sut.ListByServiceAccountAsync("sa-1", _tenantId.Value, CancellationToken.None);
 
@@ -119,7 +119,7 @@ public sealed class ApiKeyRepositoryTests : IDisposable
     {
         ApiKey key = CreateApiKey(serviceAccountId: "sa-1", hashedKey: "hash-1");
         _context.ApiKeys.Add(key);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         List<ApiKey> result = await _sut.ListByServiceAccountAsync("sa-nonexistent", _tenantId.Value, CancellationToken.None);
 
@@ -131,7 +131,7 @@ public sealed class ApiKeyRepositoryTests : IDisposable
     {
         ApiKey key = CreateApiKey(serviceAccountId: "sa-1", hashedKey: "hash-1");
         _context.ApiKeys.Add(key);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         List<ApiKey> result = await _sut.ListByServiceAccountAsync("sa-1", Guid.NewGuid(), CancellationToken.None);
 
@@ -154,7 +154,7 @@ public sealed class ApiKeyRepositoryTests : IDisposable
 
         await _sut.AddAsync(key, CancellationToken.None);
 
-        ApiKey? found = await _context.ApiKeys.FirstOrDefaultAsync(k => k.Id == key.Id);
+        ApiKey? found = await _context.ApiKeys.FirstOrDefaultAsync(k => k.Id == key.Id, cancellationToken: TestContext.Current.CancellationToken);
         found.Should().NotBeNull();
         found!.TenantId.Should().Be(_tenantId);
         found.ServiceAccountId.Should().Be("sa-full");

@@ -38,7 +38,7 @@ public class InquiryRepositoryTests(PostgresContainerFixture fixture)
         Inquiry inquiry = CreateInquiry("Alice");
 
         await repository.AddAsync(inquiry, CancellationToken.None);
-        await DbContext.SaveChangesAsync();
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Inquiry? result = await repository.GetByIdAsync(inquiry.Id, CancellationToken.None);
 
@@ -67,7 +67,7 @@ public class InquiryRepositoryTests(PostgresContainerFixture fixture)
 
         await repository.AddAsync(inquiry1, CancellationToken.None);
         await repository.AddAsync(inquiry2, CancellationToken.None);
-        await DbContext.SaveChangesAsync();
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         IReadOnlyList<Inquiry> result = await repository.GetAllAsync(CancellationToken.None);
 
@@ -82,11 +82,11 @@ public class InquiryRepositoryTests(PostgresContainerFixture fixture)
         Inquiry second = CreateInquiry("SecondCreated");
 
         await repository.AddAsync(first, CancellationToken.None);
-        await DbContext.SaveChangesAsync();
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        await Task.Delay(10);
+        await Task.Delay(10, TestContext.Current.CancellationToken);
         await repository.AddAsync(second, CancellationToken.None);
-        await DbContext.SaveChangesAsync();
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         IReadOnlyList<Inquiry> result = await repository.GetAllAsync(CancellationToken.None);
 
@@ -101,11 +101,11 @@ public class InquiryRepositoryTests(PostgresContainerFixture fixture)
         Inquiry inquiry = CreateInquiry("UpdateTest");
 
         await repository.AddAsync(inquiry, CancellationToken.None);
-        await DbContext.SaveChangesAsync();
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         inquiry.TransitionTo(InquiryStatus.Reviewed, TimeProvider.System);
         await repository.UpdateAsync(inquiry, CancellationToken.None);
-        await DbContext.SaveChangesAsync();
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Inquiry? result = await repository.GetByIdAsync(inquiry.Id, CancellationToken.None);
         result.Should().NotBeNull();
@@ -126,7 +126,7 @@ public class InquiryRepositoryTests(PostgresContainerFixture fixture)
         await repository.AddAsync(inquiry1, CancellationToken.None);
         await repository.AddAsync(inquiry2, CancellationToken.None);
         await repository.AddAsync(inquiry3, CancellationToken.None);
-        await DbContext.SaveChangesAsync();
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         IReadOnlyList<Inquiry> result = await repository.GetBySubmitterAsync("submitter-1", CancellationToken.None);
 
@@ -142,7 +142,7 @@ public class InquiryRepositoryTests(PostgresContainerFixture fixture)
         inquiry.ClearDomainEvents();
 
         await repository.AddAsync(inquiry, CancellationToken.None);
-        await DbContext.SaveChangesAsync();
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         IReadOnlyList<Inquiry> result = await repository.GetBySubmitterAsync("nonexistent-submitter", CancellationToken.None);
 
@@ -157,14 +157,14 @@ public class InquiryRepositoryTests(PostgresContainerFixture fixture)
         first.ClearDomainEvents();
 
         await repository.AddAsync(first, CancellationToken.None);
-        await DbContext.SaveChangesAsync();
-        await Task.Delay(10);
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await Task.Delay(10, TestContext.Current.CancellationToken);
 
         Inquiry second = Inquiry.Create("Second", "second@example.com", "555-0101", "Acme", "submitter-1", "Mobile App", "$20k", "6 months", "Second.", "1.2.3.4", TimeProvider.System);
         second.ClearDomainEvents();
 
         await repository.AddAsync(second, CancellationToken.None);
-        await DbContext.SaveChangesAsync();
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         IReadOnlyList<Inquiry> result = await repository.GetBySubmitterAsync("submitter-1", CancellationToken.None);
 
@@ -180,7 +180,7 @@ public class InquiryRepositoryTests(PostgresContainerFixture fixture)
         inquiry.ClearDomainEvents();
 
         await repository.AddAsync(inquiry, CancellationToken.None);
-        await DbContext.SaveChangesAsync();
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Inquiry? result = await repository.GetByIdAsync(inquiry.Id, CancellationToken.None);
 

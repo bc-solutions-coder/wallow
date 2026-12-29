@@ -34,10 +34,10 @@ public class MembershipRoleResolverTests(WallowApiFactory factory) : IdentityInt
 
         Repository.Add(Membership.Enroll(userId, adminOrg, await SeededRoleIdAsync("admin"), TimeProvider.System));
         Repository.Add(Membership.Enroll(userId, visitorOrg, await SeededRoleIdAsync("user"), TimeProvider.System));
-        await Repository.SaveChangesAsync();
+        await Repository.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        IReadOnlyList<string> inAdminOrg = await Resolver.GetRoleNamesAsync(userId, adminOrg.Value);
-        IReadOnlyList<string> inVisitorOrg = await Resolver.GetRoleNamesAsync(userId, visitorOrg.Value);
+        IReadOnlyList<string> inAdminOrg = await Resolver.GetRoleNamesAsync(userId, adminOrg.Value, TestContext.Current.CancellationToken);
+        IReadOnlyList<string> inVisitorOrg = await Resolver.GetRoleNamesAsync(userId, visitorOrg.Value, TestContext.Current.CancellationToken);
 
         inAdminOrg.Should().Equal(["admin"]);
         inVisitorOrg.Should().Equal(["user"]);
@@ -46,7 +46,7 @@ public class MembershipRoleResolverTests(WallowApiFactory factory) : IdentityInt
     [Fact]
     public async Task GetRoleNamesAsync_IsEmpty_WhenThereIsNoMembership()
     {
-        IReadOnlyList<string> roles = await Resolver.GetRoleNamesAsync(Guid.NewGuid(), Guid.NewGuid());
+        IReadOnlyList<string> roles = await Resolver.GetRoleNamesAsync(Guid.NewGuid(), Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         roles.Should().BeEmpty();
     }
@@ -58,9 +58,9 @@ public class MembershipRoleResolverTests(WallowApiFactory factory) : IdentityInt
         OrganizationId orgId = OrganizationId.New();
 
         Repository.Add(Membership.RequestAccess(userId, orgId, TimeProvider.System));
-        await Repository.SaveChangesAsync();
+        await Repository.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        IReadOnlyList<string> roles = await Resolver.GetRoleNamesAsync(userId, orgId.Value);
+        IReadOnlyList<string> roles = await Resolver.GetRoleNamesAsync(userId, orgId.Value, TestContext.Current.CancellationToken);
 
         roles.Should().BeEmpty();
     }
@@ -75,9 +75,9 @@ public class MembershipRoleResolverTests(WallowApiFactory factory) : IdentityInt
         Membership membership = Membership.Enroll(userId, orgId, roleId, TimeProvider.System);
         membership.Suspend(Guid.NewGuid(), TimeProvider.System);
         Repository.Add(membership);
-        await Repository.SaveChangesAsync();
+        await Repository.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        IReadOnlyList<string> roles = await Resolver.GetRoleNamesAsync(userId, orgId.Value);
+        IReadOnlyList<string> roles = await Resolver.GetRoleNamesAsync(userId, orgId.Value, TestContext.Current.CancellationToken);
 
         roles.Should().BeEmpty();
     }
@@ -92,9 +92,9 @@ public class MembershipRoleResolverTests(WallowApiFactory factory) : IdentityInt
             userId, orgId, await SeededRoleIdAsync("user"), TimeProvider.System);
         membership.AssignRole(await SeededRoleIdAsync("manager"), Guid.NewGuid(), TimeProvider.System);
         Repository.Add(membership);
-        await Repository.SaveChangesAsync();
+        await Repository.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        IReadOnlyList<string> roles = await Resolver.GetRoleNamesAsync(userId, orgId.Value);
+        IReadOnlyList<string> roles = await Resolver.GetRoleNamesAsync(userId, orgId.Value, TestContext.Current.CancellationToken);
 
         roles.Should().BeEquivalentTo(["user", "manager"]);
     }

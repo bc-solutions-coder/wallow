@@ -12,13 +12,13 @@ public sealed class AppHostFixture : IAsyncLifetime
 
     public DistributedApplication App { get; private set; } = null!;
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         Builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.Wallow_AppHost>();
         App = await Builder.BuildAsync();
     }
 
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         await App.DisposeAsync();
 
