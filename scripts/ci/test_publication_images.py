@@ -1,3 +1,4 @@
+import gzip
 import hashlib
 import io
 import json
@@ -39,6 +40,23 @@ class ImageTests(unittest.TestCase):
         self.assertEqual(result['platform'], 'linux/amd64')
         self.assertEqual(result['diff_ids'], ['sha256:' + self.layer_hash])
         self.assertEqual(result['layers'][0]['size'], len(self.layer))
+
+    def test_compressed_blob_has_distinct_address_and_diff_id(self):
+        blob = gzip.compress(self.layer)
+        self.layer_path = 'blobs/sha256/' + hashlib.sha256(blob).hexdigest()
+        self.pack(layer=blob)
+        info = inspect_images(self.path, self.expected)['example:test']
+        self.assertEqual(info['layers'], [{'path': self.layer_path, 'digest': 'sha256:' + self.layer_hash, 'size': len(self.layer)}])
+        self.pack(layer=gzip.compress(self.layer, compresslevel=1))
+        with self.assertRaisesRegex(PublicationError, 'digest address'):
+            inspect_images(self.path, self.expected)
+
+    def test_rejects_bad_compressed_layers(self):
+        for blob in (gzip.compress(b'wrong'), gzip.compress(self.layer)[:-2], gzip.compress(bytes(65536))):
+            self.layer_path = 'blobs/sha256/' + hashlib.sha256(blob).hexdigest()
+            self.pack(layer=blob)
+            with self.assertRaises(PublicationError):
+                inspect_images(self.path, self.expected, max_bytes=32768)
 
     def test_rejects_wrong_platform_tag_tampered_or_missing_layer(self):
         for changes in [{'architecture': 'arm64'}, {'tag': 'unexpected:test'}, {'layer': b'tampered'}, {'reference': 'missing'}, {'reference': []}]:
