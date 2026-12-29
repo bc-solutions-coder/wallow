@@ -34,6 +34,29 @@ public class MembershipRepositoryTests(WallowApiFactory factory) : IdentityInteg
     }
 
     [Fact]
+    public async Task CountActiveByOrganizationAsync_CountsOnlyRequestedActiveMembershipsAcrossTenants()
+    {
+        Guid roleId = await SeededRoleIdAsync("user");
+        OrganizationId first = OrganizationId.New();
+        OrganizationId second = OrganizationId.New();
+        OrganizationId excluded = OrganizationId.New();
+        Repository.Add(Membership.Enroll(Guid.NewGuid(), first, roleId, TimeProvider.System));
+        Repository.Add(Membership.Enroll(Guid.NewGuid(), first, roleId, TimeProvider.System));
+        Repository.Add(Membership.RequestAccess(Guid.NewGuid(), first, TimeProvider.System));
+        Repository.Add(Membership.Enroll(Guid.NewGuid(), second, roleId, TimeProvider.System));
+        Repository.Add(Membership.Enroll(Guid.NewGuid(), excluded, roleId, TimeProvider.System));
+        await Repository.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        SetAmbientTenant(excluded.Value);
+        IReadOnlyDictionary<Guid, int> counts = await Repository.CountActiveByOrganizationAsync(
+            [first.Value, second.Value, first.Value, Guid.NewGuid()], TestContext.Current.CancellationToken);
+
+        counts.Should().HaveCount(2);
+        counts[first.Value].Should().Be(2);
+        counts[second.Value].Should().Be(1);
+    }
+
+    [Fact]
     public async Task GetAsync_ResolvesAMembership_WhileTheAmbientTenantIsADifferentOrganization()
     {
         Guid userId = Guid.NewGuid();
