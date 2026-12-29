@@ -63,7 +63,7 @@
     "@types/react-dom": "^19.3.0",
     "react": "catalog:react",
     "react-dom": "catalog:react",
-    "storybook": "^10.6.11",
+    "storybook": "^11.1.0",
     "typescript": "catalog:tooling",
     "vite": "^8.1.7",
     "vitest": "^4.1.12",
