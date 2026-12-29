@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import re
 import tarfile
+import zlib
 
 from publication import PublicationError, matches
 from publication_archives import bounded_tar
@@ -55,6 +56,34 @@ def inspect_images(path, expected, max_bytes=8 * 1024**3):
                     digests[name] = 'sha256:' + value
                 return digests[name]
 
+            # containerd stores compressed blobs. The blob address covers the
+            # stored bytes, while Docker diff_ids cover uncompressed tar bytes.
+            decoded = {}
+            remaining = max_bytes
+
+            def layer_identity(name):
+                nonlocal remaining
+                if name in decoded:
+                    return decoded[name]
+                identity = digest(name)
+                size = file(name).size
+                with archive.extractfile(file(name)) as raw:
+                    if raw.read(2) == b'\x1f\x8b':
+                        raw.seek(0)
+                        size, hasher = 0, hashlib.sha256()
+                        with gzip.GzipFile(fileobj=raw) as stream:
+                            while chunk := stream.read(1024 * 1024):
+                                size += len(chunk)
+                                if size > remaining:
+                                    raise PublicationError('Decoded image layers exceed size limit')
+                                hasher.update(chunk)
+                        identity = 'sha256:' + hasher.hexdigest()
+                remaining -= size
+                if remaining < 0:
+                    raise PublicationError('Decoded image layers exceed size limit')
+                decoded[name] = {'path': name, 'digest': identity, 'size': size}
+                return decoded[name]
+
             manifest = read_json('manifest.json')
             if not isinstance(manifest, list) or not manifest or len(manifest) > len(expected):
                 raise PublicationError('Invalid Docker image manifest')
@@ -74,16 +103,16 @@ def inspect_images(path, expected, max_bytes=8 * 1024**3):
                 diff_ids = config['rootfs']['diff_ids']
                 if len(layers) != len(diff_ids) or any(not matches(r'sha256:[0-9a-f]{64}', value) for value in diff_ids):
                     raise PublicationError('Image layer identities are incomplete')
-                actual_layers = [digest(layer) for layer in layers]
-                if actual_layers != diff_ids:
+                actual_layers = [layer_identity(layer) for layer in layers]
+                if [layer['digest'] for layer in actual_layers] != diff_ids:
                     raise PublicationError('Exported uncompressed image layers differ from configuration')
                 platform = str(config.get('os')) + '/' + str(config.get('architecture'))
                 for tag in item['RepoTags']:
                     if not isinstance(tag, str) or tag in images or expected.get(tag) != platform:
                         raise PublicationError('Image tag or platform differs from the publication catalog')
-                    images[tag] = {'platform': platform, 'config_digest': digest(config_path), 'diff_ids': diff_ids, 'layers': [{'path': layer, 'digest': value, 'size': file(layer).size} for layer, value in zip(layers, actual_layers)]}
+                    images[tag] = {'platform': platform, 'config_digest': digest(config_path), 'diff_ids': diff_ids, 'layers': actual_layers}
             if images.keys() != expected.keys():
                 raise PublicationError('Image export is missing required publication variants')
             return images
-    except (tarfile.TarError, gzip.BadGzipFile, UnicodeDecodeError, json.JSONDecodeError, EOFError):
+    except (tarfile.TarError, gzip.BadGzipFile, zlib.error, UnicodeDecodeError, json.JSONDecodeError, EOFError):
         raise PublicationError('Image export could not be inspected') from None
