@@ -174,26 +174,24 @@ export function toOtlpLogsPayload(records: ServerLogRecord[], nowMs: number): Ot
       scopeLogs: [
         {
           scope: { name: SCOPE_NAME },
-          logRecords: serviceRecords.map(
-            (record: ServerLogRecord): OtlpLogRecord => ({
-              timeUnixNano: toUnixNano(record.clientTs, nowMs),
-              observedTimeUnixNano: toUnixNano(record.ts, nowMs),
-              severityNumber: SEVERITY_NUMBERS[record.level],
-              severityText: record.level.toUpperCase(),
-              body: { stringValue: record.event },
-              attributes: toAttributes({
-                ...record.attrs,
-                "event.name": record.event,
-                "wallow.correlation_id": record.correlationId,
-                "client.address": record.clientIp,
-                "enduser.id": record.userId,
-                "wallow.tenant_id": record.tenantId,
-                "exception.type": record.error?.name,
-                "exception.message": record.error?.message,
-                "exception.stacktrace": record.error?.stack,
-              }),
+          logRecords: serviceRecords.map((record: ServerLogRecord): OtlpLogRecord => ({
+            timeUnixNano: toUnixNano(record.clientTs, nowMs),
+            observedTimeUnixNano: toUnixNano(record.ts, nowMs),
+            severityNumber: SEVERITY_NUMBERS[record.level],
+            severityText: record.level.toUpperCase(),
+            body: { stringValue: record.event },
+            attributes: toAttributes({
+              ...record.attrs,
+              "event.name": record.event,
+              "wallow.correlation_id": record.correlationId,
+              "client.address": record.clientIp,
+              "enduser.id": record.userId,
+              "wallow.tenant_id": record.tenantId,
+              "exception.type": record.error?.name,
+              "exception.message": record.error?.message,
+              "exception.stacktrace": record.error?.stack,
             }),
-          ),
+          })),
         },
       ],
     })),

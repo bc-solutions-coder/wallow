@@ -34,7 +34,7 @@ function subpathOf(key: string): string {
  * The literal string a property key spells, or null when it is computed —
  * a computed key makes the map non-enumerable as AST.
  */
-function keyOf(property: ESTree.ObjectProperty): string | null {
+function keyOf(property: ESTree.ObjectProperty | ESTree.ObjectMethodProperty): string | null {
   if (!property.computed && property.key.type === "Identifier") {
     return property.key.name;
   }
@@ -54,7 +54,7 @@ function entriesOf(object: ESTree.ObjectExpression): readonly Entry[] | null {
   const found: Entry[] = [];
 
   for (const property of object.properties) {
-    if (property.type !== "Property") {
+    if (property.type !== "Property" || property.method || property.kind !== "init") {
       return null;
     }
 
@@ -256,7 +256,10 @@ export const moduleListsInSync = defineRule({
 
         const entriesProperty = options.properties.find(
           (property): property is ESTree.ObjectProperty =>
-            property.type === "Property" && keyOf(property) === "entries",
+            property.type === "Property" &&
+            !property.method &&
+            property.kind === "init" &&
+            keyOf(property) === "entries",
         );
 
         if (entriesProperty === undefined || entriesProperty.value.type !== "ObjectExpression") {

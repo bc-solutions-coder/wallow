@@ -203,12 +203,14 @@ describe("ScrollArea", () => {
       ]);
     });
 
-    it("renders the root, viewport and content as presentational divs", async () => {
+    it("keeps the scrollable viewport semantic and its wrappers presentational", async () => {
       const { container } = await renderScrollArea();
 
       for (const testId of ["root", "viewport", "content"]) {
         expect(part(container, testId).tagName, testId).toBe("DIV");
-        expect(part(container, testId).getAttribute("role"), testId).toBe("presentation");
+        expect(part(container, testId).getAttribute("role"), testId).toBe(
+          testId === "viewport" ? null : "presentation",
+        );
       }
     });
 
@@ -278,12 +280,14 @@ describe("ScrollArea", () => {
       const { container } = await renderScrollArea();
 
       expect(classSet(part(container, "root"))).toEqual(ROOT_CLASSES.toSorted());
-      expect(classSet(part(container, "content"))).toEqual(CONTENT_CLASSES.toSorted());
+      expect(classSet(part(container, "content"))).toEqual(
+        [...CONTENT_CLASSES, "base-ui-scroll-area-content"].toSorted(),
+      );
       expect(classSet(part(container, "corner"))).toEqual(CORNER_CLASSES.toSorted());
     });
 
     it("adds the viewport recipe ON TOP of Base UI's scrollbar-hiding class", async () => {
-      // The one part in the catalog whose class set is not pure recipe. Dropping
+      // Dropping
       // Base UI's class here would let the native scrollbars show through beside
       // the styled ones.
       const { container } = await renderScrollArea();

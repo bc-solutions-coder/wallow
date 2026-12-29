@@ -24,11 +24,28 @@ public sealed class TelemetryRegistration : Entity<RegisteredClientId>
     public string? PreviousVerifier { get; private set; }
     public Guid? RotationId { get; private set; }
     public DateTimeOffset? PreviousCredentialExpiresAt { get; private set; }
-    public string Status => AccessState != TelemetryAccessState.Enabled
-        ? AcknowledgedRevision == Revision ? "disabled" : "pending-revocation"
-        : Failure is not null ? "action-required"
-        : AcknowledgedRevision == Revision ? "active"
-        : RotationId is not null ? "pending-rotation" : "pending";
+    public string Status
+    {
+        get
+        {
+            if (AccessState != TelemetryAccessState.Enabled)
+            {
+                return AcknowledgedRevision == Revision ? "disabled" : "pending-revocation";
+            }
+
+            if (Failure is not null)
+            {
+                return "action-required";
+            }
+
+            if (AcknowledgedRevision == Revision)
+            {
+                return "active";
+            }
+
+            return RotationId is not null ? "pending-rotation" : "pending";
+        }
+    }
 
     public void Rotate(string credentialId, string verifier, TimeProvider clock)
     {

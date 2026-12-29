@@ -90,7 +90,7 @@ describe("AppNav theme toggle", () => {
     await render(<ShellFixture />);
     const toggle = page.getByTestId("theme-toggle").element();
     if (!(toggle instanceof HTMLButtonElement)) {
-      throw new Error("Expected a theme button");
+      throw new TypeError("Expected a theme button");
     }
     toggle.focus();
     await expect.element(page.getByRole("tooltip")).toHaveTextContent("System theme");

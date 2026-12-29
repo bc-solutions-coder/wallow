@@ -30,7 +30,8 @@ internal sealed class IndependentTelemetrySink(IndependentTelemetry telemetry) :
         {
             attributes["StatusCode"] = expectedStatus;
         }
-        string name = logEvent.Exception is null ? "application.log"
+        string name = logEvent.Exception is null
+            ? "application.log"
             : eventLevel >= LogEventLevel.Error ? "exception.unexpected" : "application.failure.handled";
         LogLevel level = eventLevel switch
         {

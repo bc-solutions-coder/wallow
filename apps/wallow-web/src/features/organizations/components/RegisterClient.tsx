@@ -22,7 +22,7 @@ import {
   MutedText,
   Text,
 } from "@bc-solutions-coder/ui";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useStore } from "@tanstack/react-form";
 import { useRouteContext } from "@tanstack/react-router";
 import { z } from "zod";
@@ -674,11 +674,13 @@ export function RegisterClient(props: {
 
   // A server field error lands on a hidden step otherwise: pull the stepper
   // back to the step that owns the field.
-  useEffect(() => {
+  const [previousErrorField, setPreviousErrorField] = useState<keyof RegisterValues | undefined>();
+  if (previousErrorField !== serverErrorField) {
+    setPreviousErrorField(serverErrorField);
     if (serverErrorField !== undefined) {
       setStep(STEP_OF_FIELD[serverErrorField]);
     }
-  }, [serverErrorField]);
+  }
 
   const move = (delta: number): void => {
     const index = steps.indexOf(step) + delta;
