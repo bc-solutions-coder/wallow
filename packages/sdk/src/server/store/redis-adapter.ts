@@ -26,7 +26,7 @@
 import { type RedisLike } from "./types";
 
 /**
- * The subset of a node-redis v4+ client that the adapter calls. Declared
+ * The subset of a node-redis v6 client that the adapter calls. Declared
  * structurally so the SDK takes no hard dependency on `redis`; any client
  * matching this shape works.
  *
@@ -40,7 +40,11 @@ import { type RedisLike } from "./types";
  */
 export interface NodeRedisClient {
   get: (key: string) => Promise<unknown>;
-  set: (key: string, value: string, options?: { EX?: number; NX?: true }) => Promise<unknown>;
+  set: (
+    key: string,
+    value: string,
+    options?: { expiration?: { type: "EX"; value: number }; condition?: "NX" },
+  ) => Promise<unknown>;
   del: (key: string) => Promise<number>;
   sAdd: (key: string, member: string) => Promise<number>;
   sRem: (key: string, member: string) => Promise<number>;
@@ -69,14 +73,14 @@ export function createRedisAdapter(client: NodeRedisClient): RedisLike {
       value: string,
       opts?: { ex?: number; nx?: boolean },
     ): Promise<"OK" | null> {
-      let options: { EX?: number; NX?: true } | undefined;
+      let options: { expiration?: { type: "EX"; value: number }; condition?: "NX" } | undefined;
       if (opts !== undefined) {
         options = {};
         if (opts.ex !== undefined) {
-          options.EX = opts.ex;
+          options.expiration = { type: "EX", value: opts.ex };
         }
         if (opts.nx === true) {
-          options.NX = true;
+          options.condition = "NX";
         }
       }
       const result: unknown = await client.set(key, value, options);

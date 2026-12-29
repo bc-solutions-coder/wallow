@@ -34,7 +34,7 @@
     "lucide-react": "^1.96.0",
     "react": "catalog:react",
     "react-dom": "catalog:react",
-    "redis": "^4.7.0",
+    "redis": "^6.4.0",
     "zod": "^4.6.6",
     "zustand": "catalog:react"
   },

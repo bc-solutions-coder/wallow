@@ -27,7 +27,7 @@ printf '%s\n' '{"private":true,"type":"module"}' > "$consumer_dir/package.json"
 printf '%s\n' '@bc-solutions-coder:registry=https://npm.pkg.github.com' > "$consumer_dir/.npmrc"
 cd "$consumer_dir"
 npm install --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org \
-  "$errors_package" "$sdk_package" 'redis@^4.7.0' '@tanstack/react-query@^5' '@types/node@^24' '@types/react@^19'
+  "$errors_package" "$sdk_package" 'redis@^6.4.0' '@tanstack/react-query@^5' '@types/node@^24' '@types/react@^19'
 node consumer.mjs
 "$repo_root/packages/sdk/node_modules/.bin/tsc" --allowJs --checkJs --noEmit --strict \
   --module esnext --moduleResolution bundler --target es2022 --types node consumer.mjs

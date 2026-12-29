@@ -6,11 +6,10 @@
  * same iron-webcrypto sealed-cookie pattern as `session.ts`.
  */
 
-import { defaults, seal, unseal } from "iron-webcrypto";
+import { defaults, seal, unseal } from "iron-webcrypto/legacy";
 
 import { type CookieSecret } from "./config";
 import { sealPassword, unsealPassword } from "./cookie-secret";
-import { webCrypto } from "./webcrypto";
 
 /*
  * The tx cookie rotates on the same keys as the session cookie: it is sealed at
@@ -42,7 +41,7 @@ export interface LoginTx {
  * @returns The sealed cookie string.
  */
 export function sealTx(tx: LoginTx, password: CookieSecret): Promise<string> {
-  return seal(webCrypto, tx, sealPassword(password), defaults);
+  return seal(tx, sealPassword(password), defaults);
 }
 
 /**
@@ -55,7 +54,7 @@ export function sealTx(tx: LoginTx, password: CookieSecret): Promise<string> {
  */
 export async function unsealTx(sealed: string, password: CookieSecret): Promise<LoginTx | null> {
   try {
-    return (await unseal(webCrypto, sealed, unsealPassword(password), defaults)) as LoginTx;
+    return (await unseal(sealed, unsealPassword(password), defaults)) as LoginTx;
   } catch {
     return null;
   }

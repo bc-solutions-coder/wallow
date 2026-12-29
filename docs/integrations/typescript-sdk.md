@@ -152,7 +152,7 @@ under [Installation](#installation)):
 ```bash
 echo "@bc-solutions-coder:registry=https://npm.pkg.github.com" >> .npmrc
 npm config set "//npm.pkg.github.com/:_authToken" "$GITHUB_TOKEN"
-npm install @bc-solutions-coder/sdk @bc-solutions-coder/api-errors 'redis@^4.7.0'
+npm install @bc-solutions-coder/sdk @bc-solutions-coder/api-errors 'redis@^6.4.0'
 ```
 
 `@bc-solutions-coder/api-errors` defines the failure model for generated API calls — see [Error handling](#error-handling-and-resilience). `redis` is the SDK's optional peer for [server-side sessions](#session-stores) —

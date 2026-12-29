@@ -7,11 +7,10 @@
  * each request.
  */
 
-import { defaults, seal, unseal } from "iron-webcrypto";
+import { defaults, seal, unseal } from "iron-webcrypto/legacy";
 
 import { DEFAULT_SESSION_TTL_SECONDS, type CookieSecret } from "./config";
 import { sealPassword, unsealPassword } from "./cookie-secret";
-import { webCrypto } from "./webcrypto";
 
 const MS_PER_SECOND: number = 1000;
 
@@ -77,7 +76,7 @@ export function sealSession(
   password: CookieSecret,
   ttlMs: number = DEFAULT_SESSION_TTL_MS,
 ): Promise<string> {
-  return seal(webCrypto, session, sealPassword(password), { ...defaults, ttl: ttlMs });
+  return seal(session, sealPassword(password), { ...defaults, ttl: ttlMs });
 }
 
 /**
@@ -98,7 +97,7 @@ export async function unsealSession(
   ttlMs: number = DEFAULT_SESSION_TTL_MS,
 ): Promise<BffSession | null> {
   try {
-    const result: unknown = await unseal(webCrypto, sealed, unsealPassword(password), {
+    const result: unknown = await unseal(sealed, unsealPassword(password), {
       ...defaults,
       ttl: ttlMs,
     });
