@@ -528,7 +528,7 @@ services:
     environment:
       NODE_ENV: production
       # The Node SSR host (apps/wallow-auth) listens on PORT; keep it at 8080 so
-      # the port mapping and the :1F90 (hex 8080) healthcheck below stay valid.
+      # the port mapping and HTTP healthcheck below stay valid.
       PORT: "8080"
       # Upstream for the /v1/**, /connect/**, /.well-known/** reverse proxy
       # (container-to-container). The app is a pure reverse proxy — no session,
@@ -566,7 +566,11 @@ services:
       wallow-api:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "grep -q ':1F90' /proc/net/tcp /proc/net/tcp6 2>/dev/null || exit 1"]
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8080${AUTH_BASE_PATH-/auth}/health', {redirect:'error'}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
       interval: 10s
       timeout: 5s
       retries: 5
@@ -616,7 +620,7 @@ services:
     environment:
       NODE_ENV: production
       # The Node BFF listens on PORT; keep it at 8080 so the port mapping and the
-      # :1F90 (hex 8080) healthcheck below stay valid.
+      # HTTP healthcheck below stay valid.
       PORT: "8080"
       # OIDC config for the BFF (apps/wallow-web/server.ts -> loadBffConfigFromEnv)
       # Issuer = the public auth URL the API advertises (must match `iss` in tokens)
@@ -697,7 +701,11 @@ services:
       valkey:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "grep -q ':1F90' /proc/net/tcp /proc/net/tcp6 2>/dev/null || exit 1"]
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8080/health', {redirect:'error'}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
       interval: 10s
       timeout: 5s
       retries: 5
