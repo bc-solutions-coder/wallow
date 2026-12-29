@@ -33,4 +33,24 @@ updates:
         patterns:
           - "xunit*"
           - "coverlet*"
-          - "moq*"
+          - "nsubstitute*"
+
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 10
+    groups:
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+      tanstack:
+        patterns: ["@tanstack/*"]
+      storybook:
+        patterns: ["storybook", "@storybook/*"]
+      browser-testing:
+        patterns: ["vitest*", "@vitest/*", "playwright", "@playwright/*"]
+      styling:
+        patterns: ["tailwind*", "@tailwindcss/*", "lucide-react"]
+      development:
+        dependency-type: "development"
+        update-types: ["minor", "patch"]

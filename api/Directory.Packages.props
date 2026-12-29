@@ -55,7 +55,6 @@
     <!-- Authentication & Security -->
     <PackageVersion Include="Microsoft.AspNetCore.DataProtection.StackExchangeRedis" Version="$(AspNetCoreVersion)" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="$(AspNetCoreVersion)" />
-    <PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="$(AspNetCoreVersion)" />
     <PackageVersion Include="Microsoft.FeatureManagement.AspNetCore" Version="4.6.0" />
     <PackageVersion Include="OpenIddict.AspNetCore" Version="7.10.0" />
     <PackageVersion Include="OpenIddict.EntityFrameworkCore" Version="7.10.0" />
@@ -81,9 +80,6 @@
     <!-- Cloud Storage (AWS S3) -->
     <PackageVersion Include="AWSSDK.S3" Version="4.0.104.4" />
     <!-- Microsoft.Extensions.* -->
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="$(MicrosoftExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Http" Version="$(MicrosoftExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="11.1.0" />
@@ -118,8 +114,6 @@
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="$(EfCoreVersion)" />
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.1.0" />
     <PackageVersion Include="WireMock.Net" Version="2.12.0" />
-    <!-- TOTP (Time-based One-Time Password) -->
-    <PackageVersion Include="Otp.NET" Version="1.4.1" />
     <!-- Code Coverage -->
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
     <!-- Architecture Testing -->
@@ -127,7 +121,6 @@
     <!-- Annotations -->
     <PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
     <!-- Code Analysis -->
-    <PackageVersion Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="11.0.101" />
     <PackageVersion Include="StyleCop.Analyzers" Version="1.2.0-beta.556" />
     <PackageVersion Include="Meziantou.Analyzer" Version="3.0.303" />
     <PackageVersion Include="Roslynator.Analyzers" Version="4.15.0" />
