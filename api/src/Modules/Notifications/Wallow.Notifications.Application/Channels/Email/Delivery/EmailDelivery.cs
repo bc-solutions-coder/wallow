@@ -1,8 +1,8 @@
 using Wallow.Shared.Kernel.Identity;
 
-namespace Wallow.Notifications.Application.Channels.Email.Commands.SendEmail;
+namespace Wallow.Notifications.Application.Channels.Email.Delivery;
 
-public sealed record SendEmailCommand(
+public sealed record EmailDelivery(
     string To,
     string? From,
     string Subject,

@@ -1,65 +1,65 @@
 using FluentValidation.TestHelper;
-using Wallow.Notifications.Application.Channels.Email.Commands.SendEmail;
+using Wallow.Notifications.Application.Channels.Email.Delivery;
 
-namespace Wallow.Notifications.Tests.Application.Commands.Email;
+namespace Wallow.Notifications.Tests.Application.Delivery.Email;
 
-public class SendEmailValidatorTests
+public class EmailDeliveryValidatorTests
 {
-    private readonly SendEmailValidator _validator = new();
+    private readonly EmailDeliveryValidator _validator = new();
 
     [Fact]
-    public void Should_Not_Have_Error_When_ValidCommand()
+    public void Should_Not_Have_Error_When_ValidRequest()
     {
-        SendEmailCommand command = new("user@test.com", null, "Subject", "Body");
-        TestValidationResult<SendEmailCommand> result = _validator.TestValidate(command);
+        EmailDelivery request = new("user@test.com", null, "Subject", "Body");
+        TestValidationResult<EmailDelivery> result = _validator.TestValidate(request);
         result.ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]
     public void Should_Have_Error_When_ToIsEmpty()
     {
-        SendEmailCommand command = new(string.Empty, null, "Subject", "Body");
-        TestValidationResult<SendEmailCommand> result = _validator.TestValidate(command);
+        EmailDelivery request = new(string.Empty, null, "Subject", "Body");
+        TestValidationResult<EmailDelivery> result = _validator.TestValidate(request);
         result.ShouldHaveValidationErrorFor(x => x.To);
     }
 
     [Fact]
     public void Should_Have_Error_When_ToIsInvalidEmail()
     {
-        SendEmailCommand command = new("not-an-email", null, "Subject", "Body");
-        TestValidationResult<SendEmailCommand> result = _validator.TestValidate(command);
+        EmailDelivery request = new("not-an-email", null, "Subject", "Body");
+        TestValidationResult<EmailDelivery> result = _validator.TestValidate(request);
         result.ShouldHaveValidationErrorFor(x => x.To);
     }
 
     [Fact]
     public void Should_Have_Error_When_FromIsInvalidEmail()
     {
-        SendEmailCommand command = new("user@test.com", "bad-email", "Subject", "Body");
-        TestValidationResult<SendEmailCommand> result = _validator.TestValidate(command);
+        EmailDelivery request = new("user@test.com", "bad-email", "Subject", "Body");
+        TestValidationResult<EmailDelivery> result = _validator.TestValidate(request);
         result.ShouldHaveValidationErrorFor(x => x.From);
     }
 
     [Fact]
     public void Should_Not_Have_Error_When_FromIsNull()
     {
-        SendEmailCommand command = new("user@test.com", null, "Subject", "Body");
-        TestValidationResult<SendEmailCommand> result = _validator.TestValidate(command);
+        EmailDelivery request = new("user@test.com", null, "Subject", "Body");
+        TestValidationResult<EmailDelivery> result = _validator.TestValidate(request);
         result.ShouldNotHaveValidationErrorFor(x => x.From);
     }
 
     [Fact]
     public void Should_Have_Error_When_SubjectIsEmpty()
     {
-        SendEmailCommand command = new("user@test.com", null, string.Empty, "Body");
-        TestValidationResult<SendEmailCommand> result = _validator.TestValidate(command);
+        EmailDelivery request = new("user@test.com", null, string.Empty, "Body");
+        TestValidationResult<EmailDelivery> result = _validator.TestValidate(request);
         result.ShouldHaveValidationErrorFor(x => x.Subject);
     }
 
     [Fact]
     public void Should_Have_Error_When_BodyIsEmpty()
     {
-        SendEmailCommand command = new("user@test.com", null, "Subject", string.Empty);
-        TestValidationResult<SendEmailCommand> result = _validator.TestValidate(command);
+        EmailDelivery request = new("user@test.com", null, "Subject", string.Empty);
+        TestValidationResult<EmailDelivery> result = _validator.TestValidate(request);
         result.ShouldHaveValidationErrorFor(x => x.Body);
     }
 
@@ -69,8 +69,8 @@ public class SendEmailValidatorTests
     [InlineData("user@test.com\r\nBcc: attacker@evil.com")]
     public void Should_Have_Error_When_ToContainsNewlines(string to)
     {
-        SendEmailCommand command = new(to, null, "Subject", "Body");
-        TestValidationResult<SendEmailCommand> result = _validator.TestValidate(command);
+        EmailDelivery request = new(to, null, "Subject", "Body");
+        TestValidationResult<EmailDelivery> result = _validator.TestValidate(request);
         result.ShouldHaveValidationErrorFor(x => x.To)
             .WithErrorMessage("Recipient email must not contain control characters");
     }
@@ -81,8 +81,8 @@ public class SendEmailValidatorTests
     [InlineData("sender@test.com\r\nBcc: attacker@evil.com")]
     public void Should_Have_Error_When_FromContainsNewlines(string from)
     {
-        SendEmailCommand command = new("user@test.com", from, "Subject", "Body");
-        TestValidationResult<SendEmailCommand> result = _validator.TestValidate(command);
+        EmailDelivery request = new("user@test.com", from, "Subject", "Body");
+        TestValidationResult<EmailDelivery> result = _validator.TestValidate(request);
         result.ShouldHaveValidationErrorFor(x => x.From)
             .WithErrorMessage("Sender email must not contain control characters");
     }
@@ -93,8 +93,8 @@ public class SendEmailValidatorTests
     [InlineData("Subject\r\nBcc: attacker@evil.com")]
     public void Should_Have_Error_When_SubjectContainsNewlines(string subject)
     {
-        SendEmailCommand command = new("user@test.com", null, subject, "Body");
-        TestValidationResult<SendEmailCommand> result = _validator.TestValidate(command);
+        EmailDelivery request = new("user@test.com", null, subject, "Body");
+        TestValidationResult<EmailDelivery> result = _validator.TestValidate(request);
         result.ShouldHaveValidationErrorFor(x => x.Subject)
             .WithErrorMessage("Subject must not contain control characters");
     }

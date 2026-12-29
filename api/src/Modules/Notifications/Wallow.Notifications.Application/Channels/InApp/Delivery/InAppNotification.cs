@@ -1,8 +1,8 @@
 using Wallow.Notifications.Domain.Enums;
 
-namespace Wallow.Notifications.Application.Channels.InApp.Commands.SendNotification;
+namespace Wallow.Notifications.Application.Channels.InApp.Delivery;
 
-public sealed record SendNotificationCommand(
+public sealed record InAppNotification(
     Guid UserId,
     NotificationType Type,
     string Title,

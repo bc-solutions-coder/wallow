@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Configuration;
+using Wallow.Notifications.Application.Channels.Email.Delivery;
 using Wallow.Notifications.Application.Channels.Email.Interfaces;
 using Wallow.Shared.Contracts.Identity.Events;
-using Wolverine;
 
 namespace Wallow.Notifications.Application.EventHandlers;
 
@@ -14,8 +14,9 @@ public static class OrganizationDeletedNotificationHandler
     public static async Task Handle(
         OrganizationDeletedEvent message,
         IEmailTemplateService templateService,
-        IMessageBus bus,
-        IConfiguration configuration)
+        IEmailDeliveryService delivery,
+        IConfiguration configuration,
+        CancellationToken cancellationToken)
     {
         if (message.RecipientEmails.Count == 0)
         {
@@ -26,12 +27,13 @@ public static class OrganizationDeletedNotificationHandler
         {
             message.OrganizationName,
             DashboardUrl = PlatformSuspensionEmails.DashboardUrl(configuration)
-        });
+        }, cancellationToken);
 
         await PlatformSuspensionEmails.SendAsync(
-            bus,
+            delivery,
             message.RecipientEmails,
             $"{message.OrganizationName} has been deleted",
-            body);
+            body,
+            cancellationToken);
     }
 }

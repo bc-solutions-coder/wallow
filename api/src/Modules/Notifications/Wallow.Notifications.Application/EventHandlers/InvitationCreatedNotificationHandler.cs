@@ -1,9 +1,8 @@
 using Microsoft.Extensions.Configuration;
-using Wallow.Notifications.Application.Channels.Email.Commands.SendEmail;
+using Wallow.Notifications.Application.Channels.Email.Delivery;
 using Wallow.Notifications.Application.Channels.Email.Interfaces;
 using Wallow.Shared.Contracts.Identity.Events;
 using Wallow.Shared.Kernel.Configuration;
-using Wolverine;
 
 namespace Wallow.Notifications.Application.EventHandlers;
 
@@ -12,8 +11,9 @@ public static class InvitationCreatedNotificationHandler
     public static async Task Handle(
         InvitationCreatedEvent message,
         IEmailTemplateService templateService,
-        IMessageBus bus,
-        IConfiguration configuration)
+        IEmailDeliveryService delivery,
+        IConfiguration configuration,
+        CancellationToken cancellationToken)
     {
         string authUrl = configuration["ServiceUrls:AuthUrl"]
                         ?? configuration["AuthUrl"]
@@ -26,14 +26,14 @@ public static class InvitationCreatedNotificationHandler
             message.Email,
             InvitationUrl = invitationUrl,
             message.ExpiresAt
-        });
+        }, cancellationToken);
 
-        SendEmailCommand emailCommand = new(
+        EmailDelivery request = new(
             To: message.Email,
             From: null,
             Subject: "You've Been Invited to Join an Organization",
             Body: body);
 
-        await bus.InvokeAsync(emailCommand);
+        await delivery.SendAsync(request, cancellationToken);
     }
 }

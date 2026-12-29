@@ -1,13 +1,12 @@
-using Wallow.Notifications.Application.Channels.Email.Commands.SendEmail;
+using Wallow.Notifications.Application.Channels.Email.Delivery;
 using Wallow.Notifications.Application.EventHandlers;
 using Wallow.Shared.Contracts.Identity.Events;
-using Wolverine;
 
 namespace Wallow.Notifications.Tests.EventHandlers;
 
 public class OrganizationMemberRemovedNotificationHandlerTests
 {
-    private readonly IMessageBus _bus = Substitute.For<IMessageBus>();
+    private readonly IEmailDeliveryService _delivery = Substitute.For<IEmailDeliveryService>();
 
     [Fact]
     public async Task Handle_SendsRemovalEmailToMember()
@@ -22,14 +21,13 @@ public class OrganizationMemberRemovedNotificationHandlerTests
             Email = "removed@test.com"
         };
 
-        await OrganizationMemberRemovedNotificationHandler.Handle(@event, _bus);
+        await OrganizationMemberRemovedNotificationHandler.Handle(@event, _delivery, TestContext.Current.CancellationToken);
 
-        await _bus.Received(1).InvokeAsync(
-            Arg.Is<SendEmailCommand>(cmd =>
-                cmd.To == "removed@test.com" &&
-                cmd.Subject.Contains("removed from an organization") &&
-                cmd.Body.Contains(organizationId.ToString())),
-            Arg.Any<CancellationToken>(),
-            Arg.Any<TimeSpan?>());
+        await _delivery.Received(1).SendAsync(
+            Arg.Is<EmailDelivery>(request =>
+                request.To == "removed@test.com" &&
+                request.Subject.Contains("removed from an organization") &&
+                request.Body.Contains(organizationId.ToString())),
+            Arg.Any<CancellationToken>());
     }
 }

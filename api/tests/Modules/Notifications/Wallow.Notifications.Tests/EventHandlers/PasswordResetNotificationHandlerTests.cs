@@ -1,14 +1,13 @@
-using Wallow.Notifications.Application.Channels.Email.Commands.SendEmail;
+using Wallow.Notifications.Application.Channels.Email.Delivery;
 using Wallow.Notifications.Application.Channels.Email.Interfaces;
 using Wallow.Notifications.Application.EventHandlers;
 using Wallow.Shared.Contracts.Identity.Events;
-using Wolverine;
 
 namespace Wallow.Notifications.Tests.EventHandlers;
 
 public class PasswordResetNotificationHandlerTests
 {
-    private readonly IMessageBus _bus = Substitute.For<IMessageBus>();
+    private readonly IEmailDeliveryService _delivery = Substitute.For<IEmailDeliveryService>();
     private readonly IEmailTemplateService _templateService = Substitute.For<IEmailTemplateService>();
 
     [Fact]
@@ -25,14 +24,13 @@ public class PasswordResetNotificationHandlerTests
 
         _templateService.RenderAsync("passwordreset", Arg.Any<object>(), Arg.Any<CancellationToken>()).Returns("Reset your password at http://localhost/reset?token=reset-token-123");
 
-        await PasswordResetNotificationHandler.Handle(@event, _bus, _templateService);
+        await PasswordResetNotificationHandler.Handle(@event, _delivery, _templateService, TestContext.Current.CancellationToken);
 
-        await _bus.Received(1).InvokeAsync(
-            Arg.Is<SendEmailCommand>(cmd =>
-                cmd.To == "user@test.com" &&
-                cmd.Subject == "Password Reset Request" &&
-                cmd.Body.Contains("reset-token-123")),
-            Arg.Any<CancellationToken>(),
-            Arg.Any<TimeSpan?>());
+        await _delivery.Received(1).SendAsync(
+            Arg.Is<EmailDelivery>(request =>
+                request.To == "user@test.com" &&
+                request.Subject == "Password Reset Request" &&
+                request.Body.Contains("reset-token-123")),
+            Arg.Any<CancellationToken>());
     }
 }

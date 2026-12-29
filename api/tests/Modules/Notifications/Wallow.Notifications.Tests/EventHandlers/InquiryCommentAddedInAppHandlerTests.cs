@@ -1,15 +1,14 @@
 using Microsoft.Extensions.Logging;
-using Wallow.Notifications.Application.Channels.InApp.Commands.SendNotification;
+using Wallow.Notifications.Application.Channels.InApp.Delivery;
 using Wallow.Notifications.Application.EventHandlers;
 using Wallow.Notifications.Domain.Enums;
 using Wallow.Shared.Contracts.Inquiries.Events;
-using Wolverine;
 
 namespace Wallow.Notifications.Tests.EventHandlers;
 
 public class InquiryCommentAddedInAppHandlerTests
 {
-    private readonly IMessageBus _bus = Substitute.For<IMessageBus>();
+    private readonly IInAppNotificationService _delivery = Substitute.For<IInAppNotificationService>();
     private readonly ILogger _logger = Substitute.For<ILogger>();
 
     [Fact]
@@ -32,16 +31,15 @@ public class InquiryCommentAddedInAppHandlerTests
             CommentContent = "We are looking into this."
         };
 
-        await InquiryCommentAddedInAppHandler.Handle(@event, _bus, _logger);
+        await InquiryCommentAddedInAppHandler.Handle(@event, _delivery, _logger, TestContext.Current.CancellationToken);
 
-        await _bus.Received(1).InvokeAsync(
-            Arg.Is<SendNotificationCommand>(cmd =>
-                cmd.UserId == submitterUserId &&
-                cmd.Type == NotificationType.InquiryComment &&
-                cmd.ActionUrl == $"/dashboard/inquiries/{@event.InquiryId}" &&
-                cmd.SourceModule == "Inquiries"),
-            Arg.Any<CancellationToken>(),
-            Arg.Any<TimeSpan?>());
+        await _delivery.Received(1).SendAsync(
+            Arg.Is<InAppNotification>(request =>
+                request.UserId == submitterUserId &&
+                request.Type == NotificationType.InquiryComment &&
+                request.ActionUrl == $"/dashboard/inquiries/{@event.InquiryId}" &&
+                request.SourceModule == "Inquiries"),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -60,12 +58,11 @@ public class InquiryCommentAddedInAppHandlerTests
             CommentContent = "Internal note."
         };
 
-        await InquiryCommentAddedInAppHandler.Handle(@event, _bus, _logger);
+        await InquiryCommentAddedInAppHandler.Handle(@event, _delivery, _logger, TestContext.Current.CancellationToken);
 
-        await _bus.DidNotReceive().InvokeAsync(
-            Arg.Any<SendNotificationCommand>(),
-            Arg.Any<CancellationToken>(),
-            Arg.Any<TimeSpan?>());
+        await _delivery.DidNotReceive().SendAsync(
+            Arg.Any<InAppNotification>(),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -84,11 +81,10 @@ public class InquiryCommentAddedInAppHandlerTests
             CommentContent = "We are looking into this."
         };
 
-        await InquiryCommentAddedInAppHandler.Handle(@event, _bus, _logger);
+        await InquiryCommentAddedInAppHandler.Handle(@event, _delivery, _logger, TestContext.Current.CancellationToken);
 
-        await _bus.DidNotReceive().InvokeAsync(
-            Arg.Any<SendNotificationCommand>(),
-            Arg.Any<CancellationToken>(),
-            Arg.Any<TimeSpan?>());
+        await _delivery.DidNotReceive().SendAsync(
+            Arg.Any<InAppNotification>(),
+            Arg.Any<CancellationToken>());
     }
 }

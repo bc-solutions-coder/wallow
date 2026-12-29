@@ -1,15 +1,14 @@
 using Microsoft.Extensions.Configuration;
-using Wallow.Notifications.Application.Channels.Email.Commands.SendEmail;
+using Wallow.Notifications.Application.Channels.Email.Delivery;
 using Wallow.Notifications.Application.Channels.Email.Interfaces;
 using Wallow.Notifications.Application.EventHandlers;
 using Wallow.Shared.Contracts.Identity.Events;
-using Wolverine;
 
 namespace Wallow.Notifications.Tests.EventHandlers;
 
 public class OrganizationMemberAddedNotificationHandlerTests
 {
-    private readonly IMessageBus _bus = Substitute.For<IMessageBus>();
+    private readonly IEmailDeliveryService _delivery = Substitute.For<IEmailDeliveryService>();
     private readonly IEmailTemplateService _templateService = Substitute.For<IEmailTemplateService>();
     private readonly IConfiguration _configuration;
 
@@ -38,14 +37,13 @@ public class OrganizationMemberAddedNotificationHandlerTests
         };
 
         await OrganizationMemberAddedNotificationHandler.Handle(
-            @event, _templateService, _bus, _configuration);
+            @event, _templateService, _delivery, _configuration, TestContext.Current.CancellationToken);
 
-        await _bus.Received(1).InvokeAsync(
-            Arg.Is<SendEmailCommand>(cmd =>
-                cmd.To == "newmember@test.com" &&
-                cmd.Subject.Contains("Added to an Organization")),
-            Arg.Any<CancellationToken>(),
-            Arg.Any<TimeSpan?>());
+        await _delivery.Received(1).SendAsync(
+            Arg.Is<EmailDelivery>(request =>
+                request.To == "newmember@test.com" &&
+                request.Subject.Contains("Added to an Organization")),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -60,7 +58,7 @@ public class OrganizationMemberAddedNotificationHandlerTests
         };
 
         await OrganizationMemberAddedNotificationHandler.Handle(
-            @event, _templateService, _bus, _configuration);
+            @event, _templateService, _delivery, _configuration, TestContext.Current.CancellationToken);
 
         await _templateService.Received(1).RenderAsync(
             "organizationmemberadded",
