@@ -6,6 +6,7 @@ using Wallow.Identity.Api.Contracts.Responses;
 using Wallow.Identity.Api.Controllers;
 using Wallow.Identity.Application.DTOs;
 using Wallow.Identity.Application.Interfaces;
+using Wallow.Shared.Api.Problems;
 using Wallow.Shared.Contracts.Identity;
 using Wallow.Shared.Kernel.Identity;
 using Wallow.Shared.Kernel.MultiTenancy;
@@ -220,8 +221,13 @@ public class UsersControllerAdditionalTests
         ActionResult assign = await _controller.AssignRole(target, new("manager"), CancellationToken.None, previous);
         ActionResult remove = await _controller.RemoveRole(target, "manager", CancellationToken.None, previous);
 
-        assign.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(StatusCodes.Status409Conflict);
-        remove.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(StatusCodes.Status409Conflict);
+        foreach (ActionResult result in new[] { assign, remove })
+        {
+            ProblemResult problem = result.Should().BeOfType<ProblemResult>().Which;
+            problem.StatusCode.Should().Be(StatusCodes.Status409Conflict);
+            problem.Code.Should().Be("Identity.ActiveOrganizationChanged");
+        }
+
         await _userManagement.DidNotReceive().AssignRoleAsync(target, Arg.Any<Guid>(), "manager", Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await _userManagement.DidNotReceive().RemoveRoleAsync(target, Arg.Any<Guid>(), "manager", Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }

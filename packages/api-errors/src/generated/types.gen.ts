@@ -197,6 +197,10 @@ export const ErrorCode = {
      */
     HTTP_NOT_FOUND: 'Http.NotFound',
     /**
+     * Your active organization changed. Reload the roster before changing roles.
+     */
+    IDENTITY_ACTIVE_ORGANIZATION_CHANGED: 'Identity.ActiveOrganizationChanged',
+    /**
      * That email address already belongs to this organization
      */
     IDENTITY_ALREADY_A_MEMBER: 'Identity.AlreadyAMember',

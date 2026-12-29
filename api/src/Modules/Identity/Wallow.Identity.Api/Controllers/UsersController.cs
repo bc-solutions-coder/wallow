@@ -8,6 +8,7 @@ using Wallow.Identity.Application.DTOs;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Errors;
 using Wallow.Shared.Api.Extensions;
+using Wallow.Shared.Api.Problems;
 using Wallow.Shared.Contracts.Identity;
 using Wallow.Shared.Kernel.Extensions;
 using Wallow.Shared.Kernel.Identity.Authorization;
@@ -193,8 +194,7 @@ public class UsersController(IUserManagementService userManagement, IOrganizatio
         // A switch in another tab changes the session even when this roster remains visible.
         if (expectedOrganizationId.HasValue && expectedOrganizationId.Value != tenantContext.TenantId.Value)
         {
-            return Problem(statusCode: StatusCodes.Status409Conflict,
-                detail: "Your active organization changed. Reload the roster before changing roles.");
+            return this.Problem(IdentityErrors.ActiveOrganizationChanged);
         }
 
         if (IsReservedRoleName(request.RoleName))
@@ -229,8 +229,7 @@ public class UsersController(IUserManagementService userManagement, IOrganizatio
         // A switch in another tab changes the session even when this roster remains visible.
         if (expectedOrganizationId.HasValue && expectedOrganizationId.Value != tenantContext.TenantId.Value)
         {
-            return Problem(statusCode: StatusCodes.Status409Conflict,
-                detail: "Your active organization changed. Reload the roster before changing roles.");
+            return this.Problem(IdentityErrors.ActiveOrganizationChanged);
         }
 
         if (!await UserBelongsToTenantAsync(userId, ct))
