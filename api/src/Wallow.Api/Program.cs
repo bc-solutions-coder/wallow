@@ -198,6 +198,10 @@ try
     // Manual extension discovery below requires explicit runtime-compiler registration.
     builder.Host.UseWolverine(opts =>
     {
+        // Images ship without generated handlers. Compile the enabled modules in memory,
+        // including in Production where Wolverine 7 otherwise requires prebuilt types.
+        opts.CodeGeneration.TypeLoadMode = JasperFx.CodeGeneration.TypeLoadMode.Dynamic;
+
         // Dynamic handler code generation needs the runtime compiler with ManualOnly discovery.
         opts.UseRuntimeCompilation();
 

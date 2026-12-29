@@ -1,0 +1,206 @@
+#!/usr/bin/env bash
+# Operate the bundled Compose project without sourcing its secrets as shell code.
+set -euo pipefail
+umask 077
+root="$(cd "$(dirname "$0")" && pwd)"
+if [[ ${1:-} == import ]]; then shift; exec bash "$root/scripts/import-images.sh" "$@"; fi
+cd "$root/docker"
+envfile=.env.production
+state=.wallow
+action=${1:-help}
+die() { printf 'Wallow: %s\n' "$*" >&2; exit 1; }
+valid_version() { [[ $1 =~ ^([0-9]+\.[0-9]+\.[0-9]+|sha-[a-f0-9]{40})$ ]] || die "Specify a release such as 1.2.3 or sha-<40 lowercase hex digits>"; }
+
+case "$action" in
+  init)
+    domain=${2:-}
+    [[ $domain =~ ^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$ ]] || die "Use a DNS name, e.g. ./wallow init app.example.org"
+    [[ ! -e $envfile.new && ! -L $envfile.new && ! -e $envfile && ! -L $envfile && ! -e seed.local.json && ! -L seed.local.json ]] || die "Existing configuration found. Refusing to overwrite it."
+    bash ../scripts/prod-secrets.sh "$envfile" >/dev/null
+    sed "s|https://wallow.dev|https://$domain|g" seed.production.json > seed.local.json
+    # The non-root seeder must read this bind mount. Secrets stay in .env.production.
+    chmod 0644 seed.local.json
+    sed -e "s|^WEB_PUBLIC_URL=.*|WEB_PUBLIC_URL=https://$domain|" \
+        -e "s|^AUTH_PUBLIC_URL=.*|AUTH_PUBLIC_URL=https://$domain/auth|" \
+        -e "s|^API_PUBLIC_URL=.*|API_PUBLIC_URL=https://$domain/api|" \
+        -e "s|^COOKIE_DOMAIN=.*|COOKIE_DOMAIN=$domain|" \
+        -e "s|^SMTP_FROM_ADDRESS=.*|SMTP_FROM_ADDRESS=noreply@$domain|" \
+        -e 's|^SEED_FILE_HOST_PATH=.*|SEED_FILE_HOST_PATH=./seed.local.json|' "$envfile" > "$envfile.new"
+    mv "$envfile.new" "$envfile"
+    echo "Set SMTP details in docker/.env.production, then run ./wallow install VERSION."
+    exit 0 ;;
+  install|update|rollback|backup|check|status|logs) ;;
+  *) echo 'Usage: ./wallow import APP.tar.gz INFRA.tar.gz | init DOMAIN | check [VERSION] | install VERSION | update VERSION | backup | rollback --schema-compatible | status | logs'
+     [[ $action == help || $action == --help ]] || exit 2
+     exit 0 ;;
+esac
+
+[[ -f $envfile ]] || die "Run ./wallow init DOMAIN first."
+# Prevent incidental shell exports overriding deployment-specific settings.
+while IFS= read -r name; do
+  case "$name" in PATH|HOME|PWD|BASH*|SHELL|USER|DOCKER_*) die "Reserved setting $name" ;; esac
+  unset "$name"
+done < <(sed -n 's/^\([A-Z][A-Z_0-9]*\)=.*/\1/p' "$envfile")
+unset COMPOSE_PROFILES COMPOSE_FILE VERSION
+mkdir -p "$state"
+case "$action" in
+  status|logs|check) ;;
+  *) mkdir "$state/lock" 2>/dev/null || die "Deployment locked. Check for active operations."
+     trap 'rmdir "$state/lock"' EXIT ;;
+esac
+version=${2:-}
+if [[ $action == rollback ]]; then
+  [[ $version == --schema-compatible ]] || die "Verify database compatibility before using rollback --schema-compatible."
+  [[ -f $state/previous ]] || die "No previous deployment recorded."
+  version=$(cat "$state/previous")
+fi
+if [[ -n $version ]]; then valid_version "$version"; export VERSION="$version"; fi
+compose() { docker compose --env-file "$envfile" -f docker-compose.production.yml "${profiles[@]}" "$@"; }
+profiles=()
+# Read resolved configuration without eval or printing values to the terminal.
+settings=$(compose config --environment)
+setting() { printf '%s\n' "$settings" | sed -n "s/^$1=//p"; }
+edge=$(setting WALLOW_EDGE)
+case "${edge:-direct}" in
+  direct) profiles=(--profile direct) ;;
+  pangolin) profiles=(--profile pangolin) ;;
+  external) ;;
+  *) die "WALLOW_EDGE must be direct, pangolin or external" ;;
+esac
+if [[ $(setting WALLOW_OBSERVABILITY) == true ]]; then profiles+=(--profile observability); fi
+case "$action" in
+  status) compose ps -a; exit ;;
+  logs) compose logs --tail=100 -f; exit ;;
+esac
+
+require() {
+  local name value
+  for name in "$@"; do
+    value=$(setting "$name")
+    [[ -n $value && $value != *CHANGE_ME* ]] || die "Set $name in docker/.env.production"
+  done
+}
+preflight() {
+  compose config -q
+  require COMPOSE_PROJECT_NAME SMTP_HOST SMTP_FROM_ADDRESS SMTP_PASSWORD WEB_PUBLIC_URL API_PUBLIC_URL AUTH_PUBLIC_URL COOKIE_DOMAIN
+  if [[ $(setting WALLOW_OBSERVABILITY) == true ]]; then require GF_ADMIN_PASSWORD; fi
+  if [[ $edge == pangolin ]]; then
+    require PANGOLIN_ENDPOINT NEWT_ID NEWT_SECRET PANGOLIN_RESOURCE_DOMAIN PANGOLIN_AUTH_DOMAIN PANGOLIN_API_DOMAIN
+    [[ -S /var/run/docker.sock ]] || die "Pangolin needs the local Docker socket"
+  fi
+  local web api auth seed caddy
+  web=$(setting WEB_PUBLIC_URL)
+  api=$(setting API_PUBLIC_URL)
+  auth=$(setting AUTH_PUBLIC_URL)
+  [[ $web =~ ^https://[a-zA-Z0-9.-]+(:[0-9]+)?$ ]] || die "WEB_PUBLIC_URL must be an HTTPS origin without a trailing slash"
+  [[ $(setting OIDC_CLIENT_ID) == wallow-web-client ]] || die "The built-in seed requires wallow-web-client"
+  if [[ $(setting AUTH_BASE_PATH) == /auth ]]; then
+    [[ $edge != pangolin && $(setting API_PATH_BASE) == /api && $api == "$web/api" && $auth == "$web/auth" ]] || die "Path routing requires matching /api and /auth URLs"
+  else
+    [[ -z $(setting AUTH_BASE_PATH) && -z $(setting API_PATH_BASE) && $api == https://* && $auth == https://* && $api != "$auth" && $api != "$web" && $auth != "$web" ]] || die "Use /auth or distinct HTTPS origins with both prefixes empty"
+    if [[ ${edge:-direct} == direct ]]; then require CADDYFILE_HOST_PATH; fi
+    if [[ $edge == pangolin ]]; then
+      [[ $web == "https://$(setting PANGOLIN_RESOURCE_DOMAIN)" && $api == "https://$(setting PANGOLIN_API_DOMAIN)" && $auth == "https://$(setting PANGOLIN_AUTH_DOMAIN)" ]] || die "Pangolin domains must match the public URLs"
+    fi
+  fi
+  seed=$(setting SEED_FILE_HOST_PATH)
+  seed=${seed:-./seed.production.json}
+  [[ -f $seed && -r $seed ]] && grep -Fq "\"$web/bff/callback\"" "$seed" || die "Check seed file and dashboard callback URL"
+  if [[ ${edge:-direct} == direct ]]; then
+    caddy=$(setting CADDYFILE_HOST_PATH)
+    [[ -f ${caddy:-./caddy/Caddyfile.production} ]] || die "Missing Caddyfile"
+  fi
+  [[ $(setting GARAGE_ACCESS_KEY) =~ ^GK[0-9a-f]{24}$ && $(setting GARAGE_SECRET_KEY) =~ ^[0-9a-f]{64}$ ]] || die "Invalid Garage key format"
+  [[ $(setting VALKEY_PASSWORD) =~ ^[a-zA-Z0-9._~-]+$ ]] || die "Valkey password must be URL-safe"
+  [[ $(setting BFF_COOKIE_PASSWORD) =~ ^.{32,}$ ]] || die "Cookie password must contain at least 32 characters"
+  if grep -Eq '^[A-Z][A-Z_0-9]*=.*CHANGE_ME' <(grep -v '^VERSION=' "$envfile"); then die "Replace the remaining CHANGE_ME settings"; fi
+  docker info >/dev/null
+}
+
+# Offline snapshots keep Postgres, Valkey and Garage at the same point in time.
+# Never restart completed migrations, seeders or services stopped by the operator.
+backup() (
+  set -euo pipefail
+  local project target volume ids running volumes
+  project=$(setting COMPOSE_PROJECT_NAME)
+  running=$(compose ps --status running -q)
+  [[ -n $running ]] || die "No running installation to back up"
+  volumes=$(docker volume ls -q --filter "label=com.docker.compose.project=$project")
+  for volume in postgres_data valkey_data garage_meta garage_data api_certs; do
+    grep -Fxq "${project}_$volume" <<< "$volumes" || die "Missing volume $volume"
+  done
+  target="$state/backups/$(date -u +%Y%m%dT%H%M%SZ)-$$"
+  mkdir -p "$target"
+  cp "$envfile" "$target/"
+  local seed caddy
+  seed=$(setting SEED_FILE_HOST_PATH)
+  caddy=$(setting CADDYFILE_HOST_PATH)
+  cp "${seed:-./seed.production.json}" "$target/seed.json"
+  if [[ ${edge:-direct} == direct ]]; then cp "${caddy:-./caddy/Caddyfile.production}" "$target/Caddyfile"; fi
+  cp docker-compose.production.yml "$target/"
+  docker image inspect busybox:1.38.0 >/dev/null 2>&1 || docker pull busybox:1.38.0
+  read -r -a ids <<< "${running//$'\n'/ }"
+  restart() { docker start "${ids[@]}" >/dev/null || die "Restart failed after backup. Check ./wallow status"; }
+  trap restart EXIT
+  docker stop --timeout 90 "${ids[@]}" >/dev/null
+  while IFS= read -r volume; do
+    [[ $volume == "${project}_"* ]] || die "Unexpected volume name"
+    docker run --rm --network none --read-only --mount "type=volume,src=$volume,dst=/data,readonly" busybox:1.38.0 tar czf - -C /data . > "$target/$volume.tar.gz"
+    tar tzf "$target/$volume.tar.gz" >/dev/null
+  done <<< "$volumes"
+  touch "$target/COMPLETE"
+  echo "Sensitive backup saved in docker/$target"
+  if [[ $action != backup ]]; then trap - EXIT; fi
+)
+
+if [[ $action == backup ]]; then backup; exit; fi
+version=$(setting VERSION)
+valid_version "$version"
+preflight
+if [[ $action == check ]]; then
+  compose config --images
+  echo "Configuration valid. Install and update pull missing images before touching services."
+  exit
+fi
+[[ -n ${2:-} ]] || die "Specify an exact target version"
+if [[ $action == install ]]; then
+  [[ ! -e $state/current ]] || die "Existing deployment. Use update."
+  if [[ -f $state/pending ]]; then
+    [[ $(cat "$state/pending") == "$version" ]] || die "Retry the pending version first."
+  else
+    existing=$(compose ps -aq)
+    existing_volumes=$(docker volume ls -q --filter "label=com.docker.compose.project=$(setting COMPOSE_PROJECT_NAME)")
+    [[ -z $existing && -z $existing_volumes ]] || die "Existing deployment. Back it up before adopting."
+  fi
+else
+  if [[ ! -f $state/current ]]; then
+    # First managed upgrade of a manually installed, pinned deployment.
+    prior=$(sed -n 's/^VERSION=//p' "$envfile")
+    valid_version "$prior"
+    active=$(compose ps -q wallow-api)
+    [[ -n $active && $(docker inspect -f '{{.Config.Image}}' "$active") == "ghcr.io/bc-solutions-coder/wallow:$prior" ]] || die "Pin VERSION to the active release before adopting this deployment."
+    printf '%s\n' "$prior" > "$state/current"
+  fi
+  old=$(cat "$state/current")
+  valid_version "$old"
+  if [[ $action == update && $old == "$version" ]]; then die "Already on this version"; fi
+fi
+compose pull --policy missing
+if [[ $action == update || $action == rollback ]]; then
+  if [[ ! -f $state/pending ]]; then
+    backup
+    printf '%s\n' "$old" > "$state/previous"
+  else
+    [[ $action == rollback || $(cat "$state/pending") == "$version" ]] || die "Retry the pending target or roll back"
+  fi
+fi
+printf '%s\n' "$version" > "$state/pending"
+if ! compose up --no-build --pull never -d --wait --wait-timeout 360; then
+  echo "Deployment incomplete. Check ./wallow status and ./wallow logs before retrying." >&2
+  exit 1
+fi
+sed "s/^VERSION=.*/VERSION=$version/" "$envfile" > "$envfile.new"
+mv "$envfile.new" "$envfile"
+mv "$state/pending" "$state/current"
+if [[ $action == rollback ]]; then printf '%s\n' "$old" > "$state/previous"; fi
+echo "Wallow $version is ready at $(setting WEB_PUBLIC_URL)"
