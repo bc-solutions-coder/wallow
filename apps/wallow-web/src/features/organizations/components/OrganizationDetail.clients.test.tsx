@@ -29,7 +29,7 @@ const application = {
   kind: "application",
   status: "active",
   redirectUris: ["https://app.example/cb"],
-  postLogoutRedirectUris: [],
+  postLogoutRedirectUris: ["https://app.example/bye"],
   scopes: ["openid"],
   createdByUserId: "u1",
   createdAt: "2026-08-30T00:00:00Z",
@@ -120,10 +120,6 @@ async function openStepper(): Promise<void> {
   await expect.element(page.getByTestId("organization-detail-register-name")).toBeInTheDocument();
 }
 
-function submitButton(): HTMLButtonElement {
-  return page.getByTestId("organization-detail-register-submit").element() as HTMLButtonElement;
-}
-
 /** Drive the stepper through Basics and Redirects to the Scopes step. */
 async function fillRequiredAndReachScopes(): Promise<void> {
   await userEvent.fill(page.getByTestId("organization-detail-register-name"), "Dashboard");
@@ -131,6 +127,10 @@ async function fillRequiredAndReachScopes(): Promise<void> {
   await userEvent.fill(
     page.getByTestId("organization-detail-register-redirect-uris"),
     "https://app.example/cb",
+  );
+  await userEvent.fill(
+    page.getByTestId("organization-detail-register-post-logout-redirect-uris"),
+    "https://app.example/bye",
   );
   await userEvent.click(page.getByTestId("organization-detail-register-next"));
   await expect
@@ -193,29 +193,30 @@ describe("OrganizationDetail register-application stepper", () => {
     renderWithWallow(<OrganizationDetail orgId="o1" />, { harness });
     await openStepper();
 
-    // Nothing filled: Register is disabled, Next is not — only REQUIRED fields
-    // gate Register, so moving between steps is never blocked.
-    expect(submitButton().disabled).toBe(true);
-    await userEvent.fill(page.getByTestId("organization-detail-register-name"), "   ");
-    expect(submitButton().disabled).toBe(true);
+    const next = page.getByTestId("organization-detail-register-next");
+    expect(page.getByTestId("organization-detail-register-submit").elements()).toHaveLength(0);
+    await userEvent.click(next);
+    await expect.element(page.getByTestId("organization-detail-register-name-error")).toBeVisible();
     await userEvent.fill(page.getByTestId("organization-detail-register-name"), "Dashboard");
-    expect(submitButton().disabled).toBe(true);
-
-    await userEvent.click(page.getByTestId("organization-detail-register-next"));
-    await expect
-      .element(page.getByTestId("organization-detail-register-redirect-uris"))
-      .toBeInTheDocument();
-    expect(submitButton().disabled).toBe(true);
+    await userEvent.click(next);
     await userEvent.fill(
       page.getByTestId("organization-detail-register-redirect-uris"),
       "https://app.example/cb",
     );
-    // `openid` is pre-selected, so the third requirement is already met.
-    await expect.poll(() => submitButton().disabled).toBe(false);
-
-    await userEvent.click(page.getByTestId("organization-detail-register-next"));
+    await userEvent.click(next);
+    await expect
+      .element(page.getByTestId("organization-detail-register-post-logout-redirect-uris-error"))
+      .toBeVisible();
+    await userEvent.fill(
+      page.getByTestId("organization-detail-register-post-logout-redirect-uris"),
+      "https://app.example/bye",
+    );
+    await userEvent.click(next);
     await userEvent.click(page.getByTestId("organization-detail-register-scope-openid"));
-    await expect.poll(() => submitButton().disabled).toBe(true);
+    await userEvent.click(next);
+    await expect
+      .element(page.getByTestId("organization-detail-register-scopes-error"))
+      .toBeVisible();
   });
 
   it("renders platform-only scopes as ungrantable", async () => {
@@ -246,6 +247,8 @@ describe("OrganizationDetail register-application stepper", () => {
     const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
     await openStepper();
     await fillRequiredAndReachScopes();
+    await userEvent.click(page.getByTestId("organization-detail-register-next"));
+    await userEvent.click(page.getByTestId("organization-detail-register-next"));
     await userEvent.click(page.getByTestId("organization-detail-register-submit"));
 
     await expect
@@ -301,6 +304,8 @@ describe("OrganizationDetail register-application stepper", () => {
     await expect.element(checkbox).not.toBeChecked();
     await userEvent.click(checkbox);
     await fillRequiredAndReachScopes();
+    await userEvent.click(page.getByTestId("organization-detail-register-next"));
+    await userEvent.click(page.getByTestId("organization-detail-register-next"));
     await userEvent.click(page.getByTestId("organization-detail-register-submit"));
     await expect
       .poll(

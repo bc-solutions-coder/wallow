@@ -4,7 +4,7 @@ import { useRouteContext } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { z } from "zod";
 import { accountForgotPassword } from "../api";
-import { toAppHref } from "@shared/lib/base-path";
+import { recoveryHref } from "@shared/lib/recovery-href";
 
 /**
  * ForgotPassword screen (Wallow-vec7.3.1).
@@ -146,17 +146,20 @@ function CardHeading() {
 }
 
 /** The oracle's `BbCardFooter` — shown in both states, so it cannot distinguish them. */
-function BackToSignIn() {
+function BackToSignIn({ returnUrl }: { readonly returnUrl?: string }) {
   return (
     <div className="text-center w-full">
-      <a href={toAppHref("/login")} className="text-sm text-muted-foreground hover:text-foreground">
+      <a
+        href={recoveryHref("/login", returnUrl)}
+        className="text-sm text-muted-foreground hover:text-foreground"
+      >
         Back to sign in
       </a>
     </div>
   );
 }
 
-export function ForgotPasswordForm(): ReactNode {
+export function ForgotPasswordForm({ returnUrl }: { readonly returnUrl?: string }): ReactNode {
   // `_submitted` in the oracle: it swaps the whole card body, so the form goes
   // away and the confirmation is all that is left to read. This swap is the
   // screen's own state, not the form's — the shell knows nothing about it.
@@ -174,7 +177,7 @@ export function ForgotPasswordForm(): ReactNode {
           }}
         />
       )}
-      <BackToSignIn />
+      <BackToSignIn returnUrl={returnUrl} />
     </Card>
   );
 }

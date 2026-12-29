@@ -42,3 +42,23 @@ export async function signInAndLandOn(page: Page, returnTo: string): Promise<voi
   await page.waitForURL((url) => url.pathname === returnTo, { timeout: 30_000 });
   await expect(page.locator("[data-app-ready='true']")).toBeAttached({ timeout: 20_000 });
 }
+
+/**
+ * The domain journey adds a second membership. A new session then has no
+ * implicit tenant. Select the seeded one before opening an admin-only route.
+ */
+export async function openSeededOrganizations(page: Page): Promise<void> {
+  await signInAndLandOn(page, "/dashboard/my-organizations");
+  await expect(page.getByTestId("dashboard-my-organizations")).toBeVisible({ timeout: 15_000 });
+  const seeded = page.getByTestId("my-organization-item").filter({
+    has: page.getByTestId("my-organization-item-name").filter({ hasText: /^Wallow$/u }),
+  });
+  await expect(seeded).toHaveCount(1);
+  if ((await seeded.getByTestId("my-organization-current").count()) === 0) {
+    await seeded.getByTestId("my-organization-switch").click();
+    await page.waitForURL((url) => url.pathname === "/dashboard");
+  }
+  await page.goto("/dashboard/organizations");
+  await expect(page.locator("[data-app-ready='true']")).toBeAttached();
+  await expect(page.getByTestId("dashboard-organizations")).toBeVisible();
+}

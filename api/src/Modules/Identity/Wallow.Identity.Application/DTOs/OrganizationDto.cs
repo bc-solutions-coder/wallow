@@ -9,4 +9,5 @@ public record OrganizationDto(
     string? Domain,
     int MemberCount,
     DateTimeOffset? PlatformSuspendedAt = null,
-    string? PlatformSuspensionReason = null);
+    string? PlatformSuspensionReason = null,
+    bool IsArchived = false);

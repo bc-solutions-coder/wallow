@@ -138,6 +138,9 @@ const VIEWPORT_CLASSES = ["fixed", "inset-0", "z-50", "overflow-y-auto", "outlin
  * so it is narrower than a general-purpose dialog.
  */
 const POPUP_CLASSES = [
+  "max-h-[calc(100dvh-2rem)]",
+  "overflow-y-auto",
+  "wrap-anywhere",
   "fixed",
   "top-1/2",
   "left-1/2",

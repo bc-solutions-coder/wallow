@@ -31,13 +31,15 @@ import {
   Badge,
   EmptyState,
   FailureBanner,
+  Input,
   ListCard,
   ListRow,
   MutedText,
   QuietLink,
   Text,
 } from "@bc-solutions-coder/ui";
-import { useRouteContext } from "@tanstack/react-router";
+import { useState } from "react";
+import { useHydrated, useRouteContext } from "@tanstack/react-router";
 
 import {
   meGetOrganizationsOptions,
@@ -45,6 +47,7 @@ import {
   organizationsLeaveMutation,
   queriesForOperation,
 } from "../api";
+import { CreateOrganizationForm } from "./CreateOrganizationForm";
 
 /** Where a switch lands: the dashboard, whose gate re-reads the new session's user. */
 const SWITCH_RETURN_TO = "/dashboard";
@@ -77,7 +80,7 @@ function LeaveOrganizationPopup(props: { org: MyOrganizationDto; onLeave: () => 
   return (
     <AlertDialog.Popup>
       <AlertDialog.Title data-testid="my-organization-leave-title">
-        Leave {org.name}?
+        Leave {org.name} ({org.slug})?
       </AlertDialog.Title>
       <AlertDialog.Description data-testid="my-organization-leave-description">
         You will lose access to {org.name} and its resources. This cannot be undone.
@@ -88,11 +91,21 @@ function LeaveOrganizationPopup(props: { org: MyOrganizationDto; onLeave: () => 
 }
 
 /** The per-row leave control: a trigger plus its confirmation alert. */
-function LeaveOrganizationAlert(props: { org: MyOrganizationDto; onLeave: () => void }) {
+function LeaveOrganizationAlert(props: {
+  pending: boolean;
+  org: MyOrganizationDto;
+  onLeave: () => void;
+}) {
   const { org, onLeave } = props;
   return (
     <AlertDialog.Root>
-      <AlertDialog.Trigger data-testid="my-organization-leave">Leave</AlertDialog.Trigger>
+      <AlertDialog.Trigger
+        disabled={props.pending}
+        aria-label={`Leave ${org.name} (${org.slug})`}
+        data-testid="my-organization-leave"
+      >
+        Leave
+      </AlertDialog.Trigger>
       <AlertDialog.Portal>
         <AlertDialog.Backdrop />
         <LeaveOrganizationPopup org={org} onLeave={onLeave} />
@@ -102,27 +115,41 @@ function LeaveOrganizationAlert(props: { org: MyOrganizationDto; onLeave: () => 
 }
 
 /** A single membership row (extracted to keep the list's JSX nesting shallow). */
-function MyOrganizationRow(props: { org: MyOrganizationDto; onLeave: (orgId: string) => void }) {
+function MyOrganizationRow(props: {
+  pending: boolean;
+  org: MyOrganizationDto;
+  onLeave: (orgId: string) => void;
+}) {
   const { org, onLeave } = props;
   return (
-    <ListRow name="my-organization">
-      <Text
-        as="span"
-        variant="bodySm"
-        color="onCard"
-        weight="medium"
-        data-testid="my-organization-item-name"
-      >
-        {org.name}
-      </Text>
+    <ListRow name="my-organization" className="flex-wrap gap-3">
+      <div className="min-w-0 flex-1 basis-36 [overflow-wrap:anywhere]">
+        <Text
+          as="span"
+          variant="bodySm"
+          color="onCard"
+          weight="medium"
+          data-testid="my-organization-item-name"
+        >
+          {org.name}
+        </Text>
+        <MutedText className="block">{org.slug}</MutedText>
+        {org.domain ? <MutedText className="block">{org.domain}</MutedText> : null}
+      </div>
       {org.isOwner ? <Badge data-testid="my-organization-item-owner">Owner</Badge> : null}
-      <QuietLink
-        data-testid="my-organization-switch"
-        href={loginRedirect(SWITCH_RETURN_TO, { organization: org.organizationId }).href}
-      >
-        Switch
-      </QuietLink>
+      {org.isCurrent ? (
+        <Badge data-testid="my-organization-current">Current</Badge>
+      ) : (
+        <QuietLink
+          aria-label={`Switch to ${org.name} (${org.slug})`}
+          data-testid="my-organization-switch"
+          href={loginRedirect(SWITCH_RETURN_TO, { organization: org.organizationId }).href}
+        >
+          Switch
+        </QuietLink>
+      )}
       <LeaveOrganizationAlert
+        pending={props.pending}
         org={org}
         onLeave={() => {
           onLeave(org.organizationId);
@@ -143,7 +170,24 @@ function MyOrganizationsEmptyState() {
   );
 }
 
+function MembershipSearch(props: { value: string; onValueChange: (value: string) => void }) {
+  const hydrated = useHydrated();
+  return (
+    <label className="mb-5 flex flex-col gap-2 text-sm font-medium">
+      Find an organization
+      <Input
+        type="search"
+        disabled={!hydrated}
+        placeholder="Name, slug or domain"
+        value={props.value}
+        onChange={(event) => props.onValueChange(event.target.value)}
+      />
+    </label>
+  );
+}
+
 export function MyOrganizations() {
+  const [search, setSearch] = useState("");
   const { sdk } = useRouteContext({ from: "__root__" });
   const queryClient = useQueryClient();
   const { data, isPending, isError, error, refetch } = useQuery(
@@ -153,9 +197,8 @@ export function MyOrganizations() {
   const leave = useMutation({
     ...organizationsLeaveMutation({ client: sdk.client }),
     meta: handledFailure(),
-    onSuccess: (): void => {
-      void queryClient.invalidateQueries(queriesForOperation(meGetOrganizationsQueryKey()));
-    },
+    onSuccess: () =>
+      queryClient.invalidateQueries(queriesForOperation(meGetOrganizationsQueryKey())),
   });
 
   if (isPending) {
@@ -174,6 +217,10 @@ export function MyOrganizations() {
   }
 
   const orgs: readonly MyOrganizationDto[] = data ?? [];
+  const term = search.trim().toLowerCase();
+  const matches = orgs.filter((org) =>
+    [org.name, org.slug, org.domain].some((value) => value?.toLowerCase().includes(term)),
+  );
 
   return (
     <div>
@@ -183,13 +230,22 @@ export function MyOrganizations() {
         error={leave.error}
       />
 
+      {orgs.length > 1 || search ? (
+        <MembershipSearch value={search} onValueChange={setSearch} />
+      ) : null}
+      {orgs.length > 0 && matches.length === 0 ? (
+        <MutedText role="status">
+          No matching organizations. Try a different name or domain.
+        </MutedText>
+      ) : null}
       {orgs.length === 0 ? (
         <MyOrganizationsEmptyState />
       ) : (
         <ListCard name="my-organizations">
-          {orgs.map((org) => (
+          {matches.map((org) => (
             <MyOrganizationRow
               key={org.organizationId}
+              pending={leave.isPending}
               org={org}
               onLeave={(orgId) => {
                 leave.mutate({ path: { id: orgId } });
@@ -198,6 +254,7 @@ export function MyOrganizations() {
           ))}
         </ListCard>
       )}
+      <CreateOrganizationForm />
     </div>
   );
 }

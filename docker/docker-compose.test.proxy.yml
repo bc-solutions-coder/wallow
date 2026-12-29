@@ -1,0 +1,29 @@
+# Opt-in build settings for a TLS-inspecting proxy with a host-only DNS entry.
+# Use with docker-compose.test.yml. Docker's predefined proxy arguments stay
+# out of image history. The CA file is available only during installation.
+x-proxy-build: &proxy-build
+  args:
+    - HTTP_PROXY
+    - HTTPS_PROXY
+    - NO_PROXY
+    - http_proxy
+    - https_proxy
+    - no_proxy
+  extra_hosts:
+    - "${E2E_BUILD_PROXY_HOST:?Set the build proxy mapping to hostname=address}"
+  secrets:
+    - proxy_ca
+
+secrets:
+  proxy_ca:
+    file: "${E2E_BUILD_PROXY_CA:?Set the absolute path to the build proxy CA certificate}"
+
+services:
+  garage:
+    build: *proxy-build
+  wallow-web:
+    build: *proxy-build
+  wallow-auth:
+    build: *proxy-build
+  bff-example:
+    build: *proxy-build

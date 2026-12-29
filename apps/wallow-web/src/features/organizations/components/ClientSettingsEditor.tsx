@@ -2,7 +2,7 @@
  * The per-client settings editor an application row opens: the refresh-token
  * lifetime and the back-channel logout session switch, pre-filled from the
  * row. Renders `organization-detail-client-settings-*`; Save PATCHes the
- * client with its URIs and scopes echoed back unchanged, so only the edited
+ * client with editable redirect URIs and the existing scopes, so only the edited
  * settings move. A blank lifetime keeps the current one (null on the wire —
  * the server treats null as "keep the current policy"), and a change applies
  * to new logins only: refresh tokens already issued keep the lifetime they
@@ -18,6 +18,7 @@ import {
   Input,
   MutedText,
   Text,
+  Textarea,
   useFailureMessage,
 } from "@bc-solutions-coder/ui";
 import type { ReactElement } from "react";
@@ -29,7 +30,12 @@ import {
   organizationClientsUpdateMutation,
   queriesForOperation,
 } from "../api";
-import { isValidRefreshLifetime, REFRESH_LIFETIME_RANGE_MESSAGE } from "./RegisterClient";
+import {
+  isValidRefreshLifetime,
+  REFRESH_LIFETIME_RANGE_MESSAGE,
+  toUriList,
+  validWebUri,
+} from "./registration";
 
 /** Every element in the editor hangs its test id off this prefix. */
 const TEST_ID = "organization-detail-client-settings";
@@ -129,6 +135,25 @@ function SessionRequiredField(props: {
   );
 }
 
+function RedirectField(props: {
+  label: string;
+  id: string;
+  value: string;
+  onValueChange: (value: string) => void;
+}) {
+  return (
+    <label className="flex flex-col gap-1 text-sm">
+      {props.label}
+      <Textarea
+        data-testid={`${TEST_ID}-${props.id}`}
+        rows={2}
+        value={props.value}
+        onChange={(event) => props.onValueChange(event.target.value)}
+      />
+    </label>
+  );
+}
+
 /** The settings editor for one application. */
 export function ClientSettingsEditor(props: {
   orgId: string;
@@ -138,6 +163,8 @@ export function ClientSettingsEditor(props: {
   const { orgId, client, onDone } = props;
   const { sdk } = useRouteContext({ from: "__root__" });
   const queryClient = useQueryClient();
+  const [redirects, setRedirects] = useState(() => client.redirectUris.join("\n"));
+  const [logout, setLogout] = useState(() => client.postLogoutRedirectUris.join("\n"));
   const [lifetime, setLifetime] = useState(() => initialLifetime(client));
   const [sessionRequired, setSessionRequired] = useState(
     () => client.backchannelLogoutSessionRequired === true,
@@ -160,13 +187,18 @@ export function ClientSettingsEditor(props: {
 
   const saveFailure = useFailureMessage(save.error);
   const invalid = !isValidRefreshLifetime(lifetime);
+  const redirectUris = toUriList(redirects);
+  const postLogoutRedirectUris = toUriList(logout);
+  const invalidUris =
+    redirectUris.length === 0 ||
+    [...redirectUris, ...postLogoutRedirectUris].some((uri) => !validWebUri(uri, true));
   const onSave = (): void => {
     const trimmed = lifetime.trim();
     save.mutate({
       path: { orgId, clientId: client.clientId },
       body: {
-        redirectUris: [...client.redirectUris],
-        postLogoutRedirectUris: [...client.postLogoutRedirectUris],
+        redirectUris,
+        postLogoutRedirectUris,
         backchannelLogoutUri: client.backchannelLogoutUri,
         backchannelLogoutSessionRequired: sessionRequired,
         scopes: [...client.scopes],
@@ -174,9 +206,13 @@ export function ClientSettingsEditor(props: {
       },
     });
   };
-  const errors = [invalid ? REFRESH_LIFETIME_RANGE_MESSAGE : null, saveFailure].filter(
-    (message): message is string => message !== null,
-  );
+  const errors = [
+    invalidUris
+      ? "Add a redirect URI and use HTTPS or local loopback URLs without fragments."
+      : null,
+    invalid ? REFRESH_LIFETIME_RANGE_MESSAGE : null,
+    saveFailure,
+  ].filter((message): message is string => message !== null);
 
   return (
     <Card data-testid={`${TEST_ID}-card`}>
@@ -185,8 +221,25 @@ export function ClientSettingsEditor(props: {
         titleTestId={`${TEST_ID}-heading`}
         description="Per-client sign-in policy for this application."
       />
-      <LifetimeField value={lifetime} onValueChange={setLifetime} />
-      <SessionRequiredField checked={sessionRequired} onCheckedChange={setSessionRequired} />
+      <fieldset className="space-y-4" disabled={save.isPending}>
+        <RedirectField
+          label="Redirect URIs"
+          id="redirects"
+          value={redirects}
+          onValueChange={setRedirects}
+        />
+        <RedirectField
+          label="Post-logout redirect URIs"
+          id="logout"
+          value={logout}
+          onValueChange={setLogout}
+        />
+        <MutedText>
+          Use one URL per line. The Wallow SDK needs a post-logout redirect URI.
+        </MutedText>
+        <LifetimeField value={lifetime} onValueChange={setLifetime} />
+        <SessionRequiredField checked={sessionRequired} onCheckedChange={setSessionRequired} />
+      </fieldset>
       {errors.map((message) => (
         <MutedText key={message} className="mt-4 text-destructive" data-testid={`${TEST_ID}-error`}>
           {message}
@@ -194,7 +247,7 @@ export function ClientSettingsEditor(props: {
       ))}
       <SettingsActions
         saving={save.isPending}
-        saveDisabled={invalid}
+        saveDisabled={invalid || invalidUris}
         onSave={onSave}
         onDone={onDone}
       />

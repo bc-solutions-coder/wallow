@@ -59,19 +59,18 @@ sequenceDiagram
 
 Sign in to the Wallow dashboard as an admin or manager of your organization, open
 **Organizations → your organization**, and press **Register application** in the
-**Applications** ledger. The inline stepper walks four steps — only the required fields
-gate the **Register** button, which is reachable from every step:
+**Applications** ledger. Complete each step with **Next**. Use **Back** to edit previous choices before you register.
 
 | Step      | Field                     | Value                                                                                                                                                                                                                                    |
 | --------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Basics    | Name                      | Required. Immutable registration name; the client id derives from it. The branded display name shown during consent is configured separately.                                                             |
 | Redirects | Redirect URIs             | Required, one per line. The full callback URL on your BFF (e.g., `https://myapp.example.com/callback`). Each URI must be absolute, fragment-free, and HTTPS; `http://localhost` (and `127.0.0.1`) may use plain HTTP for local development. |
-| Redirects | Post-logout redirect URIs | Required for the SDK, optional in the form. Where to send the user after logout (e.g., `https://myapp.example.com/`). Same URI rules.                                                                                                                                       |
+| Redirects | Post-logout redirect URIs | Required for SDK setup. Where to send the user after logout (e.g., `https://myapp.example.com/`). Same URI rules.                                                                                                                                       |
 | Redirects | Back-channel logout URI   | Optional. Absolute, fragment-free URL reachable from Wallow. HTTP is allowed for this confidential server endpoint.                                                                                                                                                                                                                 |
 | Scopes    | Scopes                    | At least one. `openid`, `profile`, `email`, and `offline_access` are the login scopes (`openid` is pre-selected); below them is the organization-grantable API scope catalog. Platform-only scopes are listed but cannot be granted.       |
 
-The fourth step, **Branding**, sets the display name and optional tagline. The
-organization registration form does not expose a front-channel logout URI. Users
+On **Branding**, optionally enter a display name and tagline. On **Review**, confirm the organization, permissions and callback URLs before selecting **Register**.
+The organization registration form does not expose a front-channel logout URI. Users
 need membership or enrollment in the organization; new organizations default to
 invite-only.
 
@@ -81,7 +80,8 @@ once, on the reveal that follows Register**, alongside a ready-made `.env` block
 (`OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_REDIRECT_URI`,
 `OIDC_POST_LOGOUT_REDIRECT_URI`, `OIDC_SCOPES`, `BFF_API_BASE_URL`, and a freshly generated
 `COOKIE_PASSWORD`) and an **Open quickstart** link back to this guide. Copy the block straight
-into your BFF's server-side configuration; the secret cannot be fetched again.
+into your BFF's server-side configuration. The secret cannot be fetched again.
+When rotating a secret, replace only `OIDC_CLIENT_SECRET` and keep your existing cookie password.
 
 Because the client is confidential, your BFF authenticates to the token endpoint with its `client_secret` **in addition to** PKCE. Keep the secret in the BFF server process (or a secrets manager) only — never in the browser or in source control.
 

@@ -82,7 +82,7 @@ const DESCRIPTION = `Join ${forkBranding.appName}`;
 const HOME_HREF: string = toAppHref("/");
 
 /** The way out of the error state (InvitationLanding.razor:32-34). */
-const SIGN_IN_HREF = "/login";
+const SIGN_IN_HREF = toAppHref("/login");
 
 /**
  * The link back to this screen that both anonymous actions carry, so the visitor

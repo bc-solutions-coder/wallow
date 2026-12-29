@@ -11,7 +11,7 @@ import { meGetOrganizationsOptions, MyOrganizations } from "@features/organizati
  * admin-gated vertical would put it behind a nav gate no plain member clears.
  *
  * The `loader` prefetches the memberships list via
- * `context.queryClient.ensureQueryData(...)`, built from the same query
+ * `context.queryClient.prefetchQuery(...)`, built from the same query
  * options `MyOrganizations` reads with, so the loader's prefetch and the
  * component's `useQuery` hit the same cache entry.
  */
@@ -30,6 +30,6 @@ function MyOrganizationsPage() {
 
 export const Route = createFileRoute("/dashboard/my-organizations")({
   loader: ({ context }) =>
-    context.queryClient.ensureQueryData(meGetOrganizationsOptions({ client: context.sdk.client })),
+    context.queryClient.prefetchQuery(meGetOrganizationsOptions({ client: context.sdk.client })),
   component: MyOrganizationsPage,
 });

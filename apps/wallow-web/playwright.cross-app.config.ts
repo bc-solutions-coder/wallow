@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+import { browserName } from "./playwright.config";
 
 /**
  * Cross-app journey config (Wallow-xzha.4.3).
@@ -36,6 +37,7 @@ export default defineConfig({
   timeout: 120_000,
   reporter: "list",
   use: {
+    browserName,
     baseURL: externalBaseURL ?? DEFAULT_WEB_URL,
     testIdAttribute: "data-testid",
   },

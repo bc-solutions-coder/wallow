@@ -21,7 +21,6 @@ import { getGlobalStartContext } from "@tanstack/react-start";
 import type { ReactElement, ReactNode } from "react";
 
 import { AuthLayout } from "@shared/components/auth-layout";
-import { ReadyIndicator } from "@shared/components/ready-indicator";
 import { ErrorPage } from "@features/error";
 import { NotFoundPage } from "@features/not-found";
 import {
@@ -101,9 +100,6 @@ function requestForkLinks(): ForkLinks | undefined {
  * `<FailureMessagesProvider/>` publishes the app's one failure-message registry
  * (`@shared/lib/failure-messages`), so every `useFailureMessage` below resolves
  * a failure's code through the same table.
- *
- * `<ReadyIndicator/>` sits at the root so *every* auth page emits the hydration
- * marker the Playwright suites wait on.
  */
 function RootProviders({ children }: { readonly children: ReactNode }): ReactElement {
   return (
@@ -125,9 +121,8 @@ function RootDocument({ children }: { readonly children: ReactNode }): ReactElem
         <script>{webAppUrlScript(requestWebAppUrl())}</script>
       </head>
       <body>
-        <FocusOnNavigate />
+        <FocusOnNavigate headingSelector="main h2" />
         <RootProviders>{children}</RootProviders>
-        <ReadyIndicator />
         <Scripts />
       </body>
     </html>
@@ -203,7 +198,7 @@ function RootNotFound(): ReactElement {
 /** Shown while a route's loaders resolve, branded to match every other screen. */
 function RootPending(): ReactElement {
   return (
-    <AuthLayout>
+    <AuthLayout pending>
       <Card>
         <MutedText data-testid="root-pending">Loading…</MutedText>
       </Card>
@@ -233,6 +228,29 @@ function toTransactionSearch(search: unknown): AuthorizeTransactionSearch {
   };
 }
 
+// Use router IDs, which omit the deployment prefix and never contain query
+// values such as email addresses or recovery tokens.
+const LEAF_MATCH = -1;
+const taskNames = new Map<string, string>([
+  ["/login", "Sign in"],
+  ["/register", "Create an account"],
+  ["/setup", "Set up your platform"],
+  ["/forgot-password", "Forgot password"],
+  ["/reset-password", "Reset password"],
+  ["/verify-email/", "Verify email"],
+  ["/verify-email/confirm", "Confirm email"],
+  ["/mfa/challenge", "Verify your identity"],
+  ["/mfa/enroll", "Set up two-factor authentication"],
+  ["/consent", "Review access"],
+  ["/invitation", "Invitation"],
+  ["/logout", "Sign out"],
+  ["/accept-terms", "Accept terms"],
+  ["/privacy", "Privacy policy"],
+  ["/terms", "Terms of service"],
+  ["/access-request", "Request access"],
+  ["/error", "Sign-in error"],
+]);
+
 export const Route = createRootRouteWithContext<RouterContext>()({
   loaderDeps: ({ search }) => toTransactionSearch(search),
   /*
@@ -253,21 +271,19 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 
     return { authorizeContext };
   },
-  head: ({ loaderData }) => {
+  head: ({ loaderData, matches }) => {
     const client: TransactionBranding | null = resolveTransactionBranding(
       loaderData?.authorizeContext,
     );
 
+    const brand = client?.branding.name ?? branding.name;
+    const task = taskNames.get(matches.at(LEAF_MATCH)?.routeId ?? "");
     return {
       meta: [
         // oxlint-disable-next-line unicorn/text-encoding-identifier-case -- `utf-8` is the canonical HTML charset declaration, and what the other Wallow apps emit
         { charSet: "utf-8" },
         { name: "viewport", content: "width=device-width, initial-scale=1" },
-        // A third-party transaction titles the tab for the client being signed
-        // in to; everything else keeps the fork's name. The favicon below stays
-        // the fork's either way — the ADDRESS BAR identity is the fork's, and a
-        // client-supplied icon in it would be impersonation surface.
-        { title: client === null ? branding.name : `Sign in · ${client.branding.name}` },
+        { title: task ? `${task} · ${brand}` : brand },
       ],
       links: appIconLinks({ basePath: BASE_PATH }),
     };

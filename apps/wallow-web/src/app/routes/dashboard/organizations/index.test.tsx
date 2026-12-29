@@ -3,7 +3,10 @@ import { renderWithWallow } from "@bc-solutions-coder/testing/render-with-wallow
 import { page } from "vitest/browser";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { createQueryClient, dehydrate, hydrate } from "@bc-solutions-coder/query";
+import { createWallowSdk } from "@bc-solutions-coder/sdk";
 import { getRouter } from "@app/router";
+import { organizationsGetAllOptions } from "@features/organizations";
 import { Route } from "./index";
 
 /**
@@ -59,6 +62,18 @@ describe("routes/dashboard/organizations (route page)", () => {
 });
 
 describe("routes/dashboard/organizations (router registration)", () => {
+  it("reads the server-prefetched list before the first browser render", () => {
+    const server = createQueryClient();
+    const sdk = createWallowSdk({ baseUrl: `${globalThis.location.origin}/api` });
+    const prefetched = organizationsGetAllOptions({ client: sdk.client });
+    server.setQueryData(prefetched.queryKey, []);
+
+    const { queryClient, sdk: browser } = getRouter().options.context;
+    hydrate(queryClient, dehydrate(server));
+    const initial = organizationsGetAllOptions({ client: browser.client });
+    expect(queryClient.getQueryData(initial.queryKey)).toEqual([]);
+  });
+
   it("registers /dashboard/organizations in the router tree", () => {
     const router = getRouter();
     const paths = Object.keys(router.routesByPath);

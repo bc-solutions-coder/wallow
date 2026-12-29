@@ -192,12 +192,38 @@ describe("ForgotPasswordForm", () => {
 });
 
 describe("/forgot-password route", () => {
-  it("renders the real screen in place of the pre-registration placeholder", async () => {
-    const RouteComponent = forgotPasswordRoute.options.component as () => ReactElement;
+  function renderRoute(path: string) {
+    return renderWithWallow(null, {
+      harness,
+      path,
+      routes: [{ path: "/forgot-password", route: forgotPasswordRoute }],
+    });
+  }
 
-    await renderWithClient(<RouteComponent />);
-
+  it("renders the real screen without a transaction", async () => {
+    await renderRoute("/forgot-password");
     await expect.element(page.getByTestId("forgot-password-email")).toBeInTheDocument();
     expect(page.getByTestId("route-placeholder").query()).toBeNull();
   });
+
+  it("keeps the original transaction on cancellation and after submitting only the email", async () => {
+    const url = encodeURIComponent("/connect/authorize?client_id=web&state=abc%2Bxyz");
+    await renderRoute(`/forgot-password?returnUrl=${url}&token=ignored`);
+    const back = page.getByRole("link", { name: /back to sign in/iu });
+    await expect.element(back).toHaveAttribute("href", `/login?returnUrl=${url}`);
+    await submitEmail(userEvent.setup());
+    await expect.element(page.getByTestId("forgot-password-success")).toBeInTheDocument();
+    expect(harness.last?.body).toEqual({ email: EMAIL });
+    await expect.element(back).toHaveAttribute("href", `/login?returnUrl=${url}`);
+  });
+
+  it.each(["https://other.test", "//other.test", ""])(
+    "drops unsafe or empty returnUrl %s",
+    async (value) => {
+      await renderRoute(`/forgot-password?returnUrl=${encodeURIComponent(value)}`);
+      await expect
+        .element(page.getByRole("link", { name: /back to sign in/iu }))
+        .toHaveAttribute("href", "/login");
+    },
+  );
 });

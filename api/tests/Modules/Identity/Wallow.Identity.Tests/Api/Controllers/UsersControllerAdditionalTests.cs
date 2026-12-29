@@ -209,6 +209,23 @@ public class UsersControllerAdditionalTests
 
     #endregion
 
+    [Fact]
+    public async Task RoleWrites_StaleOrganization_RejectBothActionsEvenForASharedMember()
+    {
+        Guid previous = Guid.NewGuid();
+        Guid target = Guid.NewGuid();
+        _organizationService.GetUserOrganizationsAsync(target, Arg.Any<CancellationToken>())
+            .Returns(new List<OrganizationDto> { new(previous, "First", null, 1), new(_tenantGuid, "Second", null, 1) });
+
+        ActionResult assign = await _controller.AssignRole(target, new("manager"), CancellationToken.None, previous);
+        ActionResult remove = await _controller.RemoveRole(target, "manager", CancellationToken.None, previous);
+
+        assign.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(StatusCodes.Status409Conflict);
+        remove.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(StatusCodes.Status409Conflict);
+        await _userManagement.DidNotReceive().AssignRoleAsync(target, Arg.Any<Guid>(), "manager", Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await _userManagement.DidNotReceive().RemoveRoleAsync(target, Arg.Any<Guid>(), "manager", Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
     #region AssignRole
 
     [Fact]
@@ -233,7 +250,7 @@ public class UsersControllerAdditionalTests
         _organizationService.GetUserOrganizationsAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new List<OrganizationDto> { new(_tenantGuid, "Test Org", null, 1) });
 
-        ActionResult result = await _controller.AssignRole(userId, request, CancellationToken.None);
+        ActionResult result = await _controller.AssignRole(userId, request, CancellationToken.None, _tenantGuid);
 
         result.Should().BeOfType<NoContentResult>();
         await _userManagement.Received(1).AssignRoleAsync(userId, _tenantGuid, "manager", Arg.Any<Guid>(), Arg.Any<CancellationToken>());
@@ -263,7 +280,7 @@ public class UsersControllerAdditionalTests
         _organizationService.GetUserOrganizationsAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new List<OrganizationDto> { new(_tenantGuid, "Test Org", null, 1) });
 
-        ActionResult result = await _controller.RemoveRole(userId, "editor", CancellationToken.None);
+        ActionResult result = await _controller.RemoveRole(userId, "editor", CancellationToken.None, _tenantGuid);
 
         result.Should().BeOfType<NoContentResult>();
         await _userManagement.Received(1).RemoveRoleAsync(userId, _tenantGuid, "editor", Arg.Any<Guid>(), Arg.Any<CancellationToken>());

@@ -7362,7 +7362,7 @@
           "Organizations"
         ],
         "summary": "Find the resolved tenant organization.",
-        "description": "Requires OrganizationsRead. Searches organization names and pages results in name order before retaining only\nthe resolved tenant, so the response contains at most one organization and can be empty. first is the\nzero-based offset and max is the result limit before this tenant filter.",
+        "description": "Requires OrganizationsRead. Filters the resolved tenant by name before applying the offset and limit.",
         "operationId": "OrganizationsGetAll",
         "parameters": [
           {
@@ -11089,6 +11089,14 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "expectedOrganizationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "requestBody": {
@@ -11111,6 +11119,16 @@
             "description": "No Content",
             "content": {
               "application/json": {}
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
             }
           },
           "400": {
@@ -11201,6 +11219,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "expectedOrganizationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -11212,6 +11238,16 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -17181,6 +17217,16 @@
           },
           "isOwner": {
             "type": "boolean"
+          },
+          "isCurrent": {
+            "type": "boolean",
+            "default": false
+          },
+          "domain": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "description": "An active membership's organization, including its slug for navigation."
@@ -17479,6 +17525,10 @@
               "null",
               "string"
             ]
+          },
+          "isArchived": {
+            "type": "boolean",
+            "default": false
           }
         },
         "description": "Organization details, including the platform suspension reason visible to its admins."

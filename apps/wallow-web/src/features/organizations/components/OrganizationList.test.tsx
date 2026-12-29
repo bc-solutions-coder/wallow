@@ -55,11 +55,11 @@ describe("OrganizationList", () => {
     renderWithWallow(<OrganizationList />, { harness });
 
     const empty = page.getByTestId("organizations-empty-state");
-    await expect.element(empty).toHaveTextContent("No organizations yet.");
+    await expect.element(empty).toHaveTextContent("No active organization.");
     await expect
       .element(empty)
       .toHaveTextContent(
-        "Nothing belongs here yet. Get started by creating your first organization.",
+        "Switch to a membership in My Organizations or create an organization below.",
       );
     expect(page.getByTestId("organization-item").elements()).toHaveLength(0);
   });

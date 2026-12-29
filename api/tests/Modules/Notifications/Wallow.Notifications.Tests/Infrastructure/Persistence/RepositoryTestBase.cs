@@ -16,15 +16,15 @@ public abstract class RepositoryTestBase : IDisposable
 
     protected RepositoryTestBase()
     {
-        ITenantContext tenantContext = Substitute.For<ITenantContext>();
-        tenantContext.TenantId.Returns(_testTenantId);
-
         DbContextOptions<NotificationsDbContext> options = new DbContextOptionsBuilder<NotificationsDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .UseSqlite("Data Source=:memory:")
             .Options;
 
         Context = new NotificationsDbContext(options);
         Context.SetTenant(_testTenantId);
+        // Keep the per-test database alive for relational bulk updates and deletes.
+        Context.Database.OpenConnection();
+        Context.Database.EnsureCreated();
     }
 
     protected void SetTenantId<TEntity>(TEntity entity) where TEntity : class, ITenantScoped

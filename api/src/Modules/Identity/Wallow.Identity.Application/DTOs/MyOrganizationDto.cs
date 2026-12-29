@@ -7,4 +7,6 @@ public record MyOrganizationDto(
     Guid OrganizationId,
     string Name,
     string Slug,
-    bool IsOwner);
+    bool IsOwner,
+    bool IsCurrent = false,
+    string? Domain = null);

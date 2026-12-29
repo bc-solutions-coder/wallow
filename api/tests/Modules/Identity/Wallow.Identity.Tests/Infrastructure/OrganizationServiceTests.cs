@@ -94,6 +94,23 @@ public sealed class OrganizationServiceTests : IDisposable
         => _membershipRepository.GetAsync(userId, orgId);
 
     [Fact]
+    public async Task CreateOrganizationAsync_ReloadsDomainAndArchiveState()
+    {
+        _organizationRepository.When(r => r.Add(Arg.Any<Organization>()))
+            .Do(call => _dbContext.Organizations.Add(call.Arg<Organization>()));
+        Guid id = await _sut.CreateOrganizationAsync("Acme", "acme.example", ct: TestContext.Current.CancellationToken);
+        _dbContext.ChangeTracker.Clear();
+        Organization saved = await _dbContext.Organizations.IgnoreQueryFilters().SingleAsync(TestContext.Current.CancellationToken);
+        saved.Archive(Guid.NewGuid(), TimeProvider.System);
+        _organizationRepository.GetByIdAsync(saved.Id, Arg.Any<CancellationToken>()).Returns(saved);
+
+        OrganizationDto? dto = await _sut.GetOrganizationByIdAsync(id, TestContext.Current.CancellationToken);
+
+        dto!.Domain.Should().Be("acme.example");
+        dto.IsArchived.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task CreateOrganizationAsync_WithValidName_CreatesAndPublishesEvent()
     {
         _organizationRepository

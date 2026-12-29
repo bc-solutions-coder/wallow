@@ -22,26 +22,19 @@ FROM --platform=$BUILDPLATFORM node:24-slim AS build
 RUN corepack enable
 WORKDIR /repo
 
-# Manifests first so the install layer caches on dependency changes rather than
-# on every source edit. Unlike the product apps, this app needs only three
-# workspace packages: sdk and api-errors (its runtime workspace deps; the SDK's
-# every failure is api-errors' `ApiFailure`) and config (the build-time vite
-# preset). pnpm prunes the lockfile to the projects present.
-COPY package.json pnpm-workspace.yaml pnpm-lock.yaml .pnpmfile.mjs .npmrc tsconfig.base.json tsconfig.build.base.json ./
-COPY packages/api-errors/package.json packages/api-errors/
-COPY packages/config/package.json packages/config/
-COPY packages/sdk/package.json packages/sdk/
-COPY apps/minimal-app/package.json apps/minimal-app/
+# Keep the same dependency layer across all three Node builds. --parents
+# preserves pnpm's workspace layout without a layer per package or a manual
+# list of transitive workspace dependencies.
+COPY --parents package.json pnpm-workspace.yaml pnpm-lock.yaml .pnpmfile.mjs .npmrc tsconfig.base.json tsconfig.build.base.json packages/*/package.json apps/*/package.json ./
 
-RUN pnpm install --frozen-lockfile
+# Corepack and pnpm both need the proxy during install. Keep private CA
+# material in an optional BuildKit secret, outside the image and build context.
+RUN --mount=type=secret,id=proxy_ca \
+    if [ -f /run/secrets/proxy_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/proxy_ca; fi && \
+    NODE_USE_ENV_PROXY=1 pnpm install --frozen-lockfile
 
-# Source next. In-repo every @bc-solutions-coder/* exports map resolves to the
-# package's src/, so the app's `vite build` compiles workspace package source
-# directly — nothing is pre-built.
-COPY packages/api-errors packages/api-errors
-COPY packages/config packages/config
-COPY packages/sdk packages/sdk
-COPY apps/minimal-app apps/minimal-app
+# Workspace exports resolve to source, including styles/branding.json.
+COPY --parents packages apps/minimal-app ./
 
 # One build emits BOTH environments into .output/: .output/server/index.mjs is
 # the entrypoint below and .output/public holds the client bundle.

@@ -17,12 +17,6 @@ import { MemberRoles } from "./MemberRoles";
  * Member role management: roster + roles, assign/remove mutations, and the
  * own-org gate.
  *
- * The backend's `UsersController.AssignRole`/`RemoveRole` write to the
- * caller's AMBIENT tenant regardless of `orgId`, so `organizationsGetAll` (the
- * only read the backend scopes to the caller's own memberships) decides
- * whether any mutation control renders at all — that gate, not the roster
- * itself, is what most of this file exercises.
- *
  * `organization-member-role-role-name` is the SAME testid on every row's
  * assign form, so any test that drives it via `chooseOption` uses a
  * single-member fixture.
@@ -62,6 +56,30 @@ describe("MemberRoles", () => {
     harness = createSdkHarness();
   });
 
+  it.each(["organization", "catalog"])(
+    "keeps the roster read-only on a failed %s read and allows retry",
+    async (source) => {
+      const error = failsWith({ title: "Unavailable" }, 503);
+      routeHarness(harness, {
+        "GET /v1/identity/organizations/o1/members": oneMember,
+        "GET /v1/identity/organizations": source === "organization" ? error : [ownOrg],
+        "GET /v1/identity/roles": source === "catalog" ? error : roleCatalog,
+      });
+      renderWithWallow(<MemberRoles orgId="o1" />, { harness });
+      const banner = page.getByTestId(`member-roles-${source}-error`);
+      await expect.element(banner).toBeVisible();
+      await expect.element(page.getByTestId("member-role-item")).toBeVisible();
+      expect(page.getByTestId("member-role-remove").elements()).toHaveLength(0);
+      expect(page.getByTestId("member-roles-foreign-org").elements()).toHaveLength(0);
+      routeHarness(harness, {
+        "GET /v1/identity/organizations": [ownOrg],
+        "GET /v1/identity/roles": roleCatalog,
+      });
+      await userEvent.click(banner.getByRole("button"));
+      await expect.element(page.getByTestId("member-role-remove")).toBeVisible();
+    },
+  );
+
   it("renders each active member with their role names", async () => {
     routeHarness(harness, {
       "GET /v1/identity/organizations/o1/members": twoMembers,
@@ -96,7 +114,7 @@ describe("MemberRoles", () => {
       const call = harness.calls.find(
         (c) => c.method === "POST" && c.path === "/api/v1/identity/users/u1/roles",
       );
-      expect(call).toBeDefined();
+      expect(call?.url).toContain("expectedOrganizationId=o1");
       expect(call?.body).toEqual({ roleName: "admin" });
     });
   });
@@ -137,7 +155,7 @@ describe("MemberRoles", () => {
       const call = harness.calls.find(
         (c) => c.method === "DELETE" && c.path === "/api/v1/identity/users/u1/roles/user",
       );
-      expect(call).toBeDefined();
+      expect(call?.url).toContain("expectedOrganizationId=o1");
     });
   });
 

@@ -14,7 +14,7 @@ import { RootErrorBoundary } from "./routes/__root";
  * `/api` proxy on this same origin. Spelled out rather than imported from the
  * SDK's `WALLOW_API_MOUNT`, which ships on the Node-only `./server` entry.
  */
-const BROWSER_API_BASE_URL = "/api";
+const API_MOUNT = "/api";
 
 /**
  * The request's SDK off Start's global context, or `undefined` when there is no
@@ -41,10 +41,10 @@ function readRequestSdk(): WallowSdk | undefined {
  * On the server that SDK comes from the global request middleware in `start.ts`,
  * the only place the inbound cookie is in scope; off a request (the browser, and
  * the specs that drive this factory directly) there is nothing to forward, so it
- * mints a same-origin instance against the BFF proxy. `globalThis.location` is
- * deliberately not consulted for that fallback: a relative base is what the
- * browser wants anyway, and Node — where the node-project route specs run — has
- * no `location` to read.
+ * mints a same-origin instance against the BFF proxy. Generated query keys
+ * include the SDK base URL, so the browser must use the same absolute origin
+ * and API mount as start.ts. Without a location or a request (Node tests),
+ * only the API mount is available.
  *
  * `setupRouterSsrQueryIntegration` owns the dehydrate/hydrate handoff of the
  * React Query cache across the SSR boundary and installs the single
@@ -76,7 +76,9 @@ export function getRouter() {
   const queryClient: QueryClient = createQueryClient({
     onUnhandledFailure: reportUnhandledFailure,
   });
-  const sdk: WallowSdk = readRequestSdk() ?? createWallowSdk({ baseUrl: BROWSER_API_BASE_URL });
+  const sdk: WallowSdk =
+    readRequestSdk() ??
+    createWallowSdk({ baseUrl: `${globalThis.location?.origin ?? ""}${API_MOUNT}` });
 
   const router = createTanStackRouter({
     routeTree,

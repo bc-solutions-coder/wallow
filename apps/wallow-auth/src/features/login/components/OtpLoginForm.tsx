@@ -6,7 +6,8 @@ import { z } from "zod";
 import { accountSendOtpMutation, accountVerifyOtpMutation } from "../api";
 import { GENERIC_MESSAGE } from "../auth-result";
 import { OTP_BLANK_CODE_MESSAGE, OTP_BLANK_EMAIL_MESSAGE, otpWasSent } from "../otp-result";
-import type { LoginPanelProps } from "../panel";
+import { LOGIN_MUTATION_KEY, type LoginPanelProps } from "../panel";
+import { PasswordlessStep } from "./PasswordlessStep";
 
 /**
  * The OTP tab of the login screen (Wallow-vec7.3.13 / 2.8c), ported from the
@@ -165,9 +166,15 @@ export function OtpLoginForm({ onAuthResult, onError, onFailure }: OtpLoginFormP
    */
   const [sent, setSent] = useState(false);
 
-  const sendMutation = useMutation(accountSendOtpMutation({ client: sdk.client }));
+  const sendMutation = useMutation({
+    ...accountSendOtpMutation({ client: sdk.client }),
+    mutationKey: LOGIN_MUTATION_KEY,
+  });
 
-  const verifyMutation = useMutation(accountVerifyOtpMutation({ client: sdk.client }));
+  const verifyMutation = useMutation({
+    ...accountVerifyOtpMutation({ client: sdk.client }),
+    mutationKey: LOGIN_MUTATION_KEY,
+  });
 
   const sendForm = useAppForm<SendValues>({
     schema: sendSchema,
@@ -255,5 +262,18 @@ export function OtpLoginForm({ onAuthResult, onError, onFailure }: OtpLoginFormP
     },
   });
 
-  return sent ? <VerifyFields form={verifyForm} /> : <SendFields form={sendForm} />;
+  return (
+    <PasswordlessStep
+      sent={sent}
+      pending={verifyMutation.isPending}
+      restartLabel="Change email or request another code"
+      onRestart={() => {
+        verifyForm.reset();
+        onError(null);
+        setSent(false);
+      }}
+    >
+      {sent ? <VerifyFields form={verifyForm} /> : <SendFields form={sendForm} />}
+    </PasswordlessStep>
+  );
 }

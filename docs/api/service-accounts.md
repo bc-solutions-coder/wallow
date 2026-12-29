@@ -21,7 +21,7 @@ Use service accounts for automated systems, background jobs, external integratio
 A service account is one of an organization's **clients**, registered on the same route as a
 developer application with `kind: "service-account"`. The caller needs `OrganizationClientsManage`
 in that organization — an organization admin has it through their role. The wallow-web
-organization page offers the same registration as a two-step form (Basics → Scopes) and shows the
+organization page offers the same registration as a three-step form (Basics → Scopes → Review) and shows the
 env block below when it completes.
 
 ```http

@@ -450,13 +450,49 @@ describe("LoginScreen password-reset notice", () => {
 });
 
 describe("LoginScreen password tab", () => {
-  it("links to the forgot-password screen", async () => {
-    await renderScreen();
+  it("fits the sign-in methods in a phone card", async () => {
+    await page.viewport(320, 640);
+    renderWithClient(
+      <div className="w-full px-4">
+        <LoginScreen />
+      </div>,
+    );
+    const tabs = page.getByRole("tablist", { name: "Sign-in method" });
+    await expect.element(tabs).toBeVisible();
+    expect(tabs.element().scrollWidth).toBeLessThanOrEqual(tabs.element().clientWidth);
+  });
 
+  it("keeps a pending password attempt on its tab until it settles", async () => {
+    const reply = Promise.withResolvers<Response>();
+    loginReply = () => reply.promise;
+    await renderScreen();
+    await submitCredentials(userEvent.setup());
+    const otp = page.getByTestId("login-tab-otp");
+    await expect.element(otp).toHaveAttribute("data-disabled");
+    reply.resolve(Response.json({}, { status: UNAUTHORIZED_STATUS }));
+    await expect.element(page.getByTestId("login-error")).toBeInTheDocument();
+    await userEvent.click(otp);
+    await expect.element(otp).toHaveAttribute("aria-selected", "true");
+    expect(page.getByTestId("login-error").query()).toBeNull();
+  });
+
+  it("passes the original login destination through recovery as one parameter", async () => {
+    await renderScreen();
     await expect
       .element(page.getByTestId("login-forgot-password"))
-      .toHaveAttribute("href", "/forgot-password");
+      .toHaveAttribute("href", `/forgot-password?returnUrl=${encodeURIComponent(RETURN_URL)}`);
   });
+
+  it.each([undefined, "", EVIL_RETURN_URL, "//other.test"])(
+    "drops unsafe or absent recovery context %s",
+    async (returnUrl) => {
+      await renderScreen({ returnUrl });
+
+      await expect
+        .element(page.getByTestId("login-forgot-password"))
+        .toHaveAttribute("href", "/forgot-password");
+    },
+  );
 
   it("refuses a blank email and password without calling the API", async () => {
     const user = userEvent.setup();

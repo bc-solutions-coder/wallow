@@ -17,7 +17,14 @@
  * (`{page}-{element}` kebab-case).
  */
 import { useMutation, useQuery, useQueryClient } from "@bc-solutions-coder/query";
-import { Button, ErrorBanner, FailureBanner, MutedText, Text } from "@bc-solutions-coder/ui";
+import {
+  AlertDialog,
+  Button,
+  ErrorBanner,
+  FailureBanner,
+  MutedText,
+  Text,
+} from "@bc-solutions-coder/ui";
 import { Link, useRouteContext } from "@tanstack/react-router";
 
 import {
@@ -39,7 +46,7 @@ import { OrganizationPlatformControls } from "./PlatformSuspension";
 function ManageLinks(props: { orgId: string }) {
   const { orgId } = props;
   return (
-    <div className="flex gap-3">
+    <div className="flex flex-wrap gap-3">
       <Button
         render={<Link to="/dashboard/organizations/$orgId/requests" params={{ orgId }} />}
         nativeButton={false}
@@ -78,7 +85,51 @@ function BackLink() {
   );
 }
 
-export function OrganizationDetail(props: { orgId: string }) {
+function ArchiveOrganization({
+  name,
+  pending,
+  onConfirm,
+}: {
+  name: string;
+  pending: boolean;
+  onConfirm: () => void;
+}) {
+  const confirmation = (
+    <AlertDialog.Popup>
+      <AlertDialog.Title>Archive {name}?</AlertDialog.Title>
+      <AlertDialog.Description>
+        Everyone will lose access. Reactivating the organization will not restore revoked
+        credentials.
+      </AlertDialog.Description>
+      <div className="mt-6 flex flex-wrap justify-end gap-2">
+        <AlertDialog.Close data-testid="organization-detail-archive-cancel">
+          Cancel
+        </AlertDialog.Close>
+        <AlertDialog.Close
+          variant="destructive"
+          data-testid="organization-detail-archive-confirm"
+          disabled={pending}
+          onClick={onConfirm}
+        >
+          Archive organization
+        </AlertDialog.Close>
+      </div>
+    </AlertDialog.Popup>
+  );
+  return (
+    <AlertDialog.Root>
+      <AlertDialog.Trigger disabled={pending} data-testid="organization-detail-archive">
+        {pending ? "Archiving…" : "Archive"}
+      </AlertDialog.Trigger>
+      <AlertDialog.Portal>
+        <AlertDialog.Backdrop />
+        {confirmation}
+      </AlertDialog.Portal>
+    </AlertDialog.Root>
+  );
+}
+
+export function OrganizationDetail(props: { orgId: string; signInHref?: string | undefined }) {
   const { orgId } = props;
   const { sdk } = useRouteContext({ from: "__root__" });
   const queryClient = useQueryClient();
@@ -87,9 +138,8 @@ export function OrganizationDetail(props: { orgId: string }) {
   );
   // Archive and reactivate each flip a field the LIST also renders, so both
   // sweep the whole Organizations tag rather than just this org's detail.
-  const invalidateOrganizations = (): void => {
-    void queryClient.invalidateQueries(queriesWithTag("Organizations"));
-  };
+  const invalidateOrganizations = () =>
+    queryClient.invalidateQueries(queriesWithTag("Organizations"));
   const archive = useMutation({
     ...organizationsArchiveMutation({ client: sdk.client }),
     onSuccess: invalidateOrganizations,
@@ -110,19 +160,67 @@ export function OrganizationDetail(props: { orgId: string }) {
     return (
       <div className="space-y-8">
         <BackLink />
-        <FailureBanner data-testid="organization-detail-error" error={error} onRetry={refetch} />
+        <FailureBanner
+          data-testid="organization-detail-error"
+          signInHref={props.signInHref}
+          error={error}
+          onRetry={refetch}
+        />
       </div>
     );
   }
 
   const org = data;
 
+  const administration = (
+    <section className="space-y-3 border-t border-border pt-6">
+      <Text as="h2" variant="subheading">
+        Organization administration
+      </Text>
+      <div className="flex flex-wrap items-center gap-3">
+        {org.isArchived ? (
+          <Button
+            type="button"
+            variant="secondary"
+            className="w-auto"
+            disabled={reactivate.isPending}
+            data-testid="organization-detail-reactivate"
+            onClick={() => {
+              reactivate.mutate({ path: { id: orgId } });
+            }}
+          >
+            {reactivate.isPending ? "Reactivating…" : "Reactivate"}
+          </Button>
+        ) : (
+          <ArchiveOrganization
+            key={orgId}
+            name={org.name}
+            pending={archive.isPending}
+            onConfirm={() => {
+              archive.mutate({ path: { id: orgId } });
+            }}
+          />
+        )}
+        <OrganizationPlatformControls
+          orgId={orgId}
+          suspended={typeof org.platformSuspendedAt === "string"}
+        />
+        <DeleteOrganizationDialog orgId={orgId} orgName={org.name} />
+      </div>
+    </section>
+  );
+
   // A plain column, not one giant card: each section below owns its own card
   // surface, so wrapping the page in a `Card` would nest card inside card.
   return (
     <div className="space-y-8">
       <BackLink />
-      <Text as="h1" variant="title" data-testid="organization-detail-heading">
+      <Text
+        as="h1"
+        variant="title"
+        className="wrap-anywhere"
+        data-testid="organization-detail-heading"
+      >
         {org.name}
       </Text>
 
@@ -132,41 +230,17 @@ export function OrganizationDetail(props: { orgId: string }) {
         </ErrorBanner>
       ) : null}
 
-      <div className="flex gap-3">
-        <Button
-          type="button"
-          variant="destructive"
-          className="w-auto"
-          data-testid="organization-detail-archive"
-          onClick={() => {
-            archive.mutate({ path: { id: orgId } });
-          }}
-        >
-          Archive
-        </Button>
-        <Button
-          type="button"
-          variant="secondary"
-          className="w-auto"
-          data-testid="organization-detail-reactivate"
-          onClick={() => {
-            reactivate.mutate({ path: { id: orgId } });
-          }}
-        >
-          Reactivate
-        </Button>
-        <OrganizationPlatformControls
-          orgId={orgId}
-          suspended={typeof org.platformSuspendedAt === "string"}
-        />
-        <DeleteOrganizationDialog orgId={orgId} orgName={org.name} />
-      </div>
-
-      <ManageLinks orgId={orgId} />
-
-      <MemberList orgId={orgId} />
-
-      <OrganizationClients orgId={orgId} />
+      {org.domain ? <MutedText>{org.domain}</MutedText> : null}
+      {org.isArchived ? (
+        <MutedText role="status">This organization is archived.</MutedText>
+      ) : (
+        <>
+          <OrganizationClients orgId={orgId} signInHref={props.signInHref} />
+          <ManageLinks orgId={orgId} />
+          <MemberList orgId={orgId} />
+        </>
+      )}
+      {administration}
     </div>
   );
 }

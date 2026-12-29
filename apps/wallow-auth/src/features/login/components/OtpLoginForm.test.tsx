@@ -405,6 +405,24 @@ describe("LoginScreen OTP tab: sending", () => {
     expect(page.getByTestId("login-otp-email").query()).toBeNull();
   });
 
+  it("restores email focus and clears the old code when restarting OTP", async () => {
+    const user = userEvent.setup();
+    renderScreen();
+    await reachCodeForm(user);
+    const code = page.getByTestId("login-otp-code");
+    await expect.element(code).toHaveFocus();
+    await user.type(code, CODE);
+    await user.click(page.getByRole("button", { name: "Change email or request another code" }));
+    const email = page.getByTestId("login-otp-email");
+    await expect.element(email).toHaveFocus();
+    await expect.element(email).toHaveValue(EMAIL);
+    expect(callsTo(OTP_SEND_ENDPOINT)).toHaveLength(1);
+    await user.fill(email, "corrected@example.com");
+    await user.click(page.getByTestId("login-otp-send-submit"));
+    await expect.element(code).toHaveValue("");
+    expect(lastCallTo(OTP_SEND_ENDPOINT)?.body).toEqual({ email: "corrected@example.com" });
+  });
+
   it("shows the code form for an address with no account, revealing nothing", async () => {
     // ANTI-ENUMERATION. The API answers `200 { succeeded: true }` for an unknown
     // address specifically so this screen cannot be used to discover who has an

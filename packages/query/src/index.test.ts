@@ -26,11 +26,12 @@
  * project (`vitest.config.ts` is node-only for this package).
  */
 
-import { existsSync } from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import * as tanstack from "@tanstack/react-query";
+import { build } from "vite";
 import { describe, expect, it } from "vitest";
 
 import * as facade from "./index";
@@ -88,34 +89,44 @@ describe("@bc-solutions-coder/query facade surface", () => {
 });
 
 describe("@bc-solutions-coder/query built package", () => {
-  // Skip built-entry checks when dist is absent, such as before the first local build.
-  const distDir = join(packageDir, "dist");
-  const distEntry = join(distDir, "index.js");
-  const distIsMissing = !existsSync(distEntry);
-
-  it.skipIf(distIsMissing)(
+  it(
     "emits a bundle whose runtime surface matches the source barrel",
+    { timeout: 30_000 },
     async () => {
-      // Consumers import the BUILT entry the exports map names, never `src/`. The
-      // Vite lib build externalizes every bare specifier, so react-query must
-      // still arrive through a live `export *` in the emitted graph — if it were
-      // bundled instead, this list would still match while consumers silently got
-      // a second react-query copy.
-      const built = (await import(pathToFileURL(distEntry).href)) as Record<string, unknown>;
+      // Build beside this package so bare imports resolve exactly as in dist.
+      // Never consume stale output or interfere with a concurrent package build.
+      const outDir = await mkdtemp(join(packageDir, ".query-test-"));
+      try {
+        await build({
+          root: packageDir,
+          configFile: join(packageDir, "vite.config.ts"),
+          logLevel: "error",
+          build: { outDir },
+        });
+        const distEntry = join(outDir, "index.js");
+        // Consumers import the BUILT entry the exports map names, never `src/`. The
+        // Vite lib build externalizes every bare specifier, so react-query must
+        // still arrive through a live `export *` in the emitted graph — if it were
+        // bundled instead, this list would still match while consumers silently got
+        // a second react-query copy.
+        const built = (await import(pathToFileURL(distEntry).href)) as Record<string, unknown>;
 
-      expect(Object.keys(built).toSorted()).toEqual(Object.keys(facade).toSorted());
+        expect(Object.keys(built).toSorted()).toEqual(Object.keys(facade).toSorted());
 
-      // The anti-bundling guard, and the reason it names react-query's symbols
-      // rather than ours: an externalized `export *` yields the SAME bindings the
-      // installed package holds, so identity survives the build. A bundled second
-      // copy would not — it would satisfy the key-set check above and still hand
-      // consumers a rival `QueryClientProvider` context ("No QueryClient set").
-      // `createQueryClient` cannot serve here: it is this package's own code, which
-      // the lib build inlines into the bundle by definition, so it is a distinct
-      // function object across the src/dist boundary no matter what.
-      expect(built.QueryClient).toBe(tanstack.QueryClient);
-      expect(built.useQuery).toBe(tanstack.useQuery);
-      expect(typeof built.createQueryClient).toBe("function");
+        // The anti-bundling guard, and the reason it names react-query's symbols
+        // rather than ours: an externalized `export *` yields the SAME bindings the
+        // installed package holds, so identity survives the build. A bundled second
+        // copy would not — it would satisfy the key-set check above and still hand
+        // consumers a rival `QueryClientProvider` context ("No QueryClient set").
+        // `createQueryClient` cannot serve here: it is this package's own code, which
+        // the lib build inlines into the bundle by definition, so it is a distinct
+        // function object across the src/dist boundary no matter what.
+        expect(built.QueryClient).toBe(tanstack.QueryClient);
+        expect(built.useQuery).toBe(tanstack.useQuery);
+        expect(typeof built.createQueryClient).toBe("function");
+      } finally {
+        await rm(outDir, { recursive: true, force: true });
+      }
     },
   );
 });

@@ -1,3 +1,4 @@
+import { useHydrated } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { forkBranding, type ResolvedBranding } from "@bc-solutions-coder/styles";
@@ -10,6 +11,7 @@ import {
 
 import { appIconUrl, forkResolvedBranding } from "../lib/branding";
 import { forkLinks } from "../lib/fork-links";
+import { ReadyIndicator } from "./ready-indicator";
 
 /**
  * The footer rule plus the fork attribution beneath the page body. The
@@ -30,12 +32,7 @@ function ForkFooter() {
   );
 }
 
-/**
- * The theme control, on its own row ABOVE the branded heading. wallow-auth has
- * no nav, so this layout is the app's only shared home for it — and the `<h1>`
- * below is `FocusOnNavigate`'s route-change focus target, so a control placed
- * inside it would be announced as part of every screen's name.
- */
+/** Keep the global theme control outside the task and its heading. */
 function ThemeControl() {
   return (
     <div className="flex justify-end mb-2">
@@ -59,6 +56,8 @@ export interface AuthLayoutProps {
    * attribution line.
    */
   readonly organizationName?: string | null;
+  /** A route loading placeholder cannot accept input yet. */
+  readonly pending?: boolean;
   readonly children?: ReactNode;
 }
 
@@ -78,7 +77,15 @@ export interface AuthLayoutProps {
  * `text-muted-foreground`, ...) are emitted into the document head by the root
  * route from the same {@link ResolvedBranding}; see `routes/__root.tsx`.
  */
-export function AuthLayout({ branding, organizationName, children }: AuthLayoutProps): ReactNode {
+export function AuthLayout({
+  branding,
+  organizationName,
+  pending = false,
+  children,
+}: AuthLayoutProps): ReactNode {
+  // The document shell can hydrate ahead of its route. Protect the server-rendered
+  // controls until React has attached their handlers or an early edit can be lost.
+  const ready = useHydrated() && !pending;
   const resolved: ResolvedBranding = branding ?? forkResolvedBranding;
 
   return (
@@ -91,7 +98,14 @@ export function AuthLayout({ branding, organizationName, children }: AuthLayoutP
         organizationName={organizationName}
         data-testid="auth-header"
       />
-      {children}
+      <main>
+        {/* Disable native controls only. Links and static content remain available
+            to keyboard and screen reader users while the scripts load. */}
+        <fieldset className="contents" disabled={!ready} role="presentation">
+          {children}
+        </fieldset>
+      </main>
+      {ready ? <ReadyIndicator /> : null}
       <ForkFooter />
     </CenteredCardLayout>
   );

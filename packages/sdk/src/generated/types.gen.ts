@@ -664,6 +664,8 @@ export type MyOrganizationDto = {
     name: string;
     slug: string;
     isOwner: boolean;
+    isCurrent?: boolean;
+    domain?: null | string;
 };
 
 /**
@@ -766,6 +768,7 @@ export type OrganizationDto = {
     memberCount: number | string;
     platformSuspendedAt?: null | string;
     platformSuspensionReason?: null | string;
+    isArchived?: boolean;
 };
 
 /**
@@ -892,7 +895,7 @@ export type PresignedUrlResponse = {
  * Response 400 from GET /v1/identity/auth/keys: List the current user's unrevoked API keys.
  * Response 401 from GET /v1/identity/auth/keys: List the current user's unrevoked API keys.
  * Response 403 from GET /v1/identity/auth/keys: List the current user's unrevoked API keys.
- * Also used by 825 other endpoint/status combinations.
+ * Also used by 827 other endpoint/status combinations.
  */
 export type ProblemDetails = {
     type: null | string;
@@ -9639,7 +9642,9 @@ export type UsersAssignRoleData = {
     path: {
         userId: string;
     };
-    query?: never;
+    query?: {
+        expectedOrganizationId?: string;
+    };
     url: '/v1/identity/users/{userId}/roles';
 };
 
@@ -9666,6 +9671,10 @@ export type UsersAssignRoleErrors = {
      * Not Found
      */
     404: ProblemDetails;
+    /**
+     * Conflict
+     */
+    409: ProblemDetails;
     /**
      * Too Many Requests
      */
@@ -9709,7 +9718,9 @@ export type UsersRemoveRoleData = {
         userId: string;
         roleName: string;
     };
-    query?: never;
+    query?: {
+        expectedOrganizationId?: string;
+    };
     url: '/v1/identity/users/{userId}/roles/{roleName}';
 };
 
@@ -9736,6 +9747,10 @@ export type UsersRemoveRoleErrors = {
      * Not Found
      */
     404: ProblemDetails;
+    /**
+     * Conflict
+     */
+    409: ProblemDetails;
     /**
      * Too Many Requests
      */

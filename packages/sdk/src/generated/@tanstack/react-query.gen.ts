@@ -1711,9 +1711,7 @@ export const organizationClientsDisableObservabilityMutation = (options?: Partia
  *
  * Builds the cache key for this query without sending a request.
  *
- * Requires OrganizationsRead. Searches organization names and pages results in name order before retaining only
- * the resolved tenant, so the response contains at most one organization and can be empty. first is the
- * zero-based offset and max is the result limit before this tenant filter.
+ * Requires OrganizationsRead. Filters the resolved tenant by name before applying the offset and limit.
  */
 export const organizationsGetAllQueryKey = (options?: Options<OrganizationsGetAllData>) => createQueryKey('organizationsGetAll', options, false, ['Organizations']);
 
@@ -1722,9 +1720,7 @@ export const organizationsGetAllQueryKey = (options?: Options<OrganizationsGetAl
  *
  * Builds TanStack Query options with the request function and cache key.
  *
- * Requires OrganizationsRead. Searches organization names and pages results in name order before retaining only
- * the resolved tenant, so the response contains at most one organization and can be empty. first is the
- * zero-based offset and max is the result limit before this tenant filter.
+ * Requires OrganizationsRead. Filters the resolved tenant by name before applying the offset and limit.
  */
 export const organizationsGetAllOptions = (options?: Options<OrganizationsGetAllData>) => queryOptions<OrganizationsGetAllResponse, OrganizationsGetAllError, OrganizationsGetAllResponse, ReturnType<typeof organizationsGetAllQueryKey>>({
     queryFn: async ({ queryKey, signal }) => await organizationsGetAll({

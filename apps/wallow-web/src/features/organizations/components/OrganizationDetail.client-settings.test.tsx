@@ -205,6 +205,21 @@ describe("OrganizationDetail client settings editor", () => {
   });
 });
 
+async function completeRegistration(): Promise<void> {
+  await userEvent.fill(
+    page.getByTestId("organization-detail-register-post-logout-redirect-uris"),
+    "https://app.example/bye",
+  );
+  await userEvent.click(page.getByTestId("organization-detail-register-next"));
+  await userEvent.click(page.getByTestId("organization-detail-register-next"));
+  await userEvent.click(page.getByTestId("organization-detail-register-next"));
+  await userEvent.click(page.getByTestId("organization-detail-register-submit"));
+
+  await expect
+    .element(page.getByTestId("organization-detail-register-success"))
+    .toBeInTheDocument();
+}
+
 describe("register stepper refresh-token lifetime", () => {
   beforeEach(() => {
     harness = createSdkHarness();
@@ -228,11 +243,7 @@ describe("register stepper refresh-token lifetime", () => {
       page.getByTestId("organization-detail-register-redirect-uris"),
       "https://app.example/cb",
     );
-    await userEvent.click(page.getByTestId("organization-detail-register-submit"));
-
-    await expect
-      .element(page.getByTestId("organization-detail-register-success"))
-      .toBeInTheDocument();
+    await completeRegistration();
     const post = harness.calls.find(
       (call) => call.method === "POST" && call.path.endsWith("/organizations/o1/clients"),
     );
@@ -255,11 +266,7 @@ describe("register stepper refresh-token lifetime", () => {
     await userEvent.click(
       page.getByTestId("organization-detail-register-backchannel-logout-session-required"),
     );
-    await userEvent.click(page.getByTestId("organization-detail-register-submit"));
-
-    await expect
-      .element(page.getByTestId("organization-detail-register-success"))
-      .toBeInTheDocument();
+    await completeRegistration();
     const post = harness.calls.find(
       (call) => call.method === "POST" && call.path.endsWith("/organizations/o1/clients"),
     );
@@ -279,11 +286,7 @@ describe("register stepper refresh-token lifetime", () => {
       page.getByTestId("organization-detail-register-redirect-uris"),
       "https://app.example/cb",
     );
-    await userEvent.click(page.getByTestId("organization-detail-register-submit"));
-
-    await expect
-      .element(page.getByTestId("organization-detail-register-success"))
-      .toBeInTheDocument();
+    await completeRegistration();
     const post = harness.calls.find(
       (call) => call.method === "POST" && call.path.endsWith("/organizations/o1/clients"),
     );

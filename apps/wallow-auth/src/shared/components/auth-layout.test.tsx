@@ -26,6 +26,23 @@ const clientBranding: ResolvedBranding = mergeClientBranding(forkBranding, {
 });
 
 describe("AuthLayout", () => {
+  it("keeps links accessible and controls disabled until the route is ready", async () => {
+    const content = (
+      <>
+        <a href="/privacy">Privacy</a>
+        <input aria-label="Email" />
+      </>
+    );
+    const view = await render(<AuthLayout pending>{content}</AuthLayout>);
+    expect(document.body.dataset.appReady).toBeUndefined();
+    await expect.element(page.getByRole("link", { name: "Privacy" })).toBeVisible();
+    await expect.element(page.getByRole("textbox")).toBeDisabled();
+
+    await view.rerender(<AuthLayout>{content}</AuthLayout>);
+    expect(document.body.dataset.appReady).toBe("true");
+    await expect.element(page.getByRole("textbox")).toBeEnabled();
+  });
+
   it("falls back to the fork's branding when no client is identified", async () => {
     await render(<AuthLayout />);
 
@@ -35,11 +52,7 @@ describe("AuthLayout", () => {
     expect(page.getByText(forkBranding.tagline).element()).toBeDefined();
   });
 
-  it("leaves its heading reachable by FocusOnNavigate and unreachable by Tab", async () => {
-    // `FocusOnNavigate` moves focus to the page's `<h1>` after each client-side
-    // navigation, and a bare heading is not focusable — hence `tabindex="-1"`,
-    // which also keeps it out of the Tab order. `Text` spreads its rest props,
-    // so both attributes land on the heading itself rather than on a wrapper.
+  it("keeps the brand heading out of the tab order", async () => {
     await render(<AuthLayout />);
 
     const heading = page.getByRole("heading", { level: 1 }).element() as HTMLElement;
@@ -55,7 +68,7 @@ describe("AuthLayout", () => {
       </AuthLayout>,
     );
 
-    expect(page.getByTestId("login-form").element().textContent).toBe("sign in");
+    expect(page.getByRole("main").getByTestId("login-form").element().textContent).toBe("sign in");
   });
 
   it("headlines the client's branding when one is identified", async () => {

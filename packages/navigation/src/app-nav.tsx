@@ -7,7 +7,12 @@ import { NavigationMenu } from "@bc-solutions-coder/ui/navigation-menu";
 import { ThemeToggle } from "@bc-solutions-coder/ui/theme-toggle";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { useEffect } from "react";
+import { Drawer } from "@bc-solutions-coder/ui/drawer";
+import {
+  defaultNavControlIcons,
+  defaultNavControlLabels,
+  type NavIconComponent,
+} from "./nav-icons";
 
 import type { NavDestination, NavRequirement } from "./destinations";
 import { useNavStore } from "./nav-store";
@@ -135,6 +140,8 @@ const railClass =
 
 /** What both the rail and the drawer need to render their contents. */
 interface NavContentProps {
+  closeLabel?: string;
+  closeIcon?: NavIconComponent;
   destinations: readonly NavDestination[];
   can: (requirement: NavRequirement) => boolean;
   testIdPrefix: string;
@@ -170,6 +177,24 @@ function NavRail(props: NavContentProps & { hideBelowMd?: boolean }) {
   );
 }
 
+function NavDrawerViewport(props: { testIdPrefix: string; content: ReactNode }) {
+  return (
+    <Drawer.Viewport side="left" className="right-auto w-64">
+      <Drawer.Popup
+        side="left"
+        id={`${props.testIdPrefix}-nav-drawer`}
+        data-testid={`${props.testIdPrefix}-nav-drawer`}
+        className="w-64 border-r-0 bg-sidebar text-sidebar-foreground"
+        finalFocus={() =>
+          document.querySelector<HTMLElement>(`#${CSS.escape(props.testIdPrefix)}-nav-mobile-menu`)
+        }
+      >
+        {props.content}
+      </Drawer.Popup>
+    </Drawer.Viewport>
+  );
+}
+
 /**
  * The mobile overlay drawer — expanded content, because a sheet over the page has
  * the room a rail does not. Navigating dismisses it, so it never covers the page
@@ -177,12 +202,15 @@ function NavRail(props: NavContentProps & { hideBelowMd?: boolean }) {
  */
 function NavDrawer(props: NavContentProps) {
   const closeMobileNav = useNavStore((state) => state.closeMobileNav);
-  return (
-    <div
-      id={`${props.testIdPrefix}-nav-drawer`}
-      data-testid={`${props.testIdPrefix}-nav-drawer`}
-      className="fixed inset-y-0 left-0 z-30 w-64 bg-sidebar text-sidebar-foreground flex flex-col"
-    >
+  const open = useNavStore((state) => state.isMobileNavOpen);
+  const CloseIcon = props.closeIcon ?? defaultNavControlIcons.close;
+  const closeLabel = props.closeLabel ?? defaultNavControlLabels.close;
+  const content = (
+    <Drawer.Content className="min-h-full p-0 gap-0">
+      <Drawer.Title className="sr-only">Navigation</Drawer.Title>
+      <Drawer.Close aria-label={closeLabel} className="self-end p-3 text-sidebar-foreground">
+        <CloseIcon aria-hidden="true" className="size-5" />
+      </Drawer.Close>
       <NavHeader>{props.renderHeader?.(true)}</NavHeader>
       <NavDestinationList
         destinations={props.destinations}
@@ -193,29 +221,32 @@ function NavDrawer(props: NavContentProps) {
       />
       <NavThemeToggle showLabel />
       <NavFooter showLabel>{props.renderFooter?.(true)}</NavFooter>
-    </div>
+    </Drawer.Content>
+  );
+  return (
+    <Drawer.Root
+      open={open}
+      swipeDirection="left"
+      onOpenChange={(next) => {
+        if (!next) {
+          closeMobileNav();
+        }
+      }}
+    >
+      <Drawer.Portal>
+        <Drawer.Backdrop
+          data-testid={`${props.testIdPrefix}-nav-backdrop`}
+          aria-label={closeLabel}
+          className="left-64"
+        />
+        <NavDrawerViewport testIdPrefix={props.testIdPrefix} content={content} />
+      </Drawer.Portal>
+    </Drawer.Root>
   );
 }
 
 export function AppNav(props: NavContentProps) {
   const isDesktop = useIsDesktop();
-  const isMobileNavOpen = useNavStore((state) => state.isMobileNavOpen);
-  const closeMobileNav = useNavStore((state) => state.closeMobileNav);
-
-  // Escape dismisses the drawer. The listener is re-registered per open state
-  // rather than gated with an early return so the effect has one exit path.
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (isMobileNavOpen && event.key === "Escape") {
-        closeMobileNav();
-      }
-    };
-    globalThis.addEventListener("keydown", onKeyDown);
-    return () => {
-      globalThis.removeEventListener("keydown", onKeyDown);
-    };
-  }, [isMobileNavOpen, closeMobileNav]);
-
   // No viewport observed yet (server render, first hydration render): hand the
   // breakpoint to CSS instead of guessing one. The drawer is not a candidate
   // here — it opens only from a control the visitor has not been able to press.
@@ -223,7 +254,7 @@ export function AppNav(props: NavContentProps) {
     return <NavRail {...props} hideBelowMd />;
   }
   if (!isDesktop) {
-    return isMobileNavOpen ? <NavDrawer {...props} /> : null;
+    return <NavDrawer {...props} />;
   }
   return <NavRail {...props} />;
 }

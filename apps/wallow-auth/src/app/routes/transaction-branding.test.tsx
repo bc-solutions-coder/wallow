@@ -144,9 +144,10 @@ describe("the fork-only screens never brand", () => {
 
 describe("the document head", () => {
   /** The root route's `head()` output for a given loader answer. */
-  async function headFor(authorizeContextAnswer: unknown) {
+  async function headFor(authorizeContextAnswer: unknown, routeId = "/login") {
     return await rootRoute.options.head?.({
       loaderData: { authorizeContext: authorizeContextAnswer },
+      matches: [{ routeId }],
     } as never);
   }
 
@@ -159,13 +160,18 @@ describe("the document head", () => {
   it("keeps the fork's name outside a transaction", async () => {
     const head = await headFor(null);
 
-    expect(head?.meta).toContainEqual({ title: forkBranding.appName });
+    expect(head?.meta).toContainEqual({ title: `Sign in · ${forkBranding.appName}` });
   });
 
   it("keeps the fork's name for a first-party client", async () => {
     const head = await headFor(authorizeContext({ firstParty: true }));
 
-    expect(head?.meta).toContainEqual({ title: forkBranding.appName });
+    expect(head?.meta).toContainEqual({ title: `Sign in · ${forkBranding.appName}` });
+  });
+
+  it("names the current task while preserving the transaction brand", async () => {
+    const head = await headFor(authorizeContext(), "/register");
+    expect(head?.meta).toContainEqual({ title: `Create an account · ${CLIENT_NAME}` });
   });
 
   it("keeps the fork's favicon even on a client-branded transaction", async () => {

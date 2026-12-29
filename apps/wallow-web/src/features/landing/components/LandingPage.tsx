@@ -76,9 +76,9 @@ const features: readonly Feature[] = [
 ];
 
 const steps: readonly Step[] = [
-  { title: "Fork & Clone", command: "git clone your-fork" },
-  { title: "Start Infrastructure", command: "docker compose up -d" },
-  { title: "Run the API", command: "dotnet run" },
+  { title: "Install dependencies", command: "pnpm install" },
+  { title: "Start infrastructure", command: "pnpm backend:infra" },
+  { title: "Run the stack", command: "pnpm backend" },
 ];
 
 /**
@@ -247,8 +247,12 @@ function StepsBand() {
   return (
     <section className="bg-sidebar text-sidebar-foreground py-20 px-6">
       <div className="max-w-4xl mx-auto text-center">
-        <Text as="h2" variant="title" color="onSidebar" className="mb-12">
+        <Text as="h2" variant="title" color="onSidebar" className="mb-4">
           Get running in minutes
+        </Text>
+        <Text as="p" color="onSidebar" className="mb-12">
+          With .NET 10, Docker, Node 24 and pnpm installed, run these commands from the root of your
+          cloned repository.
         </Text>
         <StepsGrid />
       </div>
