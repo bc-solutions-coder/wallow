@@ -16,17 +16,17 @@
       ],
       "rollForward": false
     },
-    "ilspycmd": {
-      "version": "11.3.0.10298",
-      "commands": [
-        "ilspycmd"
-      ],
-      "rollForward": false
-    },
     "docfx": {
       "version": "2.82.0",
       "commands": [
         "docfx"
+      ],
+      "rollForward": false
+    },
+    "ilspycmd": {
+      "version": "11.3.0.10298",
+      "commands": [
+        "ilspycmd"
       ],
       "rollForward": false
     }
