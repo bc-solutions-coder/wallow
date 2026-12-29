@@ -216,9 +216,6 @@ try
         // Pin the application assembly when multiple test hosts share a process.
         opts.ApplicationAssembly = typeof(WallowModules).Assembly;
 
-        // Separate handlers have independent queues and retries; their execution order is unspecified.
-        opts.MultipleHandlerBehavior = MultipleHandlerBehavior.Separated;
-
         // Discover only host/shared handlers and assemblies declared by enabled modules.
         foreach (Assembly assembly in handlerAssemblies)
         {
