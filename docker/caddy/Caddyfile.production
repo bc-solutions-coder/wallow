@@ -1,0 +1,18 @@
+{
+	admin localhost:2019
+}
+
+{$WALLOW_SITE} {
+	encode zstd gzip
+	@api path /api /api/*
+	handle @api {
+		reverse_proxy wallow-api:8080
+	}
+	@auth path /auth /auth/*
+	handle @auth {
+		reverse_proxy wallow-auth:8080
+	}
+	handle {
+		reverse_proxy wallow-web:8080
+	}
+}
