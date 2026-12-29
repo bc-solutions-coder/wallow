@@ -10,6 +10,7 @@ cd "$work"
 tar xzf bundle.tgz
 [[ ! -e docker/.env.production && ! -e docker/.wallow ]]
 ./wallow init demo.example.org
+[[ $(stat -c %a docker/seed.local.json) == 644 && $(stat -c %a docker/.env.production) == 600 ]]
 if ./wallow init other.example.org || ./wallow check latest || ./wallow check 1.0.0; then
   echo "Bootstrap or preflight accepted unsafe input" >&2; exit 1
 fi
@@ -33,6 +34,9 @@ while read -r source target; do
   done
 done < <(jq -r '.images[] | select(.bundle != "docs") | [.tags["linux/amd64"], "wallow"+.repository_suffix] | @tsv' "$repo/.github/ci/publication.json")
 cleanup() {
+  if [[ $? != 0 ]]; then
+    dc logs --tail 80 wallow-seeder wallow-migrations wallow-api wallow-auth wallow-web | grep -Eio "[[:alnum:]_.]+Exception|permission denied|no such file or directory" | sort -u || true
+  fi
   dc ps -a
   dc -p "$project" down --volumes --remove-orphans
 }

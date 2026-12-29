@@ -17,6 +17,8 @@ case "$action" in
     [[ ! -e $envfile.new && ! -L $envfile.new && ! -e $envfile && ! -L $envfile && ! -e seed.local.json && ! -L seed.local.json ]] || die "Existing configuration found. Refusing to overwrite it."
     bash ../scripts/prod-secrets.sh "$envfile" >/dev/null
     sed "s|https://wallow.dev|https://$domain|g" seed.production.json > seed.local.json
+    # The non-root seeder must read this bind mount. Secrets stay in .env.production.
+    chmod 0644 seed.local.json
     sed -e "s|^WEB_PUBLIC_URL=.*|WEB_PUBLIC_URL=https://$domain|" \
         -e "s|^AUTH_PUBLIC_URL=.*|AUTH_PUBLIC_URL=https://$domain/auth|" \
         -e "s|^API_PUBLIC_URL=.*|API_PUBLIC_URL=https://$domain/api|" \
