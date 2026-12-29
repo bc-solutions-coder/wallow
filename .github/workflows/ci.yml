@@ -471,6 +471,16 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Install Playwright browser
         run: pnpm --filter ./apps/wallow-auth exec playwright install --with-deps chromium
+      - name: Package deployment files
+        run: ./scripts/deployment-bundle.sh wallow-deploy.tar.gz
+      - name: Upload deployment bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: wallow-deploy-${{ github.sha }}-${{ github.run_attempt }}
+          path: wallow-deploy.tar.gz
+          if-no-files-found: error
+      - name: Test production install, backup, update and rollback
+        run: ./scripts/ci/deployment-smoke.sh
       - name: Run E2E suites
         env:
           E2E_SKIP_IMAGE_BUILD: "1"
