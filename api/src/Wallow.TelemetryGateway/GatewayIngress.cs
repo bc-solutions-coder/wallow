@@ -107,12 +107,13 @@ public static class GatewayIngress
                     return Results.BadRequest();
                 }
 
-                byte[] payload = buffer.ToArray();
+                // The buffer stays alive through SendAsync. Forward only the written bytes.
+                ReadOnlyMemory<byte> payload = buffer.GetBuffer().AsMemory(0, checked((int)buffer.Length));
                 if (route == "/faro")
                 {
                     try
                     {
-                        JsonNode? node = JsonNode.Parse(payload);
+                        JsonNode? node = JsonNode.Parse(payload.Span);
                         if (node is not JsonObject faro || (faro["meta"] is not null && faro["meta"] is not JsonObject))
                         {
                             return Results.BadRequest();
@@ -142,7 +143,7 @@ public static class GatewayIngress
 
                 Uri destination = route == "/faro" ? faroCollector ?? new Uri(collector, "/collect") : new Uri(collector, route);
                 using HttpRequestMessage forwarded = new(HttpMethod.Post, destination);
-                forwarded.Content = new ByteArrayContent(payload);
+                forwarded.Content = new ReadOnlyMemoryContent(payload);
                 forwarded.Content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(mediaType);
                 if (collectorSecret is not null)
                 {
