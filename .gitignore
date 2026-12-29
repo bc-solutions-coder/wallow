@@ -134,3 +134,9 @@ __lintfixtures__/
 __pycache__/
 .ci-reports/
 .ci-tools/
+
+# Host-specific deployment files and offline backups
+docker/seed.local.json
+docker/.wallow/
+docker/.env.production.new
+wallow-deploy.tar.gz

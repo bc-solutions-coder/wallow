@@ -126,13 +126,9 @@ Under path-based routing the app serves everything — SSR HTML, client assets, 
 `/connect`, and `/.well-known` passthrough routes — under the `/auth` prefix, so the proxy
 forwards the full path unchanged.
 
-> **`AUTH_BASE_PATH` is a build input, not a runtime variable.** `vite build` bakes it into
-> every emitted asset URL, so the prefix is fixed when the image is built and setting it in the
-> container environment does nothing. Build with `--build-arg AUTH_BASE_PATH=/auth` (the
-> production compose file does this for you, which is why path-based deployments must
-> `up --build` rather than `pull`). The published `ghcr.io/bc-solutions-coder/wallow-auth`
-> image is built at root, so it suits subdomain routing as-is; served under `/auth` it returns
-> HTML pointing at `/assets/*` and every asset 404s.
+Compose selects `wallow-auth-path` for `AUTH_BASE_PATH=/auth` and
+`wallow-auth` for an empty prefix. Recreate the service when changing routing
+so Vite's asset URLs match the public path.
 
 ### wallow-web (Node BFF — apps/wallow-web)
 
@@ -462,7 +458,7 @@ schema.
 | -------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------- |
 | Proxy strips `/api`                                      | API routes return 404                        | Forward `/api` unstripped; the app removes it via `PathBase=/api`                   |
 | Proxy strips `/auth`                                     | Auth app routes 404                          | Forward `/auth` unstripped (no trailing slash on nginx `proxy_pass`; Caddy `handle`, not `handle_path`) |
-| Auth image built without `AUTH_BASE_PATH=/auth`          | Auth page loads but every asset 404s under `/auth` | Rebuild with `--build-arg AUTH_BASE_PATH=/auth` (`up --build`, not `pull`)     |
+| Auth image built without `AUTH_BASE_PATH=/auth`          | Auth page loads but every asset 404s under `/auth` | Set `AUTH_BASE_PATH=/auth` and recreate with the path image     |
 | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` missing on the API | OIDC redirects use `http://`; login fails    | Set it on the API service                                                           |
 | `OpenIddict__Issuer` / `OIDC_ISSUER` mismatch            | `redirect_uri` or issuer errors during login | Point both at the public auth URL                                                   |
 | Redirect URIs not updated                                | OIDC login returns `redirect_uri mismatch`   | Update the seeded client redirect URIs to the public `https://example.com/...` URLs |

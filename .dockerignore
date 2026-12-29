@@ -37,3 +37,7 @@ docs/plans
 deploy
 LICENSE
 README.md
+**/.env.*
+**/.wallow
+**/seed.local.json
+**/wallow-deploy.tar.gz
