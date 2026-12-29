@@ -57,9 +57,29 @@ public class OrganizationsController(
     public async Task<ActionResult<CreateOrganizationResponse>> Create(
         CreateOrganizationRequest request, CancellationToken ct)
     {
+        string? domain = request.Domain?.Trim();
+        if (string.IsNullOrEmpty(domain))
+        {
+            domain = null;
+        }
+        else
+        {
+            domain = domain[^1] == '.' ? domain[..^1] : domain;
+            string[] labels = domain.Split('.');
+            if (domain.Length > 253 || labels.Length < 2 || labels[^1].All(char.IsAsciiDigit) ||
+                labels.Any(label => label.Length is 0 or > 63 || label[0] == '-' || label[^1] == '-' ||
+                    label.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-')))
+            {
+                ModelState.AddModelError(nameof(request.Domain), "Enter a domain such as example.com without a protocol or path.");
+                return ValidationProblem(ModelState);
+            }
+
+            domain = domain.ToLowerInvariant();
+        }
+
         string? creatorEmail = User.GetEmail();
         Guid creatorUserId = Guid.Parse(User.GetUserId()!);
-        Guid orgId = await orgService.CreateOrganizationAsync(request.Name, request.Domain, creatorEmail, creatorUserId, ct);
+        Guid orgId = await orgService.CreateOrganizationAsync(request.Name, domain, creatorEmail, creatorUserId, ct);
         return CreatedAtAction(nameof(GetById), new { id = orgId },
             new CreateOrganizationResponse(orgId));
     }
@@ -68,9 +88,7 @@ public class OrganizationsController(
     /// Find the resolved tenant organization.
     /// </summary>
     /// <remarks>
-    /// Requires OrganizationsRead. Searches organization names and pages results in name order before retaining only
-    /// the resolved tenant, so the response contains at most one organization and can be empty. first is the
-    /// zero-based offset and max is the result limit before this tenant filter.
+    /// Requires OrganizationsRead. Filters the resolved tenant by name before applying the offset and limit.
     /// </remarks>
     [HttpGet]
     [HasPermission(PermissionType.OrganizationsRead)]
@@ -78,10 +96,14 @@ public class OrganizationsController(
         [FromQuery] string? search, [FromQuery] int first = 0, [FromQuery] int max = 20,
         CancellationToken ct = default)
     {
-        IReadOnlyList<OrganizationDto> orgs = await orgService.GetOrganizationsAsync(search, first, max, ct);
-        Guid tenantId = tenantContext.TenantId.Value;
-        IReadOnlyList<OrganizationDto> filtered = orgs.Where(o => o.Id == tenantId).ToList();
-        return Ok(filtered);
+        OrganizationDto? tenant = await orgService.GetOrganizationByIdAsync(tenantContext.TenantId.Value, ct);
+        if (tenant is null || first > 0 || max <= 0 ||
+            (!string.IsNullOrWhiteSpace(search) && !tenant.Name.Contains(search, StringComparison.Ordinal)))
+        {
+            return Ok(Array.Empty<OrganizationDto>());
+        }
+
+        return Ok(new[] { tenant });
     }
 
     /// <summary>

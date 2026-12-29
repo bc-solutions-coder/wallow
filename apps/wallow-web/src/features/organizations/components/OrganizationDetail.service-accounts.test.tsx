@@ -1,5 +1,7 @@
 import {
   createSdkHarness,
+  failsWith,
+  neverSettles,
   routeHarness,
   type SdkHarness,
 } from "@bc-solutions-coder/testing/sdk-harness";
@@ -67,7 +69,7 @@ const registered = {
 
 let harness: SdkHarness;
 
-function seedLoadedOrg(): void {
+function seedLoadedOrg(catalog: unknown = scopes): void {
   routeHarness(
     harness,
     {
@@ -75,7 +77,7 @@ function seedLoadedOrg(): void {
       "GET /v1/identity/organizations/o1/members": [],
       "GET /v1/identity/organizations/o1/clients": [],
       "POST /v1/identity/organizations/o1/clients": registered,
-      "GET /v1/identity/scopes": scopes,
+      "GET /v1/identity/scopes": catalog,
     },
     { fallback: [] },
   );
@@ -85,10 +87,6 @@ async function openStepper(): Promise<void> {
   await expect.element(page.getByTestId("organization-detail-heading")).toBeInTheDocument();
   await userEvent.click(page.getByTestId(`${PREFIX}-open`));
   await expect.element(page.getByTestId(`${PREFIX}-name`)).toBeInTheDocument();
-}
-
-function submitButton(): HTMLButtonElement {
-  return page.getByTestId(`${PREFIX}-submit`).element() as HTMLButtonElement;
 }
 
 /** Drive the stepper from Basics straight to Scopes. */
@@ -111,9 +109,9 @@ describe("OrganizationDetail register-service-account stepper", () => {
     await openStepper();
 
     await expect.element(page.getByTestId(`${PREFIX}-step`)).toMatchTextContent("Basics");
-    expect(submitButton().disabled).toBe(true);
+    expect(page.getByTestId(`${PREFIX}-submit`).elements()).toHaveLength(0);
     await userEvent.fill(page.getByTestId(`${PREFIX}-name`), "Nightly sync");
-    expect(submitButton().disabled).toBe(true);
+    expect(page.getByTestId(`${PREFIX}-submit`).elements()).toHaveLength(0);
 
     // A service account has no redirect URIs, so Next lands on Scopes, and the
     // application stepper's login scopes are not on offer.
@@ -121,14 +119,42 @@ describe("OrganizationDetail register-service-account stepper", () => {
     await expect.element(page.getByTestId(`${PREFIX}-step`)).toMatchTextContent("Scopes");
     expect(page.getByTestId(`${PREFIX}-redirect-uris`).elements()).toHaveLength(0);
     expect(page.getByTestId(`${PREFIX}-scope-openid`).elements()).toHaveLength(0);
-    expect(submitButton().disabled).toBe(true);
+    expect(page.getByTestId(`${PREFIX}-submit`).elements()).toHaveLength(0);
 
     await userEvent.click(page.getByTestId(`${PREFIX}-scope-inquiries-read`));
-    await expect.poll(() => submitButton().disabled).toBe(false);
+    await userEvent.click(page.getByTestId(`${PREFIX}-next`));
+    await expect.element(page.getByTestId(`${PREFIX}-review`)).toMatchTextContent("inquiries.read");
+    await userEvent.click(page.getByTestId(`${PREFIX}-back`));
     await userEvent.click(page.getByTestId(`${PREFIX}-scope-inquiries-read`));
-    await expect.poll(() => submitButton().disabled).toBe(true);
+    await userEvent.click(page.getByTestId(`${PREFIX}-next`));
+    await expect.element(page.getByTestId(`${PREFIX}-scopes-error`)).toBeVisible();
   });
 
+  it("retries an unavailable scope catalog without losing the draft", async () => {
+    seedLoadedOrg(failsWith({ title: "Unavailable" }, 503));
+    renderWithWallow(<OrganizationDetail orgId="o1" />, { harness });
+    await openStepper();
+    await userEvent.fill(page.getByTestId(`${PREFIX}-name`), "Nightly sync");
+    await userEvent.click(page.getByTestId(`${PREFIX}-next`));
+    await expect.element(page.getByTestId(`${PREFIX}-scopes-catalog-error`)).toBeVisible();
+    seedLoadedOrg();
+    await userEvent.click(page.getByRole("button", { name: "Retry" }));
+    await userEvent.click(page.getByTestId(`${PREFIX}-scope-inquiries-read`));
+    await userEvent.click(page.getByTestId(`${PREFIX}-next`));
+    await expect.element(page.getByTestId(`${PREFIX}-review`)).toMatchTextContent("Nightly sync");
+  });
+
+  it.each([
+    [neverSettles(), "Loading API permissions…"],
+    [[], "No API permissions available for this organization."],
+  ] as const)("distinguishes scope catalog states %#", async (catalog, message) => {
+    seedLoadedOrg(catalog);
+    renderWithWallow(<OrganizationDetail orgId="o1" />, { harness });
+    await openStepper();
+    await userEvent.fill(page.getByTestId(`${PREFIX}-name`), "Nightly sync");
+    await userEvent.click(page.getByTestId(`${PREFIX}-next`));
+    await expect.element(page.getByText(message)).toBeVisible();
+  });
   it("renders platform-only scopes as ungrantable", async () => {
     seedLoadedOrg();
 
@@ -151,6 +177,7 @@ describe("OrganizationDetail register-service-account stepper", () => {
     await openStepper();
     await fillNameAndReachScopes();
     await userEvent.click(page.getByTestId(`${PREFIX}-scope-inquiries-read`));
+    await userEvent.click(page.getByTestId(`${PREFIX}-next`));
     await userEvent.click(page.getByTestId(`${PREFIX}-submit`));
 
     await expect.element(page.getByTestId(`${PREFIX}-success`)).toBeInTheDocument();

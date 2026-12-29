@@ -27,5 +27,6 @@ deliberate addition to `FACADE_ADDITIONS`. Do not "simplify" the spec.
 
 ## Tests
 
-`index.test.ts` also carries a `skipIf(no dist/)` block over the **built** entry; run
-`pnpm --filter @bc-solutions-coder/query build` to arm it.
+`index.test.ts` builds the package in a temporary directory and checks the public exports
+and React Query bindings on every run. Run `pnpm --filter @bc-solutions-coder/query test`
+directly from a clean checkout after installing workspace dependencies.

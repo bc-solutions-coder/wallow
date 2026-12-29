@@ -1,3 +1,5 @@
+import { createQueryClient } from "@bc-solutions-coder/query";
+import { createSdkHarness, routeHarness } from "@bc-solutions-coder/testing/sdk-harness";
 import { describe, expect, it } from "vitest";
 
 import { getRouter } from "@app/router";
@@ -12,7 +14,43 @@ import { Route } from "./index";
  * `OrganizationDetail.test.tsx`.
  */
 
+async function loadDetailWithMemberships(
+  memberships: { organizationId: string; isCurrent: boolean }[],
+) {
+  const harness = createSdkHarness();
+  routeHarness(harness, {
+    "GET /v1/identity/organizations/viewed": { id: "viewed", name: "Viewed organization" },
+    "GET /v1/identity/organizations/viewed/members": [],
+    "GET /v1/identity/me/organizations": memberships,
+  });
+  const queryClient = createQueryClient();
+  const loader = Route.options.loader as (options: unknown) => Promise<unknown>;
+  try {
+    return await loader({
+      context: { queryClient, sdk: harness.sdk },
+      params: { orgId: "viewed" },
+    });
+  } finally {
+    queryClient.clear();
+  }
+}
+
 describe("routes/dashboard/organizations/$orgId/ (route)", () => {
+  it("remembers the active membership when inspecting a different organization", async () => {
+    const selected = await loadDetailWithMemberships([
+      { organizationId: "viewed", isCurrent: false },
+      { organizationId: "active", isCurrent: true },
+    ]);
+    expect(selected).toBe("active");
+  });
+
+  it("does not guess a membership when none is selected", async () => {
+    const selected = await loadDetailWithMemberships([
+      { organizationId: "viewed", isCurrent: false },
+    ]);
+    expect(selected).toBeNull();
+  });
+
   it("exposes a route component", () => {
     expect(Route.options.component).toBeDefined();
   });

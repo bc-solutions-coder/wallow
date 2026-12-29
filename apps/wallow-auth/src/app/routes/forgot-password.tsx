@@ -13,21 +13,22 @@ import { ForgotPasswordForm } from "@features/forgot-password";
  *
  * `AuthLayout` supplies the branded chrome every auth page renders inside,
  * wearing the requesting client's branding when the visit sits inside an
- * authorize transaction (issue #142). The route declares no search schema of
- * its own — the transaction `returnUrl` is read by the ROOT loader off the raw
- * location, so nothing here needs to consume it — and a bare `/forgot-password`
- * keeps the fork's own chrome.
+ * authorize transaction. The footer preserves its return URL on cancellation.
  */
 function ForgotPasswordRoute() {
+  const { returnUrl } = Route.useSearch();
   const transaction = useTransactionBranding();
 
   return (
     <AuthLayout branding={transaction?.branding} organizationName={transaction?.organizationName}>
-      <ForgotPasswordForm />
+      <ForgotPasswordForm returnUrl={returnUrl} />
     </AuthLayout>
   );
 }
 
 export const Route = createFileRoute("/forgot-password")({
+  validateSearch: (search: Record<string, unknown>): { returnUrl?: string } => ({
+    returnUrl: typeof search.returnUrl === "string" ? search.returnUrl : undefined,
+  }),
   component: ForgotPasswordRoute,
 });

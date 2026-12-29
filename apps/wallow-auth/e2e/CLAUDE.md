@@ -12,7 +12,7 @@ config's `webServer` boots `pnpm dev` — see `playwright.config.ts`'s comments.
 Two Playwright projects order the run: `first-run` holds only `first-run-setup.spec.ts`; `main`
 (everything else) declares `dependencies: ["first-run"]`. Against the admin-less stack
 `scripts/e2e.sh` boots, that journey creates the `admin@wallow.dev` every other spec signs in
-as; against an already-provisioned backend it skips itself. Keep new specs OUT of `first-run`.
+as. On every backend it checks that setup is closed and the admin can sign in. Keep new specs OUT of `first-run`.
 
 ## Selectors
 

@@ -1,7 +1,7 @@
 # E2E Testing Guide
 
-End-to-end tests drive a real Chromium browser via Playwright (`@playwright/test`) against a
-running app. They live with the React apps in the pnpm workspace, not in the .NET solution.
+End-to-end tests drive Chromium, Firefox or WebKit via Playwright (`@playwright/test`) against
+a running app. They live with the React apps in the pnpm workspace, not in the .NET solution.
 
 > **Not the same thing as the component tests.** Vitest browser mode also drives a real
 > Chromium, but it mounts a single component in an iframe with no dev server and no backend —
@@ -14,18 +14,19 @@ running app. They live with the React apps in the pnpm workspace, not in the .NE
 - Node 24 and pnpm (see the repo root `.nvmrc` and `packageManager`)
 - Workspace dependencies installed: `pnpm install`
 - Playwright browsers:
-  `pnpm --filter ./apps/wallow-auth exec playwright install --with-deps chromium`
+  `pnpm --filter ./apps/wallow-auth exec playwright install --with-deps chromium firefox webkit`
 
 ## Suite Layout
 
 ### `apps/wallow-auth/e2e/` — the reference pattern
 
-Ten specs plus three helper modules:
+Eleven specs plus four helper modules:
 
 | Spec                      | Backend dependency                                                         |
 | ------------------------- | -------------------------------------------------------------------------- |
 | `routes.spec.ts`          | None — the route-reachability gate                                         |
-| `first-run-setup.spec.ts` | API without an administrator — drives the `/setup` page and creates `admin@wallow.dev` in the e2e stack |
+| `first-run-setup.spec.ts` | API — creates the first admin when needed, checks setup is closed and signs in |
+| `failure-copy.spec.ts`    | API + Mailpit, covering lockout and throttling                                      |
 | `login.spec.ts`           | API + seeded admin                                                         |
 | `signup.spec.ts`          | API                                                                        |
 | `logout.spec.ts`          | API (validates the post-logout redirect URI against the client allow-list) |
@@ -37,11 +38,11 @@ Ten specs plus three helper modules:
 
 The config splits the run into two Playwright projects: `first-run` holds only
 `first-run-setup.spec.ts`, and `main` (everything else) declares `dependencies: ["first-run"]`.
-That ordering is load-bearing — against the admin-less stack `./scripts/e2e.sh` boots, the
-first-run journey creates the `admin@wallow.dev` every other spec signs in as (against an
-already-provisioned backend it skips itself). Keep new specs out of `first-run`.
+The disposable stack must start without an admin so the test can create `admin@wallow.dev`.
+Both fresh and provisioned stacks must redirect subsequent visits to `/setup` to `/login`
+and accept the administrator’s credentials. A failed setup probe fails the run.
 
-Helpers: `mailpit.ts` (reads emails back over Mailpit's HTTP API), `totp.ts` (generates TOTP
+Helpers: `register.ts` (signup fixtures), `mailpit.ts` (reads emails back over Mailpit's HTTP API), `totp.ts` (generates TOTP
 codes for the MFA lifecycle), and `global-setup.ts` (wired in as Playwright's `globalSetup`).
 Global setup warms each of the six routes in its `WARMUP_PATHS` list (`/`, `/login`,
 `/register`, `/setup`, `/forgot-password`, `/reset-password`) to hydration so no spec's
@@ -61,15 +62,16 @@ so a successful sign-in renders the authenticated state in place instead of navi
 
 ### `apps/wallow-web/e2e/`
 
-The same pattern on port 3000. `routes.spec.ts` is its backend-free reachability gate; only
-`/bff-demo` qualifies today, because it is the one public route with no `beforeLoad` gate. The
-other dashboard routes redirect to OIDC or need the API.
+`routes.spec.ts` checks hydration at `/` and `/bff-demo`. `public-navigation.spec.ts` checks
+the landing page header at seven viewport sizes. Dashboard journeys need a running API.
 
 ### `apps/wallow-web/e2e-cross-app/` — the cross-app journey suite
 
-Two specs live here, both under a dedicated config, `playwright.cross-app.config.ts`, which —
-unlike the per-app configs — **boots no server of its own**.
+The five specs share `playwright.cross-app.config.ts` and require an external stack.
 
+- **`registration.spec.ts`** covers domain selection and application and service account creation.
+- **`service-account.spec.ts`** checks client credentials against the API.
+- **`failure-surfaces.spec.ts`** checks dashboard error handling.
 - **`login-journey.spec.ts`** exercises the complete wallow-web → wallow-auth → wallow-web login
   round trip. It needs three cooperating origins that only a full stack cross-wires: wallow-web
   (where the journey starts and ends), the API OIDC issuer, and wallow-auth (the login UI the
@@ -84,17 +86,15 @@ unlike the per-app configs — **boots no server of its own**.
 Supply that stack one of two ways:
 
 ```bash
-# Against the containerised test stack (wallow-web on :5053, the classic default) — runs both
-# specs. ./scripts/e2e.sh instead allocates a free per-run port for each and threads it through
-# E2E_BASE_URL / E2E_BFF_EXAMPLE_URL (Wallow-joo0).
+# Against a test stack on the default ports. The runner sets these URLs automatically.
 E2E_BASE_URL=http://localhost:5053 pnpm --filter ./apps/wallow-web test:e2e:cross-app
 
 # Against the Aspire AppHost (wallow-web on :3000, the config's default) — login-journey only
 pnpm backend
-pnpm --filter ./apps/wallow-web test:e2e:cross-app
+pnpm --filter ./apps/wallow-web test:e2e:cross-app login-journey.spec.ts
 ```
 
-Both also need the seeded admin from `api/seed.json`.
+The dashboard journeys need the seeded admin from `api/seed.json`. Use the disposable runner below for the complete suite.
 
 ## Running
 
@@ -121,13 +121,16 @@ tears the stack down:
 
 1. `pnpm --filter ./apps/wallow-auth test:e2e`
 2. `pnpm --filter ./apps/wallow-web test:e2e` — the reachability gate
-3. `pnpm --filter ./apps/wallow-web test:e2e:cross-app` — both cross-app specs: the first-party
-   login journey (full login + authenticated mutation + logout loop) and the external-origin
-   journey through the consent screen
+3. `pnpm --filter ./apps/wallow-web test:e2e:cross-app` — signed-in dashboard journeys,
+   organization domain selection, application and service account registration, failure states,
+   client credentials, external consent and logout
 
 ```bash
 ./scripts/e2e.sh                            # local run: (re)build images, up, test, down
 E2E_SKIP_IMAGE_BUILD=1 ./scripts/e2e.sh     # reuse already-built :test images
+# Run all three suites in each browser with separate fresh databases.
+E2E_UP_SERVICE=wallow-auth E2E_BROWSER=firefox ./scripts/e2e.sh
+E2E_UP_SERVICE=wallow-auth E2E_BROWSER=webkit ./scripts/e2e.sh
 ```
 
 It always starts by running `docker compose down -v` so the volumes are fresh. That matters:
@@ -141,11 +144,11 @@ bootstrapped.
 The stack comes up **admin-less on purpose**: `e2e.sh` exports `E2E_SEED_ADMIN_EMAIL` as empty
 for the initial seed, so the first-run-setup journey exercises the real `/setup` page, then runs
 the seeder a second time with `admin@wallow.dev` restored to attach the journey-created admin to
-the seeded organization's memberships (and, as a backstop, to bootstrap the admin if the journey
-was skipped).
+the seeded organization's memberships.
 
 | Env knob                 | Effect                                                                                                                                 |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `E2E_BROWSER=<engine>`   | Selects `chromium` (default), `firefox` or `webkit` for warm-up and all three suites. |
 | `E2E_STACK_ID=<id>`      | Per-run stack identity (default: this shell's PID). The compose project is `wallow-test-<id>`; concurrent runs isolate on this plus their per-run host ports (Wallow-joo0). |
 | `E2E_*_PORT=<n>`         | Pin any host port (API/AUTH/WEB/BFF/POSTGRES/VALKEY/MAILPIT_SMTP/MAILPIT_HTTP/GARAGE_S3/GARAGE_ADMIN — full list in `docker/.env.example`). Unset ports each get a free port from the kernel for that run. |
 | `E2E_IMAGE_TAG=<tag>`    | Pin the image tag. Default: `test` when `E2E_SKIP_IMAGE_BUILD=1` (reuse), else `test-<stack id>` (built per-run, untagged at teardown). |
@@ -166,6 +169,49 @@ The two wallow-web suites always run in container mode against the `wallow-web-r
 container on this run's web port (classic default `:5053`). The cross-app journey needs three
 cooperating origins that only the compose stack cross-wires — wallow-web, the API's OIDC issuer,
 and the wallow-auth login UI — and `playwright.cross-app.config.ts` boots no server of its own.
+
+### Registration and organization test data
+
+The runner sets `E2E_DISPOSABLE_STACK=1` for its cross-app suite. The registration tests
+then save an application and a service account through the BFF, close the one-time secret
+view and check the persisted records on reload. They never print the returned credentials.
+Running the spec directly leaves the final registration request mocked by default. Keep
+this flag unset on any shared or long-lived instance.
+
+The organization journey creates another membership. The admin UI tests select the
+seeded Wallow membership when needed, so a second run can use the same isolated stack.
+The 401 recovery test checks that a new session retains the previously selected organization.
+On disposable stacks only, the external-origin test uses a separate session to withdraw
+the test user’s existing grant for `bff-example-client` before exercising consent. It
+reinstates that example client after checking suspension.
+
+### Building behind a private proxy
+
+The Node images use Dockerfile 1.20 or later for `COPY --parents`. Use an up-to-date
+BuildKit builder. The apps share the workspace install, and each runtime image receives
+only its own built output. Local `.output`, test reports and dependencies stay out of the
+Docker context.
+
+When the proxy uses a private CA and its hostname is only defined on the host, set the
+usual `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY` variables. Include localhost, 127.0.0.1 and
+::1 in the bypass list for the local tests. For a proxy named `proxy` on Linux, run
+
+```bash
+export E2E_BUILD_PROXY_CA="$NODE_EXTRA_CA_CERTS"  # absolute path to a trusted PEM file
+export E2E_BUILD_PROXY_HOST="proxy=$(getent ahostsv4 proxy | awk 'NR==1 {print $1}')"
+E2E_UP_SERVICE=wallow-auth ./scripts/e2e.sh
+```
+
+For just the container build, use the same variables with
+
+```bash
+docker compose -f docker/docker-compose.test.yml -f docker/docker-compose.test.proxy.yml \
+  build garage wallow-auth wallow-web bff-example
+```
+
+The override forwards Docker's predefined proxy build arguments. The CA is a BuildKit
+secret mounted only while installing dependencies. No proxy settings or trust files are
+added to runtime services. Leave both `E2E_BUILD_PROXY_*` variables unset for direct builds.
 
 ### Driving the backend manually
 
@@ -241,6 +287,7 @@ pnpm --filter ./apps/wallow-auth exec playwright show-report
 | -------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | Timeout waiting for `data-app-ready`               | The app failed to hydrate                          | Check the dev server output and the browser console                                         |
 | Timeout waiting for a `data-testid`                | Element not rendered, or the testid is wrong       | Verify the attribute in the component                                                       |
-| `login.spec.ts` cannot sign in                     | Backend not running, or `admin@wallow.dev` was never created | Run `./scripts/e2e.sh` — in the e2e stack the first seed is deliberately admin-less and `first-run-setup.spec.ts` creates the admin (the second seeder pass is the backstop) |
+| `failure-copy.spec.ts`    | API + Mailpit, covering lockout and throttling                                      |
+| `login.spec.ts` cannot sign in                     | Backend not running, or `admin@wallow.dev` was never created | Run `./scripts/e2e.sh` — in the e2e stack the first seed is deliberately admin-less and `first-run-setup.spec.ts` creates the admin before the second seeder pass grants roles |
 | Mail-dependent specs get `ECONNREFUSED` on `:8035` | Mailpit is not up                                  | Use `./scripts/e2e.sh`; the compose file gates `wallow-api` on Mailpit starting             |
 | Proxy or API errors                                | `WALLOW_API_INTERNAL_URL` points nowhere           | Point it at your running API (default `http://localhost:5001`)                              |

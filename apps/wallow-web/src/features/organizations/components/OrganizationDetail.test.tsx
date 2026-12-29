@@ -24,11 +24,11 @@ const org = { id: "o1", name: "Acme", domain: "acme.io", memberCount: "2" };
 /** The transport backing each render, rebuilt per test. */
 let harness: SdkHarness;
 
-function seedActiveOrg() {
+function seedActiveOrg(isArchived = false) {
   routeHarness(
     harness,
     {
-      "GET /v1/identity/organizations/o1": org,
+      "GET /v1/identity/organizations/o1": { ...org, isArchived },
       "GET /v1/identity/organizations/o1/members": [],
     },
     { fallback: [] },
@@ -94,6 +94,11 @@ describe("OrganizationDetail", () => {
     renderWithWallow(<OrganizationDetail orgId="o1" />, { harness });
 
     await userEvent.click(page.getByTestId("organization-detail-archive"));
+    await expect.element(page.getByRole("alertdialog")).toMatchTextContent("Archive Acme?");
+    expect(harness.calls.some((call) => call.method === "POST")).toBe(false);
+    (
+      page.getByTestId("organization-detail-archive-confirm").element() as HTMLButtonElement
+    ).click();
 
     await vi.waitFor(() => {
       const archiveCall = harness.calls.find(
@@ -103,8 +108,18 @@ describe("OrganizationDetail", () => {
     });
   });
 
-  it("reactivates the org: POSTs to the org's reactivate endpoint", async () => {
+  it("keeps the organization active when archive is cancelled", async () => {
     seedActiveOrg();
+    renderWithWallow(<OrganizationDetail orgId="o1" />, { harness });
+    await userEvent.click(page.getByTestId("organization-detail-archive"));
+    (page.getByTestId("organization-detail-archive-cancel").element() as HTMLButtonElement).click();
+    await expect.element(page.getByRole("alertdialog")).not.toBeInTheDocument();
+    expect(harness.calls.some((call) => call.method === "POST")).toBe(false);
+    expect(page.getByTestId("organization-detail-reactivate").elements()).toHaveLength(0);
+  });
+
+  it("reactivates the org: POSTs to the org's reactivate endpoint", async () => {
+    seedActiveOrg(true);
 
     renderWithWallow(<OrganizationDetail orgId="o1" />, { harness });
 

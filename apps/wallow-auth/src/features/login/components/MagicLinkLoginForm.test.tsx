@@ -387,6 +387,19 @@ describe("LoginScreen magic-link tab: sending", () => {
     expect(page.getByTestId("login-magic-link-submit").query()).toBeNull();
   });
 
+  it("restores email focus without sending a second magic link automatically", async () => {
+    const user = userEvent.setup();
+    await renderScreen();
+    await openMagicLinkTab(user);
+    await submitEmail(user);
+    await expect.element(page.getByTestId("login-magic-link-sent")).toHaveFocus();
+    await user.click(page.getByRole("button", { name: "Change email or request another link" }));
+    const email = page.getByTestId("login-magic-link-email");
+    await expect.element(email).toHaveFocus();
+    await expect.element(email).toHaveValue(EMAIL);
+    expect(sendCalls()).toHaveLength(1);
+  });
+
   it("does not name the address in the confirmation", async () => {
     // The API answers 200 { succeeded: true } for an address with NO account,
     // precisely so the screen cannot be used to enumerate users. The confirmation
@@ -617,6 +630,17 @@ describe("LoginScreen magic-link auto-verify", () => {
     });
 
     expect(verifyCalls()).toHaveLength(1);
+  });
+
+  it("does not redeem a failed link again when returning to its tab", async () => {
+    rejectVerify(UNAUTHORIZED_STATUS, EXPIRED_CODE, "The token has expired.");
+    await renderScreen({ magicLinkToken: MAGIC_LINK_TOKEN });
+    await expect.element(page.getByTestId("login-error")).toBeInTheDocument();
+    await userEvent.click(page.getByTestId("login-tab-password"));
+    await userEvent.click(page.getByTestId("login-tab-magic-link"));
+    await expect.element(page.getByTestId("login-magic-link-email")).toBeVisible();
+    expect(verifyCalls()).toHaveLength(1);
+    expect(page.getByTestId("login-error").query()).toBeNull();
   });
 
   it("exchanges the sign-in ticket at THIS origin for the returnUrl the email carried", async () => {

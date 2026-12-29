@@ -8,6 +8,7 @@ using Wallow.Identity.Application.DTOs;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Errors;
 using Wallow.Shared.Api.Extensions;
+using Wallow.Shared.Api.Problems;
 using Wallow.Shared.Contracts.Identity;
 using Wallow.Shared.Kernel.Extensions;
 using Wallow.Shared.Kernel.Identity.Authorization;
@@ -183,11 +184,19 @@ public class UsersController(IUserManagementService userManagement, IOrganizatio
     [HttpPost("{userId:guid}/roles")]
     [HasPermission(PermissionType.RolesUpdate)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult> AssignRole(
         Guid userId,
         [FromBody] AssignRoleRequest request,
-        CancellationToken ct)
+        CancellationToken ct,
+        [FromQuery] Guid? expectedOrganizationId = null)
     {
+        // A switch in another tab changes the session even when this roster remains visible.
+        if (expectedOrganizationId.HasValue && expectedOrganizationId.Value != tenantContext.TenantId.Value)
+        {
+            return this.Problem(IdentityErrors.ActiveOrganizationChanged);
+        }
+
         if (IsReservedRoleName(request.RoleName))
         {
             return (ActionResult)Result.Failure(IdentityErrors.ReservedRoleName).ToActionResult();
@@ -213,8 +222,16 @@ public class UsersController(IUserManagementService userManagement, IOrganizatio
     [HasPermission(PermissionType.RolesUpdate)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult> RemoveRole(Guid userId, string roleName, CancellationToken ct)
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> RemoveRole(Guid userId, string roleName, CancellationToken ct,
+        [FromQuery] Guid? expectedOrganizationId = null)
     {
+        // A switch in another tab changes the session even when this roster remains visible.
+        if (expectedOrganizationId.HasValue && expectedOrganizationId.Value != tenantContext.TenantId.Value)
+        {
+            return this.Problem(IdentityErrors.ActiveOrganizationChanged);
+        }
+
         if (!await UserBelongsToTenantAsync(userId, ct))
         {
             return NotFound();

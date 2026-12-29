@@ -74,6 +74,7 @@ function MobileMenuButton(props: ControlProps & { hideAtMd?: boolean }) {
       size="icon"
       width="auto"
       type="button"
+      id={`${props.testIdPrefix}-nav-mobile-menu`}
       data-testid={`${props.testIdPrefix}-nav-mobile-menu`}
       aria-controls={`${props.testIdPrefix}-nav-drawer`}
       aria-expanded={isMobileNavOpen}
@@ -83,36 +84,6 @@ function MobileMenuButton(props: ControlProps & { hideAtMd?: boolean }) {
     >
       <Icon aria-hidden="true" className="size-5" />
     </Button>
-  );
-}
-
-/**
- * Translucent backdrop color for the mobile drawer. Keep this literal separate because the
- * sidebar palette lint rule permits transparency here.
- */
-const BACKDROP_SCRIM = "bg-foreground/40";
-
-/**
- * Dismiss-by-clicking-outside for the mobile drawer. Covers the page beside the
- * drawer, which stays interactive above it.
- *
- * It starts at the drawer's trailing edge (`left-64`) rather than spanning the
- * viewport (`inset-0`). The two look identical — the drawer is opaque and sits a
- * layer above — but only this one is honest about where the backdrop can
- * actually be clicked. Under `inset-0` at phone widths the element's own centre
- * falls BEHIND the drawer (`w-64` = 256px of a 390px viewport), so anything
- * targeting the backdrop's centre hits the drawer instead.
- */
-function NavBackdrop(props: ControlProps) {
-  const closeMobileNav = useNavStore((state) => state.closeMobileNav);
-  return (
-    <button
-      type="button"
-      data-testid={`${props.testIdPrefix}-nav-backdrop`}
-      aria-label={props.labels.close}
-      onClick={closeMobileNav}
-      className={`fixed inset-y-0 right-0 left-64 z-20 ${BACKDROP_SCRIM}`}
-    />
   );
 }
 
@@ -181,22 +152,17 @@ export function AppShell(props: AppShellProps) {
   const controls: ControlProps = { testIdPrefix, icons, labels };
 
   const isDesktop: boolean | undefined = useIsDesktop();
-  const isMobileNavOpen = useNavStore((state) => state.isMobileNavOpen);
-  // `isDesktop === false`, not `!isDesktop`: an unresolved viewport is not a
-  // mobile one. The drawer cannot be open in that window anyway — nothing has
-  // been clickable yet — so a scrim there would be a scrim over nothing.
-  const showBackdrop = isDesktop === false && isMobileNavOpen;
-
   return (
     <div data-testid={`${testIdPrefix}-shell`} className="min-h-screen flex bg-background">
       <AppNav
+        closeLabel={labels.close}
+        closeIcon={icons.close}
         destinations={props.destinations}
         can={props.can ?? allowAll}
         testIdPrefix={testIdPrefix}
         renderHeader={props.header}
         renderFooter={props.footer}
       />
-      {showBackdrop ? <NavBackdrop {...controls} /> : null}
       <main className="flex-1 p-6 overflow-auto text-foreground">
         <NavControls {...controls} isDesktop={isDesktop} />
         {props.children}

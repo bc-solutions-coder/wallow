@@ -1,6 +1,6 @@
 import { AppForm, SubmitButton, useAppForm } from "@bc-solutions-coder/forms";
 import { useMutation, useQueryClient } from "@bc-solutions-coder/query";
-import { NoticeBanner, Text } from "@bc-solutions-coder/ui";
+import { MutedText, NoticeBanner, Text } from "@bc-solutions-coder/ui";
 import { useRouteContext } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { z } from "zod";
@@ -11,7 +11,8 @@ import {
   MAGIC_LINK_SENT_MESSAGE,
   magicLinkWasSent,
 } from "../magic-link-result";
-import type { LoginPanelProps } from "../panel";
+import { LOGIN_MUTATION_KEY, type LoginPanelProps } from "../panel";
+import { PasswordlessStep } from "./PasswordlessStep";
 
 /**
  * The MAGIC-LINK tab of the login screen (Wallow-vec7.3.12 / 2.8b), ported from the
@@ -86,7 +87,7 @@ const NO_EMAIL: SendValues = { email: "" };
  */
 function SentAlert() {
   return (
-    <NoticeBanner data-testid="login-magic-link-sent">
+    <NoticeBanner role="status" tabIndex={-1} data-testid="login-magic-link-sent">
       <Text as="p" variant="bodySm">
         {MAGIC_LINK_SENT_MESSAGE}
       </Text>
@@ -100,6 +101,7 @@ export interface MagicLinkLoginFormProps extends LoginPanelProps {
    * down by the route. Present ONLY when the user arrived from the emailed link.
    */
   readonly token?: string;
+  readonly onVerified?: () => void;
   /** Cargo for the send, so the emailed link can resume this OIDC flow. */
   readonly returnUrl?: string;
   /** Cargo for the send, alongside `returnUrl`. */
@@ -108,6 +110,7 @@ export interface MagicLinkLoginFormProps extends LoginPanelProps {
 
 export function MagicLinkLoginForm({
   token,
+  onVerified,
   returnUrl,
   clientId,
   onAuthResult,
@@ -117,6 +120,7 @@ export function MagicLinkLoginForm({
   const { sdk } = useRouteContext({ from: "__root__" });
   const queryClient = useQueryClient();
   const [sent, setSent] = useState(false);
+  const [verifying, setVerifying] = useState(Boolean(token));
   /**
    * The oracle verifies ONCE, in `OnInitializedAsync`. A magic-link token is
    * ONE-TIME USE (`PasswordlessService.cs:117` deletes the Redis key on redemption),
@@ -136,7 +140,10 @@ export function MagicLinkLoginForm({
    */
   const verifyStartedRef = useRef(false);
 
-  const sendMutation = useMutation(accountSendMagicLinkMutation({ client: sdk.client }));
+  const sendMutation = useMutation({
+    ...accountSendMagicLinkMutation({ client: sdk.client }),
+    mutationKey: LOGIN_MUTATION_KEY,
+  });
 
   useEffect(() => {
     // The latch, READ FIRST. The failure arm sets the shell's banner, which
@@ -172,8 +179,12 @@ export function MagicLinkLoginForm({
         // `mutate()` routed failure to a callback, and an uncaught rejection here
         // would leave the banner empty over a dead form.
         onFailure,
-      );
-  }, [token, onAuthResult, onError, onFailure, queryClient, sdk]);
+      )
+      .finally(() => {
+        setVerifying(false);
+        onVerified?.();
+      });
+  }, [token, onAuthResult, onError, onFailure, queryClient, sdk, onVerified]);
 
   const form = useAppForm<SendValues>({
     schema: sendSchema,
@@ -218,14 +229,10 @@ export function MagicLinkLoginForm({
     },
   });
 
-  if (sent) {
-    // The oracle's `SwitchTab` also resets `_magicLinkSent`. Here that is free: the
-    // flag is panel-local state and switching tabs unmounts the panel, so the shell
-    // needs no reset it would otherwise have to grow.
-    return <SentAlert />;
+  if (verifying) {
+    return <MutedText role="status">Verifying sign-in link…</MutedText>;
   }
-
-  return (
+  const requestForm = (
     <AppForm form={form} testIdPrefix="login-magic-link" className="space-y-4">
       <form.AppField name="email">
         {(field) => <field.TextField label="Email" type="email" placeholder="name@example.com" />}
@@ -235,5 +242,17 @@ export function MagicLinkLoginForm({
           earns is a worse experience than a disabled button. */}
       <SubmitButton pendingLabel="Sending...">Send link</SubmitButton>
     </AppForm>
+  );
+  return (
+    <PasswordlessStep
+      sent={sent}
+      restartLabel="Change email or request another link"
+      onRestart={() => {
+        onError(null);
+        setSent(false);
+      }}
+    >
+      {sent ? <SentAlert /> : requestForm}
+    </PasswordlessStep>
   );
 }

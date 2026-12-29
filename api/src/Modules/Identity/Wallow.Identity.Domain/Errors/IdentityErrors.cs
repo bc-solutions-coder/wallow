@@ -25,6 +25,9 @@ public static class IdentityErrors
     public static readonly ErrorCatalogEntry UserNotFound = new(
         "Identity.UserNotFound", ErrorKind.NotFound, "User not found");
 
+    public static readonly ErrorCatalogEntry ActiveOrganizationChanged = new(
+        "Identity.ActiveOrganizationChanged", ErrorKind.Conflict, "Your active organization changed. Reload the roster before changing roles.");
+
     public static readonly ErrorCatalogEntry OrganizationNotFound = new(
         "Identity.OrganizationNotFound", ErrorKind.NotFound, "Organization not found");
 

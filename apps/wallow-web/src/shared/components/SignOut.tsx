@@ -1,11 +1,7 @@
 import { navRowClassName } from "@bc-solutions-coder/navigation";
 import { logout } from "@bc-solutions-coder/sdk";
-// The per-component subpath, NOT the root barrel: the barrel also pulls in
-// `FocusOnNavigate`, which imports `useRouterState`, and the specs around this
-// component stub `@tanstack/react-router` down to `Link` alone. Bundlers
-// tree-shake that away; a dev/test module graph does not, so the barrel would
-// fail to link here.
 import { ErrorBanner } from "@bc-solutions-coder/ui/error-banner";
+import { useHydrated } from "@tanstack/react-router";
 import { LogOut } from "lucide-react";
 import { useState } from "react";
 
@@ -34,6 +30,8 @@ const SIGN_OUT_LABEL = "Sign Out";
  *   rail, where the label moves to `aria-label` rather than being clipped.
  */
 export function SignOut(props: { showLabel: boolean }) {
+  // The SSR button is visible before the client can issue the logout POST.
+  const hydrated = useHydrated();
   const [error, setError] = useState<string | null>(null);
 
   // `logout()` POSTs to the CSRF-gated `/bff/logout` and navigates on the
@@ -53,6 +51,7 @@ export function SignOut(props: { showLabel: boolean }) {
     <div>
       <button
         type="button"
+        disabled={!hydrated}
         data-testid="dashboard-logout-link"
         aria-label={SIGN_OUT_LABEL}
         className={`${navRowClassName(props.showLabel)} ${signOutRowClass} w-full text-left`}

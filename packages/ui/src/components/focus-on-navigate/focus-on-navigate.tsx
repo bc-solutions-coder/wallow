@@ -9,11 +9,13 @@ import { useEffect, useRef } from "react";
 export const MAIN_HEADING_SELECTOR = "h1";
 
 /**
- * Moves focus to the first h1 after a TanStack Router pathname change resolves. Skips initial
+ * Moves focus to the requested heading (by default the first h1) after a TanStack Router pathname change resolves. Skips initial
  * load and query-only changes, adds tabIndex=-1 when needed, and prevents scrolling. Render
  * inside the router; this component renders nothing.
  */
-export function FocusOnNavigate(): null {
+export function FocusOnNavigate({
+  headingSelector = MAIN_HEADING_SELECTOR,
+}: { readonly headingSelector?: string } = {}): null {
   const resolvedPathname: string | undefined = useRouterState({
     select: (state) => state.resolvedLocation?.pathname,
   });
@@ -37,7 +39,7 @@ export function FocusOnNavigate(): null {
     }
     previousPathname.current = resolvedPathname;
 
-    const heading: HTMLElement | null = document.querySelector<HTMLElement>(MAIN_HEADING_SELECTOR);
+    const heading: HTMLElement | null = document.querySelector<HTMLElement>(headingSelector);
     if (heading === null) {
       return;
     }
@@ -46,7 +48,7 @@ export function FocusOnNavigate(): null {
       heading.setAttribute("tabindex", "-1");
     }
     heading.focus({ preventScroll: true });
-  }, [resolvedPathname]);
+  }, [resolvedPathname, headingSelector]);
 
   return null;
 }

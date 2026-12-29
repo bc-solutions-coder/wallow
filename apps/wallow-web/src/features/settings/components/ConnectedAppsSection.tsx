@@ -17,6 +17,7 @@ import {
   Button,
   Card,
   CardTitle,
+  Dialog,
   EmptyState,
   FailureBanner,
   ListCard,
@@ -25,7 +26,7 @@ import {
   Text,
 } from "@bc-solutions-coder/ui";
 import { useRouteContext } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import {
   meAuthorizationsListConnectedApplicationsOptions,
@@ -42,11 +43,11 @@ function connectedAppsOfOperation(client: WallowSdk["client"]) {
 /** One connected application row: name, consented scopes, withdraw. */
 function ConnectedAppRow(props: {
   app: ConnectedApplicationDto;
-  onWithdraw: (authorizationId: string) => void;
+  onWithdraw: (app: ConnectedApplicationDto) => void;
 }) {
   const { app, onWithdraw } = props;
   return (
-    <ListRow name="connected-app">
+    <ListRow name="connected-app" className="flex-wrap gap-3 wrap-anywhere">
       <Text
         as="span"
         variant="bodySm"
@@ -65,7 +66,7 @@ function ConnectedAppRow(props: {
         className="w-auto"
         data-testid="connected-app-withdraw"
         onClick={() => {
-          onWithdraw(app.id);
+          onWithdraw(app);
         }}
       >
         Withdraw
@@ -80,13 +81,61 @@ export function ConnectedAppsSection(): ReactNode {
   const { data, isPending, isError, error, refetch } = useQuery(
     meAuthorizationsListConnectedApplicationsOptions({ client: sdk.client }),
   );
+  const [selected, setSelected] = useState<ConnectedApplicationDto | null>(null);
   const withdraw = useMutation({
     ...meAuthorizationsWithdrawConsentMutation({ client: sdk.client }),
-    onSuccess: (): void => {
-      void queryClient.invalidateQueries(connectedAppsOfOperation(sdk.client));
+    onSuccess: async () => {
+      await queryClient.invalidateQueries(connectedAppsOfOperation(sdk.client));
+      setSelected(null);
     },
   });
 
+  const actions = (
+    <div className="mt-6 flex flex-wrap justify-end gap-3">
+      <Dialog.Close disabled={withdraw.isPending}>Cancel</Dialog.Close>
+      <Button
+        type="button"
+        variant="destructive"
+        width="auto"
+        data-testid="connected-app-confirm"
+        disabled={withdraw.isPending}
+        onClick={() => {
+          if (selected) {
+            withdraw.mutate({ path: { authorizationId: selected.id } });
+          }
+        }}
+      >
+        {withdraw.isPending ? "Withdrawing…" : "Withdraw access"}
+      </Button>
+    </div>
+  );
+  const popup = (
+    <Dialog.Popup>
+      <Dialog.Title>
+        Withdraw access for {selected?.displayName ?? selected?.clientId}?
+      </Dialog.Title>
+      <Dialog.Description>
+        This signs the application out everywhere. It will need your consent before it can
+        reconnect.
+      </Dialog.Description>
+      {actions}
+    </Dialog.Popup>
+  );
+  const confirmation = (
+    <Dialog.Root
+      open={selected !== null}
+      onOpenChange={(open) => {
+        if (!open && !withdraw.isPending) {
+          setSelected(null);
+        }
+      }}
+    >
+      <Dialog.Portal>
+        <Dialog.Backdrop />
+        {popup}
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
   return (
     <Card>
       <CardTitle>Connected applications</CardTitle>
@@ -100,10 +149,9 @@ export function ConnectedAppsSection(): ReactNode {
         isError={isError}
         error={error}
         onRetry={refetch}
-        onWithdraw={(authorizationId) => {
-          withdraw.mutate({ path: { authorizationId } });
-        }}
+        onWithdraw={setSelected}
       />
+      {confirmation}
     </Card>
   );
 }
@@ -118,7 +166,7 @@ function ConnectedAppsRegion(props: {
   isError: boolean;
   error: unknown;
   onRetry: () => void;
-  onWithdraw: (authorizationId: string) => void;
+  onWithdraw: (app: ConnectedApplicationDto) => void;
 }): ReactNode {
   const { apps, isPending, isError, error, onRetry, onWithdraw } = props;
 

@@ -28,7 +28,7 @@ const OK_RESPONSE = {
     kind: "application",
     status: "active",
     redirectUris: ["https://a.example/cb"],
-    postLogoutRedirectUris: [],
+    postLogoutRedirectUris: ["https://app.example/bye"],
     scopes: ["openid"],
     createdByUserId: "u1",
     createdAt: "2026-01-01T00:00:00Z",
@@ -69,7 +69,7 @@ async function openStepper(): Promise<void> {
   await expect.element(page.getByTestId("organization-detail-register-name")).toBeVisible();
 }
 
-/** Open the stepper and satisfy every required field, landing on Redirects. */
+/** Open the stepper and satisfy every required field, landing on Review. */
 async function openAndFillRequired(redirectUris = "https://a.example/cb"): Promise<void> {
   await openStepper();
   await userEvent.fill(page.getByTestId("organization-detail-register-name"), "Dashboard");
@@ -81,6 +81,13 @@ async function openAndFillRequired(redirectUris = "https://a.example/cb"): Promi
     page.getByTestId("organization-detail-register-redirect-uris"),
     redirectUris,
   );
+  await userEvent.fill(
+    page.getByTestId("organization-detail-register-post-logout-redirect-uris"),
+    "https://app.example/bye",
+  );
+  await userEvent.click(page.getByTestId("organization-detail-register-next"));
+  await userEvent.click(page.getByTestId("organization-detail-register-next"));
+  await userEvent.click(page.getByTestId("organization-detail-register-next"));
   await expect.element(page.getByTestId("organization-detail-register-submit")).toBeEnabled();
 }
 
@@ -180,7 +187,7 @@ describe("OrganizationDetail register-application stepper on @bc-solutions-coder
       "organization-detail-register-post-logout-redirect-uris",
       "organization-detail-register-backchannel-logout-uri",
       "organization-detail-register-backchannel-logout-session-required",
-      "organization-detail-register-submit",
+      "organization-detail-register-next",
     ]) {
       const control: HTMLElement = page.getByTestId(testId).element() as HTMLElement;
       expect(control.closest("form"), `${testId} must live under the form shell`).toBe(element);
@@ -232,18 +239,20 @@ describe("OrganizationDetail register-application stepper on @bc-solutions-coder
     // A second registration would mint a second client secret, and only one of
     // the two would ever be shown.
     expect(submitButton().disabled).toBe(true);
+    await expect.element(page.getByTestId("organization-detail-register-back")).toBeDisabled();
+    await expect.element(page.getByTestId("organization-detail-register-cancel")).toBeDisabled();
   });
 
   it("associates a validation failure's per-property message with its field, not the banner", async () => {
-    seedLoadedOrg(validationFailure({ RedirectUris: ["'nope' is not an absolute URI."] }));
+    seedLoadedOrg(validationFailure({ RedirectUris: ["This callback is already registered."] }));
 
     renderWithWallow(<OrganizationDetail orgId="o1" />, { harness });
-    await openAndFillRequired("nope");
+    await openAndFillRequired();
 
     await userEvent.click(page.getByTestId("organization-detail-register-submit"));
 
     const message = page.getByTestId("organization-detail-register-redirect-uris-error");
-    await expect.element(message).toMatchTextContent("'nope' is not an absolute URI.");
+    await expect.element(message).toMatchTextContent("This callback is already registered.");
 
     const messageId: string = message.element().id;
     expect(messageId).not.toBe("");
@@ -254,8 +263,6 @@ describe("OrganizationDetail register-application stepper on @bc-solutions-coder
   });
 
   it("re-opens the step that owns a field the server rejected", async () => {
-    // Register is reachable from any step, so a `Name` error raised while the
-    // Redirects step is showing must bring Basics back or it is never seen.
     seedLoadedOrg(validationFailure({ Name: ["A client with that name is already registered."] }));
 
     renderWithWallow(<OrganizationDetail orgId="o1" />, { harness });
@@ -268,6 +275,7 @@ describe("OrganizationDetail register-application stepper on @bc-solutions-coder
       .element(page.getByTestId("organization-detail-register-name-error"))
       .toMatchTextContent("A client with that name is already registered.");
     await expect.element(page.getByTestId("organization-detail-register-name")).toBeVisible();
+    await expect.element(page.getByTestId("organization-detail-register-name")).toHaveFocus();
   });
 
   it("shows the validation message for a property the form has no field for", async () => {
@@ -311,17 +319,26 @@ describe("OrganizationDetail register-application stepper on @bc-solutions-coder
     // Nothing in the form framework clears an `onServer` error by itself, so the
     // very next submit would otherwise fail the validity gate silently and never
     // reach the endpoint again — with no message to explain why.
-    seedLoadedOrg(validationFailure({ RedirectUris: ["'nope' is not an absolute URI."] }));
+    seedLoadedOrg(validationFailure({ RedirectUris: ["This callback is already registered."] }));
 
     renderWithWallow(<OrganizationDetail orgId="o1" />, { harness });
-    await openAndFillRequired("nope");
+    await openAndFillRequired();
 
     await userEvent.click(page.getByTestId("organization-detail-register-submit"));
     await expect
       .element(page.getByTestId("organization-detail-register-redirect-uris-error"))
-      .toBeInTheDocument();
+      .toBeVisible();
+    await expect
+      .element(page.getByTestId("organization-detail-register-redirect-uris"))
+      .toHaveFocus();
 
     seedLoadedOrg();
+    for (const title of ["Scopes", "Branding", "Review"]) {
+      await userEvent.click(page.getByTestId("organization-detail-register-next"));
+      await expect
+        .element(page.getByTestId("organization-detail-register-step"))
+        .toMatchTextContent(title);
+    }
     await userEvent.click(page.getByTestId("organization-detail-register-submit"));
 
     await vi.waitFor(() => {
@@ -335,6 +352,17 @@ describe("OrganizationDetail register-application stepper on @bc-solutions-coder
 
     renderWithWallow(<OrganizationDetail orgId="o1" />, { harness });
     await openAndFillRequired("https://a.example/cb\n\n  https://b.example/cb  \n");
+    const review = page.getByTestId("organization-detail-register-review");
+    for (const value of [
+      "Acme",
+      "openid",
+      "https://a.example/cb",
+      "https://b.example/cb",
+      "https://app.example/bye",
+    ]) {
+      await expect.element(review).toMatchTextContent(value);
+    }
+    expect(registerCalls()).toHaveLength(0);
 
     await userEvent.click(page.getByTestId("organization-detail-register-submit"));
 
@@ -345,10 +373,29 @@ describe("OrganizationDetail register-application stepper on @bc-solutions-coder
       kind: "application",
       name: "Dashboard",
       redirectUris: ["https://a.example/cb", "https://b.example/cb"],
-      postLogoutRedirectUris: [],
+      postLogoutRedirectUris: ["https://app.example/bye"],
       backchannelLogoutSessionRequired: false,
       scopes: ["openid"],
     });
+  });
+
+  it("keeps the one-time configuration visible when clipboard access is denied", async () => {
+    seedLoadedOrg();
+    renderWithWallow(<OrganizationDetail orgId="o1" />, { harness });
+    await openAndFillRequired();
+    await userEvent.click(page.getByTestId("organization-detail-register-submit"));
+    const clipboard = vi
+      .spyOn(navigator.clipboard, "writeText")
+      .mockRejectedValue(new Error("denied"));
+    try {
+      await userEvent.click(page.getByTestId("organization-detail-register-copy-env"));
+      await expect.element(page.getByText(/Clipboard unavailable/u)).toBeVisible();
+      await expect
+        .element(page.getByTestId("organization-detail-register-env"))
+        .toMatchTextContent("OIDC_CLIENT_SECRET=secret-xyz");
+    } finally {
+      clipboard.mockRestore();
+    }
   });
 
   it("reveals the one-time client id and secret after a successful registration", async () => {

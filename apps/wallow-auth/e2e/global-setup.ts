@@ -1,4 +1,11 @@
-import { chromium, type Browser, type FullConfig, type Page } from "@playwright/test";
+import {
+  chromium,
+  firefox,
+  webkit,
+  type Browser,
+  type FullConfig,
+  type Page,
+} from "@playwright/test";
 
 /**
  * Warm the app under test to hydration before any spec runs. NOT a spec file —
@@ -145,7 +152,8 @@ export default async function warmUpAppUnderTest(config: FullConfig): Promise<vo
   // at the wrong backend.
   await assertAppTargetsTheExpectedApi(baseURL);
 
-  const browser: Browser = await chromium.launch();
+  const engine = config.projects[0]?.use.browserName ?? "chromium";
+  const browser: Browser = await { chromium, firefox, webkit }[engine].launch();
 
   try {
     const page: Page = await browser.newPage();

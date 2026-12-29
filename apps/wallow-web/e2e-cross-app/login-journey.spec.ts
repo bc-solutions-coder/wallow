@@ -1,9 +1,10 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
-import { signInAndLandOn } from "./sign-in";
+import { openSeededOrganizations } from "./sign-in";
 
 /** What `/bff/user` answers once the BFF session is gone. */
 const UNAUTHENTICATED_STATUS = 401;
+const CREATED_STATUS = 201;
 
 /**
  * BACKEND + CROSS-APP dependent: the complete wallow-web -> wallow-auth ->
@@ -18,11 +19,60 @@ const UNAUTHENTICATED_STATUS = 401;
 test("cross-app login journey establishes an authenticated wallow-web session", async ({
   page,
 }) => {
-  await signInAndLandOn(page, "/dashboard/my-organizations");
-
-  // The `dashboard-my-organizations` signal described in the header block above.
-  await expect(page.getByTestId("dashboard-my-organizations")).toBeVisible({ timeout: 15_000 });
+  await openSeededOrganizations(page);
+  const name = page.getByTestId("organization-name");
+  const domain = page.getByTestId("organization-create-domain");
+  const writes: string[] = [];
+  // A regression in validation must not create an extra membership.
+  await page.route("**/api/v1/identity/organizations", async (route) => {
+    if (route.request().method() === "POST") {
+      writes.push(route.request().url());
+      await route.abort();
+      return;
+    }
+    await route.continue();
+  });
+  await name.fill("Domain validation");
+  await domain.fill("https://example.test/path");
+  await page.getByTestId("organization-create-submit").click();
+  await expect(page.getByTestId("organization-create-domain-error")).toContainText(
+    "without a scheme",
+  );
+  await expect(domain).toHaveAttribute("aria-invalid", "true");
+  await expect(name).toHaveValue("Domain validation");
+  expect(writes).toEqual([]);
 });
+
+/** Reload from the API and verify the selected membership through a fresh BFF session. */
+async function selectByDomain(page: Page, domain: string, name: string, id: string): Promise<void> {
+  const picker = "/dashboard/my-organizations";
+  await page.goto(picker);
+  await expect(page.locator("[data-app-ready='true']")).toBeAttached();
+  const search = page.getByRole("searchbox", { name: "Find an organization" });
+  const rows = page.getByTestId("my-organization-item");
+  await search.fill(`missing.${domain}`);
+  await expect(rows).toHaveCount(0);
+  await search.fill(domain.toUpperCase());
+  await expect(rows).toHaveCount(1);
+  await expect(rows.getByTestId("my-organization-item-name")).toHaveText(name);
+  await expect(rows).toContainText(domain);
+  const switchLink = rows.getByTestId("my-organization-switch");
+  await expect(switchLink).toHaveAttribute(
+    "href",
+    `/bff/login?returnTo=%2Fdashboard&organization=${id}`,
+  );
+  await switchLink.click();
+  await page.waitForURL((url) => url.pathname === "/dashboard", { timeout: 30_000 });
+  const session = await page.request.get("/bff/user");
+  expect(session.ok()).toBe(true);
+  expect(await session.json()).toMatchObject({ organizationId: id });
+  await page.goto(picker);
+  await expect(page.locator("[data-app-ready='true']")).toBeAttached();
+  await expect(rows.filter({ has: page.getByTestId("my-organization-current") })).toContainText(
+    domain,
+  );
+  await expect(page.getByTestId("my-organization-current")).toHaveCount(1);
+}
 
 /**
  * The authenticated-MUTATION half of the journey (Wallow-vufu.1.3). Signing in
@@ -41,23 +91,47 @@ test("cross-app login journey establishes an authenticated wallow-web session", 
  *   the 403 the field keeps the typed name and `organization-create-error`
  *   appears instead, so this assertion fails exactly when the regression is
  *   present (verified by stashing the Wallow-vufu.1.1 fix and re-running).
- *   We deliberately do NOT assert the new organization appears in
- *   `organizations-table`: the create returns 201 with a real id, but the list
- *   query still omits it (an org-membership/list-scoping gap recorded on
- *   Wallow-vufu.1.2), which is unrelated to CSRF and would make this spec fail
- *   for the wrong reason.
+ *   Reuse this one test organization to verify persistence and switching
+ *   through the member-facing picker without creating extra memberships.
  */
 test("an authenticated mutation and logout complete on a real BFF session", async ({ page }) => {
-  await signInAndLandOn(page, "/dashboard/organizations");
-  await expect(page.getByTestId("dashboard-organizations")).toBeVisible({ timeout: 15_000 });
+  const hydrationErrors: string[] = [];
+  page.on("pageerror", (error) => {
+    if (/hydration|Minified React error #418/iu.test(error.message)) {
+      hydrationErrors.push(error.message);
+    }
+  });
+  await openSeededOrganizations(page);
 
   // 1. The mutation: a real POST through the BFF, which the API rejects unless
   //    the SDK interceptor resolved a CSRF token for it.
-  await page.getByTestId("organization-name").fill(`E2E CSRF Org ${Date.now()}`);
+  const run = Date.now();
+  const name = `E2E CSRF Org ${run}`;
+  const domain = `project-${run}.example.test`;
+  await page.getByTestId("organization-name").fill(name);
+  await page.getByTestId("organization-create-domain").fill(`  ${domain.toUpperCase()}.  `);
+  // A hydration mismatch used to discard the first edit as the list remounted.
+  await expect(page.getByTestId("organization-name")).toHaveValue(name);
+  expect(hydrationErrors).toEqual([]);
+  const created = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      new URL(response.url()).pathname === "/api/v1/identity/organizations",
+    { timeout: 15_000 },
+  );
   await page.getByTestId("organization-create-submit").click();
-
+  const response = await created;
+  expect(response.status()).toBe(CREATED_STATUS);
+  expect(response.request().postDataJSON()).toMatchObject({ name, domain });
+  const { organizationId } = (await response.json()) as { organizationId: string };
+  expect(organizationId).toBeTruthy();
   await expect(page.getByTestId("organization-name")).toHaveValue("", { timeout: 15_000 });
+  await expect(page.getByTestId("organization-create-domain")).toHaveValue("");
   await expect(page.getByTestId("organization-create-error")).toHaveCount(0);
+  await test.step("Find the persisted domain and switch the current organization", async () => {
+    await selectByDomain(page, domain, name, organizationId);
+    expect(hydrationErrors).toEqual([]);
+  });
 
   // 2. Logout. Scoped through `dashboard-nav` because the same control also
   //    lives in the mobile drawer, and the rail is the one this viewport renders.

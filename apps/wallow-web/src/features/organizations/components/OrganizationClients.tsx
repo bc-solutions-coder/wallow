@@ -36,7 +36,7 @@ import {
   useFailureMessage,
 } from "@bc-solutions-coder/ui";
 import { formatLongDate } from "@bc-solutions-coder/utils/format";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useState, useRef, useEffect } from "react";
 import { useRouteContext } from "@tanstack/react-router";
 
 import {
@@ -192,12 +192,16 @@ function RotateSecretDialog(props: {
       // The row's "last rotated" line comes off the ledger read; the secret
       // itself is shown once and never refetched, so the result is handed up.
       invalidate();
+      setRevoke(false);
       setOpen(false);
       onRotated(result);
     },
   });
   const failure = useFailureMessage(rotate.error);
   const onOpenChange = (next: boolean): void => {
+    if (rotate.isPending) {
+      return;
+    }
     setOpen(next);
     if (!next) {
       setRevoke(false);
@@ -320,7 +324,7 @@ function DeleteClientPopup(props: {
       <Dialog.Description>
         Every token, consent and piece of branding this client has goes with it, and nothing brings
         it back. Type{" "}
-        <Text as="span" variant="bodySm" color="onCard" className="font-mono">
+        <Text as="span" variant="bodySm" color="onCard" className="font-mono break-all">
           {client.clientId}
         </Text>{" "}
         to confirm.
@@ -413,27 +417,12 @@ function ClientRow(props: {
   onSettings?: (client: OrganizationClientResponse) => void;
 }) {
   const { name, orgId, client, nameOf, onRotated, onBranding, onSettings } = props;
-  return (
-    <ListRow name={name} className="flex-wrap gap-x-6 gap-y-2">
-      <Text as="span" variant="bodySm" color="onCard" weight="medium">
-        {client.name}
-      </Text>
-      <Text as="span" variant="bodySm" color="muted" className="font-mono">
-        {client.clientId}
-      </Text>
-      <Badge variant={STATUS_VARIANT[client.status] ?? "neutral"}>{client.status}</Badge>
-      <ClientProvenance name={name} client={client} nameOf={nameOf} />
-      <ClientObservability orgId={orgId} client={client} />
-      {typeof client.platformSuspendedAt === "string" ? (
-        <Text
-          as="span"
-          variant="bodySm"
-          className="text-destructive"
-          data-testid={`${name}-platform-suspension`}
-        >
-          Suspended by the platform: {client.platformSuspensionReason}
-        </Text>
-      ) : null}
+  const actions = (
+    <div
+      role="group"
+      aria-label={`Actions for ${client.name}`}
+      className="flex w-full flex-wrap items-center gap-2 border-t border-border pt-3"
+    >
       {onBranding === undefined ? null : (
         <Button
           type="button"
@@ -464,6 +453,30 @@ function ClientRow(props: {
       <LifecycleToggle name={name} orgId={orgId} client={client} />
       <ClientPlatformControls name={name} orgId={orgId} client={client} />
       <DeleteClientDialog name={name} orgId={orgId} client={client} />
+    </div>
+  );
+  return (
+    <ListRow name={name} className="flex-wrap justify-start gap-x-4 gap-y-3 wrap-anywhere">
+      <Text as="span" variant="bodySm" color="onCard" weight="medium" className="text-base">
+        {client.name}
+      </Text>
+      <Text as="span" variant="bodySm" color="muted" className="font-mono break-all">
+        {client.clientId}
+      </Text>
+      <Badge variant={STATUS_VARIANT[client.status] ?? "neutral"}>{client.status}</Badge>
+      <ClientProvenance name={name} client={client} nameOf={nameOf} />
+      <ClientObservability orgId={orgId} client={client} />
+      {typeof client.platformSuspendedAt === "string" ? (
+        <Text
+          as="span"
+          variant="bodySm"
+          className="text-destructive"
+          data-testid={`${name}-platform-suspension`}
+        >
+          Suspended by the platform: {client.platformSuspensionReason}
+        </Text>
+      ) : null}
+      {actions}
     </ListRow>
   );
 }
@@ -505,8 +518,8 @@ function Ledger(props: {
 type Flow =
   | { readonly kind: "idle" }
   | { readonly kind: "registering" }
-  | { readonly kind: "branding"; readonly client: OrganizationClientResponse }
-  | { readonly kind: "settings"; readonly client: OrganizationClientResponse }
+  | { readonly kind: "branding"; readonly clientId: string }
+  | { readonly kind: "settings"; readonly clientId: string }
   | {
       readonly kind: "revealed";
       readonly result: OrganizationClientRegistrationResponse;
@@ -520,6 +533,7 @@ function RegistrationFlow(props: {
   kind: ClientKind;
   orgId: string;
   flow: Flow;
+  clients: readonly OrganizationClientResponse[];
   onFlow: (flow: Flow) => void;
 }) {
   const { kind, orgId, flow, onFlow } = props;
@@ -539,16 +553,27 @@ function RegistrationFlow(props: {
         />
       );
     }
-    case "branding": {
-      return <ClientBrandingEditor orgId={orgId} client={flow.client} onDone={toIdle} />;
-    }
+    case "branding":
     case "settings": {
-      return <ClientSettingsEditor orgId={orgId} client={flow.client} onDone={toIdle} />;
+      const client = props.clients.find((row) => row.clientId === flow.clientId);
+      if (!client) {
+        return (
+          <div className="space-y-3">
+            <MutedText role="alert">This application is no longer available.</MutedText>
+            <Button type="button" onClick={toIdle}>
+              Close
+            </Button>
+          </div>
+        );
+      }
+      const Editor = flow.kind === "branding" ? ClientBrandingEditor : ClientSettingsEditor;
+      return <Editor key={flow.clientId} orgId={orgId} client={client} onDone={toIdle} />;
     }
     case "revealed": {
       return (
         <RegistrationReveal
           kind={kind}
+          rotated={flow.origin === "rotated"}
           result={flow.result}
           title={flow.origin === "rotated" ? ROTATED_TITLE : undefined}
           onDone={toIdle}
@@ -587,11 +612,16 @@ const LEDGERS: Record<ClientKind, LedgerPresentation> = {
   },
 };
 
-function LedgerHeading(props: { testId: string; children: string; action?: ReactNode }) {
+function LedgerHeading(props: {
+  testId: string;
+  children: string;
+  action?: ReactNode;
+  count: number;
+}) {
   return (
-    <div className="flex items-center justify-between gap-4">
+    <div className="flex flex-wrap items-center justify-between gap-3">
       <Text as="h2" variant="subheading" data-testid={props.testId}>
-        {props.children}
+        {props.children} <Badge variant="neutral">{props.count}</Badge>
       </Text>
       {props.action}
     </div>
@@ -608,13 +638,35 @@ function KindLedger(props: {
   const { kind, orgId, clients, nameOf } = props;
   const presentation = LEDGERS[kind];
   const [flow, setFlow] = useState<Flow>({ kind: "idle" });
+  const panel = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLElement | null>(null);
+  const busy = flow.kind !== "idle";
+
+  function begin(next: Flow) {
+    trigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setFlow(next);
+  }
+
+  useEffect(() => {
+    if (flow.kind !== "idle") {
+      panel.current?.focus();
+    } else if (trigger.current) {
+      const target = trigger.current.isConnected
+        ? trigger.current
+        : heading.current?.querySelector("button");
+      target?.focus();
+      trigger.current = null;
+    }
+  }, [flow.kind]);
+
   const registerButton =
     flow.kind === "idle" ? (
       <Button
         type="button"
         className="w-auto"
         onClick={() => {
-          setFlow({ kind: "registering" });
+          begin({ kind: "registering" });
         }}
         data-testid={`${registerTestIdPrefix(kind)}-open`}
       >
@@ -623,41 +675,70 @@ function KindLedger(props: {
     ) : null;
   return (
     <section className="space-y-4">
-      <LedgerHeading testId={presentation.headingTestId} action={registerButton}>
-        {presentation.heading}
-      </LedgerHeading>
-      <Ledger
-        name={presentation.rowName}
-        orgId={orgId}
-        clients={clients}
-        emptyMessage={presentation.emptyMessage}
-        nameOf={nameOf}
-        onRotated={(result) => {
-          setFlow({ kind: "revealed", result, origin: "rotated" });
-        }}
-        onBranding={
-          kind === "application"
-            ? (client) => {
-                setFlow({ kind: "branding", client });
-              }
-            : undefined
-        }
-        onSettings={
-          kind === "application"
-            ? (client) => {
-                setFlow({ kind: "settings", client });
-              }
-            : undefined
-        }
-      />
-      <RegistrationFlow kind={kind} orgId={orgId} flow={flow} onFlow={setFlow} />
+      <div ref={heading}>
+        <LedgerHeading
+          count={clients.length}
+          testId={presentation.headingTestId}
+          action={registerButton}
+        >
+          {presentation.heading}
+        </LedgerHeading>
+      </div>
+      {busy ? (
+        <div
+          ref={panel}
+          tabIndex={-1}
+          role="region"
+          aria-label={presentation.heading}
+          className="scroll-mt-6 rounded-lg focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <RegistrationFlow
+            kind={kind}
+            orgId={orgId}
+            clients={clients}
+            flow={flow}
+            onFlow={setFlow}
+          />
+        </div>
+      ) : null}
+      <fieldset
+        hidden={busy && clients.length === 0}
+        disabled={busy}
+        className="min-w-0 disabled:opacity-60"
+        aria-label={presentation.heading}
+      >
+        <Ledger
+          name={presentation.rowName}
+          orgId={orgId}
+          clients={clients}
+          emptyMessage={presentation.emptyMessage}
+          nameOf={nameOf}
+          onRotated={(result) => {
+            begin({ kind: "revealed", result, origin: "rotated" });
+          }}
+          onBranding={
+            kind === "application"
+              ? (client) => {
+                  begin({ kind: "branding", clientId: client.clientId });
+                }
+              : undefined
+          }
+          onSettings={
+            kind === "application"
+              ? (client) => {
+                  begin({ kind: "settings", clientId: client.clientId });
+                }
+              : undefined
+          }
+        />
+      </fieldset>
     </section>
   );
 }
 
 const TELEMETRY_POLL_MS = 5000;
 
-export function OrganizationClients(props: { orgId: string }) {
+export function OrganizationClients(props: { orgId: string; signInHref?: string | undefined }) {
   const { orgId } = props;
   const { sdk } = useRouteContext({ from: "__root__" });
   const { data, isError, error, refetch } = useQuery({
@@ -690,22 +771,32 @@ export function OrganizationClients(props: { orgId: string }) {
     return (
       <FailureBanner
         data-testid="organization-detail-clients-error"
+        signInHref={props.signInHref}
         error={error}
         onRetry={refetch}
       />
     );
   }
 
-  const clients: readonly OrganizationClientResponse[] = data ?? [];
+  if (data === undefined) {
+    return (
+      <MutedText role="status" data-testid="organization-detail-clients-loading">
+        Loading applications and service accounts…
+      </MutedText>
+    );
+  }
+  const clients: readonly OrganizationClientResponse[] = data;
   return (
     <div className="space-y-8">
       <KindLedger
+        key={`apps-${orgId}`}
         kind="application"
         orgId={orgId}
         clients={clients.filter((client) => client.kind === "application")}
         nameOf={nameOf}
       />
       <KindLedger
+        key={`services-${orgId}`}
         kind="service-account"
         orgId={orgId}
         clients={clients.filter((client) => client.kind === "service-account")}

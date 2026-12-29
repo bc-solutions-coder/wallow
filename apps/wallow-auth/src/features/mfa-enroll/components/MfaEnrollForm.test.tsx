@@ -242,6 +242,18 @@ describe("MfaEnrollForm — starting enrollment", () => {
     await expect.element(page.getByTestId("mfa-enroll-secret")).toMatchTextContent(SECRET);
   });
 
+  it("wraps a full enrollment key at phone width without changing the key", async () => {
+    await page.viewport(320, 640);
+    const secret = SECRET.repeat(2);
+    program({ totp: () => Response.json({ secret, qrUri: null }, { status: OK }) });
+    renderForm();
+    await waitForSecret();
+    const field = page.getByTestId("mfa-enroll-secret").element();
+    expect(field.textContent).toBe(secret);
+    expect(field.scrollWidth).toBeLessThanOrEqual(field.clientWidth);
+    expect(page.getByText(/scan this QR code/iu).query()).toBeNull();
+  });
+
   it("shows the verification-code form once the secret arrives, with no error", async () => {
     renderForm();
     await waitForSecret();

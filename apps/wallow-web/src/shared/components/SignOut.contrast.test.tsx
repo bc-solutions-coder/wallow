@@ -35,6 +35,7 @@ type LinkStubProps = {
 } & Record<string, unknown>;
 
 vi.mock("@tanstack/react-router", () => ({
+  useHydrated: () => true,
   Link: ({ to, children, activeProps: _activeProps, onClick, ...rest }: LinkStubProps) => (
     <a
       href={to}

@@ -1,6 +1,6 @@
 import { expect, type Page, type Route, test } from "@playwright/test";
 
-import { signInAndLandOn } from "./sign-in";
+import { openSeededOrganizations } from "./sign-in";
 
 /**
  * BACKEND + CROSS-APP dependent: the five failure surfaces the catalog names,
@@ -64,7 +64,7 @@ function problem(
  * so most scenarios below start from it.
  */
 async function openFirstOrganization(page: Page): Promise<string> {
-  await signInAndLandOn(page, ORGANIZATIONS_PAGE);
+  await openSeededOrganizations(page);
   await expect(page.getByTestId("dashboard-organizations")).toBeVisible({ timeout: 15_000 });
 
   await page.getByTestId("organization-item").first().click();
@@ -98,6 +98,7 @@ test("network down: a read shows the banner with Try again, a mutation shows the
   // call raises exactly one toast and no inline surface on the page.
   await page.route(ARCHIVE_MUTATION, (route) => route.abort("connectionfailed"));
   await page.getByTestId("organization-detail-archive").click();
+  await page.getByTestId("organization-detail-archive-confirm").click();
 
   const toasts = page.locator("[data-sonner-toast]");
   await expect(toasts).toHaveCount(1, { timeout: 15_000 });
@@ -146,7 +147,7 @@ test("a 429 shows how many seconds to wait, not the API's Retry-After sentence",
 test("a validation failure shows field errors next to the input, not in the banner", async ({
   page,
 }) => {
-  await signInAndLandOn(page, ORGANIZATIONS_PAGE);
+  await openSeededOrganizations(page);
   await expect(page.getByTestId("dashboard-organizations")).toBeVisible({ timeout: 15_000 });
 
   // The client-side rule first: an empty name never leaves the browser.
@@ -184,6 +185,13 @@ test("a validation failure shows field errors next to the input, not in the bann
 test("a 401 mid-session offers Sign in and comes back to the current path", async ({ page }) => {
   const detailPath = await openFirstOrganization(page);
 
+  // Recovery must preserve the active tenant, even when the user belongs to
+  // several organizations and is viewing a different organization's page.
+  const session = await page.request.get("/bff/user");
+  await expect(session).toBeOK();
+  const { organizationId } = (await session.json()) as { organizationId: string };
+  expect(organizationId).toBeTruthy();
+
   // What the BFF proxy answers once its session is gone.
   await page.route(CLIENTS_READ, (route) =>
     problem(route, UNAUTHORIZED, {
@@ -204,7 +212,7 @@ test("a 401 mid-session offers Sign in and comes back to the current path", asyn
   const signIn = page.getByTestId("organization-detail-clients-error-sign-in");
   await expect(signIn).toHaveAttribute(
     "href",
-    `/bff/login?returnTo=${encodeURIComponent(detailPath)}`,
+    `/bff/login?returnTo=${encodeURIComponent(detailPath)}&organization=${encodeURIComponent(organizationId)}`,
   );
 
   // Taking the action runs the BFF login round trip and lands back HERE. The
@@ -218,10 +226,13 @@ test("a 401 mid-session offers Sign in and comes back to the current path", asyn
     timeout: 15_000,
   });
   await expect(page.getByTestId("organization-detail-clients-error")).toHaveCount(0);
+  const restored = await page.request.get("/bff/user");
+  await expect(restored).toBeOK();
+  expect(await restored.json()).toMatchObject({ organizationId });
 });
 
 test("a loader 404 renders the not-found page", async ({ page }) => {
-  await signInAndLandOn(page, ORGANIZATIONS_PAGE);
+  await openSeededOrganizations(page);
   await expect(page.getByTestId("dashboard-organizations")).toBeVisible({ timeout: 15_000 });
 
   // No interception: the API's real 404 for an unknown id reaches the route

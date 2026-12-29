@@ -16,6 +16,8 @@ public sealed class Organization : AggregateRoot<OrganizationId>, ITenantScoped
     public TenantId TenantId { get; init; }
     public string Name { get; private set; } = string.Empty;
     public string Slug { get; private set; } = string.Empty;
+    /// <summary>Optional display metadata. This is not a verified ownership claim.</summary>
+    public string? Domain { get; private set; }
     public bool IsActive { get; private set; }
     public DateTimeOffset? ArchivedAt { get; private set; }
     public Guid? ArchivedBy { get; private set; }
@@ -54,7 +56,8 @@ public sealed class Organization : AggregateRoot<OrganizationId>, ITenantScoped
         string name,
         string slug,
         Guid createdByUserId,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        string? domain = null)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -66,7 +69,7 @@ public sealed class Organization : AggregateRoot<OrganizationId>, ITenantScoped
             throw new BusinessRuleException(IdentityErrors.OrganizationSlugRequired);
         }
 
-        return new Organization(name, slug, createdByUserId, timeProvider);
+        return new Organization(name, slug, createdByUserId, timeProvider) { Domain = domain };
     }
 #pragma warning restore IDE0060, RCS1163
 

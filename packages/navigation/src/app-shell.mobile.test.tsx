@@ -92,6 +92,24 @@ describe("AppNav below the breakpoint", () => {
 });
 
 describe("AppShell mobile drawer", () => {
+  it.each([320, 375, 667])(
+    "keeps keyboard focus inside the modal at %ipx and restores it",
+    async (width) => {
+      await page.viewport(width, 320);
+      await render(<ShellFixture />);
+      const menu = page.getByTestId("dashboard-nav-mobile-menu");
+      await userEvent.click(menu);
+      const drawer = page.getByRole("dialog", { name: "Navigation" });
+      await expect.poll(() => drawer.element().contains(document.activeElement)).toBe(true);
+      for (const keys of ["{Shift>}{Tab}{/Shift}", "{Tab}", "{Tab}"]) {
+        await userEvent.keyboard(keys);
+        expect(drawer.element().contains(document.activeElement)).toBe(true);
+      }
+      await userEvent.keyboard("{Escape}");
+      await expect.element(menu).toHaveFocus();
+    },
+  );
+
   it("opens a drawer with a backdrop when the menu button is activated", async () => {
     await render(<ShellFixture />);
 

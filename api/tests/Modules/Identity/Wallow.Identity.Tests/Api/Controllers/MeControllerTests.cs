@@ -47,6 +47,22 @@ public class MeControllerTests
     }
 
     [Fact]
+    public async Task GetOrganizations_MarksCurrentMembershipByClaimEvenWhenNamesMatch()
+    {
+        MyOrganizationDto first = new(Guid.NewGuid(), "Acme", "acme", true);
+        MyOrganizationDto second = new(Guid.NewGuid(), "Acme", "acme-two", false);
+        _controller.User.AddIdentity(new ClaimsIdentity([new Claim("org_id", second.OrganizationId.ToString())]));
+        _orgService.GetMyOrganizationsAsync(_userId, Arg.Any<CancellationToken>())
+            .Returns([first, second]);
+
+        ActionResult<IReadOnlyList<MyOrganizationDto>> result =
+            await _controller.GetOrganizations(CancellationToken.None);
+
+        OkObjectResult ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
+        ok.Value.Should().BeEquivalentTo(new[] { first, second with { IsCurrent = true } });
+    }
+
+    [Fact]
     public async Task GetOrganizations_BelongingToNothing_IsAnEmptyListRatherThanARefusal()
     {
         _orgService.GetMyOrganizationsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())

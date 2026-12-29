@@ -79,6 +79,24 @@ describe("ConnectedAppsSection", () => {
     await expect.element(page.getByTestId("connected-apps-error")).toBeInTheDocument();
   });
 
+  it("keeps a long confirmation reachable in landscape and prevents repeated submission", async () => {
+    await page.viewport(667, 320);
+    harness.resolveJson([{ ...connectedApp, displayName: "Acme".repeat(150) }]);
+    renderWithWallow(<ConnectedAppsSection />, { harness });
+    await userEvent.click(page.getByTestId("connected-app-withdraw"));
+    const dialog = page.getByRole("dialog");
+    await expect.element(dialog).toBeVisible();
+    expect(dialog.element().clientHeight).toBeLessThan(320);
+    expect(dialog.element().scrollHeight).toBeGreaterThan(dialog.element().clientHeight);
+    harness.pending();
+    const confirm = page.getByTestId("connected-app-confirm");
+    await userEvent.click(confirm);
+    await expect.element(confirm).toBeDisabled();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(confirm).toBeDisabled();
+    expect(harness.calls.filter((call) => call.method === "DELETE")).toHaveLength(1);
+  });
+
   it("withdraws an application and the refreshed list drops it", async () => {
     let withdrawn = false;
     harness.respond((call) => {
@@ -96,6 +114,15 @@ describe("ConnectedAppsSection", () => {
 
     await expect.element(page.getByTestId("connected-app-name")).toMatchTextContent("Acme CRM");
     await userEvent.click(page.getByTestId("connected-app-withdraw"));
+
+    await expect
+      .element(page.getByRole("dialog"))
+      .toMatchTextContent("Withdraw access for Acme CRM?");
+    await userEvent.click(page.getByRole("button", { name: "Cancel" }));
+    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+    expect(harness.calls.some((call) => call.method === "DELETE")).toBe(false);
+    await userEvent.click(page.getByTestId("connected-app-withdraw"));
+    await userEvent.click(page.getByTestId("connected-app-confirm"));
 
     // The empty state can only appear if the DELETE landed AND the invalidation
     // refetched the list — a missed sweep leaves the stale row rendered.
