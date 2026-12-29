@@ -170,10 +170,10 @@
   "dependencies": {
     "@bc-solutions-coder/query": "workspace:*",
     "@bc-solutions-coder/sdk": "workspace:*",
-    "@vitest/browser-playwright": "^4.1.12",
-    "playwright": "^1.61.1",
-    "vitest": "^4.1.12",
-    "vitest-browser-react": "^2.2.0"
+    "@vitest/browser-playwright": "^5.1.2",
+    "playwright": "^1.66.1",
+    "vitest": "^5.1.2",
+    "vitest-browser-react": "^2.3.0"
   },
   "devDependencies": {
     "@bc-solutions-coder/config": "workspace:*",
