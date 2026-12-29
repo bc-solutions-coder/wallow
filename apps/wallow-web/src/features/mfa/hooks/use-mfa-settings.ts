@@ -138,6 +138,10 @@ export function useMfaSettings(): MfaSettings {
     setConfirmAction(action);
   };
 
+  const closePanel = (): void => {
+    setConfirmAction(null);
+  };
+
   const submitConfirm = async (password: string): Promise<void> => {
     if (confirmAction === null) {
       return;
@@ -151,9 +155,6 @@ export function useMfaSettings(): MfaSettings {
       // mistyped password, and closing it would make the user reopen the flow to
       // retry.
       setError(failure);
-    };
-    const closePanel = (): void => {
-      setConfirmAction(null);
     };
 
     if (confirmAction === "disable") {

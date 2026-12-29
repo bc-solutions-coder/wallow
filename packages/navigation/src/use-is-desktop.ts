@@ -19,9 +19,7 @@ function getSnapshot(): boolean {
   return globalThis.matchMedia(DESKTOP_QUERY).matches;
 }
 
-function getServerSnapshot(): undefined {
-  return undefined;
-}
+function getServerSnapshot(): undefined {}
 
 /**
  * `true` while the viewport is at or above the `md` breakpoint, `false` below

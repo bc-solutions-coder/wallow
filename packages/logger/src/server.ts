@@ -277,16 +277,15 @@ export function createLogIngestHandler(options: LogIngestOptions): LogIngestHand
 
     const context: LogRequestContext = (await options.context?.(request)) ?? {};
     const nowIso: string = new Date(now()).toISOString();
-    const records: ServerLogRecord[] = parsed.batch.events.map(
-      (event: LogEvent): ServerLogRecord =>
-        toServerRecord(event, {
-          service: options.service,
-          nowIso,
-          redact,
-          fallbackCorrelationId: request.headers.get(REQUEST_ID_HEADER) ?? undefined,
-          clientIp,
-          context,
-        }),
+    const records: ServerLogRecord[] = parsed.batch.events.map((event: LogEvent): ServerLogRecord =>
+      toServerRecord(event, {
+        service: options.service,
+        nowIso,
+        redact,
+        fallbackCorrelationId: request.headers.get(REQUEST_ID_HEADER) ?? undefined,
+        clientIp,
+        context,
+      }),
     );
 
     try {

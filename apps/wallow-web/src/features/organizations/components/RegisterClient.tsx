@@ -620,21 +620,29 @@ export function RegisterClient(props: {
     firstServerErrorField(state.fieldMeta),
   );
 
+  // Only a new error should navigate. The store may still hold the previous
+  // field while clearServerErrors propagates on a step change.
+  const [previousErrorField, setPreviousErrorField] = useState<keyof RegisterValues | undefined>();
+  if (previousErrorField !== serverErrorField) {
+    setPreviousErrorField(serverErrorField);
+    if (serverErrorField !== undefined) {
+      setStep(STEP_OF_FIELD[serverErrorField]);
+    }
+  }
+
   const panel = useRef<HTMLDivElement>(null);
+  const focusedStep = useRef<Step | undefined>(undefined);
   useEffect(() => {
+    // Focus a new panel or its first invalid control. Clearing an error while
+    // editing the current step must leave focus in the input.
+    if (focusedStep.current === step && serverErrorField === undefined) {
+      return;
+    }
+    focusedStep.current = step;
     const root = panel.current;
     const invalid = root?.querySelector<HTMLElement>('[aria-invalid="true"]:not([hidden] *)');
     (invalid ?? root)?.focus();
-  }, [step]);
-
-  // React only to a new error. The field store can still report the old
-  // error during a step transition while clearServerErrors is propagating.
-  useEffect(() => {
-    if (serverErrorField !== undefined) {
-      setStep(STEP_OF_FIELD[serverErrorField]);
-      panel.current?.querySelector<HTMLElement>('[aria-invalid="true"]:not([hidden] *)')?.focus();
-    }
-  }, [serverErrorField]);
+  }, [step, serverErrorField]);
 
   const move = (delta: number): void => {
     if (form.wallow.pending) {

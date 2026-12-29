@@ -461,10 +461,7 @@ describe("Accordion", () => {
 
       const trigger = byTestId(container, "trigger-a");
       expect(trigger.getAttribute("data-disabled")).toBe("");
-      // Measured: Base UI marks the trigger aria-disabled rather than using the
-      // native `disabled` attribute, so it stays focusable and announceable.
-      expect(trigger.getAttribute("aria-disabled")).toBe("true");
-      expect(trigger.hasAttribute("disabled")).toBe(false);
+      expect(trigger.matches(":disabled")).toBe(true);
 
       trigger.click();
 

@@ -115,8 +115,9 @@ public static class OpenIddictApplicationExtensions
     /// </summary>
     public static int? GetRefreshTokenLifetimeSeconds(this OpenIddictApplicationDescriptor descriptor)
     {
-        return descriptor.Settings.TryGetValue(
-            OpenIddictConstants.Settings.TokenLifetimes.RefreshToken, out string? setting)
+        bool configured = descriptor.Settings.TryGetValue(
+            OpenIddictConstants.Settings.TokenLifetimes.RefreshToken, out string? setting);
+        return configured
             ? ClientRefreshTokenLifetimes.FromSettingValue(setting)
             : null;
     }

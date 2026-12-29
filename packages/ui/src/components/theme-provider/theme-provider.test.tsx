@@ -133,7 +133,11 @@ describe("themeInitScript (executed)", () => {
 
 describe("ThemeScript", () => {
   it("renders the script source as the element's text, with nothing deferring it", async () => {
-    const { container } = await render(<ThemeScript defaultMode="dark" />);
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const container = new DOMParser().parseFromString(
+      renderToStaticMarkup(<ThemeScript defaultMode="dark" />),
+      "text/html",
+    );
 
     const script = container.querySelector("script");
     expect(script).not.toBeNull();

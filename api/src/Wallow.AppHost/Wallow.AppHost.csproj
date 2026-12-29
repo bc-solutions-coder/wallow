@@ -1,7 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <Sdk Name="Aspire.AppHost.Sdk" Version="13.6.5" />
-
   <PropertyGroup>
     <IsAspireHost>true</IsAspireHost>
     <IsPublishable>false</IsPublishable>
@@ -14,15 +12,9 @@
 
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.AppHost" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" />
     <PackageReference Include="Aspire.Hosting.JavaScript" />
     <PackageReference Include="Aspire.Hosting.PostgreSQL" />
     <PackageReference Include="Aspire.Hosting.Redis" />
   </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\Wallow.Api\Wallow.Api.csproj" />
-    <ProjectReference Include="..\Wallow.MigrationService\Wallow.MigrationService.csproj" />
-    <ProjectReference Include="..\Wallow.SeederService\Wallow.SeederService.csproj" />
-  </ItemGroup>
-
 </Project>

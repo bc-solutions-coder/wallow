@@ -108,6 +108,8 @@ async function decodeBody(request: Request): Promise<unknown> {
   }
 }
 
+const defaultResponder: SdkResponder = () => jsonResponse({}, OK_STATUS);
+
 /**
  * Create an isolated SDK backed by a request recorder and programmable transport.
  *
@@ -117,7 +119,6 @@ async function decodeBody(request: Request): Promise<unknown> {
  */
 export function createSdkHarness(options: SdkHarnessOptions = {}): SdkHarness {
   const calls: SdkCall[] = [];
-  const defaultResponder: SdkResponder = () => jsonResponse({}, OK_STATUS);
   let responder: SdkResponder = defaultResponder;
 
   // Recording happens BEFORE the responder runs, which is what makes `pending()`

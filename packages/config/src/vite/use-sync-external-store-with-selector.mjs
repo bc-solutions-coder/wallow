@@ -1,3 +1,4 @@
+/* oxlint-disable react/refs, react/immutability, react/memo-dependencies -- preserve the upstream React selector shim and its render cache. */
 /**
  * Vendored ESM re-implementation of
  * `use-sync-external-store/shim/with-selector` (Wallow-luni).

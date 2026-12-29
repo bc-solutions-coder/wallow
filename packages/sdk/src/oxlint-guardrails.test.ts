@@ -372,7 +372,7 @@ function lintMirrorTree(files: Readonly<Record<string, string>>): Offence[] {
   try {
     stdout = execFileSync(
       oxlintBinPath,
-      ["-c", join(mirrorRoot, ".oxlintrc.json"), "-f", "json", "."],
+      ["-c", join(mirrorRoot, ".oxlintrc.json"), "--no-ignore=vcs", "-f", "json", "."],
       { cwd: mirrorRoot, encoding: "utf8", stdio: "pipe" },
     );
   } catch (error: unknown) {
@@ -387,14 +387,12 @@ function lintMirrorTree(files: Readonly<Record<string, string>>): Offence[] {
 
   return (report.diagnostics ?? [])
     .filter((diagnostic): boolean => diagnostic.code === RULE_CODE)
-    .map(
-      (diagnostic): Offence => ({
-        // oxlint reports paths relative to the directory it was pointed at.
-        file: (diagnostic.filename ?? "").replace(/^\.\//u, ""),
-        help: diagnostic.help ?? "",
-        message: diagnostic.message ?? "",
-      }),
-    );
+    .map((diagnostic): Offence => ({
+      // oxlint reports paths relative to the directory it was pointed at.
+      file: (diagnostic.filename ?? "").replace(/^\.\//u, ""),
+      help: diagnostic.help ?? "",
+      message: diagnostic.message ?? "",
+    }));
 }
 
 const FACADE = "@bc-solutions-coder/query";
