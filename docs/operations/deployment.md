@@ -1,32 +1,38 @@
 # Wallow Production Deployment Guide
 
-> Automatic image publication and docs deployment are paused during the CI migration.
-> Existing images remain available, but merging code does not produce new registry images.
-> The CI/CD section below describes the previous pipeline.
+## Install from prebuilt images
 
-Wallow deploys as a set of Docker containers described by a single compose file,
-`docker/docker-compose.production.yml`. The stack is self-contained — it runs the same way on
-your laptop and on a server. Every deployment picks exactly **one edge profile**:
+Use a Linux host with Docker Engine, Compose v2.30+, Bash 4+, OpenSSL, tar,
+sed and grep. Allow space for two sets of images and a full backup. Point DNS
+at the server and open ports 80 and 443 for direct mode. Run `docker login ghcr.io`
+if the images are private.
 
-- **`--profile direct`** — the bundled Caddy ingress owns `:80`/`:443` on the host and
-  terminates TLS. Use it when the server is directly reachable from the internet, or when you
-  front the stack with your own reverse proxy (in which case skip both profiles and target the
-  published `127.0.0.1` ports instead — see the [Reverse Proxy guide](reverse-proxy.md)).
-- **`--profile pangolin`** — no host ports at all; the `newt` tunnel client connects out to a
-  [Pangolin](https://pangolin.net) instance that terminates TLS, and the three host-based
-  Pangolin resources (apex, `api.`, `auth.`) are declared by `pangolin.*` labels in the compose file.
+Download the **wallow-deploy** artifact from a successful main CI run. Check
+that **Publish** succeeded for the same commit and includes `wallow-auth-path`.
+Unzip the artifact into a new directory. Substitute the published release tag
+or `sha-` followed by the full commit ID for the illustrative version below.
 
 ```bash
-pnpm secrets:prod                             # writes docker/.env.production with fresh secrets
-cd docker
-# then edit the values the script cannot invent — it lists them
-docker compose -f docker-compose.production.yml --env-file .env.production --profile direct up --build
-docker compose -f docker-compose.production.yml --env-file .env.production logs -f
+tar xzf wallow-deploy.tar.gz
+./wallow init app.example.org
+# Edit SMTP host, port, credentials and sender in docker/.env.production.
+./wallow check 1.2.3
+./wallow install 1.2.3
+./wallow status
 ```
 
-This page covers the architecture, what happens on first boot, the environment variables the
-compose file actually reads, how OIDC clients get registered, and how images are built and
-promoted.
+The installer generates secrets and domain-specific OIDC callbacks in
+`docker/seed.local.json`. Keep your files private. The check validates local
+configuration and prints the image list. Installation pulls missing images,
+starts dependencies, runs migrations and seeding, and waits for health checks.
+Restrict public access until you complete first-admin setup.
+
+Use `WALLOW_EDGE=direct` for automatic HTTPS, `external` for your own reverse
+proxy on the host, or `pangolin` for a tunnel. Set `WALLOW_OBSERVABILITY=true`
+to include Alloy and Grafana. The CLI applies these profiles. With raw Compose,
+set VERSION and pass the corresponding profiles manually. For subdomains, set
+both prefixes empty and configure public URLs and Pangolin settings as described
+below. Keep the seed callback URLs aligned with WEB_PUBLIC_URL.
 
 ---
 
@@ -79,10 +85,10 @@ container, and in pangolin mode nothing listens externally at all (newt only dia
 
 | Service | Image | Purpose |
 |---------|-------|---------|
-| `caddy` | `caddy:2.11.9-alpine` | Reference reverse-proxy ingress (`--profile direct`); owns `:80`/`:443` and routes `/api`, `/auth`, and the catch-all to the three apps (`docker/caddy/Caddyfile.example`) |
-| `newt` | `fosrl/newt` | Pangolin tunnel client (`--profile pangolin`); reads the Docker socket and applies the `pangolin.*` blueprint labels on the three app services as the Pangolin resource |
+| `caddy` | `caddy:2.11.9-alpine` | Reference reverse-proxy ingress (`--profile direct`); owns `:80`/`:443` and routes `/api`, `/auth`, and the catch-all to the three apps (`docker/caddy/Caddyfile.production`) |
+| `newt` | `fosrl/newt:1.23.0` | Pangolin tunnel client (`--profile pangolin`); reads the Docker socket and applies the `pangolin.*` blueprint labels on the three app services as the Pangolin resource |
 | `wallow-api` | `ghcr.io/bc-solutions-coder/wallow` | REST API, OIDC provider (OpenIddict), SignalR hub, background jobs |
-| `wallow-auth` | `ghcr.io/bc-solutions-coder/wallow-auth` | Node SSR login/register/MFA UI (`apps/wallow-auth`); also a pure reverse proxy for `/v1/**`, `/connect/**`, `/.well-known/**` |
+| `wallow-auth` | `wallow-auth-path` or `wallow-auth` | Node SSR login/register/MFA UI (`apps/wallow-auth`); also a pure reverse proxy for `/v1/**`, `/connect/**`, `/.well-known/**` |
 | `wallow-web` | `ghcr.io/bc-solutions-coder/wallow-web` | Node SSR dashboard + BFF, a confidential OIDC client of the API (`apps/wallow-web`) |
 | `postgres` | `postgres:18.7-alpine` | Primary database, one schema per module |
 | `postgres-replica` | `ghcr.io/bc-solutions-coder/wallow-postgres-replica` | Streaming read replica (`ConnectionStrings__ReadReplicaConnection`) |
@@ -107,7 +113,7 @@ container, and in pangolin mode nothing listens externally at all (newt only dia
 ```bash
 # profiles stack — keep your edge profile (direct or pangolin) on the command
 docker compose -f docker-compose.production.yml --env-file .env.production \
-  --profile direct --profile observability up --build
+  --profile direct --profile observability up -d --no-build
 ```
 
 The API, auth, and web containers always set `OTEL_EXPORTER_OTLP_ENDPOINT`; without the profile
@@ -131,17 +137,16 @@ The compose file supports two shapes. Pick one and keep the URL variables consis
 | `wallow.dev/auth/*` | `wallow-auth:8080` | Forward the **full** path — the Node app is built with `AUTH_BASE_PATH=/auth` and serves under that prefix. Do not strip it either. |
 | `wallow.dev/*` | `wallow-web:8080` | Forward as-is. |
 
-The proxy strips nothing in this topology. Both bundled edges implement it:
+The proxy strips nothing in this topology. Choose the edge that matches your topology.
 
-- **Direct mode** — the `caddy` service, configured by `docker/caddy/Caddyfile.example`, owns
-  `:80`/`:443` while the three app containers publish only on `127.0.0.1` for debugging. Copy
-  the example to `caddy/Caddyfile` and point `CADDYFILE_HOST_PATH` at your copy. Full
+- **Direct mode** — the `caddy` service, configured by `docker/caddy/Caddyfile.production`, owns
+  `:80`/`:443` while the three app containers publish only on `127.0.0.1` for debugging. The default site uses WEB_PUBLIC_URL for automatic HTTPS. Full
   per-service variables and nginx/Caddy examples are in the
   [Reverse Proxy guide](reverse-proxy.md).
 - **Pangolin mode** — uses the **subdomain** topology below, not this one. The `pangolin.*`
   blueprint labels on `wallow-api`, `wallow-auth`, and `wallow-web` declare three host-based
   Pangolin resources (`PANGOLIN_API_DOMAIN`, `PANGOLIN_AUTH_DOMAIN`, `PANGOLIN_RESOURCE_DOMAIN`),
-  so every app serves at its root and the pulled images work without `up --build` — tunnel
+  so every app serves at its root and the pulled images work without a local build — tunnel
   deployments are usually driven by a pull-only stack manager that cannot rebuild. Set
   `API_PATH_BASE=` and `AUTH_BASE_PATH=` (both empty) and point the public URLs at the
   subdomains. The `newt` service applies the labels continuously through the Docker socket, so
@@ -157,10 +162,8 @@ The proxy strips nothing in this topology. Both bundled edges implement it:
   they would steal the Pangolin tunnel from each other, so both copies claim the
   `wallow-newt` container name to make doubling up fail fast.
 
-> `AUTH_BASE_PATH` is a **build** argument, not a runtime one — Vite bakes it into every asset
-> URL. The published `wallow-auth` image is built at root, so path-based deployments must run
-> `up --build` (which is why that is the documented invocation); a plain `pull` yields an auth
-> container whose assets 404 under `/auth`.
+Compose selects the prebuilt `wallow-auth-path` image for `AUTH_BASE_PATH=/auth`.
+Vite embeds the prefix in the asset URLs. Use an empty value to select `wallow-auth`.
 
 **Subdomain.** Set `API_PATH_BASE=` and `AUTH_BASE_PATH=` (both empty) in `.env.production` so
 the API and auth app serve at their subdomain roots, and point `API_PUBLIC_URL`,
@@ -362,8 +365,7 @@ anyone who goes looking for a specific request in Tempo and does not find it.
 ### Three variables worth calling out
 
 **`VERSION`** selects the image tag for every Wallow image in the stack
-(`ghcr.io/bc-solutions-coder/wallow:${VERSION:-latest}` and friends). Use `latest` to roll with
-releases or pin a semver tag:
+including the API. Pin an exact release or commit tag.
 
 ```ini
 VERSION=1.2.3
@@ -571,56 +573,60 @@ await connection.start();
 
 ## 7. CI/CD Pipeline
 
-Two workflows split the work: **deploy builds**, **publish promotes**. See
-[Versioning](versioning.md) for how release-please decides version numbers.
+CI builds amd64 and arm64 images from the publication catalog. The E2E job
+tests fresh install, backup, update and rollback using two local tags of the
+same candidate. Test data upgrades on a staging copy before changing formats.
 
-**1. Merge to `main` → `.github/workflows/deploy.yml`.** No tests run here (they passed on the
-PR). It builds the solution, then builds and pushes seven multi-arch (amd64 + arm64) image
-families to GHCR, each tagged `:nightly` and `:<short-sha>`:
+After successful push CI on main, `.github/workflows/publish.yml` verifies
+artifact provenance, layers and scans before publishing commit tags and
+advancing nightly. Release publishing uses the verified main artifacts.
+A green PR alone does not establish registry availability.
 
-| Image | Built from |
-|-------|-----------|
-| `ghcr.io/bc-solutions-coder/wallow` | `api/src/Wallow.Api` (`PublishContainer`) |
-| `…/wallow-auth` | `apps/wallow-auth/Dockerfile` (build context = repo root) |
-| `…/wallow-web` | `apps/wallow-web/Dockerfile` (build context = repo root) |
-| `…/wallow-migrations` | `api/src/Wallow.MigrationService` |
-| `…/wallow-seeder` | `api/src/Wallow.SeederService` |
-| `…/wallow-garage` | `docker/images/garage` |
-| `…/wallow-postgres-replica` | `docker/images/postgres-replica` |
+### Updates and recovery
 
-Deploy skips release-please merge commits, which change only version and changelog files.
-
-**2. Merge the Release PR** — release-please creates the `vX.Y.Z` git tag and GitHub Release.
-
-**3. Tag push → `.github/workflows/publish.yml`.** This workflow **builds nothing**. It waits for
-the `:<short-sha>` images from the deploy run on the same commit (polling for up to 30 minutes),
-then retags each of the seven families to `:X.Y.Z`, `:X.Y`, and `:latest` via
-`docker buildx imagetools create`, and finally scans the API image with Trivy, failing on
-CRITICAL or HIGH findings.
-
-**Tag tiers:**
-
-| Tag | Meaning |
-|-----|---------|
-| `:nightly` | Latest `main` commit — bleeding edge, may be broken |
-| `:latest` | Current released version |
-| `:X.Y.Z` / `:X.Y` | Pinned release versions |
-| `:<short-sha>` | A specific commit (internal plumbing between the two workflows) |
-
-### Deploying an update
+Schedule downtime. Keep the current deployment bundle and a protected off-host
+backup. After reviewing configuration changes, extract the target bundle over
+the deployment directory. The archive excludes operator configuration and data.
+Keep the project name and volume names unchanged. When adopting a manual
+deployment, set VERSION to the exact tag of the running API image and migrate
+custom settings first. If it uses a floating tag, identify and redeploy the
+matching immutable version before adoption.
 
 ```bash
-cd docker
-docker compose -f docker-compose.production.yml --env-file .env.production pull
-# use the same edge profile the deployment runs with (direct or pangolin)
-docker compose -f docker-compose.production.yml --env-file .env.production --profile direct up -d
+./wallow check 1.2.4
+./wallow backup
+./wallow update 1.2.4
+./wallow status
+./wallow logs
 ```
 
-`wallow-migrations` and `wallow-seeder` re-run on every `up` and are idempotent, so schema
-changes and new seed entries are applied as part of the restart. To pin a release, set `VERSION`
-in `.env.production` before pulling.
+Updates pull missing images, stop running containers, take an offline snapshot
+and start the selected stack. Standalone backups restart the previously running
+containers. Keep snapshots from `docker/.wallow/backups` encrypted off host.
+Only directories marked COMPLETE have passed archive checks. They contain
+secrets, databases, certificates, object data and session state. Retain the
+original bundle and any external files separately.
 
----
+After a failure, inspect logs and retry the same target. Remove a stale
+`docker/.wallow/lock` only after confirming no operation is running. When
+the previous images support the current schema and storage formats, run
+`./wallow rollback --schema-compatible`. This switches the Wallow image tag.
+It does not reverse migrations, downgrade infrastructure or restore data.
+
+For incompatible formats, recover on an isolated host using the original
+bundle, version and project name. Copy the saved environment, seed and Caddyfile
+back to their configured paths. Create empty volumes with the original Compose
+names and labels using `docker compose --env-file .env.production -f docker-compose.production.yml --profile direct create`
+from the docker directory (adjust the edge profile). Restore each matching
+archive into its empty volume before startup. For example, with BACKUP pointing
+to a verified snapshot and VOLUME set to the original volume name, run
+
+```bash
+docker run --rm -i --network none -v "$VOLUME:/data" busybox:1.38.0 tar xzf - -C /data < "$BACKUP/$VOLUME.tar.gz"
+```
+
+Start using the original Compose settings and verify the database contents,
+login, files and health before switching traffic. Never use `down -v` on production.
 
 ## 8. Scaling
 
