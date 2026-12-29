@@ -158,8 +158,11 @@ describe("InquiryDetail — status change", () => {
     await expect.element(page.getByTestId("inquiry-detail-status")).toMatchTextContent("New");
     await expect.element(page.getByTestId("inquiry-status-select")).toMatchTextContent("Contacted");
     await userEvent.click(submit);
+    // React can disable the button before the SDK dispatches the request.
+    await expect
+      .poll(() => harness.calls.filter((call) => call.method === "PATCH"))
+      .toMatchObject([{ path: "/api/v1/inquiries/i1/status", body: { newStatus: "Contacted" } }]);
     await expect.element(submit).toBeDisabled();
-    expect(harness.calls.filter((call) => call.method === "PATCH")).toHaveLength(1);
   });
 
   it("changes status: selects a new status and PATCHes the inquiry status endpoint", async () => {
