@@ -35,17 +35,17 @@ builder.AddContainer("clamav", "clamav/clamav", "1.5.2")
     .ExcludeFromManifest();
 
 
-IResourceBuilder<ProjectResource> migrations = builder.AddProject<Projects.Wallow_MigrationService>("wallow-migrations")
+IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource> migrations = builder.AddDotnetProject("wallow-migrations", "../Wallow.MigrationService/Wallow.MigrationService.csproj")
     .WithReference(postgres, connectionName: "DefaultConnection")
     .WaitFor(postgres);
 
 
-IResourceBuilder<ProjectResource> seeder = builder.AddProject<Projects.Wallow_SeederService>("wallow-seeder")
+IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource> seeder = builder.AddDotnetProject("wallow-seeder", "../Wallow.SeederService/Wallow.SeederService.csproj")
     .WithReference(postgres, connectionName: "DefaultConnection")
     .WaitForCompletion(migrations);
 
 // Start the API after seeding, Redis, and Garage are ready.
-IResourceBuilder<ProjectResource> api = builder.AddProject<Projects.Wallow_Api>("wallow-api")
+IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource> api = builder.AddDotnetProject("wallow-api", "../Wallow.Api/Wallow.Api.csproj")
     .WithReference(postgres, connectionName: "DefaultConnection")
     .WithReference(valkey, connectionName: "Redis")
     .WithEnvironment("Storage__S3__Endpoint", garage.GetEndpoint("s3"))

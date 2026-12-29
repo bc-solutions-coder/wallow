@@ -309,10 +309,12 @@ public sealed partial class OrganizationService(
                     user.FirstName,
                     user.LastName,
                     user.IsActive,
-                    [.. membership.RoleIds
-                        .Where(roleNames.ContainsKey)
-                        .Select(roleId => roleNames[roleId])
-                        .Order(StringComparer.Ordinal)]));
+                    [
+                        .. membership.RoleIds
+                            .Where(roleNames.ContainsKey)
+                            .Select(roleId => roleNames[roleId])
+                            .Order(StringComparer.Ordinal)
+                    ]));
             }
         }
 

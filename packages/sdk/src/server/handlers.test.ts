@@ -739,18 +739,17 @@ describe("logout handler", () => {
     const sealed: string = await sealSession(session, config.cookiePassword);
     // For this issuer, discovery advertises NO end_session_endpoint, forcing the
     // RP-initiated logout to take the /connect/logout fallback path (Appendix A).
-    vi.mocked(discovery).mockImplementationOnce(
-      (server: URL | string): Promise<Configuration> =>
-        Promise.resolve({
-          serverMetadata: (): Record<string, unknown> => {
-            const origin: string = new URL(server).origin;
-            return {
-              issuer: origin,
-              authorization_endpoint: `${origin}/connect/authorize`,
-              token_endpoint: `${origin}/connect/token`,
-            };
-          },
-        } as unknown as Configuration),
+    vi.mocked(discovery).mockImplementationOnce((server: URL | string): Promise<Configuration> =>
+      Promise.resolve({
+        serverMetadata: (): Record<string, unknown> => {
+          const origin: string = new URL(server).origin;
+          return {
+            issuer: origin,
+            authorization_endpoint: `${origin}/connect/authorize`,
+            token_endpoint: `${origin}/connect/token`,
+          };
+        },
+      } as unknown as Configuration),
     );
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("unexpected discovery fetch")));
     const handle = makeHandle(createBffHandlers(config));

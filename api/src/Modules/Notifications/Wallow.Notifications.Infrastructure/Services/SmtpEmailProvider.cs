@@ -101,7 +101,7 @@ public sealed partial class SmtpEmailProvider(
         {
             await _smtpPipeline.ExecuteAsync(async ct =>
             {
-                using SmtpClient client = new();
+                await using SmtpClient client = new();
                 client.Timeout = _settings.TimeoutSeconds * 1000;
 
                 SecureSocketOptions secureSocketOptions = _settings.UseSsl
@@ -115,7 +115,7 @@ public sealed partial class SmtpEmailProvider(
                     await client.AuthenticateAsync(_settings.Username, _settings.Password, ct);
                 }
 
-                await client.SendAsync(message, ct);
+                await client.SendAsync(new MailKit.SendRequest(message), ct);
                 await client.DisconnectAsync(true, ct);
             }, cancellationToken);
 

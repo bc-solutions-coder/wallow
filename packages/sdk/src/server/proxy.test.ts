@@ -834,13 +834,12 @@ describe("forwardWithResilience", () => {
     stubRefreshGrant(config);
     const fetchMock: ReturnType<typeof vi.fn> = stubFetchScript([
       respond((): Response => problem(401, { title: "Unauthorized" })),
-      respond(
-        (): Response =>
-          problem(401, {
-            title: "Unauthorized",
-            detail: "The access token is not valid.",
-            code: "TOKEN_REJECTED",
-          }),
+      respond((): Response =>
+        problem(401, {
+          title: "Unauthorized",
+          detail: "The access token is not valid.",
+          code: "TOKEN_REJECTED",
+        }),
       ),
     ]);
 
@@ -1018,8 +1017,8 @@ describe("forwardWithResilience", () => {
     const session: BffSession = makeSession();
     const { store }: FakeStore = makeFakeStore(session);
     const fetchMock: ReturnType<typeof vi.fn> = stubFetchScript([
-      respond(
-        (): Response => problem(429, { title: "Too Many Requests" }, { "retry-after": "3600" }),
+      respond((): Response =>
+        problem(429, { title: "Too Many Requests" }, { "retry-after": "3600" }),
       ),
       respond((): Response => new Response(JSON.stringify({ ok: true }), { status: 200 })),
     ]);
@@ -1048,17 +1047,16 @@ describe("forwardWithResilience", () => {
     const { store }: FakeStore = makeFakeStore(session);
     const fetchMock: ReturnType<typeof vi.fn> = stubFetchScript([
       respond((): Response => problem(429, { title: "Too Many Requests" }, { "retry-after": "1" })),
-      respond(
-        (): Response =>
-          problem(
-            429,
-            {
-              title: "Too Many Requests",
-              detail: "Rate limit exceeded.",
-              code: "RATE_LIMITED",
-            },
-            { "retry-after": "1" },
-          ),
+      respond((): Response =>
+        problem(
+          429,
+          {
+            title: "Too Many Requests",
+            detail: "Rate limit exceeded.",
+            code: "RATE_LIMITED",
+          },
+          { "retry-after": "1" },
+        ),
       ),
     ]);
 
@@ -1163,15 +1161,14 @@ describe("forwardWithResilience", () => {
     const session: BffSession = makeSession();
     const { store }: FakeStore = makeFakeStore(session);
     const fetchMock: ReturnType<typeof vi.fn> = stubFetchScript([
-      respond(
-        (): Response =>
-          problem(409, {
-            type: "https://httpstatuses.io/409",
-            title: "Conflict",
-            status: 409,
-            detail: "Tenant slug already taken.",
-            code: "TENANT_SLUG_TAKEN",
-          }),
+      respond((): Response =>
+        problem(409, {
+          type: "https://httpstatuses.io/409",
+          title: "Conflict",
+          status: 409,
+          detail: "Tenant slug already taken.",
+          code: "TENANT_SLUG_TAKEN",
+        }),
       ),
     ]);
 
@@ -1369,14 +1366,13 @@ describe("createApiProxy resilience", () => {
     });
     const { store }: FakeStore = makeFakeStore(session);
     stubFetchScript([
-      respond(
-        (): Response =>
-          problem(409, {
-            title: "Conflict",
-            status: 409,
-            detail: "Tenant slug already taken.",
-            code: "TENANT_SLUG_TAKEN",
-          }),
+      respond((): Response =>
+        problem(409, {
+          title: "Conflict",
+          status: 409,
+          detail: "Tenant slug already taken.",
+          code: "TENANT_SLUG_TAKEN",
+        }),
       ),
     ]);
     const handle = makeHandle(config, store);
@@ -1551,14 +1547,13 @@ describe("createApiProxy refresh-failure teardown", () => {
 
 /** Stub `fetch` with an upstream that always answers 200, and hand back the spy. */
 function stubUpstreamOk(): ReturnType<typeof vi.fn> {
-  const fetchMock: ReturnType<typeof vi.fn> = vi.fn(
-    (): Promise<Response> =>
-      Promise.resolve(
-        new Response(JSON.stringify({ ok: true }), {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        }),
-      ),
+  const fetchMock: ReturnType<typeof vi.fn> = vi.fn((): Promise<Response> =>
+    Promise.resolve(
+      new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    ),
   );
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
@@ -2422,13 +2417,12 @@ describe("createApiProxy request-id correlation", () => {
     const config: BffConfig = makeConfig("https://reqid-upstream-fail.example.com");
     const { store }: FakeStore = makeFakeStore(makeSession());
     stubFetchScript([
-      respond(
-        (): Response =>
-          problem(409, {
-            title: "Conflict",
-            status: 409,
-            code: "TENANT_SLUG_TAKEN",
-          }),
+      respond((): Response =>
+        problem(409, {
+          title: "Conflict",
+          status: 409,
+          code: "TENANT_SLUG_TAKEN",
+        }),
       ),
     ]);
     const handle = makeHandle(config, store);

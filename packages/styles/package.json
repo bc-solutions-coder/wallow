@@ -54,8 +54,8 @@
   },
   "dependencies": {
     "@bc-solutions-coder/env": "workspace:*",
-    "@tailwindcss/vite": "^4.3.3",
-    "tailwindcss": "^4.3.3"
+    "@tailwindcss/vite": "^4.3.5",
+    "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
     "@bc-solutions-coder/config": "workspace:*",

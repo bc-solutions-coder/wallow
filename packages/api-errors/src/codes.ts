@@ -4,6 +4,7 @@ import type { ErrorCode } from "./generated";
  * The codes the client mints itself, for failures the API never answered.
  * Shaped like the generated {@link ErrorCode} object so the two read alike.
  */
+// oxlint-disable-next-line no-redeclare -- paired value and type are both published as ClientErrorCode.
 export const ClientErrorCode = {
   /** The request never reached the server, or the connection dropped. */
   TRANSPORT_NETWORK_ERROR: "Transport.NetworkError",

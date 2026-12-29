@@ -10,23 +10,23 @@
       "rollForward": false
     },
     "dotnet-outdated-tool": {
-      "version": "4.8.1",
+      "version": "4.9.0",
       "commands": [
         "dotnet-outdated"
       ],
       "rollForward": false
     },
-    "ilspycmd": {
-      "version": "11.1.0.9782",
+    "docfx": {
+      "version": "2.82.0",
       "commands": [
-        "ilspycmd"
+        "docfx"
       ],
       "rollForward": false
     },
-    "docfx": {
-      "version": "2.81.0",
+    "ilspycmd": {
+      "version": "11.3.0.10298",
       "commands": [
-        "docfx"
+        "ilspycmd"
       ],
       "rollForward": false
     }

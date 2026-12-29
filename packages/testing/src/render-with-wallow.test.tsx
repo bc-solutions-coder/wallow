@@ -60,11 +60,10 @@ function FailingMutationProbe(props: { meta?: Record<string, unknown> }): React.
     mutationFn: () => Promise.reject(new Error("nope")),
     ...(props.meta === undefined ? {} : { meta: props.meta }),
   });
+  const { mutate } = failing;
   useEffect(() => {
-    failing.mutate();
-    // The mutation object is a new reference each render; firing once is the point.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    mutate();
+  }, [mutate]);
   return <span data-testid="mutation-probe">{failing.status}</span>;
 }
 

@@ -34,7 +34,7 @@ folders on top of `@bc-solutions-coder/api-errors`, the package's one non-catalo
   **replaces**, never merges — per-call-site sentences go through `messages`. The hook also
   forwards optional `unmatched` validation messages from a form's field split to the resolver.
 - **`failure-banner`** — `FailureBanner({ error, messages?, fallback?, onRetry?, signInHref?,
-children? })` wraps `ErrorBanner`, renders nothing for a nullish `error`, and adds only what
+  children? })` wraps `ErrorBanner`, renders nothing for a nullish `error`, and adds only what
   the status rule allows: "Try again" when `onRetry` is given; a "Sign in" link from the
   shared `failureSignInHref` rule, with `signInHref` for an app without a BFF (wallow-auth); and
   the `Reference <id>` line with "Copy reference" only when api-errors' `failureReference`

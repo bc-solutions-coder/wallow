@@ -47,9 +47,11 @@ public sealed class TelemetryProvisioner(IdentityDbContext db, IHttpClientFactor
                 serverService = $"{state.ClientId}-server",
                 environments = _environments,
                 state = state.AccessState.ToString(),
-                credentials = state.AccessState != TelemetryAccessState.Enabled ? []
-                    : state.RotationId is null ? new[] { new { id = state.CredentialId, verifier = state.Verifier } }
-                    : new[] { new { id = state.PreviousCredentialId!, verifier = state.PreviousVerifier! }, new { id = state.CredentialId, verifier = state.Verifier } },
+                credentials = state.AccessState != TelemetryAccessState.Enabled
+                    ? []
+                    : state.RotationId is null
+                        ? new[] { new { id = state.CredentialId, verifier = state.Verifier } }
+                        : new[] { new { id = state.PreviousCredentialId!, verifier = state.PreviousVerifier! }, new { id = state.CredentialId, verifier = state.Verifier } },
                 rotation = state.RotationId is null ? null : new { operationId = state.RotationId, previousCredentialId = state.PreviousCredentialId, newCredentialId = state.CredentialId },
             }, ct);
             if (response.IsSuccessStatusCode)

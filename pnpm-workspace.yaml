@@ -24,11 +24,11 @@ catalogs:
     "@tanstack/react-router-ssr-query": 1.167.4
   # Ranges. What packages/* declare as peers and use in devDependencies.
   react:
-    react: ^19.2.7
-    react-dom: ^19.2.7
-    "@tanstack/react-form": ^1.33.2
+    react: ^19.3.1
+    react-dom: ^19.3.1
+    "@tanstack/react-form": ^1.33.6
     "@tanstack/react-query": ^5.102.0
-    zustand: ^5.0.8
+    zustand: ^5.1.1
   # Exact pin. The compiler is a build-wide singleton in the way that matters:
   # two members on different tsc versions disagree about what typechecks, and the
   # failure surfaces as an inexplicable diff between `pnpm typecheck` and an

@@ -34,10 +34,13 @@ public sealed class StorageLimitsProvider(
     private static int ReadInt(IReadOnlyList<TenantSettingEntity> overrides, SettingDefinition<int> definition)
     {
         TenantSettingEntity? entity = overrides.FirstOrDefault(e => e.SettingKey == definition.Key);
-        return entity is not null
-            && int.TryParse(entity.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value)
-            ? value
-            : definition.DefaultValue;
+        if (entity is not null
+            && int.TryParse(entity.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value))
+        {
+            return value;
+        }
+
+        return definition.DefaultValue;
     }
 
     private static string ReadString(IReadOnlyList<TenantSettingEntity> overrides, SettingDefinition<string> definition)

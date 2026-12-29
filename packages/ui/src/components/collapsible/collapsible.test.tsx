@@ -335,10 +335,7 @@ describe("Collapsible", () => {
 
       const trigger = byTestId(container, "trigger");
       expect(trigger.getAttribute("data-disabled")).toBe("");
-      // Measured: aria-disabled rather than the native `disabled` attribute, so
-      // the trigger stays focusable and announceable.
-      expect(trigger.getAttribute("aria-disabled")).toBe("true");
-      expect(trigger.hasAttribute("disabled")).toBe(false);
+      expect(trigger.matches(":disabled")).toBe(true);
 
       trigger.click();
 

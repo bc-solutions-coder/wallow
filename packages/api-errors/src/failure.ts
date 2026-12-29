@@ -48,7 +48,7 @@ export interface ApiFailureInit {
  */
 // oxlint-disable-next-line unicorn/custom-error-definition -- the name is the contract's; every consumer says "failure", not "error"
 export class ApiFailure extends Error {
-  readonly [API_FAILURE_BRAND]: true = true;
+  readonly [API_FAILURE_BRAND] = true as const;
   /** HTTP status represented by this failure. */
   readonly status: number;
   /** Machine-readable failure code, including fork-defined and OAuth codes. */
