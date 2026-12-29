@@ -723,6 +723,7 @@ All of these live under `api/src/Shared/`.
 - [ ] DomainEvents property is ignored in entity configurations
 - [ ] Repository implements interface from Application layer
 - [ ] `Commands/` and `Queries/` handlers use the primary constructor pattern; `EventHandlers/` are static
+- [ ] [Handlers never call other handlers](messaging.md#handler-isolation). Shared operations live in application services.
 - [ ] Every Infrastructure type a handler can inject is `public` — `ServiceLocationPolicy.NotAllowed` turns a non-public concrete type into a codegen failure on the first message
 - [ ] Controllers are `partial` (required to host `[LoggerMessage]` and source-generated regex)
 - [ ] Logging goes through `[LoggerMessage]`, not interpolated logger calls

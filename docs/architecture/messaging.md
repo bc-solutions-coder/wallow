@@ -41,7 +41,7 @@ namespace Wallow.Shared.Contracts.Identity.Events;
 public sealed record EmailVerificationRequestedEvent : IntegrationEvent
 {
     public required Guid UserId { get; init; }
-    public required Guid TenantId { get; init; }
+    public Guid? TenantId { get; init; }
     public required string Email { get; init; }
     public required string FirstName { get; init; }
     public required string VerifyUrl { get; init; }
@@ -89,8 +89,8 @@ had been registered. Since every module declares both its `.Application` and its
 assembly unconditionally, a new handler in either layer of an *enabled* module still needs nothing
 written anywhere.
 
-Dependencies are injected as **method parameters**, not constructor parameters, and handler classes
-are usually `static`.
+Instance handlers typically receive dependencies through their primary constructor. Static handlers
+receive them as method parameters.
 
 Publishing an event does not require the publisher to know who consumes it. Several modules can handle
 the same event independently: `EmailVerifiedEvent` is consumed both by
@@ -98,68 +98,81 @@ the same event independently: `EmailVerifiedEvent` is consumed both by
 `Wallow.Inquiries.Application/EventHandlers/EmailVerifiedInquiryLinkHandler.cs`, which back-links
 inquiries that were submitted anonymously before the user verified that address.
 
+## Handler isolation
+
+**Handlers must never call other handlers.** Treat each Wolverine command, query or event handler
+as an entry point. This rule covers both static and instance handlers.
+
+| When you need to… | Use |
+|---|---|
+| Start a request from a controller | `InvokeAsync` with the command or query |
+| Reuse work from a handler | A module application service with an ordinary method |
+| Notify other modules of a fact | `PublishAsync` with an integration event |
+| Queue independent work with its own retries | An asynchronous message, such as per-device push delivery |
+
+Do not inject or construct another handler, call its `Handle` or `HandleAsync` method, or use
+Wolverine's `InvokeAsync` inside a handler. Routing the call through a helper still creates
+the same dependency. Queuing a command changes when errors and results become visible.
+Use a service when the caller needs the work to finish before it can return.
+
+When extracting a service, account for the middleware that used to run on the inner message.
+Validate the service input before writes, preserve the tenant context and pass the cancellation
+token through. Keep each handler's dependencies within a single module database context.
+
 ## End-to-End Example
 
-Following `EmailVerificationRequestedEvent` from publish to sent email:
+When a user verifies an email address, Inquiries can link existing inquiries independently of
+the welcome email sent by Notifications.
 
-**1. Contract** — `api/src/Shared/Wallow.Shared.Contracts/Identity/Events/EmailVerificationRequestedEvent.cs`
-declares the record shown above.
-
-**2. Publisher (Identity)** —
-the `Register` action in
-`api/src/Modules/Identity/Wallow.Identity.Api/Controllers/AccountController.cs` generates the
-confirmation token, builds the verify URL, and publishes:
+**1. Publish the fact.** After verification succeeds, `AccountController.VerifyEmail` in Identity
+publishes the [integration event](#integration-events) declared in
+`api/src/Shared/Wallow.Shared.Contracts/Identity/Events/EmailVerifiedEvent.cs`.
 
 ```csharp
-await messageBus.PublishAsync(new EmailVerificationRequestedEvent
+await messageBus.PublishAsync(new EmailVerifiedEvent
 {
     UserId = user.Id,
-    TenantId = user.TenantId,
     Email = user.Email!,
     FirstName = user.FirstName,
-    VerifyUrl = verifyUrl
+    LastName = user.LastName
 });
 ```
 
-`messageBus` is Wolverine's `IMessageBus`, injected into the controller's primary constructor. The same
-event is published from `CompleteExternalRegistration` in that controller for users arriving
-through an external identity provider. Identity does not know that Notifications exists.
-
-**3. Consumer (Notifications)** —
-`api/src/Modules/Notifications/Wallow.Notifications.Application/EventHandlers/EmailVerificationNotificationHandler.cs`
-renders the `emailverification` template and hands off to the module's own send-email command:
+**2. Handle it in Inquiries.** The consumer in
+`api/src/Modules/Inquiries/Wallow.Inquiries.Application/EventHandlers/EmailVerifiedInquiryLinkHandler.cs`
+uses its own repository and aggregate directly.
 
 ```csharp
-public static class EmailVerificationNotificationHandler
+public static class EmailVerifiedInquiryLinkHandler
 {
-    public static async Task Handle(
-        EmailVerificationRequestedEvent message,
-        IEmailTemplateService templateService,
-        IMessageBus bus)
+    public static async Task HandleAsync(
+        EmailVerifiedEvent message,
+        IInquiryRepository repository,
+        TimeProvider timeProvider,
+        CancellationToken ct)
     {
-        string body = await templateService.RenderAsync("emailverification", new
+        IReadOnlyList<Inquiry> unlinkedInquiries = await repository.GetUnlinkedByEmailAsync(
+            message.Email, ct);
+
+        if (unlinkedInquiries.Count == 0)
         {
-            message.FirstName,
-            message.VerifyUrl
-        });
+            return;
+        }
 
-        SendEmailCommand emailCommand = new(
-            To: message.Email,
-            From: null,
-            Subject: "Verify your email address",
-            Body: body);
+        string userId = message.UserId.ToString();
 
-        await bus.InvokeAsync(emailCommand);
+        foreach (Inquiry inquiry in unlinkedInquiries)
+        {
+            inquiry.LinkToSubmitter(userId, timeProvider);
+        }
+
+        await repository.SaveChangesAsync(ct);
     }
 }
 ```
 
-**4. Delivery** — `SendEmailCommand` is a same-module command handled by
-`Wallow.Notifications.Application/Channels/Email/Commands/SendEmail/SendEmailHandler.cs`. Because it is
-sent with `InvokeAsync`, it executes inline and its result (or exception) comes back to the caller.
-
-Note the asymmetry: `PublishAsync` for the cross-module event, `InvokeAsync` for the intra-module
-command. That is the pattern to copy.
+**3. Verify independence.** `MultipleHandlerSeparationTests` checks that the inquiry link
+persists even when the Notifications consumer fails. Neither consumer calls the other.
 
 ## Transport and Durability
 

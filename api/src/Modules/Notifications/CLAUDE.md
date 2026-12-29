@@ -7,5 +7,7 @@
   `{Event}SseHandler` (SSE).
 - Check `INotificationPreferenceChecker` before sending.
 - `RetryFailedEmailsJob` is registered scoped but invoked externally — not auto-scheduled here.
-- Publishes nothing: `NotificationCreatedEvent` in `Shared.Contracts` has ZERO publishers and
-  zero consumers — a glob over the contracts suggests otherwise.
+- Keep delivery logic in channel services. Do not dispatch another handler inline from an
+  event handler or a helper. Preserve the explicit save before realtime delivery.
+- Push queues a `DeliverPushCommand` per eligible device and schedules retries independently.
+  `NotificationCreatedEvent` in `Shared.Contracts` has no publishers or consumers.

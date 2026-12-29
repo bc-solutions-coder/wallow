@@ -48,6 +48,15 @@ module but the record does not.
   Either shape is auto-discovered with **no DI registration**. Exceptions: **Branding and
   ApiKeys** deliberately use direct service/repository-from-controller (no command handlers;
   Branding still consumes cross-module integration events through Wolverine).
+- **Handlers must never call handlers.** This applies to Wolverine command, query and event
+  handlers, including static methods. Do not inject another handler, call `Handle` or
+  `HandleAsync`, or invoke a message inline via `InvokeAsync`, even through a helper.
+  Extract shared work into a module application service and call it directly. Controllers can
+  dispatch requests. Handlers can publish integration events and queue independent work such
+  as per-device push delivery and delayed retries. Keep validation and tenant checks when
+  removing a message boundary. `HandlerIsolationTests` guards this rule. Remove migrated
+  callers from its temporary list and never add exceptions. See
+  [handler isolation](../docs/architecture/messaging.md#handler-isolation).
 - **Anything a handler can inject is `public`.** Wolverine's generated handlers construct their
   dependencies inline, and `ServiceLocationPolicy.NotAllowed` turns a non-public concrete type into
   a codegen failure on the *first message*, not at startup. So every Infrastructure implementation
