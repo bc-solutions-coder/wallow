@@ -389,7 +389,10 @@ public static class IdentityInfrastructureExtensions
                     && options.OtpTtl > TimeSpan.Zero,
                 "Passwordless:RateLimitMaxRequests must be non-negative and every Passwordless window and TTL must be positive.")
             .ValidateOnStart();
-        services.Configure<InvalidClientLockoutOptions>(configuration.GetSection(InvalidClientLockoutOptions.SectionName));
+        services.AddOptions<InvalidClientLockoutOptions>()
+            .Bind(configuration.GetSection(InvalidClientLockoutOptions.SectionName))
+            .Validate<InvalidClientLockoutOptionsValidator>()
+            .ValidateOnStart();
         services.AddOptions<EmailChangeOptions>()
             .Bind(configuration.GetSection(EmailChangeOptions.SectionName))
             .Validate(
@@ -400,7 +403,7 @@ public static class IdentityInfrastructureExtensions
         services.AddFixedWindowCounter();
         services.AddScoped<IInvalidClientLockout, InvalidClientLockout>();
 
-        services.AddMemoryCache();
+        services.AddMemoryCache(options => options.TrackStatistics = true);
         services.AddScoped<IUserManagementService, UserManagementService>();
         services.AddScoped<IBootstrapAdminService, BootstrapAdminService>();
         services.AddScoped<ISetupStatusChecker, SetupStatusChecker>();

@@ -91,7 +91,8 @@ public static class Extensions
                     .AddHttpClientInstrumentation()
                     .AddProcessInstrumentation()
                     .AddRuntimeInstrumentation()
-                    .AddMeter(namespacePrefix, moduleNamespaces, WolverineMeterPattern);
+                    .AddMeter(namespacePrefix, moduleNamespaces, WolverineMeterPattern)
+                    .AddMeter("Microsoft.Extensions.Caching.Memory.MemoryCache");
             });
 
         string? independentEndpoint = builder.Configuration["Telemetry:Export:Endpoint"];
