@@ -8,7 +8,8 @@ at the server and open ports 80 and 443 for direct mode. Run `docker login ghcr.
 if the images are private.
 
 Download the **wallow-deploy** artifact from a successful main CI run. Check
-that **Publish** succeeded for the same commit and includes `wallow-auth-path`.
+that the **publish-images** job inside **Publish** succeeded for the same commit
+and includes `wallow-auth-path`. A skipped upload leaves the registry unchanged.
 Unzip the artifact into a new directory. Substitute the published release tag
 or `sha-` followed by the full commit ID for the illustrative version below.
 
@@ -577,6 +578,9 @@ CI builds amd64 and arm64 images from the publication catalog. The E2E job
 tests fresh install, backup, update and rollback using two local tags of the
 same candidate. Test data upgrades on a staging copy before changing formats.
 
+Repository maintainers must restrict the `image-publish` environment to main,
+grant it GHCR package access and set the Actions **variable**
+`ENABLE_IMAGE_PUBLISH=true`. See [publication setup](ci-publication.md).
 After successful push CI on main, `.github/workflows/publish.yml` verifies
 artifact provenance, layers and scans before publishing commit tags and
 advancing nightly. Release publishing uses the verified main artifacts.
