@@ -42,7 +42,7 @@ export default defineConfig({
           setupFiles: ["./vitest.setup.ts"],
           browser: {
             enabled: true,
-            // Vitest 4 factory provider, NOT the v3 `"playwright"` string (throws).
+            // Vitest 5 factory provider, NOT the v3 `"playwright"` string (throws).
             provider: playwright(),
             headless: true,
             instances: [{ browser: "chromium" }],

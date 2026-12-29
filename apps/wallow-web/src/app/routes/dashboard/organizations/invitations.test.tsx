@@ -39,7 +39,7 @@ describe("routes/dashboard/organizations/invitations (route page)", () => {
     await expect.element(page.getByTestId("dashboard-invitations")).toBeInTheDocument();
     await expect
       .element(page.getByTestId("invitations-heading-title"))
-      .toHaveTextContent("Outstanding invitations");
+      .toMatchTextContent("Outstanding invitations");
   });
 
   it("mounts InvitationList (invitations-table)", async () => {

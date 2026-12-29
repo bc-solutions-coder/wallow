@@ -15,7 +15,7 @@ describe("NotFoundPage", () => {
   it("says the page was not found", async () => {
     render(<NotFoundPage />);
 
-    await expect.element(page.getByTestId("not-found-heading")).toHaveTextContent(/not found/iu);
+    await expect.element(page.getByTestId("not-found-heading")).toMatchTextContent(/not found/iu);
   });
 
   it("explains what happened in a line of its own", async () => {
@@ -40,7 +40,7 @@ describe("NotFoundPage", () => {
 
     await expect
       .element(page.getByTestId("not-found-login-link"))
-      .toHaveTextContent(/sign in|log in|login/iu);
+      .toMatchTextContent(/sign in|log in|login/iu);
   });
 
   it("is a heading a screen reader can land on", async () => {

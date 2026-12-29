@@ -98,7 +98,7 @@ function matches(): string {
 
 /** Wait for the directory read to land — until it does, everything narrows to nothing. */
 async function awaitDirectory(): Promise<void> {
-  await expect.element(page.getByTestId("probe-matches")).toHaveTextContent("ada@acme.io");
+  await expect.element(page.getByTestId("probe-matches")).toMatchTextContent("ada@acme.io");
 }
 
 describe("useUserPicker", () => {
@@ -130,7 +130,7 @@ describe("useUserPicker", () => {
     renderWithWallow(<Probe />, { harness });
     await awaitDirectory();
 
-    await expect.element(page.getByTestId("probe-open")).toHaveTextContent("closed");
+    await expect.element(page.getByTestId("probe-open")).toMatchTextContent("closed");
   });
 
   it("opens when the control asks and there is something to show", async () => {
@@ -139,7 +139,7 @@ describe("useUserPicker", () => {
 
     await userEvent.click(page.getByTestId("probe-request-open"));
 
-    await expect.element(page.getByTestId("probe-open")).toHaveTextContent("open");
+    await expect.element(page.getByTestId("probe-open")).toMatchTextContent("open");
   });
 
   it("stays closed when the control asks but nothing matches", async () => {
@@ -150,11 +150,11 @@ describe("useUserPicker", () => {
     await awaitDirectory();
 
     await userEvent.click(page.getByTestId("probe-request-open"));
-    await expect.element(page.getByTestId("probe-open")).toHaveTextContent("open");
+    await expect.element(page.getByTestId("probe-open")).toMatchTextContent("open");
 
     await userEvent.fill(page.getByTestId("probe-value"), "11111111-1111-1111-1111-111111111111");
 
     await expect.poll(() => matches()).toBe("none");
-    await expect.element(page.getByTestId("probe-open")).toHaveTextContent("closed");
+    await expect.element(page.getByTestId("probe-open")).toMatchTextContent("closed");
   });
 });

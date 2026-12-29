@@ -89,7 +89,7 @@ describe("CreateInquiryForm", () => {
 
     await expect
       .element(page.getByTestId("inquiry-create-heading"))
-      .toHaveTextContent("Submit an Inquiry");
+      .toMatchTextContent("Submit an Inquiry");
     await expect.element(page.getByTestId("inquiry-name")).toBeInTheDocument();
     await expect.element(page.getByTestId("inquiry-email")).toBeInTheDocument();
     await expect.element(page.getByTestId("inquiry-phone")).toBeInTheDocument();
@@ -133,8 +133,10 @@ describe("CreateInquiryForm", () => {
     const success = page.getByTestId("inquiry-success");
     await expect.element(success).toBeInTheDocument();
     // The submitter's only confirmation, so the wording is pinned here.
-    await expect.element(success).toHaveTextContent("🐷");
-    await expect.element(success).toHaveTextContent("Thank you — your inquiry has been submitted.");
+    await expect.element(success).toMatchTextContent("🐷");
+    await expect
+      .element(success)
+      .toMatchTextContent("Thank you — your inquiry has been submitted.");
   });
 
   it("blocks submit and flags EVERY server-required field when the form is empty", async () => {
@@ -173,7 +175,7 @@ describe("CreateInquiryForm", () => {
 
     await expect
       .element(page.getByTestId("inquiry-error"))
-      .toHaveTextContent("Failed to submit inquiry. Please try again.");
+      .toMatchTextContent("Failed to submit inquiry. Please try again.");
   });
 });
 

@@ -115,7 +115,7 @@ describe("MfaEnrollFlow", () => {
     expect(totpCall).toBeDefined();
     await expect
       .element(page.getByTestId("mfa-enroll-secret"))
-      .toHaveTextContent("JBSWY3DPEHPK3PXP");
+      .toMatchTextContent("JBSWY3DPEHPK3PXP");
     await expect.element(page.getByTestId("mfa-enroll-qr")).toBeInTheDocument();
     await expect.element(page.getByTestId("mfa-enroll-code")).toBeInTheDocument();
     await expect.element(page.getByTestId("mfa-enroll-submit")).toBeInTheDocument();
@@ -146,9 +146,9 @@ describe("MfaEnrollFlow", () => {
     await userEvent.click(page.getByTestId("mfa-enroll-submit"));
 
     const codes = page.getByTestId("mfa-enroll-backup-codes");
-    await expect.element(codes).toHaveTextContent("aaaa-1111");
-    await expect.element(codes).toHaveTextContent("bbbb-2222");
-    await expect.element(codes).toHaveTextContent("cccc-3333");
+    await expect.element(codes).toMatchTextContent("aaaa-1111");
+    await expect.element(codes).toMatchTextContent("bbbb-2222");
+    await expect.element(codes).toMatchTextContent("cccc-3333");
     await expect.element(page.getByTestId("mfa-enroll-secret")).not.toBeInTheDocument();
     await expect.element(page.getByTestId("mfa-enroll-code")).not.toBeInTheDocument();
   });
@@ -201,7 +201,7 @@ describe("MfaEnrollFlow", () => {
     const error = page.getByTestId("mfa-enroll-error");
     await expect
       .element(error)
-      .toHaveTextContent("Your session has expired. Please sign in again.");
+      .toMatchTextContent("Your session has expired. Please sign in again.");
     await expect.element(page.getByTestId("mfa-enroll-secret")).not.toBeInTheDocument();
   });
 
@@ -217,8 +217,8 @@ describe("MfaEnrollFlow", () => {
     const error = page.getByTestId("mfa-enroll-error");
     await expect
       .element(error)
-      .toHaveTextContent("Your session has expired. Please sign in again.");
-    await expect.element(error).not.toHaveTextContent("That verification code is not valid.");
+      .toMatchTextContent("Your session has expired. Please sign in again.");
+    await expect.element(error).not.toMatchTextContent("That verification code is not valid.");
     await expect.element(page.getByTestId("mfa-enroll-backup-codes")).not.toBeInTheDocument();
   });
 
@@ -232,7 +232,7 @@ describe("MfaEnrollFlow", () => {
     await userEvent.click(page.getByTestId("mfa-enroll-submit"));
 
     const error = page.getByTestId("mfa-enroll-error");
-    await expect.element(error).toHaveTextContent("That verification code is not valid.");
+    await expect.element(error).toMatchTextContent("That verification code is not valid.");
     await expect.element(page.getByTestId("mfa-enroll-backup-codes")).not.toBeInTheDocument();
   });
 

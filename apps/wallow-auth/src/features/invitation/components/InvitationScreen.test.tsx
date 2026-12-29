@@ -180,7 +180,7 @@ describe("InvitationScreen — missing token", () => {
 
     await expect
       .element(page.getByTestId("invitation-error"))
-      .toHaveTextContent(/no invitation token provided/iu);
+      .toMatchTextContent(/no invitation token provided/iu);
     expect(verifyCalls()).toEqual([]);
   });
 
@@ -189,7 +189,7 @@ describe("InvitationScreen — missing token", () => {
 
     await expect
       .element(page.getByTestId("invitation-error"))
-      .toHaveTextContent(/no invitation token provided/iu);
+      .toMatchTextContent(/no invitation token provided/iu);
     expect(verifyCalls()).toEqual([]);
   });
 
@@ -233,7 +233,7 @@ describe("InvitationScreen — verifying", () => {
   it("names the invited address once verified", async () => {
     renderScreen();
 
-    await expect.element(page.getByTestId("invitation-info")).toHaveTextContent(EMAIL);
+    await expect.element(page.getByTestId("invitation-info")).toMatchTextContent(EMAIL);
   });
 
   it("reports Identity.InvitationNotFound as an invalid or already-used invitation", async () => {
@@ -244,7 +244,7 @@ describe("InvitationScreen — verifying", () => {
 
     await expect
       .element(page.getByTestId("invitation-error"))
-      .toHaveTextContent(/not valid or has already been used/iu);
+      .toMatchTextContent(/not valid or has already been used/iu);
     expect(page.getByTestId("invitation-info").query()).toBeNull();
   });
 
@@ -258,8 +258,10 @@ describe("InvitationScreen — verifying", () => {
     // replacement they do not need.
     await expect
       .element(page.getByTestId("invitation-error"))
-      .toHaveTextContent(/something went wrong on our side/iu);
-    await expect.element(page.getByTestId("invitation-error")).not.toHaveTextContent(/not valid/iu);
+      .toMatchTextContent(/something went wrong on our side/iu);
+    await expect
+      .element(page.getByTestId("invitation-error"))
+      .not.toMatchTextContent(/not valid/iu);
   });
 });
 
@@ -269,7 +271,9 @@ describe("InvitationScreen — expired invitation", () => {
 
     renderScreen({ isAuthenticated: true });
 
-    await expect.element(page.getByTestId("invitation-expired")).toHaveTextContent(/has expired/iu);
+    await expect
+      .element(page.getByTestId("invitation-expired"))
+      .toMatchTextContent(/has expired/iu);
     await expect.element(page.getByTestId("invitation-info")).toBeInTheDocument();
   });
 
@@ -412,7 +416,7 @@ describe("InvitationScreen — authenticated branch", () => {
 
     await expect
       .element(page.getByTestId("invitation-accept-error"))
-      .toHaveTextContent(/expired or already been used/iu);
+      .toMatchTextContent(/expired or already been used/iu);
     // `invitation-accept-error`, NOT `invitation-error`: the invitation verified
     // fine, so the info block and the buttons stay.
     await expect.element(page.getByTestId("invitation-info")).toBeInTheDocument();
@@ -428,7 +432,7 @@ describe("InvitationScreen — authenticated branch", () => {
 
     await expect
       .element(page.getByTestId("invitation-accept-error"))
-      .toHaveTextContent(/something went wrong on our side/iu);
+      .toMatchTextContent(/something went wrong on our side/iu);
   });
 
   it("clears a previous accept error when the user tries again", async () => {
@@ -566,7 +570,7 @@ describe("/invitation route", () => {
 
     await expect
       .element(page.getByTestId("invitation-error"))
-      .toHaveTextContent(/no invitation token provided/iu);
+      .toMatchTextContent(/no invitation token provided/iu);
     expect(verifyCalls()).toEqual([]);
   });
 
@@ -615,7 +619,7 @@ describe("/invitation route", () => {
 
     await expect
       .element(page.getByTestId("invitation-error"))
-      .toHaveTextContent(/no invitation token provided/iu);
+      .toMatchTextContent(/no invitation token provided/iu);
     expect(verifyCalls()).toEqual([]);
   });
 });

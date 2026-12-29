@@ -2,7 +2,7 @@ import { wallowStyles } from "@bc-solutions-coder/styles/vite";
 import type { StorybookConfig } from "@storybook/react-vite";
 
 /**
- * Storybook 10 configuration for @bc-solutions-coder/ui.
+ * Storybook 11 configuration for @bc-solutions-coder/ui.
  *
  * Storybook is not a side-car explorer here: `@storybook/addon-vitest` turns
  * every story into a Vitest test case, so this file is also the manifest the

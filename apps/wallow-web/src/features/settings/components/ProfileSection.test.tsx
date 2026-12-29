@@ -47,10 +47,10 @@ describe("ProfileSection", () => {
     await expect.element(page.getByRole("heading", { name: "Profile" })).toBeInTheDocument();
     await expect
       .element(page.getByTestId("settings-profile-name"))
-      .toHaveTextContent("Ada Lovelace");
+      .toMatchTextContent("Ada Lovelace");
     await expect
       .element(page.getByTestId("settings-profile-email"))
-      .toHaveTextContent("ada@lovelace.io");
+      .toMatchTextContent("ada@lovelace.io");
     expect(captionOf("settings-profile-name")).toBe("Name");
     expect(captionOf("settings-profile-email")).toBe("Email");
   });
@@ -64,8 +64,8 @@ describe("ProfileSection", () => {
     expect(captionOf("settings-profile-roles")).toBe("Roles");
     const roleEls = page.getByTestId("settings-profile-role").elements();
     expect(roleEls).toHaveLength(2);
-    expect(roleEls[0]).toHaveTextContent("Owner");
-    expect(roleEls[1]).toHaveTextContent("Admin");
+    expect(roleEls[0]).toMatchTextContent("Owner");
+    expect(roleEls[1]).toMatchTextContent("Admin");
     await expect.element(page.getByTestId("settings-profile-no-roles")).not.toBeInTheDocument();
   });
 
@@ -76,7 +76,7 @@ describe("ProfileSection", () => {
 
     await expect
       .element(page.getByTestId("settings-profile-no-roles"))
-      .toHaveTextContent("No roles assigned.");
+      .toMatchTextContent("No roles assigned.");
     expect(captionOf("settings-profile-no-roles")).toBe("Roles");
     await expect.element(page.getByTestId("settings-profile-roles")).not.toBeInTheDocument();
   });
@@ -93,8 +93,8 @@ describe("ProfileSection", () => {
 
     renderWithWallow(<ProfileSection />, { harness });
 
-    await expect.element(page.getByTestId("settings-profile-name")).toHaveTextContent("Not set");
-    await expect.element(page.getByTestId("settings-profile-email")).toHaveTextContent("Not set");
+    await expect.element(page.getByTestId("settings-profile-name")).toMatchTextContent("Not set");
+    await expect.element(page.getByTestId("settings-profile-email")).toMatchTextContent("Not set");
   });
 
   it("renders the loading state while the profile query is pending", async () => {
@@ -105,6 +105,6 @@ describe("ProfileSection", () => {
 
     await expect
       .element(page.getByTestId("settings-profile-loading"))
-      .toHaveTextContent("Loading profile…");
+      .toMatchTextContent("Loading profile…");
   });
 });

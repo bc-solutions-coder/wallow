@@ -106,15 +106,15 @@ describe("InquiryDetail — inquiry fields", () => {
 
     await expect
       .element(page.getByTestId("inquiry-detail-heading"))
-      .toHaveTextContent("Ada Lovelace");
+      .toMatchTextContent("Ada Lovelace");
     const backLink = page.getByTestId("inquiry-detail-back-link");
     await expect.element(backLink).toBeInTheDocument();
     expect(backLink.element().getAttribute("href")).toBe("/dashboard/inquiries");
     expect(backLink.element().textContent?.trim()).toBe("Back to inquiries");
     await expect
       .element(page.getByTestId("inquiry-detail-email"))
-      .toHaveTextContent("ada@example.com");
-    await expect.element(page.getByTestId("inquiry-detail-status")).toHaveTextContent("New");
+      .toMatchTextContent("ada@example.com");
+    await expect.element(page.getByTestId("inquiry-detail-status")).toMatchTextContent("New");
   });
 
   it("surfaces the RFC 7807 ProblemDetails detail when the detail query errors", async () => {
@@ -130,7 +130,7 @@ describe("InquiryDetail — inquiry fields", () => {
 
     await expect
       .element(page.getByTestId("inquiry-detail-error"))
-      .toHaveTextContent("Inquiry not found.");
+      .toMatchTextContent("Inquiry not found.");
   });
 });
 
@@ -328,6 +328,6 @@ describe("InquiryDetail — add comment", () => {
 
     await expect
       .element(page.getByTestId("inquiry-comment-error"))
-      .toHaveTextContent("Comment must not be empty.");
+      .toMatchTextContent("Comment must not be empty.");
   });
 });

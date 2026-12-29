@@ -141,7 +141,7 @@ describe("AuthScreen", () => {
 
     await expect
       .element(page.getByTestId("login-error"))
-      .toHaveTextContent("This account is locked. Try again later.");
+      .toMatchTextContent("This account is locked. Try again later.");
   });
 
   it("lets the app registry rewrite a failure's sentence", async () => {
@@ -155,7 +155,7 @@ describe("AuthScreen", () => {
 
     await expect
       .element(page.getByTestId("login-error"))
-      .toHaveTextContent("Locked. Come back later.");
+      .toMatchTextContent("Locked. Come back later.");
   });
 
   it("lets the screen's own messages win over the registry", async () => {
@@ -172,7 +172,7 @@ describe("AuthScreen", () => {
       </FailureMessagesProvider>,
     );
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent("From the screen");
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent("From the screen");
   });
 
   it("shows the string error ahead of a failure when both are given", async () => {
@@ -187,7 +187,7 @@ describe("AuthScreen", () => {
       </AuthScreen>,
     );
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent("Invalid code");
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent("Invalid code");
   });
 
   it("renders no banner when the failure is null", async () => {

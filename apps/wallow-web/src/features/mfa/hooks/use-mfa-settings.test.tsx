@@ -113,8 +113,8 @@ describe("useMfaSettings", () => {
 
     await expect
       .element(page.getByTestId("probe-error"))
-      .toHaveTextContent("That password is incorrect.");
-    await expect.element(page.getByTestId("probe-confirm")).toHaveTextContent("disable");
+      .toMatchTextContent("That password is incorrect.");
+    await expect.element(page.getByTestId("probe-confirm")).toMatchTextContent("disable");
   });
 
   it("clears the revealed codes when the next confirm opens", async () => {
@@ -123,13 +123,13 @@ describe("useMfaSettings", () => {
 
     await userEvent.click(page.getByTestId("probe-open-regenerate"));
     await userEvent.click(page.getByTestId("probe-submit"));
-    await expect.element(page.getByTestId("probe-codes")).toHaveTextContent("aa-11,bb-22");
+    await expect.element(page.getByTestId("probe-codes")).toMatchTextContent("aa-11,bb-22");
 
     // Codes belong to the regenerate that minted them. Left on screen beside a
     // fresh prompt they read as if they were about to be reissued.
     await userEvent.click(page.getByTestId("probe-open-disable"));
 
-    await expect.element(page.getByTestId("probe-codes")).toHaveTextContent("none");
+    await expect.element(page.getByTestId("probe-codes")).toMatchTextContent("none");
   });
 
   it("clears the previous failure when the next confirm opens", async () => {
@@ -140,25 +140,25 @@ describe("useMfaSettings", () => {
     await userEvent.click(page.getByTestId("probe-submit"));
     await expect
       .element(page.getByTestId("probe-error"))
-      .toHaveTextContent("That password is incorrect.");
+      .toMatchTextContent("That password is incorrect.");
 
     await userEvent.click(page.getByTestId("probe-open-regenerate"));
 
-    await expect.element(page.getByTestId("probe-error")).toHaveTextContent("none");
+    await expect.element(page.getByTestId("probe-error")).toMatchTextContent("none");
   });
 
   it("sends nothing when a confirm is submitted with no panel open", async () => {
     program({ codes: ["aa-11"] });
     renderWithWallow(<Probe />, { harness, wrap: withRegistry });
 
-    await expect.element(page.getByTestId("probe-confirm")).toHaveTextContent("closed");
+    await expect.element(page.getByTestId("probe-confirm")).toMatchTextContent("closed");
     await userEvent.click(page.getByTestId("probe-submit"));
 
     // The sync point is a write that DID happen: by the time the regenerate has
     // landed, a request from the closed-panel click would have landed too.
     await userEvent.click(page.getByTestId("probe-open-regenerate"));
     await userEvent.click(page.getByTestId("probe-submit"));
-    await expect.element(page.getByTestId("probe-codes")).toHaveTextContent("aa-11");
+    await expect.element(page.getByTestId("probe-codes")).toMatchTextContent("aa-11");
 
     expect(harness.calls.filter((call) => call.method === "POST")).toHaveLength(1);
     expect(harness.calls.find((call) => call.method === "POST")?.path).toBe(REGENERATE_PATH);

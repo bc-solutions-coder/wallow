@@ -158,7 +158,7 @@ describe("InquiryDetail add-comment form on @bc-solutions-coder/forms", () => {
 
     const message = page.getByTestId("inquiry-comment-content-error");
     await expect.element(message).toBeInTheDocument();
-    await expect.element(message).toHaveTextContent("Comment is required");
+    await expect.element(message).toMatchTextContent("Comment is required");
 
     const messageId: string = message.element().id;
     expect(messageId).not.toBe("");
@@ -180,7 +180,7 @@ describe("InquiryDetail add-comment form on @bc-solutions-coder/forms", () => {
 
     await expect
       .element(page.getByTestId("inquiry-comment-content-error"))
-      .toHaveTextContent("Comment is required");
+      .toMatchTextContent("Comment is required");
     expect(addCalls()).toHaveLength(0);
   });
 
@@ -227,7 +227,7 @@ describe("InquiryDetail add-comment form on @bc-solutions-coder/forms", () => {
 
     await expect
       .element(page.getByTestId("inquiry-comment-content-error"))
-      .toHaveTextContent("A comment may not exceed 4000 characters.");
+      .toMatchTextContent("A comment may not exceed 4000 characters.");
     // Everything landed on a field, so the banner would only repeat it.
     expect(page.getByTestId("inquiry-comment-error").elements()).toHaveLength(0);
   });

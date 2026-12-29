@@ -86,13 +86,13 @@ describe("OrganizationDetail branding editor", () => {
 
     // The editor opens on what registration saved, previewed as-is.
     const previewName = page.getByTestId("organization-detail-branding-preview-name");
-    await expect.element(previewName).toHaveTextContent("Dashboard");
+    await expect.element(previewName).toMatchTextContent("Dashboard");
 
     await userEvent.fill(
       page.getByTestId("organization-detail-branding-display-name"),
       "Acme Dashboard",
     );
-    await expect.element(previewName).toHaveTextContent("Acme Dashboard");
+    await expect.element(previewName).toMatchTextContent("Acme Dashboard");
 
     await userEvent.fill(
       page.getByTestId("organization-detail-branding-tagline"),
@@ -100,7 +100,7 @@ describe("OrganizationDetail branding editor", () => {
     );
     await expect
       .element(page.getByTestId("organization-detail-branding-preview-tagline"))
-      .toHaveTextContent("Sign in to Acme");
+      .toMatchTextContent("Sign in to Acme");
 
     // Both modes filled so the assertion holds whichever mode the fork
     // defaults to — the preview renders the default mode's variables inline.
@@ -132,7 +132,7 @@ describe("OrganizationDetail branding editor", () => {
 
     await expect
       .element(page.getByTestId("organization-detail-branding-error"))
-      .toHaveTextContent("reserved for the platform");
+      .toMatchTextContent("reserved for the platform");
     const save = page.getByTestId("organization-detail-branding-save").element();
     expect((save as HTMLButtonElement).disabled).toBe(true);
     expect(harness.calls.some((call) => call.method === "PUT")).toBe(false);

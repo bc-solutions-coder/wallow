@@ -97,7 +97,7 @@ async function renderProbe(returnUrl: string | undefined, clientId?: string) {
 /** The verdict, once it has stopped being "pending". */
 async function settledVerdict(returnUrl: string | undefined, clientId?: string): Promise<string> {
   await renderProbe(returnUrl, clientId);
-  await expect.element(page.getByTestId("verdict")).not.toHaveTextContent("pending");
+  await expect.element(page.getByTestId("verdict")).not.toMatchTextContent("pending");
   return page.getByTestId("verdict").element().textContent ?? "";
 }
 
@@ -156,7 +156,7 @@ describe("useRedirectVerdict", () => {
       validateWith = neverResponder;
       await renderProbe(EXTERNAL_RETURN_URL, CLIENT_ID);
 
-      await expect.element(page.getByTestId("verdict")).toHaveTextContent("pending");
+      await expect.element(page.getByTestId("verdict")).toMatchTextContent("pending");
       expect(mocks.navigate).not.toHaveBeenCalled();
     });
   });

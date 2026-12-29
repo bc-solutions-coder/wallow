@@ -56,7 +56,7 @@ describe("InquiryDetail — comment thread query error state", () => {
     await expect.element(page.getByTestId("inquiry-detail-heading")).toBeInTheDocument();
     await expect
       .element(page.getByTestId("inquiry-comments-error"))
-      .toHaveTextContent("Something went wrong on our side. Please try again later.");
+      .toMatchTextContent("Something went wrong on our side. Please try again later.");
   });
 
   it("does not render the empty thread when the comments query errors", async () => {

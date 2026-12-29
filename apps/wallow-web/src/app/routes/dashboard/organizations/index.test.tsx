@@ -39,7 +39,7 @@ describe("routes/dashboard/organizations (route page)", () => {
     await expect.element(page.getByTestId("dashboard-organizations")).toBeInTheDocument();
     await expect
       .element(page.getByTestId("organizations-header-title"))
-      .toHaveTextContent("Organizations");
+      .toMatchTextContent("Organizations");
     // The create form mounts inline below the list, so there is no page-level
     // CTA — and `PageHeader` omits the actions slot rather than leaving an empty
     // flex child in the header row.

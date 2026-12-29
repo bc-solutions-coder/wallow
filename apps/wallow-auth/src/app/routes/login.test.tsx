@@ -148,7 +148,7 @@ describe("/login inside an authorize transaction", () => {
 
     await expect
       .element(page.getByTestId("auth-header-organization"))
-      .toHaveTextContent(`by ${ORGANIZATION}`);
+      .toMatchTextContent(`by ${ORGANIZATION}`);
   });
 
   it("still attributes the fork on a client-branded page", async () => {

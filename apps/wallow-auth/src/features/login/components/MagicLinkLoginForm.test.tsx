@@ -321,7 +321,7 @@ describe("LoginScreen magic-link tab: sending", () => {
     await openMagicLinkTab(user);
     await submitEmail(user, "");
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(BLANK_EMAIL_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(BLANK_EMAIL_MESSAGE);
     expect(sendCalls()).toHaveLength(0);
   });
 
@@ -333,7 +333,7 @@ describe("LoginScreen magic-link tab: sending", () => {
     await openMagicLinkTab(user);
     await submitEmail(user, "   ");
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(BLANK_EMAIL_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(BLANK_EMAIL_MESSAGE);
     expect(sendCalls()).toHaveLength(0);
   });
 
@@ -381,7 +381,9 @@ describe("LoginScreen magic-link tab: sending", () => {
     await openMagicLinkTab(user);
     await submitEmail(user);
 
-    await expect.element(page.getByTestId("login-magic-link-sent")).toHaveTextContent(SENT_MESSAGE);
+    await expect
+      .element(page.getByTestId("login-magic-link-sent"))
+      .toMatchTextContent(SENT_MESSAGE);
     expect(page.getByTestId("login-magic-link-submit").query()).toBeNull();
   });
 
@@ -395,7 +397,7 @@ describe("LoginScreen magic-link tab: sending", () => {
     await openMagicLinkTab(user);
     await submitEmail(user);
 
-    await expect.element(page.getByTestId("login-magic-link-sent")).not.toHaveTextContent(EMAIL);
+    await expect.element(page.getByTestId("login-magic-link-sent")).not.toMatchTextContent(EMAIL);
   });
 
   it("disables the send button while the request is in flight", async () => {
@@ -429,7 +431,7 @@ describe("LoginScreen magic-link tab: sending", () => {
 
     await openMagicLinkTab(user);
     await submitEmail(user, "");
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(BLANK_EMAIL_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(BLANK_EMAIL_MESSAGE);
 
     await submitEmail(user);
 
@@ -463,7 +465,7 @@ describe("LoginScreen magic-link tab: sending", () => {
     await openMagicLinkTab(user);
     await submitEmail(user);
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(GENERIC_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(GENERIC_MESSAGE);
     expect(page.getByTestId("login-magic-link-sent").query()).toBeNull();
   });
 
@@ -477,7 +479,7 @@ describe("LoginScreen magic-link tab: sending", () => {
     await openMagicLinkTab(user);
     await submitEmail(user);
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(GENERIC_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(GENERIC_MESSAGE);
     expect(page.getByTestId("login-magic-link-sent").query()).toBeNull();
   });
 });
@@ -491,7 +493,7 @@ describe("LoginScreen magic-link tab: send failures", () => {
     await openMagicLinkTab(user);
     await submitEmail(user);
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(RATE_LIMITED_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(RATE_LIMITED_MESSAGE);
     expect(page.getByTestId("login-magic-link-sent").query()).toBeNull();
   });
 
@@ -503,10 +505,10 @@ describe("LoginScreen magic-link tab: send failures", () => {
     await openMagicLinkTab(user);
     await submitEmail(user);
 
-    await expect.element(page.getByTestId("login-error")).not.toHaveTextContent(RATE_LIMITED_CODE);
+    await expect.element(page.getByTestId("login-error")).not.toMatchTextContent(RATE_LIMITED_CODE);
     await expect
       .element(page.getByTestId("login-error"))
-      .not.toHaveTextContent("Too Many Requests");
+      .not.toMatchTextContent("Too Many Requests");
   });
 
   it("falls back to the model's generic tail for a send failure it has never heard of", async () => {
@@ -519,7 +521,7 @@ describe("LoginScreen magic-link tab: send failures", () => {
 
     await expect
       .element(page.getByTestId("login-error"))
-      .toHaveTextContent(UNKNOWN_FAILURE_MESSAGE);
+      .toMatchTextContent(UNKNOWN_FAILURE_MESSAGE);
   });
 
   it("tells the user the server is unreachable when the send never lands", async () => {
@@ -532,7 +534,7 @@ describe("LoginScreen magic-link tab: send failures", () => {
     await openMagicLinkTab(user);
     await submitEmail(user);
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(UNREACHABLE_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(UNREACHABLE_MESSAGE);
   });
 
   it("leaves the form up after a failed send so the user can retry", async () => {
@@ -678,7 +680,7 @@ describe("LoginScreen magic-link verify failures", () => {
     rejectVerify(UNAUTHORIZED_STATUS, EXPIRED_CODE, "The token has expired.");
     await renderScreen({ magicLinkToken: MAGIC_LINK_TOKEN });
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(EXPIRED_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(EXPIRED_MESSAGE);
   });
 
   it("maps Auth.TokenInvalid to the expired copy too", async () => {
@@ -687,7 +689,7 @@ describe("LoginScreen magic-link verify failures", () => {
     rejectVerify(UNAUTHORIZED_STATUS, INVALID_CODE, "The token is invalid.");
     await renderScreen({ magicLinkToken: MAGIC_LINK_TOKEN });
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(EXPIRED_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(EXPIRED_MESSAGE);
   });
 
   it("reads the problem's detail for a code on the same 401 it has never heard of", async () => {
@@ -697,22 +699,22 @@ describe("LoginScreen magic-link verify failures", () => {
     rejectVerify(UNAUTHORIZED_STATUS, UNKNOWN_CODE, UNKNOWN_DETAIL);
     await renderScreen({ magicLinkToken: MAGIC_LINK_TOKEN });
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(UNKNOWN_DETAIL);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(UNKNOWN_DETAIL);
   });
 
   it("reads the model's server-fault copy for a 5xx on verify", async () => {
     rejectVerify(SERVER_ERROR_STATUS, "Shared.Unexpected", "Object reference not set.");
     await renderScreen({ magicLinkToken: MAGIC_LINK_TOKEN });
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(SERVER_FAULT_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(SERVER_FAULT_MESSAGE);
   });
 
   it("never renders the machine code or the reason phrase on a failed verify", async () => {
     rejectVerify(UNAUTHORIZED_STATUS, EXPIRED_CODE, "The token has expired.");
     await renderScreen({ magicLinkToken: MAGIC_LINK_TOKEN });
 
-    await expect.element(page.getByTestId("login-error")).not.toHaveTextContent(EXPIRED_CODE);
-    await expect.element(page.getByTestId("login-error")).not.toHaveTextContent("Unknown error");
+    await expect.element(page.getByTestId("login-error")).not.toMatchTextContent(EXPIRED_CODE);
+    await expect.element(page.getByTestId("login-error")).not.toMatchTextContent("Unknown error");
   });
 
   it("never renders the token itself", async () => {
@@ -729,7 +731,7 @@ describe("LoginScreen magic-link verify failures", () => {
     failVerifyTransport();
     await renderScreen({ magicLinkToken: MAGIC_LINK_TOKEN });
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(UNREACHABLE_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(UNREACHABLE_MESSAGE);
   });
 
   it("offers the send form again after a failed verify", async () => {
