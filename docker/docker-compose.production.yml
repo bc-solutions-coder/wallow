@@ -113,7 +113,7 @@ services:
   # DATABASE (Read Replica)
   # ============================================
   postgres-replica:
-    image: ghcr.io/bc-solutions-coder/wallow-postgres-replica:${VERSION:-latest}
+    image: ghcr.io/bc-solutions-coder/wallow-postgres-replica:${VERSION:?Set VERSION to an exact release or sha tag}
     container_name: ${COMPOSE_PROJECT_NAME:-wallow}-postgres-replica
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
@@ -186,7 +186,7 @@ services:
   # OBJECT STORAGE (GarageHQ — S3-compatible)
   # ============================================
   garage:
-    image: ghcr.io/bc-solutions-coder/wallow-garage:${VERSION:-latest}
+    image: ghcr.io/bc-solutions-coder/wallow-garage:${VERSION:?Set VERSION to an exact release or sha tag}
     container_name: ${COMPOSE_PROJECT_NAME:-wallow}-garage
     environment:
       # All four fail closed — an empty RPC secret or admin token would come up as a
@@ -286,9 +286,9 @@ services:
   # WALLOW MIGRATIONS
   # ============================================
   wallow-migrations:
-    image: ghcr.io/bc-solutions-coder/wallow-migrations:${VERSION:-latest}
+    image: ghcr.io/bc-solutions-coder/wallow-migrations:${VERSION:?Set VERSION to an exact release or sha tag}
     container_name: ${COMPOSE_PROJECT_NAME:-wallow}-migrations
-    restart: on-failure
+    restart: "no"
     environment:
       ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
     depends_on:
@@ -306,15 +306,20 @@ services:
   # WALLOW SEEDER
   # ============================================
   wallow-seeder:
-    image: ghcr.io/bc-solutions-coder/wallow-seeder:${VERSION:-latest}
+    image: ghcr.io/bc-solutions-coder/wallow-seeder:${VERSION:?Set VERSION to an exact release or sha tag}
     container_name: ${COMPOSE_PROJECT_NAME:-wallow}-seeder
-    restart: on-failure
+    restart: "no"
     volumes:
       # Self-contained production seed. Fully replaces the image-bundled seed.json
       # (see SEED_FILE_PATH) so dev/localhost client definitions never leak in.
       # Host path is configurable so servers can store the (gitignored) seed file
       # outside the compose directory. Defaults to ./seed.production.json for local runs.
-      - ${SEED_FILE_HOST_PATH:-./seed.production.json}:/app/seed.production.json:ro
+      - type: bind
+        source: ${SEED_FILE_HOST_PATH:-./seed.production.json}
+        target: /app/seed.production.json
+        read_only: true
+        bind:
+          create_host_path: false
     environment:
       ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
       # Load the production seed override instead of the bundled seed.json.
@@ -367,7 +372,7 @@ services:
   # WALLOW API
   # ============================================
   wallow-api:
-    image: ghcr.io/bc-solutions-coder/wallow:${VERSION:-latest}
+    image: ghcr.io/bc-solutions-coder/wallow:${VERSION:?Set VERSION to an exact release or sha tag}
     container_name: ${COMPOSE_PROJECT_NAME:-wallow}-api
     restart: unless-stopped
     # Pangolin blueprint labels (tunnel mode only — read by the newt service
@@ -498,7 +503,7 @@ services:
   # ============================================
   wallow-auth:
     # Vite embeds the prefix at build time. Empty selects the root image.
-    image: ghcr.io/bc-solutions-coder/wallow-auth${AUTH_BASE_PATH:+-path}:${VERSION:-latest}
+    image: ghcr.io/bc-solutions-coder/wallow-auth${AUTH_BASE_PATH:+-path}:${VERSION:?Set VERSION to an exact release or sha tag}
     container_name: ${COMPOSE_PROJECT_NAME:-wallow}-auth
     restart: unless-stopped
     # Pangolin blueprint labels — see the wallow-api service. Own resource on
@@ -523,7 +528,7 @@ services:
     environment:
       NODE_ENV: production
       # The Node SSR host (apps/wallow-auth) listens on PORT; keep it at 8080 so
-      # the port mapping and the :1F90 (hex 8080) healthcheck below stay valid.
+      # the port mapping and HTTP healthcheck below stay valid.
       PORT: "8080"
       # Upstream for the /v1/**, /connect/**, /.well-known/** reverse proxy
       # (container-to-container). The app is a pure reverse proxy — no session,
@@ -561,7 +566,11 @@ services:
       wallow-api:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "grep -q ':1F90' /proc/net/tcp /proc/net/tcp6 2>/dev/null || exit 1"]
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8080${AUTH_BASE_PATH-/auth}/health', {redirect:'error'}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
       interval: 10s
       timeout: 5s
       retries: 5
@@ -583,7 +592,7 @@ services:
   # WALLOW WEB
   # ============================================
   wallow-web:
-    image: ghcr.io/bc-solutions-coder/wallow-web:${VERSION:-latest}
+    image: ghcr.io/bc-solutions-coder/wallow-web:${VERSION:?Set VERSION to an exact release or sha tag}
     container_name: ${COMPOSE_PROJECT_NAME:-wallow}-web
     restart: unless-stopped
     # Pangolin blueprint labels — see the wallow-api service. The apex resource
@@ -611,7 +620,7 @@ services:
     environment:
       NODE_ENV: production
       # The Node BFF listens on PORT; keep it at 8080 so the port mapping and the
-      # :1F90 (hex 8080) healthcheck below stay valid.
+      # HTTP healthcheck below stay valid.
       PORT: "8080"
       # OIDC config for the BFF (apps/wallow-web/server.ts -> loadBffConfigFromEnv)
       # Issuer = the public auth URL the API advertises (must match `iss` in tokens)
@@ -692,7 +701,11 @@ services:
       valkey:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "grep -q ':1F90' /proc/net/tcp /proc/net/tcp6 2>/dev/null || exit 1"]
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8080/health', {redirect:'error'}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
       interval: 10s
       timeout: 5s
       retries: 5
@@ -726,6 +739,8 @@ services:
   # services publish (API_PORT / AUTH_PORT / WEB_PORT).
   caddy:
     image: caddy:2.11.9-alpine
+    environment:
+      WALLOW_SITE: ${WEB_PUBLIC_URL:-https://wallow.dev}
     container_name: ${COMPOSE_PROJECT_NAME:-wallow}-caddy
     restart: unless-stopped
     security_opt:
@@ -736,7 +751,12 @@ services:
       # QUIC/HTTP3 — Caddy serves it alongside 443/tcp once TLS is on.
       - "${INGRESS_HTTPS_PORT:-443}:443/udp"
     volumes:
-      - ${CADDYFILE_HOST_PATH:-./caddy/Caddyfile.example}:/etc/caddy/Caddyfile:ro
+      - type: bind
+        source: ${CADDYFILE_HOST_PATH:-./caddy/Caddyfile.production}
+        target: /etc/caddy/Caddyfile
+        read_only: true
+        bind:
+          create_host_path: false
       # Persist issued certificates and OCSP staples; without this volume Caddy
       # re-requests certificates on every restart and will hit Let's Encrypt
       # rate limits.

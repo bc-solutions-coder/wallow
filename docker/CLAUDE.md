@@ -13,13 +13,12 @@ depend on it.
 ```bash
 pnpm secrets:prod           # from the repo root — writes docker/.env.production
 # exactly ONE edge profile: direct (Caddy) or pangolin (newt tunnel)
-docker compose -f docker-compose.production.yml --env-file .env.production --profile direct up --build
+docker compose -f docker-compose.production.yml --env-file .env.production --profile direct up -d --no-build
 ```
 
 - App Dockerfiles (`apps/wallow-*/Dockerfile`) build from the **repo root** context so
   `workspace:*` deps resolve; only `docker/docs/` and `docker/images/` build from here.
-- Path-based deployments must `up --build` — `AUTH_BASE_PATH` is a **build** arg, not runtime
-  env (see the production compose header comment).
+- Use `wallow-auth-path` for `/auth` and `wallow-auth` for a subdomain. Both are published by CI.
 - Adding a `${VAR}` to a compose file requires an entry in its paired `.env.example`;
   `pnpm lint:env` fails otherwise. Pairings and semantics live in `scripts/check-env.sh`'s
   comments and `pairs` list.
