@@ -556,30 +556,16 @@ public sealed partial class AuthorizationController(
     /// Returns null for enrollment success. First-party refusals and unverified email use
     /// the auth host; other third-party refusals return access_denied to the relying party.
     /// </summary>
-    private IActionResult? RefuseEnrollment(EnrollmentOutcome outcome, bool isFirstParty)
-    {
-        switch (outcome)
+    private IActionResult? RefuseEnrollment(EnrollmentOutcome outcome, bool isFirstParty) =>
+        outcome switch
         {
-            case Enrolled:
-                return null;
-
-            case PendingApproval when isFirstParty:
-                return Redirect($"{GetRequiredAuthUrl()}/access-request");
-
-            case PendingApproval:
-                return AccessDenied(EnrollmentReasons.MembershipPending);
-
-            case Rejected rejected when isFirstParty || rejected.Reason == EnrollmentReasons.EmailUnverified:
-                return Redirect($"{GetRequiredAuthUrl()}/error?reason={rejected.Reason}");
-
-            case Rejected rejected:
-                return AccessDenied(rejected.Reason);
-
-            default:
-                throw new InvalidOperationException(
-                    $"Unhandled enrollment outcome '{outcome.GetType().Name}'.");
-        }
-    }
+            Enrolled => null,
+            PendingApproval when isFirstParty => Redirect($"{GetRequiredAuthUrl()}/access-request"),
+            PendingApproval => AccessDenied(EnrollmentReasons.MembershipPending),
+            Rejected rejected when isFirstParty || rejected.Reason == EnrollmentReasons.EmailUnverified =>
+                Redirect($"{GetRequiredAuthUrl()}/error?reason={rejected.Reason}"),
+            Rejected rejected => AccessDenied(rejected.Reason),
+        };
 
     private ForbidResult InvalidScope(string description) =>
         ForbidToRelyingParty(Errors.InvalidScope, description);

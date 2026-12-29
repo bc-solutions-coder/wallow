@@ -1,3 +1,4 @@
+using System.Buffers.Text;
 using System.Security.Cryptography;
 using Wallow.Identity.Domain.Enums;
 using Wallow.Identity.Domain.Errors;
@@ -116,12 +117,6 @@ public sealed class Invitation : AggregateRoot<InvitationId>, ITenantScoped
     }
 
     // Generates a 32-byte base64url-encoded token
-    private static string GenerateToken()
-    {
-        byte[] bytes = RandomNumberGenerator.GetBytes(32);
-        return Convert.ToBase64String(bytes)
-            .Replace('+', '-')
-            .Replace('/', '_')
-            .TrimEnd('=');
-    }
+    private static string GenerateToken() =>
+        Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
 }
