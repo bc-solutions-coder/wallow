@@ -1,9 +1,8 @@
 using Microsoft.Extensions.Configuration;
-using Wallow.Notifications.Application.Channels.Email.Commands.SendEmail;
+using Wallow.Notifications.Application.Channels.Email.Delivery;
 using Wallow.Notifications.Application.Channels.Email.Interfaces;
 using Wallow.Shared.Contracts.Identity.Events;
 using Wallow.Shared.Kernel.Configuration;
-using Wolverine;
 
 namespace Wallow.Notifications.Application.EventHandlers;
 
@@ -11,9 +10,10 @@ public static class EmailVerifiedNotificationHandler
 {
     public static async Task Handle(
         EmailVerifiedEvent message,
-        IMessageBus bus,
+        IEmailDeliveryService delivery,
         IEmailTemplateService emailTemplateService,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        CancellationToken cancellationToken)
     {
         string appUrl = configuration["AppUrl"]
                         ?? configuration["AuthUrl"]
@@ -27,14 +27,14 @@ public static class EmailVerifiedNotificationHandler
             message.LastName,
             message.Email,
             AppUrl = appUrl
-        });
+        }, cancellationToken);
 
-        SendEmailCommand emailCommand = new(
+        EmailDelivery request = new(
             To: message.Email,
             From: null,
             Subject: $"Welcome to {appName}",
             Body: body);
 
-        await bus.InvokeAsync(emailCommand);
+        await delivery.SendAsync(request, cancellationToken);
     }
 }

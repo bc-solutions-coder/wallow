@@ -1,8 +1,8 @@
 using Wallow.Shared.Kernel.Identity;
 
-namespace Wallow.Notifications.Application.Channels.Sms.Commands.SendSms;
+namespace Wallow.Notifications.Application.Channels.Sms.Delivery;
 
-public sealed record SendSmsCommand(
+public sealed record SmsDelivery(
     string To,
     string Body,
     string? From = null,

@@ -1,10 +1,10 @@
 using FluentValidation;
 
-namespace Wallow.Notifications.Application.Channels.InApp.Commands.SendNotification;
+namespace Wallow.Notifications.Application.Channels.InApp.Delivery;
 
-public sealed class SendNotificationValidator : AbstractValidator<SendNotificationCommand>
+public sealed class InAppNotificationValidator : AbstractValidator<InAppNotification>
 {
-    public SendNotificationValidator()
+    public InAppNotificationValidator()
     {
         RuleFor(x => x.UserId)
             .NotEmpty()

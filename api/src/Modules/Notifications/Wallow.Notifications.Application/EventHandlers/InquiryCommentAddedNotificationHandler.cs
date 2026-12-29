@@ -1,7 +1,6 @@
-using Wallow.Notifications.Application.Channels.Email.Commands.SendEmail;
+using Wallow.Notifications.Application.Channels.Email.Delivery;
 using Wallow.Notifications.Application.Channels.Email.Interfaces;
 using Wallow.Shared.Contracts.Inquiries.Events;
-using Wolverine;
 
 namespace Wallow.Notifications.Application.EventHandlers;
 
@@ -10,7 +9,8 @@ public static class InquiryCommentAddedNotificationHandler
     public static async Task Handle(
         InquiryCommentAddedEvent message,
         IEmailTemplateService templateService,
-        IMessageBus bus)
+        IEmailDeliveryService delivery,
+        CancellationToken cancellationToken)
     {
         if (message.IsInternal)
         {
@@ -23,14 +23,14 @@ public static class InquiryCommentAddedNotificationHandler
             message.AuthorName,
             message.InquirySubject,
             message.CommentContent
-        });
+        }, cancellationToken);
 
-        SendEmailCommand emailCommand = new(
+        EmailDelivery request = new(
             To: message.SubmitterEmail,
             From: null,
             Subject: "New Comment on Your Inquiry",
             Body: body);
 
-        await bus.InvokeAsync(emailCommand);
+        await delivery.SendAsync(request, cancellationToken);
     }
 }

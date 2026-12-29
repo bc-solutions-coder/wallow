@@ -1,14 +1,13 @@
-using Wallow.Notifications.Application.Channels.Email.Commands.SendEmail;
+using Wallow.Notifications.Application.Channels.Email.Delivery;
 using Wallow.Notifications.Application.Channels.Email.Interfaces;
 using Wallow.Notifications.Application.EventHandlers;
 using Wallow.Shared.Contracts.Identity.Events;
-using Wolverine;
 
 namespace Wallow.Notifications.Tests.EventHandlers;
 
 public class PasswordChangedNotificationHandlerTests
 {
-    private readonly IMessageBus _bus = Substitute.For<IMessageBus>();
+    private readonly IEmailDeliveryService _delivery = Substitute.For<IEmailDeliveryService>();
     private readonly IEmailTemplateService _templateService = Substitute.For<IEmailTemplateService>();
 
     [Fact]
@@ -24,7 +23,7 @@ public class PasswordChangedNotificationHandlerTests
 
         _templateService.RenderAsync("passwordchanged", Arg.Any<object>(), Arg.Any<CancellationToken>()).Returns("Your password has been changed.");
 
-        await PasswordChangedNotificationHandler.Handle(@event, _bus, _templateService);
+        await PasswordChangedNotificationHandler.Handle(@event, _delivery, _templateService, TestContext.Current.CancellationToken);
 
         await _templateService.Received(1).RenderAsync("passwordchanged", Arg.Is<object>(model =>
                 model.GetType().GetProperty("Email")!.GetValue(model)!.ToString() == "user@test.com" &&
@@ -44,14 +43,13 @@ public class PasswordChangedNotificationHandlerTests
 
         _templateService.RenderAsync("passwordchanged", Arg.Any<object>(), Arg.Any<CancellationToken>()).Returns("Your password has been changed.");
 
-        await PasswordChangedNotificationHandler.Handle(@event, _bus, _templateService);
+        await PasswordChangedNotificationHandler.Handle(@event, _delivery, _templateService, TestContext.Current.CancellationToken);
 
-        await _bus.Received(1).InvokeAsync(
-            Arg.Is<SendEmailCommand>(cmd =>
-                cmd.To == "user@test.com" &&
-                cmd.Subject == "Your Password Has Been Changed" &&
-                cmd.Body == "Your password has been changed."),
-            Arg.Any<CancellationToken>(),
-            Arg.Any<TimeSpan?>());
+        await _delivery.Received(1).SendAsync(
+            Arg.Is<EmailDelivery>(request =>
+                request.To == "user@test.com" &&
+                request.Subject == "Your Password Has Been Changed" &&
+                request.Body == "Your password has been changed."),
+            Arg.Any<CancellationToken>());
     }
 }

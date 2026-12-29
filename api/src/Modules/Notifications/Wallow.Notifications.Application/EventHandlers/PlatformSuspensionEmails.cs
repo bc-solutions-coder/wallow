@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Configuration;
-using Wallow.Notifications.Application.Channels.Email.Commands.SendEmail;
+using Wallow.Notifications.Application.Channels.Email.Delivery;
 using Wallow.Shared.Kernel.Configuration;
-using Wolverine;
 
 namespace Wallow.Notifications.Application.EventHandlers;
 
@@ -33,24 +32,25 @@ internal static class PlatformSuspensionEmails
     }
 
     /// <summary>
-    /// Invokes email commands sequentially. Exceptions stop dispatch to remaining recipients;
-    /// SendEmailHandler records delivery failures without throwing them.
+    /// Sends emails sequentially. Exceptions stop dispatch to remaining recipients.
+    /// EmailDeliveryService records delivery failures without throwing them.
     /// </summary>
     public static async Task SendAsync(
-        IMessageBus bus,
+        IEmailDeliveryService delivery,
         IReadOnlyList<string> recipients,
         string subject,
-        string body)
+        string body,
+        CancellationToken cancellationToken)
     {
         foreach (string recipient in recipients)
         {
-            SendEmailCommand emailCommand = new(
+            EmailDelivery request = new(
                 To: recipient,
                 From: null,
                 Subject: subject,
                 Body: body);
 
-            await bus.InvokeAsync(emailCommand);
+            await delivery.SendAsync(request, cancellationToken);
         }
     }
 }

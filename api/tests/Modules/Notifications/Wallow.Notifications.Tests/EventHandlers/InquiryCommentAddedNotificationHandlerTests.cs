@@ -1,14 +1,13 @@
-using Wallow.Notifications.Application.Channels.Email.Commands.SendEmail;
+using Wallow.Notifications.Application.Channels.Email.Delivery;
 using Wallow.Notifications.Application.Channels.Email.Interfaces;
 using Wallow.Notifications.Application.EventHandlers;
 using Wallow.Shared.Contracts.Inquiries.Events;
-using Wolverine;
 
 namespace Wallow.Notifications.Tests.EventHandlers;
 
 public class InquiryCommentAddedNotificationHandlerTests
 {
-    private readonly IMessageBus _bus = Substitute.For<IMessageBus>();
+    private readonly IEmailDeliveryService _delivery = Substitute.For<IEmailDeliveryService>();
     private readonly IEmailTemplateService _templateService = Substitute.For<IEmailTemplateService>();
 
     public InquiryCommentAddedNotificationHandlerTests()
@@ -34,14 +33,13 @@ public class InquiryCommentAddedNotificationHandlerTests
             CommentContent = "We have resolved your issue."
         };
 
-        await InquiryCommentAddedNotificationHandler.Handle(@event, _templateService, _bus);
+        await InquiryCommentAddedNotificationHandler.Handle(@event, _templateService, _delivery, TestContext.Current.CancellationToken);
 
-        await _bus.Received(1).InvokeAsync(
-            Arg.Is<SendEmailCommand>(cmd =>
-                cmd.To == "submitter@test.com" &&
-                cmd.Subject == "New Comment on Your Inquiry"),
-            Arg.Any<CancellationToken>(),
-            Arg.Any<TimeSpan?>());
+        await _delivery.Received(1).SendAsync(
+            Arg.Is<EmailDelivery>(request =>
+                request.To == "submitter@test.com" &&
+                request.Subject == "New Comment on Your Inquiry"),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -61,12 +59,11 @@ public class InquiryCommentAddedNotificationHandlerTests
             CommentContent = "This is an internal note."
         };
 
-        await InquiryCommentAddedNotificationHandler.Handle(@event, _templateService, _bus);
+        await InquiryCommentAddedNotificationHandler.Handle(@event, _templateService, _delivery, TestContext.Current.CancellationToken);
 
-        await _bus.DidNotReceive().InvokeAsync(
-            Arg.Any<SendEmailCommand>(),
-            Arg.Any<CancellationToken>(),
-            Arg.Any<TimeSpan?>());
+        await _delivery.DidNotReceive().SendAsync(
+            Arg.Any<EmailDelivery>(),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -86,7 +83,7 @@ public class InquiryCommentAddedNotificationHandlerTests
             CommentContent = "Thank you for your feedback."
         };
 
-        await InquiryCommentAddedNotificationHandler.Handle(@event, _templateService, _bus);
+        await InquiryCommentAddedNotificationHandler.Handle(@event, _templateService, _delivery, TestContext.Current.CancellationToken);
 
         await _templateService.Received(1).RenderAsync(
             "inquirycomment",

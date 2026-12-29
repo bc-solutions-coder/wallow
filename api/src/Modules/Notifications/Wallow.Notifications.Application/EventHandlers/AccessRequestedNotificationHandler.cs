@@ -1,23 +1,23 @@
 using Microsoft.Extensions.Configuration;
-using Wallow.Notifications.Application.Channels.Email.Commands.SendEmail;
+using Wallow.Notifications.Application.Channels.Email.Delivery;
 using Wallow.Notifications.Application.Channels.Email.Interfaces;
 using Wallow.Shared.Contracts.Identity.Events;
 using Wallow.Shared.Kernel.Configuration;
-using Wolverine;
 
 namespace Wallow.Notifications.Application.EventHandlers;
 
 public static class AccessRequestedNotificationHandler
 {
     /// <summary>
-    /// Invokes one email command per recipient; an empty recipient list is valid.
+    /// Sends one email per recipient; an empty recipient list is valid.
     /// Identity saves the pending membership before publishing, so email is not the request record.
     /// </summary>
     public static async Task Handle(
         AccessRequestedEvent message,
         IEmailTemplateService templateService,
-        IMessageBus bus,
-        IConfiguration configuration)
+        IEmailDeliveryService delivery,
+        IConfiguration configuration,
+        CancellationToken cancellationToken)
     {
         if (message.RecipientEmails.Count == 0)
         {
@@ -36,17 +36,17 @@ public static class AccessRequestedNotificationHandler
             message.RequesterName,
             message.RequesterEmail,
             ReviewUrl = reviewUrl
-        });
+        }, cancellationToken);
 
         foreach (string recipient in message.RecipientEmails)
         {
-            SendEmailCommand emailCommand = new(
+            EmailDelivery request = new(
                 To: recipient,
                 From: null,
                 Subject: $"Access request for {message.OrganizationName}",
                 Body: body);
 
-            await bus.InvokeAsync(emailCommand);
+            await delivery.SendAsync(request, cancellationToken);
         }
     }
 }

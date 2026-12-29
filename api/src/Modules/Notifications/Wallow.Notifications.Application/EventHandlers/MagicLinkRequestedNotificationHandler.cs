@@ -1,9 +1,8 @@
 using Microsoft.Extensions.Configuration;
-using Wallow.Notifications.Application.Channels.Email.Commands.SendEmail;
+using Wallow.Notifications.Application.Channels.Email.Delivery;
 using Wallow.Notifications.Application.Channels.Email.Interfaces;
 using Wallow.Shared.Contracts.Identity.Events;
 using Wallow.Shared.Kernel.Configuration;
-using Wolverine;
 
 namespace Wallow.Notifications.Application.EventHandlers;
 
@@ -11,9 +10,10 @@ public static class MagicLinkRequestedNotificationHandler
 {
     public static async Task Handle(
         MagicLinkRequestedEvent message,
-        IMessageBus bus,
+        IEmailDeliveryService delivery,
         IEmailTemplateService emailTemplateService,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        CancellationToken cancellationToken)
     {
         string authUrl = configuration["ServiceUrls:AuthUrl"]
                         ?? configuration["AuthUrl"]
@@ -35,14 +35,14 @@ public static class MagicLinkRequestedNotificationHandler
         {
             message.Email,
             VerifyUrl = verifyUrl
-        });
+        }, cancellationToken);
 
-        SendEmailCommand emailCommand = new(
+        EmailDelivery request = new(
             To: message.Email,
             From: null,
             Subject: "Your Magic Link",
             Body: body);
 
-        await bus.InvokeAsync(emailCommand);
+        await delivery.SendAsync(request, cancellationToken);
     }
 }

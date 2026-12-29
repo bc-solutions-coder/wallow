@@ -1,13 +1,12 @@
-using Wallow.Notifications.Application.Channels.Email.Commands.SendEmail;
+using Wallow.Notifications.Application.Channels.Email.Delivery;
 using Wallow.Notifications.Application.EventHandlers;
 using Wallow.Shared.Contracts.Inquiries.Events;
-using Wolverine;
 
 namespace Wallow.Notifications.Tests.EventHandlers;
 
 public class InquiryStatusChangedNotificationHandlerTests
 {
-    private readonly IMessageBus _bus = Substitute.For<IMessageBus>();
+    private readonly IEmailDeliveryService _delivery = Substitute.For<IEmailDeliveryService>();
 
     [Fact]
     public async Task Handle_SendsStatusChangeEmailToSubmitter()
@@ -23,15 +22,14 @@ public class InquiryStatusChangedNotificationHandlerTests
             SubmitterEmail = "submitter@test.com"
         };
 
-        await InquiryStatusChangedNotificationHandler.Handle(@event, _bus);
+        await InquiryStatusChangedNotificationHandler.Handle(@event, _delivery, TestContext.Current.CancellationToken);
 
-        await _bus.Received(1).InvokeAsync(
-            Arg.Is<SendEmailCommand>(cmd =>
-                cmd.To == "submitter@test.com" &&
-                cmd.Subject.Contains(inquiryId.ToString()) &&
-                cmd.Body.Contains("Open") &&
-                cmd.Body.Contains("InProgress")),
-            Arg.Any<CancellationToken>(),
-            Arg.Any<TimeSpan?>());
+        await _delivery.Received(1).SendAsync(
+            Arg.Is<EmailDelivery>(request =>
+                request.To == "submitter@test.com" &&
+                request.Subject.Contains(inquiryId.ToString()) &&
+                request.Body.Contains("Open") &&
+                request.Body.Contains("InProgress")),
+            Arg.Any<CancellationToken>());
     }
 }

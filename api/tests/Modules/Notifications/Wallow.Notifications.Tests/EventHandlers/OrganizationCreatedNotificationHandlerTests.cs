@@ -1,13 +1,12 @@
-using Wallow.Notifications.Application.Channels.Email.Commands.SendEmail;
+using Wallow.Notifications.Application.Channels.Email.Delivery;
 using Wallow.Notifications.Application.EventHandlers;
 using Wallow.Shared.Contracts.Identity.Events;
-using Wolverine;
 
 namespace Wallow.Notifications.Tests.EventHandlers;
 
 public class OrganizationCreatedNotificationHandlerTests
 {
-    private readonly IMessageBus _bus = Substitute.For<IMessageBus>();
+    private readonly IEmailDeliveryService _delivery = Substitute.For<IEmailDeliveryService>();
 
     [Theory]
     [InlineData(null)]
@@ -23,12 +22,11 @@ public class OrganizationCreatedNotificationHandlerTests
             CreatorEmail = creatorEmail!
         };
 
-        await OrganizationCreatedNotificationHandler.Handle(@event, _bus);
+        await OrganizationCreatedNotificationHandler.Handle(@event, _delivery, TestContext.Current.CancellationToken);
 
-        await _bus.DidNotReceive().InvokeAsync(
-            Arg.Any<SendEmailCommand>(),
-            Arg.Any<CancellationToken>(),
-            Arg.Any<TimeSpan?>());
+        await _delivery.DidNotReceive().SendAsync(
+            Arg.Any<EmailDelivery>(),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -42,14 +40,13 @@ public class OrganizationCreatedNotificationHandlerTests
             CreatorEmail = "founder@test.com"
         };
 
-        await OrganizationCreatedNotificationHandler.Handle(@event, _bus);
+        await OrganizationCreatedNotificationHandler.Handle(@event, _delivery, TestContext.Current.CancellationToken);
 
-        await _bus.Received(1).InvokeAsync(
-            Arg.Is<SendEmailCommand>(cmd =>
-                cmd.To == "founder@test.com" &&
-                cmd.Subject.Contains("Acme Corp") &&
-                cmd.Body.Contains("Acme Corp")),
-            Arg.Any<CancellationToken>(),
-            Arg.Any<TimeSpan?>());
+        await _delivery.Received(1).SendAsync(
+            Arg.Is<EmailDelivery>(request =>
+                request.To == "founder@test.com" &&
+                request.Subject.Contains("Acme Corp") &&
+                request.Body.Contains("Acme Corp")),
+            Arg.Any<CancellationToken>());
     }
 }

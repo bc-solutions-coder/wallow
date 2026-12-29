@@ -22,7 +22,7 @@ namespace Wallow.Api.Tests.Integration;
 public sealed class MultipleHandlerSeparationTests(WallowApiFactory factory)
 {
     /// <summary>
-    /// Invalid recipient used to fail SendEmail validation.
+    /// Invalid recipient used to fail email delivery validation.
     /// </summary>
     private const string PoisonedRecipient = "separation-probe-not-an-email";
 
@@ -224,6 +224,7 @@ public sealed class MultipleHandlerSeparationTests(WallowApiFactory factory)
         PagedResult<Notification> notifications = await repository.GetByUserIdPagedAsync(
             userId, page: 1, pageSize: 50);
 
+        notifications.Items.Should().OnlyContain(item => item.TenantId.Value == TestConstants.TestTenantId);
         notifications.Items.Should().HaveCount(
             expected,
             "the in-app handler owns its own retry loop now, so the email handler failing and " +

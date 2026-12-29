@@ -1,13 +1,12 @@
-using Wallow.Notifications.Application.Channels.Email.Commands.SendEmail;
+using Wallow.Notifications.Application.Channels.Email.Delivery;
 using Wallow.Notifications.Application.EventHandlers;
 using Wallow.Shared.Contracts.Inquiries.Events;
-using Wolverine;
 
 namespace Wallow.Notifications.Tests.EventHandlers;
 
 public class InquirySubmittedNotificationHandlerTests
 {
-    private readonly IMessageBus _bus = Substitute.For<IMessageBus>();
+    private readonly IEmailDeliveryService _delivery = Substitute.For<IEmailDeliveryService>();
 
     [Fact]
     public async Task Handle_SendsEmailToAdmin()
@@ -25,14 +24,13 @@ public class InquirySubmittedNotificationHandlerTests
             AdminUserIds = []
         };
 
-        await InquirySubmittedNotificationHandler.Handle(@event, _bus);
+        await InquirySubmittedNotificationHandler.Handle(@event, _delivery, TestContext.Current.CancellationToken);
 
-        await _bus.Received(1).InvokeAsync(
-            Arg.Is<SendEmailCommand>(cmd =>
-                cmd.To == "admin@company.com" &&
-                cmd.Subject.Contains("Sales Question") &&
-                cmd.Body.Contains("Jane Doe")),
-            Arg.Any<CancellationToken>(),
-            Arg.Any<TimeSpan?>());
+        await _delivery.Received(1).SendAsync(
+            Arg.Is<EmailDelivery>(request =>
+                request.To == "admin@company.com" &&
+                request.Subject.Contains("Sales Question") &&
+                request.Body.Contains("Jane Doe")),
+            Arg.Any<CancellationToken>());
     }
 }

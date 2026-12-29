@@ -1,27 +1,29 @@
-using Wallow.Notifications.Application.Channels.Email.Commands.SendEmail;
+using Wallow.Notifications.Application.Channels.Email.Delivery;
 using Wallow.Notifications.Application.Channels.Email.Interfaces;
 using Wallow.Shared.Contracts.Identity.Events;
-using Wolverine;
 
 namespace Wallow.Notifications.Application.EventHandlers;
 
 public static class PasswordChangedNotificationHandler
 {
-    public static async Task Handle(PasswordChangedEvent message, IMessageBus bus,
-        IEmailTemplateService templateService)
+    public static async Task Handle(
+        PasswordChangedEvent message,
+        IEmailDeliveryService delivery,
+        IEmailTemplateService templateService,
+        CancellationToken cancellationToken)
     {
         string body = await templateService.RenderAsync("passwordchanged", new
         {
             message.Email,
             message.FirstName
-        });
+        }, cancellationToken);
 
-        SendEmailCommand emailCommand = new(
+        EmailDelivery request = new(
             To: message.Email,
             From: null,
             Subject: "Your Password Has Been Changed",
             Body: body);
 
-        await bus.InvokeAsync(emailCommand);
+        await delivery.SendAsync(request, cancellationToken);
     }
 }

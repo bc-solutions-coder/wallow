@@ -5,7 +5,11 @@
   `EventHandlers/` directory at the Application root, not inside channels.
 - Handler naming: `{Event}NotificationHandler` (email), `{Event}InAppHandler` (in-app),
   `{Event}SseHandler` (SSE).
-- Check `INotificationPreferenceChecker` before sending.
+- Email and SMS check `INotificationPreferenceChecker` when the request includes both a user and
+  a notification type. Keep transactional messages without those fields independent of preferences.
 - `RetryFailedEmailsJob` is registered scoped but invoked externally — not auto-scheduled here.
-- Publishes nothing: `NotificationCreatedEvent` in `Shared.Contracts` has ZERO publishers and
-  zero consumers — a glob over the contracts suggests otherwise.
+- Event handlers select recipients, render templates and call the scoped services in
+  `Channels/{Email,Sms,InApp}/Delivery/`. Pass the cancellation token through. Each service
+  validates its input before writing. Preserve the explicit save before realtime delivery.
+- Push queues a `DeliverPushCommand` per eligible device and schedules retries independently.
+  `NotificationCreatedEvent` in `Shared.Contracts` has no publishers or consumers.
