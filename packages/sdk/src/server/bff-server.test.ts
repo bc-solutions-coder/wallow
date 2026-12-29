@@ -198,7 +198,7 @@ function nodeRedisShapedClient(): {
   set: (
     key: string,
     value: string,
-    options?: { EX?: number; NX?: true },
+    options?: { expiration?: { type: "EX"; value: number }; condition?: "NX" },
   ) => Promise<string | Buffer | null>;
   del: (key: string) => Promise<number>;
   sAdd: (key: string, member: string) => Promise<number>;
@@ -210,8 +210,12 @@ function nodeRedisShapedClient(): {
   const sets: Map<string, Set<string>> = new Map<string, Set<string>>();
   return {
     get: (key: string): Promise<string | Buffer | null> => Promise.resolve(data.get(key) ?? null),
-    set: (key: string, value: string, options?: { NX?: true }): Promise<string | Buffer | null> => {
-      if (options?.NX === true && data.has(key)) {
+    set: (
+      key: string,
+      value: string,
+      options?: { condition?: "NX" },
+    ): Promise<string | Buffer | null> => {
+      if (options?.condition === "NX" && data.has(key)) {
         return Promise.resolve(null);
       }
       data.set(key, value);
