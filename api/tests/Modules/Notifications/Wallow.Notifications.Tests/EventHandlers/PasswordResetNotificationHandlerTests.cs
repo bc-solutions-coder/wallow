@@ -23,7 +23,7 @@ public class PasswordResetNotificationHandlerTests
             ResetUrl = "http://localhost/reset?token=reset-token-123"
         };
 
-        _templateService.RenderAsync("passwordreset", Arg.Any<object>(), TestContext.Current.CancellationToken).Returns("Reset your password at http://localhost/reset?token=reset-token-123");
+        _templateService.RenderAsync("passwordreset", Arg.Any<object>(), Arg.Any<CancellationToken>()).Returns("Reset your password at http://localhost/reset?token=reset-token-123");
 
         await PasswordResetNotificationHandler.Handle(@event, _bus, _templateService);
 
