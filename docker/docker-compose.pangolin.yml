@@ -28,7 +28,7 @@
 
 services:
   newt:
-    image: fosrl/newt:latest
+    image: fosrl/newt:1.23.0
     # Deliberately the same name the main stack's profile-gated newt would
     # take, so starting both fails fast on a container-name collision instead
     # of silently fighting over the tunnel.

@@ -150,8 +150,8 @@ events raised.
 Extends `WebApplicationFactory<Program>` and manages Testcontainers for PostgreSQL and Valkey.
 It replaces authentication with `TestAuthHandler` and sets a fixed tenant context. No manual
 Docker setup is needed — the factory drives the container lifecycle via `IAsyncLifetime`.
-Keep the container images aligned with the compose stacks: `postgres:18-alpine` and
-`valkey/valkey:8-alpine`.
+Keep the container images aligned with the compose stacks: `postgres:18.7-alpine` and
+`valkey/valkey:9.2.2-alpine`.
 
 ### Collection fixtures
 
@@ -276,9 +276,9 @@ on ports distinct from the dev environment, so both stacks can run at once.
 
 | Service | Image | Default host port | Purpose |
 |---------|-------|-----------|---------|
-| `postgres` | `postgres:18-alpine` | 5442 | Database (dev uses 5432) |
-| `valkey` | `valkey/valkey:8-alpine` | 6389 | Cache (dev uses 6379) |
-| `mailpit` | `axllent/mailpit:v1.22` | 8035 (UI), 1035 (SMTP) | Email capture — the passwordless and reset-password E2E specs read mail back over its HTTP API |
+| `postgres` | `postgres:18.7-alpine` | 5442 | Database (dev uses 5432) |
+| `valkey` | `valkey/valkey:9.2.2-alpine` | 6389 | Cache (dev uses 6379) |
+| `mailpit` | `axllent/mailpit:v1.35.1` | 8035 (UI), 1035 (SMTP) | Email capture — the passwordless and reset-password E2E specs read mail back over its HTTP API |
 | `garage` | `wallow-garage:test` | 3910, 3913 | S3-compatible storage. Built from `docker/images/garage` — the same image the dev stack builds, just tagged `:test` instead of `:v2.2.0`, with test-only credentials and bucket passed as env. |
 
 ### Migration and seed services
@@ -385,5 +385,5 @@ artifact, the job emits a warning and skips reporting rather than failing.
 - Clear domain events after entity setup: `entity.ClearDomainEvents()`.
 - Test behaviour through public interfaces, not internal state.
 - Use builders for complex entities, Bogus for random data, and constants for shared IDs.
-- Keep Testcontainers images aligned with the compose files (`postgres:18-alpine`,
-  `valkey/valkey:8-alpine`).
+- Keep Testcontainers images aligned with the compose files (`postgres:18.7-alpine`,
+  `valkey/valkey:9.2.2-alpine`).

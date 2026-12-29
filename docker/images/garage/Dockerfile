@@ -1,6 +1,6 @@
-FROM dxflrs/garage:v2.2.0 AS garage
+FROM dxflrs/garage:v2.6.0 AS garage
 
-FROM alpine:3.21
+FROM alpine:3.25.1
 RUN --mount=type=secret,id=proxy_ca \
     if [ -f /run/secrets/proxy_ca ]; then export SSL_CERT_FILE=/run/secrets/proxy_ca; fi && \
     apk upgrade --no-cache && apk add --no-cache gettext
