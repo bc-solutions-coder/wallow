@@ -4,7 +4,12 @@ namespace Wallow.Identity.Application.DTOs;
 /// Result of evaluating organization enrollment. Subtypes are defined within this assembly;
 /// controllers must map each outcome to a continuation or refusal.
 /// </summary>
-public closed record EnrollmentOutcome;
+public abstract record EnrollmentOutcome
+{
+    private protected EnrollmentOutcome()
+    {
+    }
+}
 
 /// <summary>The person is now an active member and the caller may continue.</summary>
 public sealed record Enrolled : EnrollmentOutcome;

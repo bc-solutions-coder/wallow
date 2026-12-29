@@ -565,6 +565,7 @@ public sealed partial class AuthorizationController(
             Rejected rejected when isFirstParty || rejected.Reason == EnrollmentReasons.EmailUnverified =>
                 Redirect($"{GetRequiredAuthUrl()}/error?reason={rejected.Reason}"),
             Rejected rejected => AccessDenied(rejected.Reason),
+            _ => throw new InvalidOperationException($"Unhandled enrollment outcome '{outcome.GetType().Name}'."),
         };
 
     private ForbidResult InvalidScope(string description) =>

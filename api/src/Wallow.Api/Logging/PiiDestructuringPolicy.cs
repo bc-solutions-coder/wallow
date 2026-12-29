@@ -10,9 +10,8 @@ namespace Wallow.Api.Logging;
 /// </summary>
 internal class PiiDestructuringPolicy : IDestructuringPolicy
 {
-    private static readonly HashSet<string> _sensitivePropertyNames =
-    [
-        with(StringComparer.OrdinalIgnoreCase),
+    private static readonly HashSet<string> _sensitivePropertyNames = new(StringComparer.OrdinalIgnoreCase)
+    {
         "Email",
         "Password",
         "PhoneNumber",
@@ -22,7 +21,7 @@ internal class PiiDestructuringPolicy : IDestructuringPolicy
         "Ssn",
         "AccessToken",
         "RefreshToken",
-    ];
+    };
 
     private const string Redacted = "[REDACTED]";
 
