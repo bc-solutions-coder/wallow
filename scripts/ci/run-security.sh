@@ -105,7 +105,7 @@ PY
   images)
     kind="${2:?image kind is required}"
     case "$kind" in
-      app) tags=(wallow-api:test wallow-api:test-arm64 wallow-auth-react:test wallow-auth-react:test-arm64 wallow-web-react:test wallow-web-react:test-arm64 wallow-bff-example:test wallow-migrations:test wallow-migrations:test-arm64 wallow-seeder:test wallow-seeder:test-arm64) ;;
+      app) tags=(wallow-api:test wallow-api:test-arm64 wallow-auth-react:test wallow-auth-react:test-arm64 wallow-auth-path:test wallow-auth-path:test-arm64 wallow-web-react:test wallow-web-react:test-arm64 wallow-bff-example:test wallow-migrations:test wallow-migrations:test-arm64 wallow-seeder:test wallow-seeder:test-arm64) ;;
       infra) tags=(wallow-garage:test wallow-garage:test-arm64 wallow-postgres-replica:latest wallow-postgres-replica:test-arm64) ;;
       docs) tags=(wallow-docs:test wallow-docs:test-arm64) ;;
       *) echo "Unknown image kind: $kind" >&2; exit 2 ;;
