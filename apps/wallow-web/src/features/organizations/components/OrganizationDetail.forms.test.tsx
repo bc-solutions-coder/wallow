@@ -243,7 +243,7 @@ describe("OrganizationDetail register-application stepper on @bc-solutions-coder
     await userEvent.click(page.getByTestId("organization-detail-register-submit"));
 
     const message = page.getByTestId("organization-detail-register-redirect-uris-error");
-    await expect.element(message).toHaveTextContent("'nope' is not an absolute URI.");
+    await expect.element(message).toMatchTextContent("'nope' is not an absolute URI.");
 
     const messageId: string = message.element().id;
     expect(messageId).not.toBe("");
@@ -266,7 +266,7 @@ describe("OrganizationDetail register-application stepper on @bc-solutions-coder
 
     await expect
       .element(page.getByTestId("organization-detail-register-name-error"))
-      .toHaveTextContent("A client with that name is already registered.");
+      .toMatchTextContent("A client with that name is already registered.");
     await expect.element(page.getByTestId("organization-detail-register-name")).toBeVisible();
   });
 
@@ -280,7 +280,7 @@ describe("OrganizationDetail register-application stepper on @bc-solutions-coder
 
     await expect
       .element(page.getByTestId("organization-detail-register-error"))
-      .toHaveTextContent("Only applications can be registered here.");
+      .toMatchTextContent("Only applications can be registered here.");
   });
 
   it("surfaces a form-level failure's own sentence rather than a hardcoded one", async () => {
@@ -304,7 +304,7 @@ describe("OrganizationDetail register-application stepper on @bc-solutions-coder
 
     await expect
       .element(page.getByTestId("organization-detail-register-error"))
-      .toHaveTextContent("This organization has reached its client limit.");
+      .toMatchTextContent("This organization has reached its client limit.");
   });
 
   it("clears a server field error on the next submit rather than wedging the form", async () => {
@@ -366,9 +366,9 @@ describe("OrganizationDetail register-application stepper on @bc-solutions-coder
       .toBeInTheDocument();
     await expect
       .element(page.getByTestId("organization-detail-register-client-id"))
-      .toHaveTextContent("app-acme-dashboard");
+      .toMatchTextContent("app-acme-dashboard");
     await expect
       .element(page.getByTestId("organization-detail-register-client-secret"))
-      .toHaveTextContent("secret-xyz");
+      .toMatchTextContent("secret-xyz");
   });
 });

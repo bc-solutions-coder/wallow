@@ -95,8 +95,8 @@ describe("ForgotPasswordForm", () => {
 
     // Conditional ("if an account exists"), never "we sent you a link".
     const success = page.getByTestId("forgot-password-success");
-    await expect.element(success).toHaveTextContent(/check your email/iu);
-    await expect.element(success).toHaveTextContent(/if an account exists/iu);
+    await expect.element(success).toMatchTextContent(/check your email/iu);
+    await expect.element(success).toMatchTextContent(/if an account exists/iu);
   });
 
   it("shows the same confirmation when the backend rejects the request", async () => {

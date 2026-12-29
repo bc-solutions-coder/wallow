@@ -17,7 +17,7 @@ describe("AccessRequestPage", () => {
 
     await expect
       .element(page.getByTestId("access-request-heading"))
-      .toHaveTextContent(/request sent/iu);
+      .toMatchTextContent(/request sent/iu);
   });
 
   it("explains that the request is awaiting review", async () => {
@@ -25,7 +25,7 @@ describe("AccessRequestPage", () => {
 
     await expect
       .element(page.getByTestId("access-request-message"))
-      .toHaveTextContent(/waiting for an administrator to review/iu);
+      .toMatchTextContent(/waiting for an administrator to review/iu);
   });
 
   it("offers a way out of the wrong account", async () => {

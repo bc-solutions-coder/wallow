@@ -32,8 +32,8 @@ describe("RootErrorBoundary", () => {
     renderWithWallow(<RootErrorBoundary error={new Error("upstream at 10.0.0.1")} reset={noop} />);
 
     const card = page.getByTestId("root-error");
-    await expect.element(card).toHaveTextContent("This page could not be loaded.");
-    await expect.element(card).not.toHaveTextContent("10.0.0.1");
+    await expect.element(card).toMatchTextContent("This page could not be loaded.");
+    await expect.element(card).not.toMatchTextContent("10.0.0.1");
     expect(page.getByTestId("root-failure").elements()).toHaveLength(0);
   });
 
@@ -67,7 +67,7 @@ describe("RootErrorBoundary", () => {
     renderWithWallow(null, { routes: [shell.addChildren([broken])], path: "/broken" });
 
     const banner = page.getByTestId("root-failure");
-    await expect.element(banner).toHaveTextContent("Reference req-42");
+    await expect.element(banner).toMatchTextContent("Reference req-42");
     expect(page.getByTestId("shell").elements()).toHaveLength(1);
     expect(page.getByTestId("public-layout").elements()).toHaveLength(0);
     // The router reports a loader error on the console; the guard fails the
@@ -90,8 +90,8 @@ describe("RootErrorBoundary", () => {
     const banner = page.getByTestId("root-failure");
     await expect
       .element(banner)
-      .toHaveTextContent("Unable to reach the server. Check your connection and try again.");
-    await expect.element(banner).toHaveTextContent("Reference req-42");
+      .toMatchTextContent("Unable to reach the server. Check your connection and try again.");
+    await expect.element(banner).toMatchTextContent("Reference req-42");
   });
 
   it("invalidates the router when the banner's retry is clicked", async () => {

@@ -37,7 +37,9 @@ describe("routes/dashboard/inquiries (route page)", () => {
     renderWithWallow(<Page />, { harness });
 
     await expect.element(page.getByTestId("dashboard-inquiries")).toBeInTheDocument();
-    await expect.element(page.getByTestId("inquiries-header-title")).toHaveTextContent("Inquiries");
+    await expect
+      .element(page.getByTestId("inquiries-header-title"))
+      .toMatchTextContent("Inquiries");
   });
 
   // The create form mounts INLINE — list and create share this page, and there

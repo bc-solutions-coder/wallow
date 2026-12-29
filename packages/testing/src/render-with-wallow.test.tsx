@@ -124,14 +124,14 @@ describe("renderWithWallow", () => {
   it("supplies a QueryClientProvider", async () => {
     renderWithWallow(<QueryProbe />, { harness });
 
-    await expect.element(page.getByTestId("query-probe")).toHaveTextContent("cached");
+    await expect.element(page.getByTestId("query-probe")).toMatchTextContent("cached");
   });
 
   it("puts the SDK and the query client on the router context", async () => {
     renderWithWallow(<ContextProbe />, { harness });
 
-    await expect.element(page.getByTestId("probe-has-sdk")).toHaveTextContent("true");
-    await expect.element(page.getByTestId("probe-has-query-client")).toHaveTextContent("true");
+    await expect.element(page.getByTestId("probe-has-sdk")).toMatchTextContent("true");
+    await expect.element(page.getByTestId("probe-has-query-client")).toMatchTextContent("true");
   });
 
   it("routes context-SDK calls through the harness transport", async () => {
@@ -144,7 +144,9 @@ describe("renderWithWallow", () => {
   it("starts the memory history at the default path", async () => {
     renderWithWallow(<ContextProbe />, { harness });
 
-    await expect.element(page.getByTestId("probe-location")).toHaveTextContent(DEFAULT_RENDER_PATH);
+    await expect
+      .element(page.getByTestId("probe-location"))
+      .toMatchTextContent(DEFAULT_RENDER_PATH);
   });
 
   it("starts the memory history at an explicit path, query string included", async () => {
@@ -153,7 +155,7 @@ describe("renderWithWallow", () => {
       path: "/login?returnUrl=%2Fdashboard",
     });
 
-    await expect.element(page.getByTestId("probe-location")).toHaveTextContent("/login");
+    await expect.element(page.getByTestId("probe-location")).toMatchTextContent("/login");
     expect(router.state.location.search).toEqual(
       expect.objectContaining({ returnUrl: "/dashboard" }),
     );
@@ -188,7 +190,7 @@ describe("renderWithWallow", () => {
       onUnhandledFailure,
     });
 
-    await expect.element(page.getByTestId("mutation-probe")).toHaveTextContent("error");
+    await expect.element(page.getByTestId("mutation-probe")).toMatchTextContent("error");
     expect(unhandled).toHaveLength(0);
   });
 
@@ -201,7 +203,7 @@ describe("renderWithWallow", () => {
       wrap: (tree) => <GreetingContext.Provider value="wrapped">{tree}</GreetingContext.Provider>,
     });
 
-    await expect.element(page.getByTestId("wrap-probe")).toHaveTextContent("wrapped");
+    await expect.element(page.getByTestId("wrap-probe")).toMatchTextContent("wrapped");
   });
 
   it("mounts caller-supplied routes under its throwaway root", async () => {

@@ -37,7 +37,7 @@ describe("OrganizationList — query error state", () => {
 
     await expect
       .element(page.getByTestId("organizations-error"))
-      .toHaveTextContent("Something went wrong on our side. Please try again later.");
+      .toMatchTextContent("Something went wrong on our side. Please try again later.");
   });
 
   it("retries the read from the banner and renders the rows once it succeeds", async () => {

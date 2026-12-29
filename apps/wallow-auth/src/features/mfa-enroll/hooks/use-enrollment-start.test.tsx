@@ -178,7 +178,7 @@ function renderProbe(props: { enrollToken?: string; blocked?: boolean } = {}) {
 
 /** Wait for `enroll/totp` to land. */
 async function waitForSecret(): Promise<void> {
-  await expect.element(page.getByTestId("secret")).toHaveTextContent(SECRET);
+  await expect.element(page.getByTestId("secret")).toMatchTextContent(SECRET);
 }
 
 beforeEach(() => {
@@ -194,8 +194,8 @@ describe("useEnrollmentStart", () => {
       await waitForSecret();
 
       expect(pathsCalled()).toEqual([TOTP_ENDPOINT]);
-      await expect.element(page.getByTestId("qr-uri")).toHaveTextContent(QR_URI);
-      await expect.element(page.getByTestId("loading")).toHaveTextContent("false");
+      await expect.element(page.getByTestId("qr-uri")).toMatchTextContent(QR_URI);
+      await expect.element(page.getByTestId("loading")).toMatchTextContent("false");
     });
 
     it("exchanges the hand-off token BEFORE starting enrollment", async () => {
@@ -214,16 +214,16 @@ describe("useEnrollmentStart", () => {
       program({ exchange: expiredExchange });
       await renderProbe({ enrollToken: ENROLL_TOKEN });
 
-      await expect.element(page.getByTestId("error")).toHaveTextContent("enrollment link");
+      await expect.element(page.getByTestId("error")).toMatchTextContent("enrollment link");
       expect(callsTo(TOTP_ENDPOINT)).toHaveLength(0);
-      await expect.element(page.getByTestId("loading")).toHaveTextContent("false");
+      await expect.element(page.getByTestId("loading")).toMatchTextContent("false");
     });
 
     it("fires nothing while blocked", async () => {
       // A refused destination never enrolls: do not make a user set up a second
       // factor for somewhere already decided against.
       await renderProbe({ enrollToken: ENROLL_TOKEN, blocked: true });
-      await expect.element(page.getByTestId("loading")).toHaveTextContent("true");
+      await expect.element(page.getByTestId("loading")).toMatchTextContent("true");
 
       expect(pathsCalled()).toEqual([]);
     });
@@ -238,7 +238,7 @@ describe("useEnrollmentStart", () => {
 
       await userEvent.click(page.getByTestId("nudge"));
       await userEvent.click(page.getByTestId("nudge"));
-      await expect.element(page.getByTestId("nudges")).toHaveTextContent("2");
+      await expect.element(page.getByTestId("nudges")).toMatchTextContent("2");
 
       expect(callsTo(EXCHANGE_ENDPOINT)).toHaveLength(1);
       expect(callsTo(TOTP_ENDPOINT)).toHaveLength(1);
@@ -253,9 +253,9 @@ describe("useEnrollmentStart", () => {
       await waitForSecret();
 
       await userEvent.click(page.getByTestId("toggle-block"));
-      await expect.element(page.getByTestId("blocked")).toHaveTextContent("true");
+      await expect.element(page.getByTestId("blocked")).toMatchTextContent("true");
       await userEvent.click(page.getByTestId("toggle-block"));
-      await expect.element(page.getByTestId("blocked")).toHaveTextContent("false");
+      await expect.element(page.getByTestId("blocked")).toMatchTextContent("false");
 
       expect(callsTo(EXCHANGE_ENDPOINT)).toHaveLength(1);
       expect(callsTo(TOTP_ENDPOINT)).toHaveLength(1);
@@ -314,8 +314,8 @@ describe("useEnrollmentStart", () => {
       program({ totp: noSession });
       await renderProbe();
 
-      await expect.element(page.getByTestId("error")).toHaveTextContent("signing in again");
-      await expect.element(page.getByTestId("loading")).toHaveTextContent("false");
+      await expect.element(page.getByTestId("error")).toMatchTextContent("signing in again");
+      await expect.element(page.getByTestId("loading")).toMatchTextContent("false");
     });
 
     it("clears the message when a retry opens", async () => {
@@ -332,11 +332,11 @@ describe("useEnrollmentStart", () => {
         },
       });
       await renderProbe();
-      await expect.element(page.getByTestId("error")).toHaveTextContent("signing in again");
+      await expect.element(page.getByTestId("error")).toMatchTextContent("signing in again");
 
       await userEvent.click(page.getByTestId("begin-setup"));
 
-      await expect.element(page.getByTestId("error")).toHaveTextContent("");
+      await expect.element(page.getByTestId("error")).toMatchTextContent("");
     });
   });
 });

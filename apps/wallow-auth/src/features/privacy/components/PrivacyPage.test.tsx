@@ -33,7 +33,7 @@ describe("PrivacyPage", () => {
   it("is titled Privacy Policy", async () => {
     await render(<PrivacyPage />);
 
-    await expect.element(page.getByTestId("privacy-heading")).toHaveTextContent("Privacy Policy");
+    await expect.element(page.getByTestId("privacy-heading")).toMatchTextContent("Privacy Policy");
   });
 
   it("shows the last-updated date", async () => {
@@ -48,7 +48,7 @@ describe("PrivacyPage", () => {
     const content: HTMLElement = page.getByTestId("privacy-content").element() as HTMLElement;
 
     for (const [index, section] of SECTIONS.entries()) {
-      expect(content).toHaveTextContent(`${String(index + 1)}. ${section}`);
+      expect(content).toMatchTextContent(`${String(index + 1)}. ${section}`);
     }
   });
 

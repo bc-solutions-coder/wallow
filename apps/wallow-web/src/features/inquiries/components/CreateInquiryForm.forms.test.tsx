@@ -212,7 +212,7 @@ describe("CreateInquiryForm on @bc-solutions-coder/forms", () => {
     for (const errorTestId of REQUIRED_ERROR_TEST_IDS) {
       await expect
         .element(page.getByTestId(errorTestId))
-        .toHaveTextContent("This field is required");
+        .toMatchTextContent("This field is required");
     }
   });
 
@@ -227,7 +227,7 @@ describe("CreateInquiryForm on @bc-solutions-coder/forms", () => {
 
     await expect
       .element(page.getByTestId("inquiry-name-error"))
-      .toHaveTextContent("This field is required");
+      .toMatchTextContent("This field is required");
     expect(harness.calls).toHaveLength(0);
   });
 
@@ -308,7 +308,7 @@ describe("CreateInquiryForm on @bc-solutions-coder/forms", () => {
 
     await expect
       .element(page.getByTestId("inquiry-project-type-error"))
-      .toHaveTextContent("'other' is not a recognised project type.");
+      .toMatchTextContent("'other' is not a recognised project type.");
     // Everything landed on a field, so the banner would only repeat it.
     expect(page.getByTestId("inquiry-error").elements()).toHaveLength(0);
   });
@@ -332,7 +332,7 @@ describe("CreateInquiryForm on @bc-solutions-coder/forms", () => {
 
     await expect
       .element(page.getByTestId("inquiry-error"))
-      .toHaveTextContent("Captcha verification failed.");
+      .toMatchTextContent("Captcha verification failed.");
   });
 
   it("clears a server field error on the next submit rather than wedging the form", async () => {
@@ -380,7 +380,7 @@ describe("CreateInquiryForm on @bc-solutions-coder/forms", () => {
 
     await expect
       .element(page.getByTestId("inquiry-error"))
-      .toHaveTextContent("Something went wrong on our side. Please try again later.");
+      .toMatchTextContent("Something went wrong on our side. Please try again later.");
   });
 
   it("replaces the form AND its heading with the success state", async () => {

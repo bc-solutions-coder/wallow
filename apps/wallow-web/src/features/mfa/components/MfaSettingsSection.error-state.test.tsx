@@ -37,7 +37,7 @@ describe("MfaSettingsSection — status query error state", () => {
 
     await expect
       .element(page.getByTestId("settings-mfa-status-error"))
-      .toHaveTextContent("Something went wrong on our side. Please try again later.");
+      .toMatchTextContent("Something went wrong on our side. Please try again later.");
   });
 
   it("does not claim MFA is disabled when the status query errors", async () => {

@@ -58,7 +58,7 @@ describe("PendingRequestList", () => {
     await expect.element(page.getByText("bob@acme.io")).toBeInTheDocument();
     await expect
       .element(page.getByTestId("organization-pending-request-item").last())
-      .not.toHaveTextContent("Invalid Date");
+      .not.toMatchTextContent("Invalid Date");
   });
 
   it("renders the empty state when there are no pending requests", async () => {

@@ -178,10 +178,10 @@ describe("ExternalProviders — the list", () => {
   it("labels each link with the provider's display name", async () => {
     renderProviders();
 
-    await expect.element(page.getByTestId("login-external-google")).toHaveTextContent("Google");
+    await expect.element(page.getByTestId("login-external-google")).toMatchTextContent("Google");
     await expect
       .element(page.getByTestId("login-external-microsoft"))
-      .toHaveTextContent("Microsoft");
+      .toMatchTextContent("Microsoft");
   });
 
   it("renders the oracle's separator copy above the list", async () => {
@@ -190,7 +190,7 @@ describe("ExternalProviders — the list", () => {
     await expect.element(page.getByTestId("login-external-google")).toBeInTheDocument();
     await expect
       .element(page.getByTestId("login-external-providers"))
-      .toHaveTextContent("Or continue with");
+      .toMatchTextContent("Or continue with");
   });
 
   it("kebab-cases a multi-word provider name into its testid", async () => {
@@ -201,7 +201,7 @@ describe("ExternalProviders — the list", () => {
 
     await expect
       .element(page.getByTestId("login-external-microsoft-entra-id"))
-      .toHaveTextContent("Microsoft Entra ID");
+      .toMatchTextContent("Microsoft Entra ID");
   });
 
   it("asks the API for the provider list exactly once", async () => {

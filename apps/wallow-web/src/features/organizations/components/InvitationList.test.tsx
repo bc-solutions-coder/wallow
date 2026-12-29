@@ -73,9 +73,9 @@ describe("InvitationList", () => {
     renderWithWallow(<InvitationList />, { harness });
 
     const row = page.getByTestId("invitation-item");
-    await expect.element(row).toHaveTextContent("ada@acme.io");
-    await expect.element(row).toHaveTextContent("Pending");
-    await expect.element(row).toHaveTextContent("September 1, 2026");
+    await expect.element(row).toMatchTextContent("ada@acme.io");
+    await expect.element(row).toMatchTextContent("Pending");
+    await expect.element(row).toMatchTextContent("September 1, 2026");
   });
 
   it("renders the empty state when there are no outstanding invitations", async () => {
@@ -85,7 +85,7 @@ describe("InvitationList", () => {
 
     await expect
       .element(page.getByTestId("invitations-empty"))
-      .toHaveTextContent("No outstanding invitations.");
+      .toMatchTextContent("No outstanding invitations.");
     expect(page.getByTestId("invitation-item").elements()).toHaveLength(0);
   });
 

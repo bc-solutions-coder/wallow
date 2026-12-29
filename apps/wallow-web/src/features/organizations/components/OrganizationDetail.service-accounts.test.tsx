@@ -110,7 +110,7 @@ describe("OrganizationDetail register-service-account stepper", () => {
     renderWithWallow(<OrganizationDetail orgId="o1" />, { harness });
     await openStepper();
 
-    await expect.element(page.getByTestId(`${PREFIX}-step`)).toHaveTextContent("Basics");
+    await expect.element(page.getByTestId(`${PREFIX}-step`)).toMatchTextContent("Basics");
     expect(submitButton().disabled).toBe(true);
     await userEvent.fill(page.getByTestId(`${PREFIX}-name`), "Nightly sync");
     expect(submitButton().disabled).toBe(true);
@@ -118,7 +118,7 @@ describe("OrganizationDetail register-service-account stepper", () => {
     // A service account has no redirect URIs, so Next lands on Scopes, and the
     // application stepper's login scopes are not on offer.
     await userEvent.click(page.getByTestId(`${PREFIX}-next`));
-    await expect.element(page.getByTestId(`${PREFIX}-step`)).toHaveTextContent("Scopes");
+    await expect.element(page.getByTestId(`${PREFIX}-step`)).toMatchTextContent("Scopes");
     expect(page.getByTestId(`${PREFIX}-redirect-uris`).elements()).toHaveLength(0);
     expect(page.getByTestId(`${PREFIX}-scope-openid`).elements()).toHaveLength(0);
     expect(submitButton().disabled).toBe(true);
@@ -140,7 +140,7 @@ describe("OrganizationDetail register-service-account stepper", () => {
     await expect.element(platformOnly).toHaveAttribute("aria-disabled", "true");
     await expect
       .element(page.getByTestId(`${PREFIX}-scope-users-manage-platform-only`))
-      .toHaveTextContent("Platform only");
+      .toMatchTextContent("Platform only");
   });
 
   it("posts a service-account body and reveals the service env block once", async () => {
@@ -156,10 +156,10 @@ describe("OrganizationDetail register-service-account stepper", () => {
     await expect.element(page.getByTestId(`${PREFIX}-success`)).toBeInTheDocument();
     await expect
       .element(page.getByTestId(`${PREFIX}-client-id`))
-      .toHaveTextContent("sa-acme-nightly-sync");
+      .toMatchTextContent("sa-acme-nightly-sync");
     await expect
       .element(page.getByTestId(`${PREFIX}-client-secret`))
-      .toHaveTextContent("secret-sa");
+      .toMatchTextContent("secret-sa");
 
     const post = harness.calls.find(
       (call) => call.method === "POST" && call.path.endsWith("/organizations/o1/clients"),

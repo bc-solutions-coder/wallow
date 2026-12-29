@@ -95,11 +95,11 @@ describe("OrganizationDetail secret rotation", () => {
     renderWithWallow(<OrganizationDetail orgId="o1" />, { harness });
 
     const created = page.getByTestId("organization-detail-service-account-created");
-    await expect.element(created.first()).toHaveTextContent("Created by Ada L");
+    await expect.element(created.first()).toMatchTextContent("Created by Ada L");
     const rotatedLines = page.getByTestId("organization-detail-service-account-rotated");
-    await expect.element(rotatedLines.first()).toHaveTextContent("Secret never rotated");
+    await expect.element(rotatedLines.first()).toMatchTextContent("Secret never rotated");
     // A member with no name falls back to their email.
-    await expect.element(rotatedLines.nth(1)).toHaveTextContent("Secret rotated by bob@acme.io");
+    await expect.element(rotatedLines.nth(1)).toMatchTextContent("Secret rotated by bob@acme.io");
   });
 
   it("sends the revoke choice and regenerates the env block around the new secret", async () => {
@@ -114,10 +114,10 @@ describe("OrganizationDetail secret rotation", () => {
 
     await expect
       .element(page.getByTestId("organization-detail-register-service-account-success"))
-      .toHaveTextContent("Secret rotated");
+      .toMatchTextContent("Secret rotated");
     await expect
       .element(page.getByTestId("organization-detail-register-service-account-client-secret"))
-      .toHaveTextContent("secret-new");
+      .toMatchTextContent("secret-new");
     const env: string = page
       .getByTestId("organization-detail-register-service-account-env")
       .element().textContent;
@@ -169,7 +169,7 @@ describe("OrganizationDetail secret rotation", () => {
 
     await expect
       .element(page.getByTestId("organization-detail-service-account-rotate-error"))
-      .toHaveTextContent("Rotation is not allowed right now.");
+      .toMatchTextContent("Rotation is not allowed right now.");
     await expect
       .element(page.getByTestId("organization-detail-service-account-rotate-popup"))
       .toBeInTheDocument();

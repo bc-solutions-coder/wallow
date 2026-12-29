@@ -53,6 +53,7 @@ coverage-results/
 playwright-report/
 __screenshots__/
 .vitest-attachments/
+.vitest/attachments/
 # Vitest JSON reporter output (--outputFile.json), written per package by an
 # instrumented `pnpm -r test` run and never worth committing.
 .vitest-run.json

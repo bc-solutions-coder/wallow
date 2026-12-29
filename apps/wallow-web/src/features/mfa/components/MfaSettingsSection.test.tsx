@@ -80,13 +80,13 @@ describe("MfaSettingsSection", () => {
 
     await expect
       .element(page.getByTestId("settings-mfa-loading"))
-      .toHaveTextContent("Loading MFA status…");
+      .toMatchTextContent("Loading MFA status…");
   });
 
   it("shows Disabled with the enable affordance and no enabled-only controls when MFA is off", async () => {
     renderStatus(DISABLED_STATUS);
 
-    await expect.element(page.getByTestId("settings-mfa-status")).toHaveTextContent("Disabled");
+    await expect.element(page.getByTestId("settings-mfa-status")).toMatchTextContent("Disabled");
     await expect.element(page.getByText("Multi-Factor Authentication")).toBeInTheDocument();
     await expect.element(page.getByText("Status")).toBeInTheDocument();
     await expect.element(page.getByTestId("settings-mfa-enable")).toBeInTheDocument();
@@ -98,9 +98,9 @@ describe("MfaSettingsSection", () => {
   it("shows Enabled with the backup-code count, disable, and regenerate affordances when MFA is on", async () => {
     renderStatus(ENABLED_STATUS);
 
-    await expect.element(page.getByTestId("settings-mfa-status")).toHaveTextContent("Enabled");
+    await expect.element(page.getByTestId("settings-mfa-status")).toMatchTextContent("Enabled");
     await expect.element(page.getByText("Backup Codes Remaining")).toBeInTheDocument();
-    await expect.element(page.getByTestId("settings-mfa-backup-count")).toHaveTextContent("7");
+    await expect.element(page.getByTestId("settings-mfa-backup-count")).toMatchTextContent("7");
     await expect.element(page.getByTestId("settings-mfa-disable")).toBeInTheDocument();
     await expect.element(page.getByTestId("settings-mfa-regenerate")).toBeInTheDocument();
     await expect.element(page.getByTestId("settings-mfa-enable")).not.toBeInTheDocument();
@@ -190,7 +190,7 @@ describe("MfaSettingsSection", () => {
     await userEvent.click(page.getByTestId("settings-mfa-confirm-submit"));
 
     const error = page.getByTestId("settings-mfa-error");
-    await expect.element(error).toHaveTextContent("That password is incorrect.");
+    await expect.element(error).toMatchTextContent("That password is incorrect.");
   });
 
   it("surfaces the registry's sentence in settings-mfa-error when regenerate answers Mfa.PasswordInvalid", async () => {
@@ -202,7 +202,7 @@ describe("MfaSettingsSection", () => {
     await userEvent.click(page.getByTestId("settings-mfa-confirm-submit"));
 
     const error = page.getByTestId("settings-mfa-error");
-    await expect.element(error).toHaveTextContent("That password is incorrect.");
+    await expect.element(error).toMatchTextContent("That password is incorrect.");
   });
 
   // Regenerating invalidates the OLD codes, so the resolved `{ codes }` payload
@@ -216,9 +216,9 @@ describe("MfaSettingsSection", () => {
     await userEvent.click(page.getByTestId("settings-mfa-confirm-submit"));
 
     const codes = page.getByTestId("settings-mfa-regenerated-codes");
-    await expect.element(codes).toHaveTextContent("new-code-1");
-    await expect.element(codes).toHaveTextContent("new-code-2");
-    await expect.element(codes).toHaveTextContent("new-code-3");
+    await expect.element(codes).toMatchTextContent("new-code-1");
+    await expect.element(codes).toMatchTextContent("new-code-2");
+    await expect.element(codes).toMatchTextContent("new-code-3");
     await expect
       .element(
         page.getByText(
@@ -255,7 +255,7 @@ describe("MfaSettingsSection", () => {
 
     await expect
       .element(page.getByTestId("settings-mfa-confirm-password-error"))
-      .toHaveTextContent("Enter your password to continue.");
+      .toMatchTextContent("Enter your password to continue.");
     expect(harness.calls.filter((call) => call.method === "POST")).toHaveLength(0);
   });
 });

@@ -126,8 +126,8 @@ describe("VerifyEmailConfirm — success state", () => {
 
     const success = page.getByTestId("verify-email-confirm-success");
 
-    await expect.element(success).toHaveTextContent(/email verified/iu);
-    await expect.element(success).toHaveTextContent(/you can now sign in/iu);
+    await expect.element(success).toMatchTextContent(/email verified/iu);
+    await expect.element(success).toMatchTextContent(/you can now sign in/iu);
   });
 
   it("offers Continue to a safe returnUrl", async () => {
@@ -185,8 +185,8 @@ describe("VerifyEmailConfirm — error state", () => {
 
     const error = page.getByTestId("verify-email-confirm-error");
 
-    await expect.element(error).toHaveTextContent(/verification failed/iu);
-    await expect.element(error).toHaveTextContent(/invalid or has expired/iu);
+    await expect.element(error).toMatchTextContent(/verification failed/iu);
+    await expect.element(error).toMatchTextContent(/invalid or has expired/iu);
   });
 
   it("shows only the error surface once verification fails", async () => {
@@ -208,8 +208,8 @@ describe("VerifyEmailConfirm — error state", () => {
 
     const error = page.getByTestId("verify-email-confirm-error");
 
-    await expect.element(error).toHaveTextContent(/an error occurred/iu);
-    await expect.element(error).not.toHaveTextContent(/expired/iu);
+    await expect.element(error).toMatchTextContent(/an error occurred/iu);
+    await expect.element(error).not.toMatchTextContent(/expired/iu);
   });
 
   it("reads the model's server-fault copy for a 5xx", async () => {
@@ -219,8 +219,8 @@ describe("VerifyEmailConfirm — error state", () => {
 
     const error = page.getByTestId("verify-email-confirm-error");
 
-    await expect.element(error).toHaveTextContent(/something went wrong on our side/iu);
-    await expect.element(error).not.toHaveTextContent(/expired/iu);
+    await expect.element(error).toMatchTextContent(/something went wrong on our side/iu);
+    await expect.element(error).not.toMatchTextContent(/expired/iu);
   });
 
   it("survives a rejection that is not ApiFailure-shaped at all", async () => {
@@ -235,7 +235,7 @@ describe("VerifyEmailConfirm — error state", () => {
 
     const error = page.getByTestId("verify-email-confirm-error");
 
-    await expect.element(error).toHaveTextContent(/unable to reach the server/iu);
+    await expect.element(error).toMatchTextContent(/unable to reach the server/iu);
   });
 
   it("never leaks the raw rejection into the page", async () => {
@@ -257,7 +257,7 @@ describe("VerifyEmailConfirm — missing parameters", () => {
 
     const error = page.getByTestId("verify-email-confirm-error");
 
-    await expect.element(error).toHaveTextContent(/missing required parameters/iu);
+    await expect.element(error).toMatchTextContent(/missing required parameters/iu);
     expect(harness.calls).toHaveLength(0);
   });
 
@@ -266,7 +266,7 @@ describe("VerifyEmailConfirm — missing parameters", () => {
 
     const error = page.getByTestId("verify-email-confirm-error");
 
-    await expect.element(error).toHaveTextContent(/missing required parameters/iu);
+    await expect.element(error).toMatchTextContent(/missing required parameters/iu);
     expect(harness.calls).toHaveLength(0);
   });
 

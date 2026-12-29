@@ -36,7 +36,7 @@ describe("ProfileSection — query error state", () => {
 
     await expect
       .element(page.getByTestId("settings-profile-error"))
-      .toHaveTextContent("Something went wrong on our side. Please try again later.");
+      .toMatchTextContent("Something went wrong on our side. Please try again later.");
   });
 
   it("does not render the 'Not set' profile fields when the query errors", async () => {

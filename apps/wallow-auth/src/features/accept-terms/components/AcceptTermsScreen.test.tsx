@@ -72,7 +72,7 @@ describe("AcceptTermsScreen", () => {
 
     await expect
       .element(page.getByTestId("accept-terms-heading"))
-      .toHaveTextContent(/almost there/iu);
+      .toMatchTextContent(/almost there/iu);
     await expect.element(page.getByTestId("accept-terms-checkbox")).toBeInTheDocument();
     await expect.element(page.getByTestId("accept-terms-privacy-checkbox")).toBeInTheDocument();
     await expect.element(page.getByTestId("accept-terms-submit")).toBeInTheDocument();
@@ -377,7 +377,7 @@ describe("AcceptTermsScreen error mapping", () => {
 
     await expect
       .element(page.getByTestId("accept-terms-error"))
-      .toHaveTextContent(/must accept the terms to continue/iu);
+      .toMatchTextContent(/must accept the terms to continue/iu);
   });
 
   it("explains a session_expired error", async () => {
@@ -388,7 +388,7 @@ describe("AcceptTermsScreen error mapping", () => {
 
     await expect
       .element(page.getByTestId("accept-terms-error"))
-      .toHaveTextContent(/session has expired/iu);
+      .toMatchTextContent(/session has expired/iu);
   });
 
   it("falls back to the generic message for an unrecognised error code", async () => {
@@ -397,9 +397,9 @@ describe("AcceptTermsScreen error mapping", () => {
     renderScreen({ error: "wat" });
 
     const error = page.getByTestId("accept-terms-error");
-    await expect.element(error).toHaveTextContent(/an error occurred/iu);
-    await expect.element(error).not.toHaveTextContent(/must accept the terms/iu);
-    await expect.element(error).not.toHaveTextContent(/session has expired/iu);
+    await expect.element(error).toMatchTextContent(/an error occurred/iu);
+    await expect.element(error).not.toMatchTextContent(/must accept the terms/iu);
+    await expect.element(error).not.toMatchTextContent(/session has expired/iu);
   });
 
   it("does not resolve inherited Object keys as error copy", async () => {
@@ -411,8 +411,8 @@ describe("AcceptTermsScreen error mapping", () => {
     renderScreen({ error: "toString" });
 
     const error = page.getByTestId("accept-terms-error");
-    await expect.element(error).toHaveTextContent(/an error occurred/iu);
-    await expect.element(error).not.toHaveTextContent(/function|native code|\[object/iu);
+    await expect.element(error).toMatchTextContent(/an error occurred/iu);
+    await expect.element(error).not.toMatchTextContent(/function|native code|\[object/iu);
   });
 
   it("renders no error block when the link carries no error", async () => {
@@ -559,7 +559,7 @@ describe("/accept-terms route", () => {
 
     await expect
       .element(page.getByTestId("accept-terms-error"))
-      .toHaveTextContent(/must accept the terms to continue/iu);
+      .toMatchTextContent(/must accept the terms to continue/iu);
   });
 
   it("renders without throwing when the link carries no query at all", async () => {

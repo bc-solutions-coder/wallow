@@ -33,7 +33,7 @@ describe("TermsPage", () => {
   it("is titled Terms of Service", async () => {
     render(<TermsPage />);
 
-    await expect.element(page.getByTestId("terms-heading")).toHaveTextContent("Terms of Service");
+    await expect.element(page.getByTestId("terms-heading")).toMatchTextContent("Terms of Service");
   });
 
   it("shows the last-updated date", async () => {
@@ -49,7 +49,7 @@ describe("TermsPage", () => {
     const content = page.getByTestId("terms-content");
 
     for (const [index, section] of SECTIONS.entries()) {
-      await expect.element(content).toHaveTextContent(`${String(index + 1)}. ${section}`);
+      await expect.element(content).toMatchTextContent(`${String(index + 1)}. ${section}`);
     }
   });
 

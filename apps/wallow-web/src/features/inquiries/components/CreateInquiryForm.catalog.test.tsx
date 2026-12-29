@@ -117,7 +117,7 @@ describe("CreateInquiryForm selects (catalog Select)", () => {
 
     for (const [testId, optionLabel] of SELECTS) {
       await chooseOption(testId, optionLabel);
-      await expect.element(page.getByTestId(testId)).toHaveTextContent(optionLabel);
+      await expect.element(page.getByTestId(testId)).toMatchTextContent(optionLabel);
     }
   });
 });

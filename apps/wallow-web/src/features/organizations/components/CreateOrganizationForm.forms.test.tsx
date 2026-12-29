@@ -89,7 +89,7 @@ describe("CreateOrganizationForm on @bc-solutions-coder/forms", () => {
 
     await expect
       .element(page.getByTestId("organization-name-error"))
-      .toHaveTextContent("Name is required");
+      .toMatchTextContent("Name is required");
   });
 
   it("rejects a whitespace-only name without reaching the endpoint", async () => {
@@ -102,7 +102,7 @@ describe("CreateOrganizationForm on @bc-solutions-coder/forms", () => {
 
     await expect
       .element(page.getByTestId("organization-name-error"))
-      .toHaveTextContent("Name is required");
+      .toMatchTextContent("Name is required");
     expect(harness.calls).toHaveLength(0);
   });
 
@@ -142,7 +142,7 @@ describe("CreateOrganizationForm on @bc-solutions-coder/forms", () => {
 
     await expect
       .element(page.getByTestId("organization-name-error"))
-      .toHaveTextContent("Name must be 3 characters or more.");
+      .toMatchTextContent("Name must be 3 characters or more.");
     // Everything landed on a field, so the banner would only repeat it.
     expect(page.getByTestId("organization-create-error").elements()).toHaveLength(0);
   });

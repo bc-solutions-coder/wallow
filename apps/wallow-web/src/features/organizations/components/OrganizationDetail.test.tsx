@@ -48,18 +48,20 @@ describe("OrganizationDetail", () => {
 
     renderWithWallow(<OrganizationDetail orgId="o1" />, { harness });
 
-    await expect.element(page.getByTestId("organization-detail-heading")).toHaveTextContent("Acme");
+    await expect
+      .element(page.getByTestId("organization-detail-heading"))
+      .toMatchTextContent("Acme");
 
     const backLink = page.getByTestId("organization-detail-back-link");
-    await expect.element(backLink).toHaveTextContent("Back to organizations");
+    await expect.element(backLink).toMatchTextContent("Back to organizations");
     await expect.element(backLink).toHaveAttribute("href", "/dashboard/organizations");
 
     await expect
       .element(page.getByTestId("organization-detail-applications-heading"))
-      .toHaveTextContent("Applications");
+      .toMatchTextContent("Applications");
     await expect
       .element(page.getByTestId("organization-detail-register-open"))
-      .toHaveTextContent("Register application");
+      .toMatchTextContent("Register application");
   });
 
   it("mounts the member list (members table) for the org", async () => {

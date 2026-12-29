@@ -239,7 +239,7 @@ describe("MfaEnrollForm — starting enrollment", () => {
     // The fallback path for a user on the same device as their authenticator.
     renderForm();
 
-    await expect.element(page.getByTestId("mfa-enroll-secret")).toHaveTextContent(SECRET);
+    await expect.element(page.getByTestId("mfa-enroll-secret")).toMatchTextContent(SECRET);
   });
 
   it("shows the verification-code form once the secret arrives, with no error", async () => {
@@ -364,7 +364,7 @@ describe("MfaEnrollForm — when enrollment cannot start", () => {
     program({ totp: failWithStatus(SERVER_ERROR) });
     renderForm();
 
-    await expect.element(page.getByTestId("mfa-enroll-error")).toHaveTextContent(/try again/iu);
+    await expect.element(page.getByTestId("mfa-enroll-error")).toMatchTextContent(/try again/iu);
   });
 
   it("says the session is gone rather than telling the user to retry", async () => {
@@ -374,7 +374,7 @@ describe("MfaEnrollForm — when enrollment cannot start", () => {
 
     await expect
       .element(page.getByTestId("mfa-enroll-error"))
-      .toHaveTextContent(/signing in again/iu);
+      .toMatchTextContent(/signing in again/iu);
   });
 
   it("offers begin-setup as the way back", async () => {
@@ -409,7 +409,7 @@ describe("MfaEnrollForm — confirming the code", () => {
 
     await expect
       .element(page.getByTestId("mfa-enroll-error"))
-      .toHaveTextContent(/enter the verification code/iu);
+      .toMatchTextContent(/enter the verification code/iu);
     expect(callsTo(CONFIRM_ENDPOINT)).toHaveLength(0);
   });
 
@@ -423,7 +423,7 @@ describe("MfaEnrollForm — confirming the code", () => {
 
     await expect
       .element(page.getByTestId("mfa-enroll-error"))
-      .toHaveTextContent(/enter the verification code/iu);
+      .toMatchTextContent(/enter the verification code/iu);
     expect(callsTo(CONFIRM_ENDPOINT)).toHaveLength(0);
   });
 
@@ -496,7 +496,7 @@ describe("MfaEnrollForm — a confirmed code", () => {
 
     const panel = page.getByTestId("mfa-enroll-backup-codes");
     for (const backupCode of BACKUP_CODES) {
-      await expect.element(panel).toHaveTextContent(backupCode);
+      await expect.element(panel).toMatchTextContent(backupCode);
     }
   });
 
@@ -572,8 +572,8 @@ describe("MfaEnrollForm — a rejected code", () => {
     await submitCode(user);
 
     const error = page.getByTestId("mfa-enroll-error");
-    await expect.element(error).toHaveTextContent(/something went wrong on our side/iu);
-    await expect.element(error).not.toHaveTextContent(/incorrect/iu);
+    await expect.element(error).toMatchTextContent(/something went wrong on our side/iu);
+    await expect.element(error).not.toMatchTextContent(/incorrect/iu);
   });
 
   it("says the session is gone on Mfa.SessionMissing rather than blaming the code", async () => {
@@ -587,8 +587,8 @@ describe("MfaEnrollForm — a rejected code", () => {
     await submitCode(user);
 
     const error = page.getByTestId("mfa-enroll-error");
-    await expect.element(error).toHaveTextContent(/signing in again/iu);
-    await expect.element(error).not.toHaveTextContent(/incorrect/iu);
+    await expect.element(error).toMatchTextContent(/signing in again/iu);
+    await expect.element(error).not.toMatchTextContent(/incorrect/iu);
   });
 
   it("reads the model's server-fault copy on a 5xx", async () => {
@@ -600,8 +600,8 @@ describe("MfaEnrollForm — a rejected code", () => {
     await submitCode(user);
 
     const error = page.getByTestId("mfa-enroll-error");
-    await expect.element(error).toHaveTextContent(/something went wrong on our side/iu);
-    await expect.element(error).not.toHaveTextContent(/incorrect/iu);
+    await expect.element(error).toMatchTextContent(/something went wrong on our side/iu);
+    await expect.element(error).not.toMatchTextContent(/incorrect/iu);
   });
 
   it("tells the user the server is unreachable when the request never lands", async () => {
@@ -620,7 +620,7 @@ describe("MfaEnrollForm — a rejected code", () => {
 
     await expect
       .element(page.getByTestId("mfa-enroll-error"))
-      .toHaveTextContent(/unable to reach the server/iu);
+      .toMatchTextContent(/unable to reach the server/iu);
   });
 
   it("never leaks the reason phrase or a machine code into the page", async () => {
@@ -635,8 +635,8 @@ describe("MfaEnrollForm — a rejected code", () => {
     await expect.element(error).toBeInTheDocument();
     await expect
       .element(error)
-      .not.toHaveTextContent(/Mfa\.(?:CodeInvalid|SessionMissing|UpdateFailed)/u);
-    await expect.element(error).not.toHaveTextContent(/UNKNOWN|Unknown error/u);
+      .not.toMatchTextContent(/Mfa\.(?:CodeInvalid|SessionMissing|UpdateFailed)/u);
+    await expect.element(error).not.toMatchTextContent(/UNKNOWN|Unknown error/u);
   });
 
   it("leaves the form up so the user can retype the code", async () => {
@@ -707,7 +707,7 @@ describe("MfaEnrollForm — the catalog code the API sends", () => {
 
     await expect
       .element(page.getByTestId("mfa-enroll-error"))
-      .toHaveTextContent(/verification code is incorrect/iu);
+      .toMatchTextContent(/verification code is incorrect/iu);
   });
 
   it("does NOT blame the code when the write failed rather than the code", async () => {
@@ -722,8 +722,8 @@ describe("MfaEnrollForm — the catalog code the API sends", () => {
     await submitCode(user);
 
     const error = page.getByTestId("mfa-enroll-error");
-    await expect.element(error).toHaveTextContent(/something went wrong on our side/iu);
-    await expect.element(error).not.toHaveTextContent(/incorrect/iu);
+    await expect.element(error).toMatchTextContent(/something went wrong on our side/iu);
+    await expect.element(error).not.toMatchTextContent(/incorrect/iu);
   });
 
   it("does NOT blame the code when the user vanished mid-flow", async () => {
@@ -736,8 +736,8 @@ describe("MfaEnrollForm — the catalog code the API sends", () => {
     await submitCode(user);
 
     const error = page.getByTestId("mfa-enroll-error");
-    await expect.element(error).toHaveTextContent(/user not found/iu);
-    await expect.element(error).not.toHaveTextContent(/incorrect/iu);
+    await expect.element(error).toMatchTextContent(/user not found/iu);
+    await expect.element(error).not.toMatchTextContent(/incorrect/iu);
   });
 
   it("names the session on Mfa.SessionMissing whatever status rides along", async () => {
@@ -752,7 +752,7 @@ describe("MfaEnrollForm — the catalog code the API sends", () => {
 
     await expect
       .element(page.getByTestId("mfa-enroll-error"))
-      .toHaveTextContent(/signing in again/iu);
+      .toMatchTextContent(/signing in again/iu);
   });
 
   it("names the expired LINK, not the session, when the token exchange is refused", async () => {
@@ -769,7 +769,7 @@ describe("MfaEnrollForm — the catalog code the API sends", () => {
 
     await expect
       .element(page.getByTestId("mfa-enroll-error"))
-      .toHaveTextContent(/enrollment link has expired/iu);
+      .toMatchTextContent(/enrollment link has expired/iu);
     expect(callsTo(TOTP_ENDPOINT)).toHaveLength(0);
   });
 
@@ -787,7 +787,7 @@ describe("MfaEnrollForm — the catalog code the API sends", () => {
     await expect.element(error).toBeInTheDocument();
     await expect
       .element(error)
-      .not.toHaveTextContent(
+      .not.toMatchTextContent(
         /Mfa\.(?:CodeInvalid|SessionMissing|UpdateFailed|EnrollmentTokenInvalid)|Identity\.UserNotFound/u,
       );
   });

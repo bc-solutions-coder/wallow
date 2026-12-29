@@ -131,7 +131,7 @@ describe("MemberList add-member form on @bc-solutions-coder/forms", () => {
 
     const message = page.getByTestId("organization-member-userid-error");
     await expect.element(message).toBeInTheDocument();
-    await expect.element(message).toHaveTextContent("User ID is required");
+    await expect.element(message).toMatchTextContent("User ID is required");
 
     const messageId: string = message.element().id;
     expect(messageId).not.toBe("");
@@ -153,7 +153,7 @@ describe("MemberList add-member form on @bc-solutions-coder/forms", () => {
 
     await expect
       .element(page.getByTestId("organization-member-userid-error"))
-      .toHaveTextContent("User ID is required");
+      .toMatchTextContent("User ID is required");
     expect(addCalls()).toHaveLength(0);
   });
 
@@ -196,7 +196,7 @@ describe("MemberList add-member form on @bc-solutions-coder/forms", () => {
 
     await expect
       .element(page.getByTestId("organization-member-add-error"))
-      .toHaveTextContent("You cannot add members to this organization.");
+      .toMatchTextContent("You cannot add members to this organization.");
   });
 
   it("shows a validation failure's per-property message on the field, not the banner", async () => {
@@ -221,7 +221,7 @@ describe("MemberList add-member form on @bc-solutions-coder/forms", () => {
 
     await expect
       .element(page.getByTestId("organization-member-userid-error"))
-      .toHaveTextContent("No user with that id exists.");
+      .toMatchTextContent("No user with that id exists.");
     // Everything landed on a field, so the banner would only repeat it.
     expect(page.getByTestId("organization-member-add-error").elements()).toHaveLength(0);
   });

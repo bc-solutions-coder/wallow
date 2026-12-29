@@ -37,10 +37,10 @@ describe("ConnectedAppsSection", () => {
     await expect
       .element(page.getByRole("heading", { name: "Connected applications" }))
       .toBeInTheDocument();
-    await expect.element(page.getByTestId("connected-app-name")).toHaveTextContent("Acme CRM");
+    await expect.element(page.getByTestId("connected-app-name")).toMatchTextContent("Acme CRM");
     await expect
       .element(page.getByTestId("connected-app-scopes"))
-      .toHaveTextContent("openid, profile, email");
+      .toMatchTextContent("openid, profile, email");
   });
 
   it("falls back to the client id when the application has no display name", async () => {
@@ -48,7 +48,7 @@ describe("ConnectedAppsSection", () => {
 
     renderWithWallow(<ConnectedAppsSection />, { harness });
 
-    await expect.element(page.getByTestId("connected-app-name")).toHaveTextContent("acme-crm");
+    await expect.element(page.getByTestId("connected-app-name")).toMatchTextContent("acme-crm");
   });
 
   it("renders the empty state when nothing is connected", async () => {
@@ -58,7 +58,7 @@ describe("ConnectedAppsSection", () => {
 
     await expect
       .element(page.getByTestId("connected-apps-empty"))
-      .toHaveTextContent("No connected applications.");
+      .toMatchTextContent("No connected applications.");
   });
 
   it("renders the loading state while the list is pending", async () => {
@@ -68,7 +68,7 @@ describe("ConnectedAppsSection", () => {
 
     await expect
       .element(page.getByTestId("connected-apps-loading"))
-      .toHaveTextContent("Loading connected applications…");
+      .toMatchTextContent("Loading connected applications…");
   });
 
   it("renders the error state when the list read fails with no cached list", async () => {
@@ -94,14 +94,14 @@ describe("ConnectedAppsSection", () => {
 
     renderWithWallow(<ConnectedAppsSection />, { harness });
 
-    await expect.element(page.getByTestId("connected-app-name")).toHaveTextContent("Acme CRM");
+    await expect.element(page.getByTestId("connected-app-name")).toMatchTextContent("Acme CRM");
     await userEvent.click(page.getByTestId("connected-app-withdraw"));
 
     // The empty state can only appear if the DELETE landed AND the invalidation
     // refetched the list — a missed sweep leaves the stale row rendered.
     await expect
       .element(page.getByTestId("connected-apps-empty"))
-      .toHaveTextContent("No connected applications.");
+      .toMatchTextContent("No connected applications.");
     const deleteCall = harness.calls.find((call) => call.method === "DELETE");
     expect(deleteCall?.path.endsWith("/v1/identity/me/authorizations/auth-1")).toBe(true);
   });

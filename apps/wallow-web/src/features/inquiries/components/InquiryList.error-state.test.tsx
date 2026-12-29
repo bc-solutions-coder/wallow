@@ -34,7 +34,7 @@ describe("InquiryList — query error state", () => {
 
     await expect
       .element(page.getByTestId("inquiries-error"))
-      .toHaveTextContent("Something went wrong on our side. Please try again later.");
+      .toMatchTextContent("Something went wrong on our side. Please try again later.");
   });
 
   it("does not show the empty state when the inquiries query errors", async () => {

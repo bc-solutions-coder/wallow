@@ -422,7 +422,7 @@ describe("LoginScreen password-reset notice", () => {
 
     await expect
       .element(page.getByTestId("login-password-reset-notice"))
-      .toHaveTextContent(PASSWORD_RESET_NOTICE);
+      .toMatchTextContent(PASSWORD_RESET_NOTICE);
   });
 
   it("keeps the sign-in form usable beneath the notice", async () => {
@@ -464,7 +464,7 @@ describe("LoginScreen password tab", () => {
 
     await submitCredentials(user, "", "");
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(BLANK_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(BLANK_MESSAGE);
     expect(loginCalls()).toHaveLength(0);
   });
 
@@ -475,7 +475,7 @@ describe("LoginScreen password tab", () => {
 
     await submitCredentials(user, EMAIL, "   ");
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(BLANK_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(BLANK_MESSAGE);
     expect(loginCalls()).toHaveLength(0);
   });
 
@@ -565,7 +565,7 @@ describe("LoginScreen password tab", () => {
     await submitCredentials(user);
     await expect
       .element(page.getByTestId("login-error"))
-      .toHaveTextContent(INVALID_CREDENTIALS_MESSAGE);
+      .toMatchTextContent(INVALID_CREDENTIALS_MESSAGE);
 
     await user.click(page.getByTestId("login-submit"));
 
@@ -596,7 +596,7 @@ describe("LoginScreen password failures", () => {
 
     await expect
       .element(page.getByTestId("login-error"))
-      .toHaveTextContent(INVALID_CREDENTIALS_MESSAGE);
+      .toMatchTextContent(INVALID_CREDENTIALS_MESSAGE);
   });
 
   it("renders the catalog's sentence for 423 Auth.LockedOut", async () => {
@@ -606,7 +606,7 @@ describe("LoginScreen password failures", () => {
 
     await submitCredentials(user);
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(LOCKED_OUT_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(LOCKED_OUT_MESSAGE);
   });
 
   it("renders the catalog's sentence for 403 Auth.EmailNotConfirmed", async () => {
@@ -618,7 +618,7 @@ describe("LoginScreen password failures", () => {
 
     await expect
       .element(page.getByTestId("login-error"))
-      .toHaveTextContent(EMAIL_NOT_CONFIRMED_MESSAGE);
+      .toMatchTextContent(EMAIL_NOT_CONFIRMED_MESSAGE);
   });
 
   it("reads the problem's detail for a code nobody wrote a sentence for", async () => {
@@ -632,7 +632,7 @@ describe("LoginScreen password failures", () => {
 
     await expect
       .element(page.getByTestId("login-error"))
-      .toHaveTextContent("Some new user-safe sentence.");
+      .toMatchTextContent("Some new user-safe sentence.");
   });
 
   it("reads the model's server-fault copy for a 5xx, never the problem's detail", async () => {
@@ -643,7 +643,7 @@ describe("LoginScreen password failures", () => {
 
     await submitCredentials(user);
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(SERVER_FAULT_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(SERVER_FAULT_MESSAGE);
   });
 
   it("never renders the raw machine code or the reason phrase", async () => {
@@ -653,8 +653,10 @@ describe("LoginScreen password failures", () => {
 
     await submitCredentials(user);
 
-    await expect.element(page.getByTestId("login-error")).not.toHaveTextContent("Auth.SomeNewCode");
-    await expect.element(page.getByTestId("login-error")).not.toHaveTextContent("Unknown error");
+    await expect
+      .element(page.getByTestId("login-error"))
+      .not.toMatchTextContent("Auth.SomeNewCode");
+    await expect.element(page.getByTestId("login-error")).not.toMatchTextContent("Unknown error");
   });
 
   it("tells the user the server is unreachable when the request never lands", async () => {
@@ -665,7 +667,7 @@ describe("LoginScreen password failures", () => {
 
     await submitCredentials(user);
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(UNREACHABLE_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(UNREACHABLE_MESSAGE);
   });
 
   it("fails closed when the 200 body is not a shape this screen understands", async () => {
@@ -676,7 +678,7 @@ describe("LoginScreen password failures", () => {
 
     await submitCredentials(user);
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(GENERIC_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(GENERIC_MESSAGE);
     expect(mocks.navigate).not.toHaveBeenCalled();
     expect(navigationEscapes()).toEqual([]);
   });
@@ -690,7 +692,7 @@ describe("LoginScreen password failures", () => {
 
     await submitCredentials(user);
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(GENERIC_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(GENERIC_MESSAGE);
     expect(navigationEscapes()).toEqual([]);
   });
 });
@@ -854,8 +856,8 @@ describe("LoginScreen MFA grace period", () => {
     await submitCredentials(user);
 
     const banner = page.getByTestId("login-mfa-enrollment-banner");
-    await expect.element(banner).toHaveTextContent(/two-factor authentication/iu);
-    await expect.element(banner).toHaveTextContent(
+    await expect.element(banner).toMatchTextContent(/two-factor authentication/iu);
+    await expect.element(banner).toMatchTextContent(
       new Date(GRACE_DEADLINE).toLocaleDateString("en-US", {
         month: "long",
         day: "numeric",
@@ -1086,7 +1088,7 @@ describe("/login route", () => {
 
     await expect
       .element(page.getByTestId("login-error"))
-      .toHaveTextContent(EXTERNAL_LOGIN_FAILED_MESSAGE);
+      .toMatchTextContent(EXTERNAL_LOGIN_FAILED_MESSAGE);
   });
 
   it("surfaces session_expired from the error query param", async () => {
@@ -1094,13 +1096,13 @@ describe("/login route", () => {
 
     await expect
       .element(page.getByTestId("login-error"))
-      .toHaveTextContent(SESSION_EXPIRED_MESSAGE);
+      .toMatchTextContent(SESSION_EXPIRED_MESSAGE);
   });
 
   it("falls back to generic copy for an unrecognised error param", async () => {
     await renderRouteAt("/login?error=wat");
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(GENERIC_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(GENERIC_MESSAGE);
   });
 
   it("does not resolve inherited Object keys from the error param", async () => {
@@ -1110,13 +1112,13 @@ describe("/login route", () => {
     // the lookup back to an object literal.
     await renderRouteAt("/login?error=toString");
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(GENERIC_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(GENERIC_MESSAGE);
   });
 
   it("does not resolve the constructor key from the error param", async () => {
     await renderRouteAt("/login?error=constructor");
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(GENERIC_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(GENERIC_MESSAGE);
   });
 
   it("survives an error param that the search parser turns into a boolean", async () => {
@@ -1125,7 +1127,7 @@ describe("/login route", () => {
     // `typeof x === "string" ? x : undefined` would silently swallow it.
     await renderRouteAt("/login?error=true");
 
-    await expect.element(page.getByTestId("login-error")).toHaveTextContent(GENERIC_MESSAGE);
+    await expect.element(page.getByTestId("login-error")).toMatchTextContent(GENERIC_MESSAGE);
   });
 
   it("ignores a non-scalar error param rather than throwing", async () => {
@@ -1139,7 +1141,7 @@ describe("/login route", () => {
 
     await expect
       .element(page.getByTestId("login-password-reset-notice"))
-      .toHaveTextContent(PASSWORD_RESET_NOTICE);
+      .toMatchTextContent(PASSWORD_RESET_NOTICE);
   });
 
   it("shows no notice for an unrecognised message param", async () => {

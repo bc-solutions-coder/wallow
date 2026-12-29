@@ -180,7 +180,7 @@ describe("MemberRoles", () => {
 
     await expect
       .element(page.getByTestId("organization-member-role-error"))
-      .toHaveTextContent("That role does not exist.");
+      .toMatchTextContent("That role does not exist.");
     expect(page.getByTestId("member-role-item").elements()).toHaveLength(1);
   });
 
