@@ -5,7 +5,11 @@ repo=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$repo"
 work=$(mktemp -d)
 project="wallowcheck${RANDOM}$$"
-scripts/deployment-bundle.sh "$work/bundle.tgz"
+if [[ ${1:-} == --config-only ]]; then
+  scripts/deployment-bundle.sh "$work/bundle.tgz"
+else
+  cp wallow-deploy.tar.gz "$work/bundle.tgz"
+fi
 cd "$work"
 tar xzf bundle.tgz
 [[ ! -e docker/.env.production && ! -e docker/.wallow ]]
@@ -27,12 +31,11 @@ grep -q 'wallow-auth:1.0.0$' tunnel
 if [[ ${1:-} == --config-only ]]; then exit 0; fi
 [[ ${GITHUB_ACTIONS:-} == true ]] || { echo 'Use --config-only outside a disposable CI runner.' >&2; exit 1; }
 sed -i 's/^WALLOW_EDGE=.*/WALLOW_EDGE=external/' docker/.env.production
-# Two local aliases of the current candidate exercise the version transition.
-while read -r source target; do
-  for version in 0.0.1 0.0.2; do
-    docker tag "$source" "ghcr.io/bc-solutions-coder/$target:$version"
-  done
-done < <(jq -r '.images[] | select(.bundle != "docs") | [.tags["linux/amd64"], "wallow"+.repository_suffix] | @tsv' "$repo/.github/ci/publication.json")
+./wallow import "$repo/.ci-artifacts/images-app/images.tar.gz" "$repo/.ci-artifacts/images-infra/images.tar.gz"
+# Alias the same candidate for the update transition.
+while read -r target _; do
+  docker tag "$target:sha-$GITHUB_SHA" "$target:0.0.2"
+done < <(tail -n +3 scripts/images.lock)
 cleanup() {
   if [[ $? != 0 ]]; then
     dc logs --tail 80 wallow-seeder wallow-migrations wallow-api wallow-auth wallow-web | grep -Eio "[[:alnum:]_.]+Exception|permission denied|no such file or directory" | sort -u || true
@@ -41,7 +44,7 @@ cleanup() {
   dc -p "$project" down --volumes --remove-orphans
 }
 trap cleanup EXIT
-./wallow install 0.0.1
+./wallow install "sha-$GITHUB_SHA"
 curl -fsS http://127.0.0.1:8081/auth/health
 curl -fsS http://127.0.0.1:8082/health
 dc exec -T valkey sh -c 'valkey-cli -a "$1" set deploy-test preserved' sh "$(sed -n 's/^VALKEY_PASSWORD=//p' docker/.env.production)"
@@ -50,6 +53,6 @@ grep -qx 'VERSION=0.0.2' docker/.env.production
 test -f docker/.wallow/backups/*/COMPLETE
 test -s docker/.wallow/backups/*/"${project}_postgres_data.tar.gz"
 ./wallow rollback --schema-compatible
-grep -qx 'VERSION=0.0.1' docker/.env.production
+grep -qx "VERSION=sha-$GITHUB_SHA" docker/.env.production
 dc exec -T valkey sh -c 'valkey-cli -a "$1" get deploy-test' sh "$(sed -n 's/^VALKEY_PASSWORD=//p' docker/.env.production)" | grep -qx preserved
 curl -fsS http://127.0.0.1:8082/health

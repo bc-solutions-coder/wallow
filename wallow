@@ -3,6 +3,7 @@
 set -euo pipefail
 umask 077
 root="$(cd "$(dirname "$0")" && pwd)"
+if [[ ${1:-} == import ]]; then shift; exec bash "$root/scripts/import-images.sh" "$@"; fi
 cd "$root/docker"
 envfile=.env.production
 state=.wallow
@@ -29,7 +30,7 @@ case "$action" in
     echo "Set SMTP details in docker/.env.production, then run ./wallow install VERSION."
     exit 0 ;;
   install|update|rollback|backup|check|status|logs) ;;
-  *) echo 'Usage: ./wallow init DOMAIN | check [VERSION] | install VERSION | update VERSION | backup | rollback --schema-compatible | status | logs'
+  *) echo 'Usage: ./wallow import APP.tar.gz INFRA.tar.gz | init DOMAIN | check [VERSION] | install VERSION | update VERSION | backup | rollback --schema-compatible | status | logs'
      [[ $action == help || $action == --help ]] || exit 2
      exit 0 ;;
 esac

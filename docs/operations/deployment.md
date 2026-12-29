@@ -7,20 +7,36 @@ sed and grep. Allow space for two sets of images and a full backup. Point DNS
 at the server and open ports 80 and 443 for direct mode. Run `docker login ghcr.io`
 if the images are private.
 
-Download the **wallow-deploy** artifact from a successful main CI run. Check
-that the **publish-images** job inside **Publish** succeeded for the same commit
-and includes `wallow-auth-path`. A skipped upload leaves the registry unchanged.
-Unzip the artifact into a new directory. Substitute the published release tag
-or `sha-` followed by the full commit ID for the illustrative version below.
+Download **wallow-deploy** from a successful, full **main push** CI run in
+the trusted repository. Unzip the artifact in a new directory and unpack
+`wallow-deploy.tar.gz`. Choose one image source.
+
+- **Direct import** works with GHCR uploads disabled. Download **images-app**
+  and **images-infra** from the same run and attempt. Unzip each separately
+  into `app/` and `infra/`. Use a dedicated Docker host since Docker will
+  load CI test tags. The command checks both SHA-256 checksums against the
+  trusted bundle before loading images and tagging the matching architecture.
+  Use the printed `sha-<commit>` version. Keep both archives for recovery.
+  Third-party images still need access to Docker Hub on first install.
+- **Registry** requires the **publish-images** job in **Publish** to have
+  succeeded for the same commit, including `wallow-auth-path`. Skip the import
+  command and use that commit tag or an exact published release.
 
 ```bash
 tar xzf wallow-deploy.tar.gz
+./wallow import app/images.tar.gz infra/images.tar.gz
 ./wallow init app.example.org
 # Edit SMTP host, port, credentials and sender in docker/.env.production.
-./wallow check 1.2.3
-./wallow install 1.2.3
+# Replace VERSION below with the printed tag or published release.
+./wallow check VERSION
+./wallow install VERSION
 ./wallow status
 ```
+
+For a direct-import update, extract the new deployment archive, import its
+matching images and run `./wallow update VERSION`. Preserve the earlier
+version's local image tags so rollback can use them without a registry.
+Never mix artifacts from different runs or execute bundles from untrusted PRs.
 
 The installer generates secrets and domain-specific OIDC callbacks in
 `docker/seed.local.json`. Keep your files private. The check validates local
