@@ -29,7 +29,7 @@ public class WebPushPushProviderTests
         using HttpClient http = new(handler);
         WebPushPushProvider provider = new(http, JsonSerializer.Serialize(credentials), device);
 
-        PushDeliveryResult result = await provider.SendAsync(Message(), Endpoint);
+        PushDeliveryResult result = await provider.SendAsync(Message(), Endpoint, TestContext.Current.CancellationToken);
 
         result.Success.Should().BeTrue();
         handler.Authorization.Should().Contain("k=" + (registeredKey == "old" ? old.PublicKey : current.PublicKey));
@@ -49,7 +49,7 @@ public class WebPushPushProviderTests
         using CaptureHandler handler = new();
         using HttpClient http = new(handler);
         WebPushPushProvider provider = new(http, JsonSerializer.Serialize(credentials), Device("old"));
-        PushDeliveryResult result = await provider.SendAsync(Message(), Endpoint);
+        PushDeliveryResult result = await provider.SendAsync(Message(), Endpoint, TestContext.Current.CancellationToken);
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().NotBeNullOrEmpty();
         handler.Calls.Should().Be(0);
@@ -66,7 +66,7 @@ public class WebPushPushProviderTests
         using CaptureHandler handler = new();
         using HttpClient http = new(handler);
         WebPushPushProvider provider = new(http, credentials, Device("current"));
-        PushDeliveryResult result = await provider.SendAsync(Message(), Endpoint);
+        PushDeliveryResult result = await provider.SendAsync(Message(), Endpoint, TestContext.Current.CancellationToken);
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().NotBeNullOrEmpty();
         handler.Calls.Should().Be(0);
@@ -80,7 +80,7 @@ public class WebPushPushProviderTests
         using CaptureHandler handler = new();
         using HttpClient http = new(handler);
         WebPushPushProvider provider = new(http, JsonSerializer.Serialize(credentials), Device("current"));
-        PushDeliveryResult result = await provider.SendAsync(Message(), Endpoint);
+        PushDeliveryResult result = await provider.SendAsync(Message(), Endpoint, TestContext.Current.CancellationToken);
         result.Success.Should().BeFalse();
         handler.Calls.Should().Be(0);
     }
@@ -98,7 +98,7 @@ public class WebPushPushProviderTests
         using CaptureHandler handler = new();
         using HttpClient http = new(handler);
         WebPushPushProvider provider = new(http, JsonSerializer.Serialize(credentials), device);
-        PushDeliveryResult result = await provider.SendAsync(Message(), missing ? Endpoint : "https://push.example.com/other-subscription");
+        PushDeliveryResult result = await provider.SendAsync(Message(), missing ? Endpoint : "https://push.example.com/other-subscription", TestContext.Current.CancellationToken);
         result.Success.Should().BeFalse();
         handler.Calls.Should().Be(0);
     }
@@ -106,7 +106,7 @@ public class WebPushPushProviderTests
     [Fact]
     public async Task SendAsync_UnconfiguredProviderReportsFailure()
     {
-        PushDeliveryResult result = await new UnavailableWebPushProvider().SendAsync(Message(), Endpoint);
+        PushDeliveryResult result = await new UnavailableWebPushProvider().SendAsync(Message(), Endpoint, TestContext.Current.CancellationToken);
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().Contain("not configured");
     }

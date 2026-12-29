@@ -18,7 +18,7 @@ public class SimpleEmailTemplateServiceTests
     {
         object model = new { FirstName = "John", LastName = "Doe", Email = "john@test.com" };
 
-        string result = await _service.RenderAsync("welcomeemail", model);
+        string result = await _service.RenderAsync("welcomeemail", model, TestContext.Current.CancellationToken);
 
         result.Should().Contain("John");
         result.Should().Contain("Doe");
@@ -31,7 +31,7 @@ public class SimpleEmailTemplateServiceTests
     {
         object model = new { Email = "user@test.com", ResetUrl = "https://app.test/reset?token=abc-123" };
 
-        string result = await _service.RenderAsync("passwordreset", model);
+        string result = await _service.RenderAsync("passwordreset", model, TestContext.Current.CancellationToken);
 
         result.Should().Contain("https://app.test/reset?token=abc-123");
         result.Should().Contain("user@test.com");
@@ -50,7 +50,7 @@ public class SimpleEmailTemplateServiceTests
             ReviewUrl = "https://app.test/dashboard/organizations/abc"
         };
 
-        string result = await _service.RenderAsync("accessrequest", model);
+        string result = await _service.RenderAsync("accessrequest", model, TestContext.Current.CancellationToken);
 
         result.Should().Contain("Contoso");
         result.Should().Contain("New Bie");
@@ -64,7 +64,7 @@ public class SimpleEmailTemplateServiceTests
     {
 
 
-        string result = await _service.RenderAsync("access-request", new { OrganizationName = "Contoso" });
+        string result = await _service.RenderAsync("access-request", new { OrganizationName = "Contoso" }, TestContext.Current.CancellationToken);
 
         result.Should().NotContain("Contoso");
     }
@@ -74,7 +74,7 @@ public class SimpleEmailTemplateServiceTests
     {
         object model = new { Message = "Custom message" };
 
-        string result = await _service.RenderAsync("unknowntemplate", model);
+        string result = await _service.RenderAsync("unknowntemplate", model, TestContext.Current.CancellationToken);
 
         result.Should().Contain("Custom message");
         result.Should().NotContain("{{Message}}");
@@ -85,7 +85,7 @@ public class SimpleEmailTemplateServiceTests
     {
         object model = new { Message = "Server maintenance at 3am" };
 
-        string result = await _service.RenderAsync("systemnotification", model);
+        string result = await _service.RenderAsync("systemnotification", model, TestContext.Current.CancellationToken);
 
         result.Should().Contain("Server maintenance at 3am");
     }
@@ -98,7 +98,7 @@ public class SimpleEmailTemplateServiceTests
     {
         object model = new { TaskTitle = "My Task", TaskDescription = "Desc", AssignedTo = "User", CompletedBy = "User", CompletedAt = "Now", DueDate = "Tomorrow" };
 
-        string result = await _service.RenderAsync(templateName, model);
+        string result = await _service.RenderAsync(templateName, model, TestContext.Current.CancellationToken);
 
         result.Should().Contain("<!DOCTYPE html>");
         result.Should().Contain("My Task");
@@ -109,7 +109,7 @@ public class SimpleEmailTemplateServiceTests
     {
         object model = new { RequestType = "export", RequestId = "REQ-001", RequestedAt = "2026-03-13" };
 
-        string result = await _service.RenderAsync("datarequestreceived", model);
+        string result = await _service.RenderAsync("datarequestreceived", model, TestContext.Current.CancellationToken);
 
         result.Should().Contain("export");
         result.Should().Contain("REQ-001");
@@ -124,7 +124,7 @@ public class SimpleEmailTemplateServiceTests
     {
         object model = new { RequestId = "REQ-002", FileSizeFormatted = "15.3 MB", DownloadUrl = "https://example.com/download", ExpiresAt = "2026-04-13" };
 
-        string result = await _service.RenderAsync("dataexportready", model);
+        string result = await _service.RenderAsync("dataexportready", model, TestContext.Current.CancellationToken);
 
         result.Should().Contain("REQ-002");
         result.Should().Contain("15.3 MB");
@@ -138,7 +138,7 @@ public class SimpleEmailTemplateServiceTests
     {
         object model = new { RequestId = "REQ-003", CompletedAt = "2026-03-12T14:00:00Z" };
 
-        string result = await _service.RenderAsync("dataerasurecomplete", model);
+        string result = await _service.RenderAsync("dataerasurecomplete", model, TestContext.Current.CancellationToken);
 
         result.Should().Contain("REQ-003");
         result.Should().Contain("2026-03-12T14:00:00Z");
@@ -150,7 +150,7 @@ public class SimpleEmailTemplateServiceTests
     {
         object model = new { RequestType = "erasure", RequestId = "REQ-004", RejectionReason = "Unable to verify identity" };
 
-        string result = await _service.RenderAsync("datarequestrejected", model);
+        string result = await _service.RenderAsync("datarequestrejected", model, TestContext.Current.CancellationToken);
 
         result.Should().Contain("erasure");
         result.Should().Contain("REQ-004");
@@ -163,7 +163,7 @@ public class SimpleEmailTemplateServiceTests
     {
         object model = new { RequestType = "export", RequestId = "REQ-005", VerificationUrl = "https://app.test/verify?token=abc-123" };
 
-        string result = await _service.RenderAsync("datarequestverificationrequired", model);
+        string result = await _service.RenderAsync("datarequestverificationrequired", model, TestContext.Current.CancellationToken);
 
         result.Should().Contain("export");
         result.Should().Contain("REQ-005");
@@ -177,7 +177,7 @@ public class SimpleEmailTemplateServiceTests
     {
         object model = new { FirstName = "Jane", LastName = "Smith", Email = "jane@test.com" };
 
-        string result = await _service.RenderAsync("WelcomeEmail", model);
+        string result = await _service.RenderAsync("WelcomeEmail", model, TestContext.Current.CancellationToken);
 
         result.Should().Contain("Jane");
         result.Should().Contain("Welcome to Wallow!");
@@ -188,7 +188,7 @@ public class SimpleEmailTemplateServiceTests
     {
         object model = new { Message = (string?)null };
 
-        string result = await _service.RenderAsync("systemnotification", model);
+        string result = await _service.RenderAsync("systemnotification", model, TestContext.Current.CancellationToken);
 
         result.Should().NotContain("{{Message}}");
         result.Should().Contain("<!DOCTYPE html>");
@@ -199,7 +199,7 @@ public class SimpleEmailTemplateServiceTests
     {
         object model = new { Message = 42 };
 
-        string result = await _service.RenderAsync("systemnotification", model);
+        string result = await _service.RenderAsync("systemnotification", model, TestContext.Current.CancellationToken);
 
         result.Should().Contain("42");
     }
@@ -209,7 +209,7 @@ public class SimpleEmailTemplateServiceTests
     {
         object model = new { TaskTitle = "Fix Bug #123", TaskDescription = "Null reference in handler", AssignedTo = "dev@team.com" };
 
-        string result = await _service.RenderAsync("taskcreated", model);
+        string result = await _service.RenderAsync("taskcreated", model, TestContext.Current.CancellationToken);
 
         result.Should().Contain("Fix Bug #123");
         result.Should().Contain("Null reference in handler");
@@ -222,7 +222,7 @@ public class SimpleEmailTemplateServiceTests
     {
         object model = new { TaskTitle = "Deploy v2", TaskDescription = "Deploy to staging", DueDate = "2026-03-20" };
 
-        string result = await _service.RenderAsync("taskassigned", model);
+        string result = await _service.RenderAsync("taskassigned", model, TestContext.Current.CancellationToken);
 
         result.Should().Contain("Deploy v2");
         result.Should().Contain("Deploy to staging");
@@ -235,7 +235,7 @@ public class SimpleEmailTemplateServiceTests
     {
         object model = new { TaskTitle = "Review PR", CompletedBy = "alice@team.com", CompletedAt = "2026-03-13 10:00" };
 
-        string result = await _service.RenderAsync("taskcompleted", model);
+        string result = await _service.RenderAsync("taskcompleted", model, TestContext.Current.CancellationToken);
 
         result.Should().Contain("Review PR");
         result.Should().Contain("alice@team.com");
@@ -248,7 +248,7 @@ public class SimpleEmailTemplateServiceTests
     {
         object model = new { Email = "user@test.com", ResetUrl = "https://app.test/reset?token=abc" };
 
-        string result = await _service.RenderAsync("passwordreset", model);
+        string result = await _service.RenderAsync("passwordreset", model, TestContext.Current.CancellationToken);
 
         result.Should().Contain("expire in 24 hours");
         result.Should().Contain("Password Reset Request");
@@ -259,7 +259,7 @@ public class SimpleEmailTemplateServiceTests
     {
         object model = new { FirstName = "Test", LastName = "User", Email = "test@example.com", AppUrl = "https://app.test" };
 
-        string result = await _service.RenderAsync("welcomeemail", model);
+        string result = await _service.RenderAsync("welcomeemail", model, TestContext.Current.CancellationToken);
 
         result.Should().Contain("Welcome to Wallow!");
         result.Should().Contain("The Wallow Team");
@@ -274,7 +274,7 @@ public class SimpleEmailTemplateServiceTests
     {
         object model = new { FirstName = "Jane", LastName = "Doe", VerifyUrl = "https://app.test/verify?token=xyz-456" };
 
-        string result = await _service.RenderAsync("emailverification", model);
+        string result = await _service.RenderAsync("emailverification", model, TestContext.Current.CancellationToken);
 
         result.Should().Contain("Jane");
         result.Should().Contain("Doe");
@@ -291,7 +291,7 @@ public class SimpleEmailTemplateServiceTests
     {
         object model = new { Email = "user@test.com", AppUrl = "https://app.test" };
 
-        string result = await _service.RenderAsync("passwordchanged", model);
+        string result = await _service.RenderAsync("passwordchanged", model, TestContext.Current.CancellationToken);
 
         result.Should().NotBeNullOrEmpty();
     }
@@ -301,7 +301,7 @@ public class SimpleEmailTemplateServiceTests
     {
         object model = new { Email = "user@test.com", AppUrl = "https://app.test" };
 
-        string result = await _service.RenderAsync("passwordchanged", model);
+        string result = await _service.RenderAsync("passwordchanged", model, TestContext.Current.CancellationToken);
 
         result.Should().Contain("user@test.com");
         result.Should().Contain("Sign In");
@@ -317,7 +317,7 @@ public class SimpleEmailTemplateServiceTests
     {
         object model = new { Email = "user@test.com", AppUrl = "https://app.test" };
 
-        string result = await _service.RenderAsync("passwordchanged", model);
+        string result = await _service.RenderAsync("passwordchanged", model, TestContext.Current.CancellationToken);
 
         result.Should().Contain("Wallow");
         result.Should().NotContain("{{AppName}}");
@@ -333,7 +333,7 @@ public class SimpleEmailTemplateServiceTests
             new ConfigurationBuilder().Build());
         object model = new { Message = "Test notification" };
 
-        string result = await service.RenderAsync("systemnotification", model);
+        string result = await service.RenderAsync("systemnotification", model, TestContext.Current.CancellationToken);
 
         result.Should().Contain("Test notification");
         result.Should().Contain("System Notification");
@@ -352,7 +352,7 @@ public class SimpleEmailTemplateServiceTests
             InquiryUrl = "https://app.test/inquiries/123"
         };
 
-        string result = await _service.RenderAsync("inquirycomment", model);
+        string result = await _service.RenderAsync("inquirycomment", model, TestContext.Current.CancellationToken);
 
         result.Should().Contain("Alice");
         result.Should().Contain("Bob");
@@ -374,7 +374,7 @@ public class SimpleEmailTemplateServiceTests
             AppUrl = "https://app.test"
         };
 
-        string result = await _service.RenderAsync("organizationmemberadded", model);
+        string result = await _service.RenderAsync("organizationmemberadded", model, TestContext.Current.CancellationToken);
 
         result.Should().Contain("added as a member of an organization");
         result.Should().Contain("https://app.test");
@@ -388,7 +388,7 @@ public class SimpleEmailTemplateServiceTests
     {
         object model = new { FirstName = "Test", LastName = "User", VerifyUrl = "https://app.test/verify" };
 
-        string result = await _service.RenderAsync("emailverification", model);
+        string result = await _service.RenderAsync("emailverification", model, TestContext.Current.CancellationToken);
 
         result.Should().Contain("Wallow");
         result.Should().NotContain("{{AppName}}");
@@ -407,7 +407,7 @@ public class SimpleEmailTemplateServiceTests
             config);
         object model = new { FirstName = "Test", LastName = "User", Email = "test@example.com" };
 
-        string result = await service.RenderAsync("welcomeemail", model);
+        string result = await service.RenderAsync("welcomeemail", model, TestContext.Current.CancellationToken);
 
         result.Should().Contain("MyApp");
         result.Should().Contain("Welcome to MyApp!");

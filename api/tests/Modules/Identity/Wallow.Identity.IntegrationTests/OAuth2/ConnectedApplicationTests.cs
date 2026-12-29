@@ -31,11 +31,10 @@ public sealed class ConnectedApplicationTests(WallowApiFactory factory)
         granted.Code.Should().NotBeNull(granted.Location?.ToString() ?? granted.Body);
 
         SetTestUser(seed.UserId.ToString(), "user");
-        HttpResponseMessage response = await Client.GetAsync(
-            new Uri("/identity/me/authorizations", UriKind.Relative));
+        HttpResponseMessage response = await Client.GetAsync(new Uri("/identity/me/authorizations", UriKind.Relative), TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        JsonElement list = await response.Content.ReadFromJsonAsync<JsonElement>();
+        JsonElement list = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken);
         JsonElement entry = list.EnumerateArray().Should().ContainSingle().Subject;
         entry.GetProperty("clientId").GetString().Should().Be(seed.ClientId);
         entry.GetProperty("displayName").GetString().Should().Be(seed.ClientId);
@@ -50,11 +49,10 @@ public sealed class ConnectedApplicationTests(WallowApiFactory factory)
         Seed seed = await SeedAsync();
 
         SetTestUser(seed.UserId.ToString(), "user");
-        HttpResponseMessage response = await Client.GetAsync(
-            new Uri("/identity/me/authorizations", UriKind.Relative));
+        HttpResponseMessage response = await Client.GetAsync(new Uri("/identity/me/authorizations", UriKind.Relative), TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        JsonElement list = await response.Content.ReadFromJsonAsync<JsonElement>();
+        JsonElement list = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken);
         list.EnumerateArray().Should().BeEmpty();
     }
 
@@ -72,8 +70,7 @@ public sealed class ConnectedApplicationTests(WallowApiFactory factory)
         SetTestUser(seed.UserId.ToString(), "user");
         string authorizationId = await SingleAuthorizationIdAsync();
 
-        HttpResponseMessage withdraw = await Client.DeleteAsync(
-            new Uri($"/identity/me/authorizations/{Uri.EscapeDataString(authorizationId)}", UriKind.Relative));
+        HttpResponseMessage withdraw = await Client.DeleteAsync(new Uri($"/identity/me/authorizations/{Uri.EscapeDataString(authorizationId)}", UriKind.Relative), TestContext.Current.CancellationToken);
         withdraw.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         // Withdrawing consent must also revoke the session authorization used by this refresh token.
@@ -87,13 +84,11 @@ public sealed class ConnectedApplicationTests(WallowApiFactory factory)
             new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
         bearer.DefaultRequestHeaders.Add("Authorization", $"Bearer {tokens.RequireAccessToken()}");
         bearer.DefaultRequestHeaders.Add("X-Test-Auth-Skip", "true");
-        HttpResponseMessage bearerCall = await bearer.GetAsync(
-            new Uri("/identity/me/organizations", UriKind.Relative));
+        HttpResponseMessage bearerCall = await bearer.GetAsync(new Uri("/identity/me/organizations", UriKind.Relative), TestContext.Current.CancellationToken);
         bearerCall.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
-        HttpResponseMessage after = await Client.GetAsync(
-            new Uri("/identity/me/authorizations", UriKind.Relative));
-        JsonElement list = await after.Content.ReadFromJsonAsync<JsonElement>();
+        HttpResponseMessage after = await Client.GetAsync(new Uri("/identity/me/authorizations", UriKind.Relative), TestContext.Current.CancellationToken);
+        JsonElement list = await after.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken);
         list.EnumerateArray().Should().BeEmpty();
     }
 
@@ -111,8 +106,7 @@ public sealed class ConnectedApplicationTests(WallowApiFactory factory)
 
         Seed stranger = await SeedAsync();
         SetTestUser(stranger.UserId.ToString(), "user");
-        HttpResponseMessage foreignWithdraw = await Client.DeleteAsync(
-            new Uri($"/identity/me/authorizations/{Uri.EscapeDataString(authorizationId)}", UriKind.Relative));
+        HttpResponseMessage foreignWithdraw = await Client.DeleteAsync(new Uri($"/identity/me/authorizations/{Uri.EscapeDataString(authorizationId)}", UriKind.Relative), TestContext.Current.CancellationToken);
         foreignWithdraw.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
         SetTestUser(seed.UserId.ToString(), "user");
@@ -126,8 +120,7 @@ public sealed class ConnectedApplicationTests(WallowApiFactory factory)
         Seed seed = await SeedAsync();
 
         SetTestUser(seed.UserId.ToString(), "user");
-        HttpResponseMessage response = await Client.DeleteAsync(
-            new Uri("/identity/me/authorizations/no-such-authorization", UriKind.Relative));
+        HttpResponseMessage response = await Client.DeleteAsync(new Uri("/identity/me/authorizations/no-such-authorization", UriKind.Relative), TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }

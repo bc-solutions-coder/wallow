@@ -180,7 +180,7 @@ public sealed class SessionServiceTests : IDisposable
 
         ActiveSession? revoked = await _dbContext.ActiveSessions
             .AsNoTracking()
-            .FirstOrDefaultAsync(s => s.Id == session.Id);
+            .FirstOrDefaultAsync(s => s.Id == session.Id, cancellationToken: TestContext.Current.CancellationToken);
         revoked.Should().NotBeNull();
         revoked!.IsRevoked.Should().BeTrue();
     }

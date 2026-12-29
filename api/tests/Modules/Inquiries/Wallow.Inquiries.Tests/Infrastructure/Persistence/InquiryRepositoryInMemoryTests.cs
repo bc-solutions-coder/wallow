@@ -49,7 +49,7 @@ public sealed class InquiryRepositoryInMemoryTests : IDisposable
         Inquiry inquiry = CreateInquiry("Alice");
 
         await repository.AddAsync(inquiry, CancellationToken.None);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Inquiry? result = await repository.GetByIdAsync(inquiry.Id, CancellationToken.None);
 
@@ -78,7 +78,7 @@ public sealed class InquiryRepositoryInMemoryTests : IDisposable
 
         await repository.AddAsync(inquiry1, CancellationToken.None);
         await repository.AddAsync(inquiry2, CancellationToken.None);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         IReadOnlyList<Inquiry> result = await repository.GetAllAsync(CancellationToken.None);
 
@@ -102,14 +102,14 @@ public sealed class InquiryRepositoryInMemoryTests : IDisposable
         Inquiry inquiry = CreateInquiry("UpdateTest");
 
         await repository.AddAsync(inquiry, CancellationToken.None);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         inquiry.TransitionTo(InquiryStatus.Reviewed, TimeProvider.System);
         await repository.UpdateAsync(inquiry, CancellationToken.None);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Inquiry? updated = await _context.Inquiries
-            .FirstOrDefaultAsync(i => i.Id == inquiry.Id);
+            .FirstOrDefaultAsync(i => i.Id == inquiry.Id, cancellationToken: TestContext.Current.CancellationToken);
 
         updated.Should().NotBeNull();
         updated!.Status.Should().Be(InquiryStatus.Reviewed);
@@ -123,7 +123,7 @@ public sealed class InquiryRepositoryInMemoryTests : IDisposable
         inquiry.ClearDomainEvents();
 
         await repository.AddAsync(inquiry, CancellationToken.None);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Inquiry? result = await repository.GetByIdAsync(inquiry.Id, CancellationToken.None);
 
@@ -152,7 +152,7 @@ public sealed class InquiryRepositoryInMemoryTests : IDisposable
         await repository.AddAsync(inquiry1, CancellationToken.None);
         await repository.AddAsync(inquiry2, CancellationToken.None);
         await repository.AddAsync(inquiry3, CancellationToken.None);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         IReadOnlyList<Inquiry> result = await repository.GetBySubmitterAsync("submitter-1", CancellationToken.None);
 
@@ -168,7 +168,7 @@ public sealed class InquiryRepositoryInMemoryTests : IDisposable
         inquiry.ClearDomainEvents();
 
         await repository.AddAsync(inquiry, CancellationToken.None);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         IReadOnlyList<Inquiry> result = await repository.GetBySubmitterAsync("nonexistent-submitter", CancellationToken.None);
 
@@ -196,7 +196,7 @@ public sealed class InquiryRepositoryInMemoryTests : IDisposable
             await repository.AddAsync(CreateInquiry($"User{i}"), CancellationToken.None);
         }
 
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         IReadOnlyList<Inquiry> result = await repository.GetAllAsync(CancellationToken.None);
 

@@ -57,7 +57,7 @@ public class ISseDispatcherContractTests
         RealtimeEnvelope envelope = RealtimeEnvelope.Create("Module", "Event", new { Id = 1 });
         string expectedPermission = "inquiries:manage";
 
-        await _dispatcher.SendToTenantPermissionAsync(_tenantId, expectedPermission, envelope);
+        await _dispatcher.SendToTenantPermissionAsync(_tenantId, expectedPermission, envelope, TestContext.Current.CancellationToken);
 
         await _dispatcher.Received(1).SendToTenantPermissionAsync(
             _tenantId,
@@ -71,7 +71,7 @@ public class ISseDispatcherContractTests
     {
         RealtimeEnvelope envelope = RealtimeEnvelope.Create("Module", "Event", new { Id = 1 });
 
-        object result = _dispatcher.SendToTenantAsync(_tenantId, envelope);
+        object result = _dispatcher.SendToTenantAsync(_tenantId, envelope, TestContext.Current.CancellationToken);
 
         result.Should().BeAssignableTo<Task>();
         await (Task)result;
@@ -82,7 +82,7 @@ public class ISseDispatcherContractTests
     {
         RealtimeEnvelope envelope = RealtimeEnvelope.Create("Module", "Event", new { Id = 1 });
 
-        object result = _dispatcher.SendToTenantPermissionAsync(_tenantId, "perm", envelope);
+        object result = _dispatcher.SendToTenantPermissionAsync(_tenantId, "perm", envelope, TestContext.Current.CancellationToken);
 
         result.Should().BeAssignableTo<Task>();
         await (Task)result;
@@ -93,7 +93,7 @@ public class ISseDispatcherContractTests
     {
         RealtimeEnvelope envelope = RealtimeEnvelope.Create("Module", "Event", new { Id = 1 });
 
-        object result = _dispatcher.SendToTenantRoleAsync(_tenantId, "role", envelope);
+        object result = _dispatcher.SendToTenantRoleAsync(_tenantId, "role", envelope, TestContext.Current.CancellationToken);
 
         result.Should().BeAssignableTo<Task>();
         await (Task)result;
@@ -104,7 +104,7 @@ public class ISseDispatcherContractTests
     {
         RealtimeEnvelope envelope = RealtimeEnvelope.Create("Module", "Event", new { Id = 1 });
 
-        object result = _dispatcher.SendToUserAsync("user-1", envelope);
+        object result = _dispatcher.SendToUserAsync("user-1", envelope, TestContext.Current.CancellationToken);
 
         result.Should().BeAssignableTo<Task>();
         await (Task)result;

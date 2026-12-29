@@ -47,7 +47,7 @@ public class OrganizationAccessPolicyTests(WallowApiFactory factory) : IdentityI
     {
         (Guid userId, Guid orgId) = await EnrolledAsync("admin");
 
-        bool granted = await Policy.HasPermissionInOrganizationAsync(orgId, userId, permission);
+        bool granted = await Policy.HasPermissionInOrganizationAsync(orgId, userId, permission, TestContext.Current.CancellationToken);
 
         granted.Should().Be(expected);
     }
@@ -61,7 +61,7 @@ public class OrganizationAccessPolicyTests(WallowApiFactory factory) : IdentityI
     {
         (Guid userId, Guid orgId) = await EnrolledAsync("manager");
 
-        bool granted = await Policy.HasPermissionInOrganizationAsync(orgId, userId, permission);
+        bool granted = await Policy.HasPermissionInOrganizationAsync(orgId, userId, permission, TestContext.Current.CancellationToken);
 
         granted.Should().Be(expected);
     }
@@ -75,7 +75,7 @@ public class OrganizationAccessPolicyTests(WallowApiFactory factory) : IdentityI
     {
         (Guid userId, Guid orgId) = await EnrolledAsync("user");
 
-        bool granted = await Policy.HasPermissionInOrganizationAsync(orgId, userId, permission);
+        bool granted = await Policy.HasPermissionInOrganizationAsync(orgId, userId, permission, TestContext.Current.CancellationToken);
 
         granted.Should().Be(expected);
     }
@@ -86,8 +86,7 @@ public class OrganizationAccessPolicyTests(WallowApiFactory factory) : IdentityI
         (Guid userId, Guid _) = await EnrolledAsync("admin");
         Guid unrelatedOrgId = OrganizationId.New().Value;
 
-        bool granted = await Policy.HasPermissionInOrganizationAsync(
-            unrelatedOrgId, userId, PermissionType.OrganizationsRead);
+        bool granted = await Policy.HasPermissionInOrganizationAsync(unrelatedOrgId, userId, PermissionType.OrganizationsRead, TestContext.Current.CancellationToken);
 
         granted.Should().BeFalse();
     }
@@ -95,8 +94,7 @@ public class OrganizationAccessPolicyTests(WallowApiFactory factory) : IdentityI
     [Fact]
     public async Task ANonMember_HoldsNothing()
     {
-        bool granted = await Policy.HasPermissionInOrganizationAsync(
-            OrganizationId.New().Value, Guid.NewGuid(), PermissionType.OrganizationsRead);
+        bool granted = await Policy.HasPermissionInOrganizationAsync(OrganizationId.New().Value, Guid.NewGuid(), PermissionType.OrganizationsRead, TestContext.Current.CancellationToken);
 
         granted.Should().BeFalse();
     }
@@ -108,10 +106,9 @@ public class OrganizationAccessPolicyTests(WallowApiFactory factory) : IdentityI
         OrganizationId orgId = OrganizationId.New();
 
         Repository.Add(Membership.RequestAccess(userId, orgId, TimeProvider.System));
-        await Repository.SaveChangesAsync();
+        await Repository.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        bool granted = await Policy.HasPermissionInOrganizationAsync(
-            orgId.Value, userId, PermissionType.OrganizationsRead);
+        bool granted = await Policy.HasPermissionInOrganizationAsync(orgId.Value, userId, PermissionType.OrganizationsRead, TestContext.Current.CancellationToken);
 
         granted.Should().BeFalse();
     }
@@ -126,10 +123,9 @@ public class OrganizationAccessPolicyTests(WallowApiFactory factory) : IdentityI
             userId, orgId, await SeededRoleIdAsync("admin"), TimeProvider.System);
         membership.Suspend(Guid.NewGuid(), TimeProvider.System);
         Repository.Add(membership);
-        await Repository.SaveChangesAsync();
+        await Repository.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        bool granted = await Policy.HasPermissionInOrganizationAsync(
-            orgId.Value, userId, PermissionType.OrganizationsRead);
+        bool granted = await Policy.HasPermissionInOrganizationAsync(orgId.Value, userId, PermissionType.OrganizationsRead, TestContext.Current.CancellationToken);
 
         granted.Should().BeFalse();
     }
@@ -142,7 +138,7 @@ public class OrganizationAccessPolicyTests(WallowApiFactory factory) : IdentityI
     {
         (Guid userId, Guid orgId) = await EnrolledAsync("admin");
 
-        bool granted = await Policy.HasPermissionInOrganizationAsync(orgId, userId, permission);
+        bool granted = await Policy.HasPermissionInOrganizationAsync(orgId, userId, permission, TestContext.Current.CancellationToken);
 
         granted.Should().BeFalse();
     }

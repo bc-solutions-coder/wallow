@@ -84,7 +84,7 @@ public sealed class RealtimeHubTests : IDisposable
 
         await _hub.OnConnectedAsync();
 
-        await _presenceService.Received(1).TrackConnectionAsync(_tenantGuid, "user-1", "conn-user-1");
+        await _presenceService.Received(1).TrackConnectionAsync(_tenantGuid, "user-1", "conn-user-1", TestContext.Current.CancellationToken);
         string expectedGroup = $"tenant:{_tenantGuid}";
         await _dispatcher.Received(1).SendToGroupAsync(
             expectedGroup,
@@ -99,7 +99,7 @@ public sealed class RealtimeHubTests : IDisposable
 
         await _hub.OnConnectedAsync();
 
-        await _presenceService.Received(1).TrackConnectionAsync(_tenantGuid, "user-sub", "conn-user-sub");
+        await _presenceService.Received(1).TrackConnectionAsync(_tenantGuid, "user-sub", "conn-user-sub", TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -110,7 +110,7 @@ public sealed class RealtimeHubTests : IDisposable
         await _hub.OnConnectedAsync();
 
         _context.Received(1).Abort();
-        await _presenceService.DidNotReceive().TrackConnectionAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>());
+        await _presenceService.DidNotReceive().TrackConnectionAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), TestContext.Current.CancellationToken);
         await _dispatcher.DidNotReceive().SendToGroupAsync(Arg.Any<string>(), Arg.Any<RealtimeEnvelope>(), Arg.Any<CancellationToken>());
     }
 

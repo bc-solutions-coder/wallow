@@ -23,7 +23,7 @@ public class OrganizationlessTokenTests(WallowApiFactory factory) : IdentityInte
     {
         SetOrganizationlessUser();
 
-        HttpResponseMessage response = await Client.GetAsync("/identity/users/me");
+        HttpResponseMessage response = await Client.GetAsync("/identity/users/me", TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
@@ -33,7 +33,7 @@ public class OrganizationlessTokenTests(WallowApiFactory factory) : IdentityInte
     {
         SetOrganizationlessUser();
 
-        HttpResponseMessage response = await Client.GetAsync("/identity/me/organizations");
+        HttpResponseMessage response = await Client.GetAsync("/identity/me/organizations", TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
@@ -43,9 +43,7 @@ public class OrganizationlessTokenTests(WallowApiFactory factory) : IdentityInte
     {
         SetOrganizationlessUser();
 
-        HttpResponseMessage response = await Client.PostAsJsonAsync(
-            "/identity/organizations",
-            new { name = $"Founded Without Org {Guid.NewGuid():N}", domain = (string?)null });
+        HttpResponseMessage response = await Client.PostAsJsonAsync("/identity/organizations", new { name = $"Founded Without Org {Guid.NewGuid():N}", domain = (string?)null }, cancellationToken: TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.Created);
     }
@@ -55,7 +53,7 @@ public class OrganizationlessTokenTests(WallowApiFactory factory) : IdentityInte
     {
         SetOrganizationlessUser();
 
-        HttpResponseMessage response = await Client.PostAsync("/identity/invitations/no-such-token/accept", content: null);
+        HttpResponseMessage response = await Client.PostAsync("/identity/invitations/no-such-token/accept", content: null, cancellationToken: TestContext.Current.CancellationToken);
 
         // Reaching the unknown-invitation response distinguishes admission from the tenant gate.
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -70,11 +68,11 @@ public class OrganizationlessTokenTests(WallowApiFactory factory) : IdentityInte
     {
         SetOrganizationlessUser();
 
-        HttpResponseMessage response = await Client.GetAsync(path);
+        HttpResponseMessage response = await Client.GetAsync(path, TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         response.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
-        ProblemDetails? problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        ProblemDetails? problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(cancellationToken: TestContext.Current.CancellationToken);
         problem!.Detail.Should().Contain("organization");
         problem.Extensions.Should().ContainKey("code")
             .WhoseValue!.ToString().Should().Be(SharedErrors.Forbidden.Code);
@@ -86,7 +84,7 @@ public class OrganizationlessTokenTests(WallowApiFactory factory) : IdentityInte
         SetTestUser(TestConstants.AdminUserId.ToString(), "admin");
         SetTestTenant(TestConstants.TestOrgId);
 
-        HttpResponseMessage response = await Client.GetAsync("/identity/organizations");
+        HttpResponseMessage response = await Client.GetAsync("/identity/organizations", TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
     }

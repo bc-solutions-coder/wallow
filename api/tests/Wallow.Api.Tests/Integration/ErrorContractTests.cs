@@ -52,7 +52,7 @@ public sealed class ErrorContractTests : IDisposable
         using HttpRequestMessage request = new(HttpMethod.Get, "/api/v1/identity/setup");
         request.Headers.TryAddWithoutValidation("Accept", BrowserAccept);
 
-        HttpResponseMessage response = await _client.SendAsync(request);
+        HttpResponseMessage response = await _client.SendAsync(request, TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         await AssertProblemAsync(response, 404, SharedErrors.NotFound.Code);
@@ -65,7 +65,7 @@ public sealed class ErrorContractTests : IDisposable
         using HttpRequestMessage request = new(HttpMethod.Delete, "/v1/identity/setup/status");
         AsAdmin(request);
 
-        HttpResponseMessage response = await _client.SendAsync(request);
+        HttpResponseMessage response = await _client.SendAsync(request, TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.MethodNotAllowed);
         await AssertProblemAsync(response, 405, SharedErrors.MethodNotAllowed.Code);
@@ -74,7 +74,7 @@ public sealed class ErrorContractTests : IDisposable
     [Fact]
     public async Task Unauthenticated_Protected_Endpoint_Returns_401_Problem()
     {
-        HttpResponseMessage response = await _client.GetAsync("/v1/identity/users/me");
+        HttpResponseMessage response = await _client.GetAsync("/v1/identity/users/me", TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         await AssertProblemAsync(response, 401, SharedErrors.Unauthenticated.Code);
@@ -86,7 +86,7 @@ public sealed class ErrorContractTests : IDisposable
         using HttpRequestMessage request = new(HttpMethod.Get, "/v1/identity/users/me");
         request.Headers.TryAddWithoutValidation("Accept", BrowserAccept);
 
-        HttpResponseMessage response = await _client.SendAsync(request);
+        HttpResponseMessage response = await _client.SendAsync(request, TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         await AssertProblemAsync(response, 401, SharedErrors.Unauthenticated.Code);
@@ -99,7 +99,7 @@ public sealed class ErrorContractTests : IDisposable
         AsAdmin(request);
         request.Headers.TryAddWithoutValidation("X-Test-No-Organization", "true");
 
-        HttpResponseMessage response = await _client.SendAsync(request);
+        HttpResponseMessage response = await _client.SendAsync(request, TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         JsonElement body = await AssertProblemAsync(response, 403, SharedErrors.Forbidden.Code);
@@ -109,9 +109,7 @@ public sealed class ErrorContractTests : IDisposable
     [Fact]
     public async Task Automatic_Model_Validation_Returns_400_With_CamelCase_Errors()
     {
-        HttpResponseMessage response = await _probeClient.PostAsJsonAsync(
-            $"{FailureProbeController.ProbePath}/validate",
-            new { branding = new { } });
+        HttpResponseMessage response = await _probeClient.PostAsJsonAsync($"{FailureProbeController.ProbePath}/validate", new { branding = new { } }, cancellationToken: TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         JsonElement body = await AssertProblemAsync(
@@ -127,8 +125,7 @@ public sealed class ErrorContractTests : IDisposable
     [Fact]
     public async Task FluentValidation_Failure_Returns_400_With_CamelCase_Dotted_Errors()
     {
-        HttpResponseMessage response = await _probeClient.PostAsync(
-            $"{FailureProbeController.ProbePath}/fluent", content: null);
+        HttpResponseMessage response = await _probeClient.PostAsync($"{FailureProbeController.ProbePath}/fluent", content: null, cancellationToken: TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         JsonElement body = await AssertProblemAsync(
@@ -144,8 +141,7 @@ public sealed class ErrorContractTests : IDisposable
     [Fact]
     public async Task Missing_Tenant_Returns_A_Dedicated_403_With_User_Safe_Detail()
     {
-        HttpResponseMessage response = await _probeClient.GetAsync(
-            $"{FailureProbeController.ProbePath}/tenant-required");
+        HttpResponseMessage response = await _probeClient.GetAsync($"{FailureProbeController.ProbePath}/tenant-required", TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         JsonElement body = await AssertProblemAsync(response, 403, "Tenant.Required");
@@ -155,8 +151,7 @@ public sealed class ErrorContractTests : IDisposable
     [Fact]
     public async Task Failed_Result_Returns_The_Catalogued_Status_And_Code()
     {
-        HttpResponseMessage response = await _probeClient.GetAsync(
-            $"{FailureProbeController.ProbePath}/business-rule");
+        HttpResponseMessage response = await _probeClient.GetAsync($"{FailureProbeController.ProbePath}/business-rule", TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         JsonElement body = await AssertProblemAsync(response, 422, InquiriesErrors.InvalidStatusTransition.Code);
@@ -166,8 +161,7 @@ public sealed class ErrorContractTests : IDisposable
     [Fact]
     public async Task Failure_Kind_Result_Redacts_The_Override_And_Preserves_The_Code()
     {
-        HttpResponseMessage response = await _probeClient.GetAsync(
-            $"{FailureProbeController.ProbePath}/failure-result");
+        HttpResponseMessage response = await _probeClient.GetAsync($"{FailureProbeController.ProbePath}/failure-result", TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
         JsonElement body = await AssertProblemAsync(response, 500, "Mfa.UpdateFailed");
@@ -185,9 +179,9 @@ public sealed class ErrorContractTests : IDisposable
         client.DefaultRequestHeaders.Add("X-Test-User-Id", Guid.NewGuid().ToString());
 
         // Consume a permit with an invalid body instead of creating an organization.
-        using HttpResponseMessage allowed = await client.PostAsJsonAsync("/v1/identity/organizations", new { });
+        using HttpResponseMessage allowed = await client.PostAsJsonAsync("/v1/identity/organizations", new { }, cancellationToken: TestContext.Current.CancellationToken);
         allowed.StatusCode.Should().NotBe(HttpStatusCode.TooManyRequests);
-        HttpResponseMessage response = await client.PostAsJsonAsync("/v1/identity/organizations", new { });
+        HttpResponseMessage response = await client.PostAsJsonAsync("/v1/identity/organizations", new { }, cancellationToken: TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
         response.Headers.Contains("Retry-After").Should().BeTrue();
@@ -207,7 +201,7 @@ public sealed class ErrorContractTests : IDisposable
         using HttpRequestMessage request = new(HttpMethod.Get, "/v1/identity/users/me");
         AsAdmin(request);
 
-        HttpResponseMessage response = await client.SendAsync(request);
+        HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
         JsonElement body = await AssertProblemAsync(response, 503, SharedErrors.SetupRequired.Code);
@@ -217,7 +211,7 @@ public sealed class ErrorContractTests : IDisposable
     [Fact]
     public async Task Unhandled_Exception_Returns_500_With_The_Generic_Detail_And_No_Exception()
     {
-        HttpResponseMessage response = await _probeClient.GetAsync($"{FailureProbeController.ProbePath}/throw");
+        HttpResponseMessage response = await _probeClient.GetAsync($"{FailureProbeController.ProbePath}/throw", TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
         JsonElement body = await AssertProblemAsync(response, 500, SharedErrors.ServerError.Code);

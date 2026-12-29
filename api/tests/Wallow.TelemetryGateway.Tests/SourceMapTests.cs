@@ -21,13 +21,13 @@ public sealed class SourceMapTests
         string path = $"/control/v1/source-maps/{id}/1.0.0/app.js";
         await using (WebApplication app = await GatewayControl.CreateAsync(database, "management", TimeProvider.System))
         {
-            await app.StartAsync();
+            await app.StartAsync(TestContext.Current.CancellationToken);
             using HttpClient client = new() { BaseAddress = new Uri(app.Urls.Single()) };
-            using HttpResponseMessage unauthorized = await client.GetAsync(path + "?line=1&column=1");
+            using HttpResponseMessage unauthorized = await client.GetAsync(path + "?line=1&column=1", TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.Unauthorized, unauthorized.StatusCode);
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "management");
             using HttpResponseMessage registration = await client.PutAsJsonAsync($"/control/v1/registrations/{id}", new DesiredRegistration(
-                1, "client-a", "application-a", "browser-a", "server-a", ["test"], RegistrationState.Disabled, [], null));
+                1, "client-a", "application-a", "browser-a", "server-a", ["test"], RegistrationState.Disabled, [], null), cancellationToken: TestContext.Current.CancellationToken);
             registration.EnsureSuccessStatusCode();
             using HttpResponseMessage upload = await client.PutAsJsonAsync(path, new
             {
@@ -36,31 +36,31 @@ public sealed class SourceMapTests
                 names = _names,
                 mappings = "AAAAA,KACEA",
                 sourcesContent = _content,
-            });
+            }, cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.NoContent, upload.StatusCode);
-            JsonElement result = await client.GetFromJsonAsync<JsonElement>(path + "?line=1&column=6");
+            JsonElement result = await client.GetFromJsonAsync<JsonElement>(path + "?line=1&column=6", cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal("operation.ts", result.GetProperty("file").GetString());
             Assert.Equal(2, result.GetProperty("line").GetInt32());
             Assert.Equal(3, result.GetProperty("column").GetInt32());
             Assert.Equal("performOperation", result.GetProperty("function").GetString());
-            using HttpResponseMessage malformed = await client.PutAsJsonAsync(path, new { version = 3, sources = _invalidSources, names = Array.Empty<string>(), mappings = "!!!!!" });
+            using HttpResponseMessage malformed = await client.PutAsJsonAsync(path, new { version = 3, sources = _invalidSources, names = Array.Empty<string>(), mappings = "!!!!!" }, cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.BadRequest, malformed.StatusCode);
-            using HttpResponseMessage nullMap = await client.PutAsJsonAsync(path, new { version = 3, sources = new string?[] { null }, names = _names, mappings = "AAAA" });
+            using HttpResponseMessage nullMap = await client.PutAsJsonAsync(path, new { version = 3, sources = new string?[] { null }, names = _names, mappings = "AAAA" }, cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.BadRequest, nullMap.StatusCode);
-            using HttpResponseMessage other = await client.GetAsync($"/control/v1/source-maps/{Guid.NewGuid()}/1.0.0/app.js?line=1&column=1");
+            using HttpResponseMessage other = await client.GetAsync($"/control/v1/source-maps/{Guid.NewGuid()}/1.0.0/app.js?line=1&column=1", TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.NotFound, other.StatusCode);
-            using HttpResponseMessage absent = await client.GetAsync(path + "?line=2&column=1");
+            using HttpResponseMessage absent = await client.GetAsync(path + "?line=2&column=1", TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.NotFound, absent.StatusCode);
         }
         foreach (string artifact in Directory.EnumerateFiles(Path.Combine(directory, "source-maps")))
         {
-            Assert.DoesNotContain("PRIVATE-", await File.ReadAllTextAsync(artifact), StringComparison.Ordinal);
+            Assert.DoesNotContain("PRIVATE-", await File.ReadAllTextAsync(artifact, TestContext.Current.CancellationToken), StringComparison.Ordinal);
         }
         await using WebApplication restarted = await GatewayControl.CreateAsync(database, "management", TimeProvider.System);
-        await restarted.StartAsync();
+        await restarted.StartAsync(TestContext.Current.CancellationToken);
         using HttpClient after = new() { BaseAddress = new Uri(restarted.Urls.Single()) };
         after.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "management");
-        using HttpResponseMessage stored = await after.GetAsync(path + "?line=1&column=1");
+        using HttpResponseMessage stored = await after.GetAsync(path + "?line=1&column=1", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, stored.StatusCode);
     }
 }

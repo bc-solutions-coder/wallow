@@ -12,7 +12,7 @@ public class GetUploadPresignedUrlValidatorTests
     {
         GetUploadPresignedUrlQuery query = CreateValidQuery();
 
-        TestValidationResult<GetUploadPresignedUrlQuery> result = await _validator.TestValidateAsync(query);
+        TestValidationResult<GetUploadPresignedUrlQuery> result = await _validator.TestValidateAsync(query, cancellationToken: TestContext.Current.CancellationToken);
 
         result.ShouldNotHaveValidationErrorFor(x => x.TenantId);
         result.ShouldNotHaveValidationErrorFor(x => x.UserId);
@@ -27,7 +27,7 @@ public class GetUploadPresignedUrlValidatorTests
     {
         GetUploadPresignedUrlQuery query = CreateValidQuery(tenantId: Guid.Empty);
 
-        TestValidationResult<GetUploadPresignedUrlQuery> result = await _validator.TestValidateAsync(query);
+        TestValidationResult<GetUploadPresignedUrlQuery> result = await _validator.TestValidateAsync(query, cancellationToken: TestContext.Current.CancellationToken);
 
         result.ShouldHaveValidationErrorFor(x => x.TenantId);
     }
@@ -37,7 +37,7 @@ public class GetUploadPresignedUrlValidatorTests
     {
         GetUploadPresignedUrlQuery query = CreateValidQuery(userId: Guid.Empty);
 
-        TestValidationResult<GetUploadPresignedUrlQuery> result = await _validator.TestValidateAsync(query);
+        TestValidationResult<GetUploadPresignedUrlQuery> result = await _validator.TestValidateAsync(query, cancellationToken: TestContext.Current.CancellationToken);
 
         result.ShouldHaveValidationErrorFor(x => x.UserId);
     }
@@ -49,7 +49,7 @@ public class GetUploadPresignedUrlValidatorTests
     {
         GetUploadPresignedUrlQuery query = CreateValidQuery(bucketName: bucketName!);
 
-        TestValidationResult<GetUploadPresignedUrlQuery> result = await _validator.TestValidateAsync(query);
+        TestValidationResult<GetUploadPresignedUrlQuery> result = await _validator.TestValidateAsync(query, cancellationToken: TestContext.Current.CancellationToken);
 
         result.ShouldHaveValidationErrorFor(x => x.BucketName);
     }
@@ -60,7 +60,7 @@ public class GetUploadPresignedUrlValidatorTests
         string longName = new('a', 101);
         GetUploadPresignedUrlQuery query = CreateValidQuery(bucketName: longName);
 
-        TestValidationResult<GetUploadPresignedUrlQuery> result = await _validator.TestValidateAsync(query);
+        TestValidationResult<GetUploadPresignedUrlQuery> result = await _validator.TestValidateAsync(query, cancellationToken: TestContext.Current.CancellationToken);
 
         result.ShouldHaveValidationErrorFor(x => x.BucketName);
     }
@@ -71,7 +71,7 @@ public class GetUploadPresignedUrlValidatorTests
         // The .When() condition skips the entire FileName rule chain for empty values
         GetUploadPresignedUrlQuery query = CreateValidQuery(fileName: "");
 
-        TestValidationResult<GetUploadPresignedUrlQuery> result = await _validator.TestValidateAsync(query);
+        TestValidationResult<GetUploadPresignedUrlQuery> result = await _validator.TestValidateAsync(query, cancellationToken: TestContext.Current.CancellationToken);
 
         result.ShouldNotHaveValidationErrorFor(x => x.FileName);
     }
@@ -82,7 +82,7 @@ public class GetUploadPresignedUrlValidatorTests
         // The .When() condition skips the entire FileName rule chain for null values
         GetUploadPresignedUrlQuery query = CreateValidQuery(fileName: null!);
 
-        TestValidationResult<GetUploadPresignedUrlQuery> result = await _validator.TestValidateAsync(query);
+        TestValidationResult<GetUploadPresignedUrlQuery> result = await _validator.TestValidateAsync(query, cancellationToken: TestContext.Current.CancellationToken);
 
         result.ShouldNotHaveValidationErrorFor(x => x.FileName);
     }
@@ -93,7 +93,7 @@ public class GetUploadPresignedUrlValidatorTests
         string longFileName = new('x', 501);
         GetUploadPresignedUrlQuery query = CreateValidQuery(fileName: longFileName);
 
-        TestValidationResult<GetUploadPresignedUrlQuery> result = await _validator.TestValidateAsync(query);
+        TestValidationResult<GetUploadPresignedUrlQuery> result = await _validator.TestValidateAsync(query, cancellationToken: TestContext.Current.CancellationToken);
 
         result.ShouldHaveValidationErrorFor(x => x.FileName);
     }
@@ -107,7 +107,7 @@ public class GetUploadPresignedUrlValidatorTests
     {
         GetUploadPresignedUrlQuery query = CreateValidQuery(fileName: fileName);
 
-        FluentValidation.Results.ValidationResult result = await _validator.ValidateAsync(query);
+        FluentValidation.Results.ValidationResult result = await _validator.ValidateAsync(query, TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e => e.ErrorMessage == "File name must not contain path traversal sequences");
@@ -118,7 +118,7 @@ public class GetUploadPresignedUrlValidatorTests
     {
         GetUploadPresignedUrlQuery query = CreateValidQuery(contentType: "");
 
-        TestValidationResult<GetUploadPresignedUrlQuery> result = await _validator.TestValidateAsync(query);
+        TestValidationResult<GetUploadPresignedUrlQuery> result = await _validator.TestValidateAsync(query, cancellationToken: TestContext.Current.CancellationToken);
 
         result.ShouldHaveValidationErrorFor(x => x.ContentType);
     }
@@ -129,7 +129,7 @@ public class GetUploadPresignedUrlValidatorTests
         string longContentType = new('x', 201);
         GetUploadPresignedUrlQuery query = CreateValidQuery(contentType: longContentType);
 
-        TestValidationResult<GetUploadPresignedUrlQuery> result = await _validator.TestValidateAsync(query);
+        TestValidationResult<GetUploadPresignedUrlQuery> result = await _validator.TestValidateAsync(query, cancellationToken: TestContext.Current.CancellationToken);
 
         result.ShouldHaveValidationErrorFor(x => x.ContentType);
     }
@@ -141,7 +141,7 @@ public class GetUploadPresignedUrlValidatorTests
     {
         GetUploadPresignedUrlQuery query = CreateValidQuery(sizeBytes: sizeBytes);
 
-        TestValidationResult<GetUploadPresignedUrlQuery> result = await _validator.TestValidateAsync(query);
+        TestValidationResult<GetUploadPresignedUrlQuery> result = await _validator.TestValidateAsync(query, cancellationToken: TestContext.Current.CancellationToken);
 
         result.ShouldHaveValidationErrorFor(x => x.SizeBytes);
     }
@@ -152,7 +152,7 @@ public class GetUploadPresignedUrlValidatorTests
         string longPath = new('a', 501);
         GetUploadPresignedUrlQuery query = CreateValidQuery(path: longPath);
 
-        TestValidationResult<GetUploadPresignedUrlQuery> result = await _validator.TestValidateAsync(query);
+        TestValidationResult<GetUploadPresignedUrlQuery> result = await _validator.TestValidateAsync(query, cancellationToken: TestContext.Current.CancellationToken);
 
         result.ShouldHaveValidationErrorFor(x => x.Path);
     }
@@ -162,7 +162,7 @@ public class GetUploadPresignedUrlValidatorTests
     {
         GetUploadPresignedUrlQuery query = CreateValidQuery();
 
-        TestValidationResult<GetUploadPresignedUrlQuery> result = await _validator.TestValidateAsync(query);
+        TestValidationResult<GetUploadPresignedUrlQuery> result = await _validator.TestValidateAsync(query, cancellationToken: TestContext.Current.CancellationToken);
 
         result.ShouldNotHaveValidationErrorFor(x => x.Path);
     }
@@ -175,7 +175,7 @@ public class GetUploadPresignedUrlValidatorTests
     {
         GetUploadPresignedUrlQuery query = CreateValidQuery(path: path);
 
-        FluentValidation.Results.ValidationResult result = await _validator.ValidateAsync(query);
+        FluentValidation.Results.ValidationResult result = await _validator.ValidateAsync(query, TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e => e.ErrorMessage == "Path must not contain path traversal sequences");

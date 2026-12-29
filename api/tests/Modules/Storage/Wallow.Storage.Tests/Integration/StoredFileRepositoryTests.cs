@@ -18,7 +18,7 @@ public sealed class StoredFileRepositoryTests(PostgresContainerFixture fixture) 
     private StoredFileRepository _repository = null!;
     private readonly Faker _faker = new();
 
-    public override async Task InitializeAsync()
+    public override async ValueTask InitializeAsync()
     {
         await base.InitializeAsync();
         _repository = new StoredFileRepository(DbContext);
@@ -29,7 +29,7 @@ public sealed class StoredFileRepositoryTests(PostgresContainerFixture fixture) 
     {
         StorageBucket bucket = StorageBucket.Create(TenantId.New(), $"test-bucket-{Guid.NewGuid()}");
         DbContext.Buckets.Add(bucket);
-        await DbContext.SaveChangesAsync();
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         StoredFile file = StoredFile.Create(
             TestTenantId,
@@ -42,9 +42,9 @@ public sealed class StoredFileRepositoryTests(PostgresContainerFixture fixture) 
             "documents/invoices");
 
         _repository.Add(file);
-        await _repository.SaveChangesAsync();
+        await _repository.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        StoredFile? retrieved = await _repository.GetByIdAsync(file.Id);
+        StoredFile? retrieved = await _repository.GetByIdAsync(file.Id, TestContext.Current.CancellationToken);
 
         retrieved.Should().NotBeNull();
         retrieved.FileName.Should().Be(file.FileName);
@@ -61,7 +61,7 @@ public sealed class StoredFileRepositoryTests(PostgresContainerFixture fixture) 
         StorageBucket bucket2 = StorageBucket.Create(TenantId.New(), $"bucket2-{suffix}");
         DbContext.Buckets.Add(bucket1);
         DbContext.Buckets.Add(bucket2);
-        await DbContext.SaveChangesAsync();
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         StoredFile file1 = StoredFile.Create(TestTenantId, bucket1.Id, "file1.txt", "text/plain", 100, Guid.NewGuid().ToString(), Guid.NewGuid());
         StoredFile file2 = StoredFile.Create(TestTenantId, bucket1.Id, "file2.txt", "text/plain", 200, Guid.NewGuid().ToString(), Guid.NewGuid());
@@ -70,10 +70,10 @@ public sealed class StoredFileRepositoryTests(PostgresContainerFixture fixture) 
         _repository.Add(file1);
         _repository.Add(file2);
         _repository.Add(file3);
-        await _repository.SaveChangesAsync();
+        await _repository.SaveChangesAsync(TestContext.Current.CancellationToken);
         DbContext.ChangeTracker.Clear();
 
-        IReadOnlyList<StoredFile> results = await _repository.GetByBucketIdAsync(bucket1.Id);
+        IReadOnlyList<StoredFile> results = await _repository.GetByBucketIdAsync(bucket1.Id, cancellationToken: TestContext.Current.CancellationToken);
 
         results.Should().HaveCount(2);
         results.Should().AllSatisfy(f => f.BucketId.Should().Be(bucket1.Id));
@@ -84,7 +84,7 @@ public sealed class StoredFileRepositoryTests(PostgresContainerFixture fixture) 
     {
         StorageBucket bucket = StorageBucket.Create(TenantId.New(), $"test-bucket-{Guid.NewGuid()}");
         DbContext.Buckets.Add(bucket);
-        await DbContext.SaveChangesAsync();
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         StoredFile file1 = StoredFile.Create(TestTenantId, bucket.Id, "file1.txt", "text/plain", 100, Guid.NewGuid().ToString(), Guid.NewGuid(), "documents/invoices");
         StoredFile file2 = StoredFile.Create(TestTenantId, bucket.Id, "file2.txt", "text/plain", 200, Guid.NewGuid().ToString(), Guid.NewGuid(), "documents/receipts");
@@ -93,10 +93,10 @@ public sealed class StoredFileRepositoryTests(PostgresContainerFixture fixture) 
         _repository.Add(file1);
         _repository.Add(file2);
         _repository.Add(file3);
-        await _repository.SaveChangesAsync();
+        await _repository.SaveChangesAsync(TestContext.Current.CancellationToken);
         DbContext.ChangeTracker.Clear();
 
-        IReadOnlyList<StoredFile> results = await _repository.GetByBucketIdAsync(bucket.Id, "documents/");
+        IReadOnlyList<StoredFile> results = await _repository.GetByBucketIdAsync(bucket.Id, "documents/", TestContext.Current.CancellationToken);
 
         results.Should().HaveCount(2);
         results.Should().AllSatisfy(f => f.Path!.StartsWith("documents/", StringComparison.Ordinal).Should().BeTrue());
@@ -106,18 +106,18 @@ public sealed class StoredFileRepositoryTests(PostgresContainerFixture fixture) 
     [Fact]
     public async Task GetTotalSizeBytesAsync_SumsOnlyTheCurrentTenantsFiles()
     {
-        long emptyTotal = await _repository.GetTotalSizeBytesAsync();
+        long emptyTotal = await _repository.GetTotalSizeBytesAsync(TestContext.Current.CancellationToken);
         emptyTotal.Should().Be(0);
 
         StorageBucket bucket = StorageBucket.Create(TenantId.New(), $"test-bucket-{Guid.NewGuid()}");
         DbContext.Buckets.Add(bucket);
-        await DbContext.SaveChangesAsync();
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         StoredFile file1 = StoredFile.Create(TestTenantId, bucket.Id, "a.txt", "text/plain", 100, Guid.NewGuid().ToString(), Guid.NewGuid());
         StoredFile file2 = StoredFile.Create(TestTenantId, bucket.Id, "b.txt", "text/plain", 250, Guid.NewGuid().ToString(), Guid.NewGuid());
         _repository.Add(file1);
         _repository.Add(file2);
-        await _repository.SaveChangesAsync();
+        await _repository.SaveChangesAsync(TestContext.Current.CancellationToken);
         DbContext.ChangeTracker.Clear();
 
         // Seed through the other tenant's context so the save interceptor stamps its tenant ID.
@@ -125,10 +125,10 @@ public sealed class StoredFileRepositoryTests(PostgresContainerFixture fixture) 
         await using StorageDbContext otherDbContext = CreateDbContextForTenant(otherTenantId);
         StoredFile otherTenantFile = StoredFile.Create(otherTenantId, bucket.Id, "c.txt", "text/plain", 999, Guid.NewGuid().ToString(), Guid.NewGuid());
         otherDbContext.Files.Add(otherTenantFile);
-        await otherDbContext.SaveChangesAsync();
+        await otherDbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
         otherDbContext.ChangeTracker.Clear();
 
-        long total = await _repository.GetTotalSizeBytesAsync();
+        long total = await _repository.GetTotalSizeBytesAsync(TestContext.Current.CancellationToken);
 
         total.Should().Be(350);
     }
@@ -138,16 +138,16 @@ public sealed class StoredFileRepositoryTests(PostgresContainerFixture fixture) 
     {
         StorageBucket bucket = StorageBucket.Create(TenantId.New(), $"test-bucket-{Guid.NewGuid()}");
         DbContext.Buckets.Add(bucket);
-        await DbContext.SaveChangesAsync();
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         StoredFile file = StoredFile.Create(TestTenantId, bucket.Id, "delete-me.txt", "text/plain", 100, Guid.NewGuid().ToString(), Guid.NewGuid());
         _repository.Add(file);
-        await _repository.SaveChangesAsync();
+        await _repository.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         _repository.Remove(file);
-        await _repository.SaveChangesAsync();
+        await _repository.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        StoredFile? retrieved = await _repository.GetByIdAsync(file.Id);
+        StoredFile? retrieved = await _repository.GetByIdAsync(file.Id, TestContext.Current.CancellationToken);
         retrieved.Should().BeNull();
     }
 
@@ -157,11 +157,11 @@ public sealed class StoredFileRepositoryTests(PostgresContainerFixture fixture) 
         string suffix = Guid.NewGuid().ToString()[..8];
         StorageBucket bucket1 = StorageBucket.Create(TenantId.New(), $"bucket1-{suffix}");
         DbContext.Buckets.Add(bucket1);
-        await DbContext.SaveChangesAsync();
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         StoredFile file1 = StoredFile.Create(TestTenantId, bucket1.Id, "tenant1.txt", "text/plain", 100, Guid.NewGuid().ToString(), Guid.NewGuid());
         _repository.Add(file1);
-        await _repository.SaveChangesAsync();
+        await _repository.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         TenantId otherTenantId = TenantId.New();
         await using StorageDbContext otherDbContext = CreateDbContextForTenant(otherTenantId);
@@ -169,16 +169,16 @@ public sealed class StoredFileRepositoryTests(PostgresContainerFixture fixture) 
 
         StorageBucket bucket2 = StorageBucket.Create(TenantId.New(), $"bucket2-{suffix}");
         otherDbContext.Buckets.Add(bucket2);
-        await otherDbContext.SaveChangesAsync();
+        await otherDbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         StoredFile file2 = StoredFile.Create(otherTenantId, bucket2.Id, "tenant2.txt", "text/plain", 200, Guid.NewGuid().ToString(), Guid.NewGuid());
         otherRepository.Add(file2);
-        await otherDbContext.SaveChangesAsync();
+        await otherDbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
         DbContext.ChangeTracker.Clear();
         otherDbContext.ChangeTracker.Clear();
 
-        IReadOnlyList<StoredFile> tenant1Results = await _repository.GetByBucketIdAsync(bucket1.Id);
-        IReadOnlyList<StoredFile> tenant2Results = await otherRepository.GetByBucketIdAsync(bucket2.Id);
+        IReadOnlyList<StoredFile> tenant1Results = await _repository.GetByBucketIdAsync(bucket1.Id, cancellationToken: TestContext.Current.CancellationToken);
+        IReadOnlyList<StoredFile> tenant2Results = await otherRepository.GetByBucketIdAsync(bucket2.Id, cancellationToken: TestContext.Current.CancellationToken);
 
         tenant1Results.Should().HaveCount(1);
         tenant1Results[0].FileName.Should().Be("tenant1.txt");

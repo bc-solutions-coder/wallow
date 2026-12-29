@@ -42,10 +42,10 @@ public class MembershipRepositoryTests(WallowApiFactory factory) : IdentityInteg
         Guid roleId = await SeededRoleIdAsync("user");
 
         Repository.Add(Membership.Enroll(userId, homeOrg, roleId, TimeProvider.System));
-        await Repository.SaveChangesAsync();
+        await Repository.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         SetAmbientTenant(otherOrg.Value);
-        Membership? found = await Repository.GetAsync(userId, homeOrg.Value);
+        Membership? found = await Repository.GetAsync(userId, homeOrg.Value, TestContext.Current.CancellationToken);
 
         found.Should().NotBeNull();
         found!.OrganizationId.Should().Be(homeOrg);
@@ -59,9 +59,9 @@ public class MembershipRepositoryTests(WallowApiFactory factory) : IdentityInteg
         Guid roleId = await SeededRoleIdAsync("user");
 
         Repository.Add(Membership.Enroll(userId, OrganizationId.New(), roleId, TimeProvider.System));
-        await Repository.SaveChangesAsync();
+        await Repository.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        Membership? found = await Repository.GetAsync(userId, Guid.NewGuid());
+        Membership? found = await Repository.GetAsync(userId, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         found.Should().BeNull();
     }
@@ -76,10 +76,10 @@ public class MembershipRepositoryTests(WallowApiFactory factory) : IdentityInteg
 
         Repository.Add(Membership.Enroll(userId, first, roleId, TimeProvider.System));
         Repository.Add(Membership.RequestAccess(userId, second, TimeProvider.System));
-        await Repository.SaveChangesAsync();
+        await Repository.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         SetAmbientTenant(Guid.NewGuid());
-        IReadOnlyList<Membership> memberships = await Repository.GetForUserAsync(userId);
+        IReadOnlyList<Membership> memberships = await Repository.GetForUserAsync(userId, TestContext.Current.CancellationToken);
 
         memberships.Select(m => m.OrganizationId).Should().BeEquivalentTo([first, second]);
     }
@@ -94,11 +94,11 @@ public class MembershipRepositoryTests(WallowApiFactory factory) : IdentityInteg
 
         Repository.Add(Membership.Enroll(activeUserId, orgId, roleId, TimeProvider.System));
         Repository.Add(Membership.RequestAccess(pendingUserId, orgId, TimeProvider.System));
-        await Repository.SaveChangesAsync();
+        await Repository.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        IReadOnlyList<Membership> all = await Repository.GetForOrganizationAsync(orgId.Value);
+        IReadOnlyList<Membership> all = await Repository.GetForOrganizationAsync(orgId.Value, ct: TestContext.Current.CancellationToken);
         IReadOnlyList<Membership> pending =
-            await Repository.GetForOrganizationAsync(orgId.Value, MembershipStatus.Pending);
+            await Repository.GetForOrganizationAsync(orgId.Value, MembershipStatus.Pending, TestContext.Current.CancellationToken);
 
         all.Select(m => m.UserId).Should().BeEquivalentTo([activeUserId, pendingUserId]);
         pending.Select(m => m.UserId).Should().Equal([pendingUserId]);
@@ -112,12 +112,12 @@ public class MembershipRepositoryTests(WallowApiFactory factory) : IdentityInteg
         Guid roleId = await SeededRoleIdAsync("user");
 
         Repository.Add(Membership.Enroll(userId, orgId, roleId, TimeProvider.System));
-        await Repository.SaveChangesAsync();
+        await Repository.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        Membership? membership = await Repository.GetAsync(userId, orgId.Value);
+        Membership? membership = await Repository.GetAsync(userId, orgId.Value, TestContext.Current.CancellationToken);
         Repository.Remove(membership!);
-        await Repository.SaveChangesAsync();
+        await Repository.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        (await Repository.GetAsync(userId, orgId.Value)).Should().BeNull();
+        (await Repository.GetAsync(userId, orgId.Value, TestContext.Current.CancellationToken)).Should().BeNull();
     }
 }

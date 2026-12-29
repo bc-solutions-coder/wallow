@@ -15,13 +15,13 @@ public sealed class GatewayHealthTests
         await using WebApplication ingress = builder.Build();
         health.Observe(ingress);
         ingress.Run(_ => throw new InvalidOperationException("Dependency failed"));
-        await ingress.StartAsync();
+        await ingress.StartAsync(TestContext.Current.CancellationToken);
         await using WebApplication metrics = health.Create(Path.Combine(Path.GetTempPath(), "registry.db"));
-        await metrics.StartAsync();
+        await metrics.StartAsync(TestContext.Current.CancellationToken);
         using HttpClient client = new();
-        using HttpResponseMessage failed = await client.GetAsync(ingress.Urls.Single());
+        using HttpResponseMessage failed = await client.GetAsync(ingress.Urls.Single(), TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.InternalServerError, failed.StatusCode);
-        string report = await client.GetStringAsync(metrics.Urls.Single() + "/metrics");
+        string report = await client.GetStringAsync(metrics.Urls.Single() + "/metrics", TestContext.Current.CancellationToken);
         Assert.Contains("wallow_gateway_requests_total{status=\"500\"} 1", report, StringComparison.Ordinal);
         Assert.DoesNotContain("status=\"200\"", report, StringComparison.Ordinal);
         Assert.Contains("wallow_gateway_active_requests 0", report, StringComparison.Ordinal);

@@ -408,7 +408,7 @@ public sealed class StorageExtensionsTests
         ClamAvHealthCheck healthCheck = new ClamAvHealthCheck("127.0.0.1", server.Port);
         HealthCheckContext context = new HealthCheckContext();
 
-        HealthCheckResult result = await healthCheck.CheckHealthAsync(context);
+        HealthCheckResult result = await healthCheck.CheckHealthAsync(context, TestContext.Current.CancellationToken);
 
         result.Status.Should().Be(HealthStatus.Healthy);
         result.Description.Should().Contain("reachable");
@@ -421,7 +421,7 @@ public sealed class StorageExtensionsTests
         ClamAvHealthCheck healthCheck = new ClamAvHealthCheck("127.0.0.1", 1);
         HealthCheckContext context = new HealthCheckContext();
 
-        HealthCheckResult result = await healthCheck.CheckHealthAsync(context);
+        HealthCheckResult result = await healthCheck.CheckHealthAsync(context, TestContext.Current.CancellationToken);
 
         result.Status.Should().Be(HealthStatus.Unhealthy);
         result.Description.Should().Contain("unreachable");
@@ -433,7 +433,7 @@ public sealed class StorageExtensionsTests
         ClamAvHealthCheck healthCheck = new ClamAvHealthCheck("127.0.0.1", 1);
         HealthCheckContext context = new HealthCheckContext();
 
-        HealthCheckResult result = await healthCheck.CheckHealthAsync(context);
+        HealthCheckResult result = await healthCheck.CheckHealthAsync(context, TestContext.Current.CancellationToken);
 
         result.Exception.Should().NotBeNull();
     }

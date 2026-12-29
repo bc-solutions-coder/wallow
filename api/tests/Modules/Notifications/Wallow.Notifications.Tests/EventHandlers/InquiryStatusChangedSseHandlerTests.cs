@@ -101,6 +101,6 @@ public class InquiryStatusChangedSseHandlerTests
 
         await InquiryStatusChangedSseHandler.Handle(BuildEvent(), _tenantContext, _dispatcher);
 
-        await _dispatcher.DidNotReceiveWithAnyArgs().SendToTenantAsync(default, default!, default);
+        await _dispatcher.DidNotReceiveWithAnyArgs().SendToTenantAsync(default, default!, TestContext.Current.CancellationToken);
     }
 }

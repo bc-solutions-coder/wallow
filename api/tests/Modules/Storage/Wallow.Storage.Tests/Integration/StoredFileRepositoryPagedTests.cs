@@ -15,7 +15,7 @@ public sealed class StoredFileRepositoryPagedTests(PostgresContainerFixture fixt
 {
     private StoredFileRepository _repository = null!;
 
-    public override async Task InitializeAsync()
+    public override async ValueTask InitializeAsync()
     {
         await base.InitializeAsync();
         _repository = new StoredFileRepository(DbContext);
@@ -26,7 +26,7 @@ public sealed class StoredFileRepositoryPagedTests(PostgresContainerFixture fixt
     {
         StorageBucket bucket = StorageBucket.Create(TenantId.New(), $"paged-bucket-{Guid.NewGuid()}");
         DbContext.Buckets.Add(bucket);
-        await DbContext.SaveChangesAsync();
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         StoredFile file1 = StoredFile.Create(TestTenantId, bucket.Id, "file1.txt", "text/plain", 100, Guid.NewGuid().ToString(), Guid.NewGuid());
         StoredFile file2 = StoredFile.Create(TestTenantId, bucket.Id, "file2.txt", "text/plain", 200, Guid.NewGuid().ToString(), Guid.NewGuid());
@@ -34,11 +34,10 @@ public sealed class StoredFileRepositoryPagedTests(PostgresContainerFixture fixt
         _repository.Add(file1);
         _repository.Add(file2);
         _repository.Add(file3);
-        await _repository.SaveChangesAsync();
+        await _repository.SaveChangesAsync(TestContext.Current.CancellationToken);
         DbContext.ChangeTracker.Clear();
 
-        PagedResult<StoredFile> result = await _repository.GetByBucketIdPagedAsync(
-            bucket.Id, null, page: 1, pageSize: 20);
+        PagedResult<StoredFile> result = await _repository.GetByBucketIdPagedAsync(bucket.Id, null, page: 1, pageSize: 20, cancellationToken: TestContext.Current.CancellationToken);
 
         result.TotalCount.Should().Be(3);
         result.Items.Should().HaveCount(3);
@@ -49,21 +48,19 @@ public sealed class StoredFileRepositoryPagedTests(PostgresContainerFixture fixt
     {
         StorageBucket bucket = StorageBucket.Create(TenantId.New(), $"paged-bucket-{Guid.NewGuid()}");
         DbContext.Buckets.Add(bucket);
-        await DbContext.SaveChangesAsync();
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         for (int i = 0; i < 5; i++)
         {
             StoredFile file = StoredFile.Create(TestTenantId, bucket.Id, $"file{i}.txt", "text/plain", 100, Guid.NewGuid().ToString(), Guid.NewGuid());
             _repository.Add(file);
         }
-        await _repository.SaveChangesAsync();
+        await _repository.SaveChangesAsync(TestContext.Current.CancellationToken);
         DbContext.ChangeTracker.Clear();
 
-        PagedResult<StoredFile> page1 = await _repository.GetByBucketIdPagedAsync(
-            bucket.Id, null, page: 1, pageSize: 2);
+        PagedResult<StoredFile> page1 = await _repository.GetByBucketIdPagedAsync(bucket.Id, null, page: 1, pageSize: 2, cancellationToken: TestContext.Current.CancellationToken);
 
-        PagedResult<StoredFile> page2 = await _repository.GetByBucketIdPagedAsync(
-            bucket.Id, null, page: 2, pageSize: 2);
+        PagedResult<StoredFile> page2 = await _repository.GetByBucketIdPagedAsync(bucket.Id, null, page: 2, pageSize: 2, cancellationToken: TestContext.Current.CancellationToken);
 
         page1.TotalCount.Should().Be(5);
         page1.Items.Should().HaveCount(2);
@@ -75,7 +72,7 @@ public sealed class StoredFileRepositoryPagedTests(PostgresContainerFixture fixt
     {
         StorageBucket bucket = StorageBucket.Create(TenantId.New(), $"prefix-bucket-{Guid.NewGuid()}");
         DbContext.Buckets.Add(bucket);
-        await DbContext.SaveChangesAsync();
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         StoredFile doc1 = StoredFile.Create(TestTenantId, bucket.Id, "d1.pdf", "application/pdf", 100, Guid.NewGuid().ToString(), Guid.NewGuid(), "docs/");
         StoredFile doc2 = StoredFile.Create(TestTenantId, bucket.Id, "d2.pdf", "application/pdf", 200, Guid.NewGuid().ToString(), Guid.NewGuid(), "docs/");
@@ -83,11 +80,10 @@ public sealed class StoredFileRepositoryPagedTests(PostgresContainerFixture fixt
         _repository.Add(doc1);
         _repository.Add(doc2);
         _repository.Add(img);
-        await _repository.SaveChangesAsync();
+        await _repository.SaveChangesAsync(TestContext.Current.CancellationToken);
         DbContext.ChangeTracker.Clear();
 
-        PagedResult<StoredFile> result = await _repository.GetByBucketIdPagedAsync(
-            bucket.Id, "docs/", page: 1, pageSize: 20);
+        PagedResult<StoredFile> result = await _repository.GetByBucketIdPagedAsync(bucket.Id, "docs/", page: 1, pageSize: 20, cancellationToken: TestContext.Current.CancellationToken);
 
         result.TotalCount.Should().Be(2);
         result.Items.Should().HaveCount(2);
@@ -100,11 +96,11 @@ public sealed class StoredFileRepositoryPagedTests(PostgresContainerFixture fixt
         string suffix = Guid.NewGuid().ToString()[..8];
         StorageBucket bucket = StorageBucket.Create(TenantId.New(), $"isolation-{suffix}");
         DbContext.Buckets.Add(bucket);
-        await DbContext.SaveChangesAsync();
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         StoredFile myFile = StoredFile.Create(TestTenantId, bucket.Id, "mine.txt", "text/plain", 100, Guid.NewGuid().ToString(), Guid.NewGuid());
         _repository.Add(myFile);
-        await _repository.SaveChangesAsync();
+        await _repository.SaveChangesAsync(TestContext.Current.CancellationToken);
 
 
         TenantId otherTenant = TenantId.New();
@@ -112,12 +108,11 @@ public sealed class StoredFileRepositoryPagedTests(PostgresContainerFixture fixt
         StoredFileRepository otherRepository = new(otherContext);
         StoredFile otherFile = StoredFile.Create(otherTenant, bucket.Id, "other.txt", "text/plain", 200, Guid.NewGuid().ToString(), Guid.NewGuid());
         otherRepository.Add(otherFile);
-        await otherContext.SaveChangesAsync();
+        await otherContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         DbContext.ChangeTracker.Clear();
 
-        PagedResult<StoredFile> result = await _repository.GetByBucketIdPagedAsync(
-            bucket.Id, null, page: 1, pageSize: 20);
+        PagedResult<StoredFile> result = await _repository.GetByBucketIdPagedAsync(bucket.Id, null, page: 1, pageSize: 20, cancellationToken: TestContext.Current.CancellationToken);
 
         result.TotalCount.Should().Be(1);
         result.Items.Should().HaveCount(1);
@@ -129,11 +124,10 @@ public sealed class StoredFileRepositoryPagedTests(PostgresContainerFixture fixt
     {
         StorageBucket bucket = StorageBucket.Create(TenantId.New(), $"empty-bucket-{Guid.NewGuid()}");
         DbContext.Buckets.Add(bucket);
-        await DbContext.SaveChangesAsync();
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
         DbContext.ChangeTracker.Clear();
 
-        PagedResult<StoredFile> result = await _repository.GetByBucketIdPagedAsync(
-            bucket.Id, null, page: 1, pageSize: 20);
+        PagedResult<StoredFile> result = await _repository.GetByBucketIdPagedAsync(bucket.Id, null, page: 1, pageSize: 20, cancellationToken: TestContext.Current.CancellationToken);
 
         result.TotalCount.Should().Be(0);
         result.Items.Should().BeEmpty();

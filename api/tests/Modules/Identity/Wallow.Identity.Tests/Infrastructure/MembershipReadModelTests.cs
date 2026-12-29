@@ -45,10 +45,10 @@ public sealed class MembershipReadModelTests : IDisposable
         _dbContext.SetTenant(new TenantId(Guid.NewGuid()));
         _dbContext.Organizations.AddRange(memberOrg, otherOrg);
         _dbContext.Memberships.Add(Membership.Enroll(userId, memberOrg.Id, Guid.NewGuid(), TimeProvider.System));
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         OrganizationRepository repo = new(_dbContext);
-        List<Organization> result = await repo.GetByUserIdAsync(userId);
+        List<Organization> result = await repo.GetByUserIdAsync(userId, TestContext.Current.CancellationToken);
 
         result.Should().ContainSingle(o => o.Id == memberOrg.Id);
         result.Should().NotContain(o => o.Id == otherOrg.Id);
@@ -62,10 +62,10 @@ public sealed class MembershipReadModelTests : IDisposable
 
         _dbContext.SetTenant(new TenantId(org.Id.Value));
         _dbContext.Organizations.Add(org);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         OrganizationRepository repo = new(_dbContext);
-        List<Organization> result = await repo.GetByUserIdAsync(Guid.NewGuid());
+        List<Organization> result = await repo.GetByUserIdAsync(Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         result.Should().BeEmpty();
     }

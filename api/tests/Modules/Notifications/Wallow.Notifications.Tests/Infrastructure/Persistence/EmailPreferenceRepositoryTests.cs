@@ -41,7 +41,7 @@ public sealed class EmailPreferenceRepositoryTests : RepositoryTestBase
 
         await AddWithTenantAsync(preference);
 
-        EmailPreference? result = await Context.EmailPreferences.FindAsync(preference.Id);
+        EmailPreference? result = await Context.EmailPreferences.FindAsync(new object?[] { preference.Id }, TestContext.Current.CancellationToken);
         result.Should().NotBeNull();
     }
 
@@ -53,7 +53,7 @@ public sealed class EmailPreferenceRepositoryTests : RepositoryTestBase
 
         await AddWithTenantAsync(preference);
 
-        EmailPreference? result = await _repository.GetByUserAndTypeAsync(userId, NotificationType.Mention);
+        EmailPreference? result = await _repository.GetByUserAndTypeAsync(userId, NotificationType.Mention, TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         result!.UserId.Should().Be(userId);
@@ -63,7 +63,7 @@ public sealed class EmailPreferenceRepositoryTests : RepositoryTestBase
     [Fact]
     public async Task GetByUserAndTypeAsync_WhenNotFound_ReturnsNull()
     {
-        EmailPreference? result = await _repository.GetByUserAndTypeAsync(Guid.NewGuid(), NotificationType.SystemAlert);
+        EmailPreference? result = await _repository.GetByUserAndTypeAsync(Guid.NewGuid(), NotificationType.SystemAlert, TestContext.Current.CancellationToken);
 
         result.Should().BeNull();
     }
@@ -80,7 +80,7 @@ public sealed class EmailPreferenceRepositoryTests : RepositoryTestBase
         await AddWithTenantAsync(pref2);
         await AddWithTenantAsync(otherPref);
 
-        IReadOnlyList<EmailPreference> result = await _repository.GetByUserIdAsync(userId);
+        IReadOnlyList<EmailPreference> result = await _repository.GetByUserIdAsync(userId, TestContext.Current.CancellationToken);
 
         result.Should().HaveCount(2);
     }
@@ -88,7 +88,7 @@ public sealed class EmailPreferenceRepositoryTests : RepositoryTestBase
     [Fact]
     public async Task GetByUserIdAsync_WhenNoPreferences_ReturnsEmpty()
     {
-        IReadOnlyList<EmailPreference> result = await _repository.GetByUserIdAsync(Guid.NewGuid());
+        IReadOnlyList<EmailPreference> result = await _repository.GetByUserIdAsync(Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         result.Should().BeEmpty();
     }
@@ -101,9 +101,9 @@ public sealed class EmailPreferenceRepositoryTests : RepositoryTestBase
         _repository.Add(preference);
         SetTenantId(preference);
 
-        await _repository.SaveChangesAsync();
+        await _repository.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        EmailPreference? result = await Context.EmailPreferences.FindAsync(preference.Id);
+        EmailPreference? result = await Context.EmailPreferences.FindAsync(new object?[] { preference.Id }, TestContext.Current.CancellationToken);
         result.Should().NotBeNull();
     }
 }

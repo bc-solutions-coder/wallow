@@ -143,7 +143,7 @@ public class MfaPartialAuthServiceTests
             TimeSpan.FromMilliseconds(1));
 
         // Let the one-millisecond protection lifetime elapse.
-        await Task.Delay(50);
+        await Task.Delay(50, TestContext.Current.CancellationToken);
 
         _httpContext.Request.Headers.Cookie = $"{CookieName}={Uri.EscapeDataString(protectedValue)}";
 

@@ -63,7 +63,7 @@ public sealed class LocalStorageControllerTests : IDisposable
         string key = "tenant-1/bucket/report.txt";
         byte[] content = "stored bytes"u8.ToArray();
         using MemoryStream upload = new(content);
-        await _provider.UploadAsync(upload, key, "text/plain");
+        await _provider.UploadAsync(upload, key, "text/plain", TestContext.Current.CancellationToken);
         long expires = FutureExpiry;
 
         IActionResult result = await _controller.Download(
@@ -72,7 +72,7 @@ public sealed class LocalStorageControllerTests : IDisposable
         FileStreamResult fileResult = result.Should().BeOfType<FileStreamResult>().Subject;
         fileResult.ContentType.Should().Be("text/plain");
         using MemoryStream downloaded = new();
-        await fileResult.FileStream.CopyToAsync(downloaded);
+        await fileResult.FileStream.CopyToAsync(downloaded, TestContext.Current.CancellationToken);
         downloaded.ToArray().Should().BeEquivalentTo(content);
     }
 
@@ -81,7 +81,7 @@ public sealed class LocalStorageControllerTests : IDisposable
     {
         string key = "tenant-1/bucket/blob.unknownext";
         using MemoryStream upload = new([1, 2, 3]);
-        await _provider.UploadAsync(upload, key, "application/octet-stream");
+        await _provider.UploadAsync(upload, key, "application/octet-stream", TestContext.Current.CancellationToken);
         long expires = FutureExpiry;
 
         IActionResult result = await _controller.Download(
@@ -97,7 +97,7 @@ public sealed class LocalStorageControllerTests : IDisposable
     {
         string key = "tenant-1/bucket/report.txt";
         using MemoryStream upload = new([1, 2, 3]);
-        await _provider.UploadAsync(upload, key, "text/plain");
+        await _provider.UploadAsync(upload, key, "text/plain", TestContext.Current.CancellationToken);
 
         IActionResult result = await _controller.Download(
             key, FutureExpiry, "forged-signature", CancellationToken.None);
@@ -111,7 +111,7 @@ public sealed class LocalStorageControllerTests : IDisposable
     {
         string key = "tenant-1/bucket/report.txt";
         using MemoryStream upload = new([1, 2, 3]);
-        await _provider.UploadAsync(upload, key, "text/plain");
+        await _provider.UploadAsync(upload, key, "text/plain", TestContext.Current.CancellationToken);
         long expires = DateTimeOffset.UtcNow.AddMinutes(-1).ToUnixTimeSeconds();
 
         IActionResult result = await _controller.Download(
@@ -126,7 +126,7 @@ public sealed class LocalStorageControllerTests : IDisposable
     {
         string key = "tenant-1/bucket/report.txt";
         using MemoryStream upload = new([1, 2, 3]);
-        await _provider.UploadAsync(upload, key, "text/plain");
+        await _provider.UploadAsync(upload, key, "text/plain", TestContext.Current.CancellationToken);
         long expires = FutureExpiry;
 
         IActionResult result = await _controller.Download(
@@ -142,7 +142,7 @@ public sealed class LocalStorageControllerTests : IDisposable
 
         string key = "tenant-1/bucket/report.txt";
         using MemoryStream upload = new([1, 2, 3]);
-        await _provider.UploadAsync(upload, key, "text/plain");
+        await _provider.UploadAsync(upload, key, "text/plain", TestContext.Current.CancellationToken);
         long expires = FutureExpiry;
 
         IActionResult result = await _controller.Download(
@@ -182,9 +182,9 @@ public sealed class LocalStorageControllerTests : IDisposable
             key, expires, SignUpload(key, expires), CancellationToken.None);
 
         result.Should().BeOfType<OkResult>();
-        await using Stream stored = await _provider.DownloadAsync(key);
+        await using Stream stored = await _provider.DownloadAsync(key, TestContext.Current.CancellationToken);
         using MemoryStream storedContent = new();
-        await stored.CopyToAsync(storedContent);
+        await stored.CopyToAsync(storedContent, TestContext.Current.CancellationToken);
         storedContent.ToArray().Should().BeEquivalentTo(content);
     }
 
@@ -199,7 +199,7 @@ public sealed class LocalStorageControllerTests : IDisposable
 
         ObjectResult objectResult = result.Should().BeAssignableTo<ObjectResult>().Subject;
         objectResult.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
-        (await _provider.ExistsAsync(key)).Should().BeFalse();
+        (await _provider.ExistsAsync(key, TestContext.Current.CancellationToken)).Should().BeFalse();
     }
 
     [Fact]
@@ -215,7 +215,7 @@ public sealed class LocalStorageControllerTests : IDisposable
 
         ObjectResult objectResult = result.Should().BeAssignableTo<ObjectResult>().Subject;
         objectResult.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
-        (await _provider.ExistsAsync(key)).Should().BeFalse();
+        (await _provider.ExistsAsync(key, TestContext.Current.CancellationToken)).Should().BeFalse();
     }
 
     [Fact]
@@ -229,7 +229,7 @@ public sealed class LocalStorageControllerTests : IDisposable
             key, expires, SignUpload(key, expires), CancellationToken.None);
 
         result.Should().BeOfType<OkResult>();
-        (await _provider.ExistsAsync(key)).Should().BeTrue();
+        (await _provider.ExistsAsync(key, TestContext.Current.CancellationToken)).Should().BeTrue();
     }
 
     #endregion

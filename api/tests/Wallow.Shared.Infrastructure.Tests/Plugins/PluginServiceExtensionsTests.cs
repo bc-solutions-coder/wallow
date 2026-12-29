@@ -229,7 +229,7 @@ public class PluginServiceExtensionsTests
                 ExportedServices: []);
 
             string manifestJson = JsonSerializer.Serialize(manifest, _jsonOptions);
-            await File.WriteAllTextAsync(Path.Combine(pluginDir, "wallow-plugin.json"), manifestJson);
+            await File.WriteAllTextAsync(Path.Combine(pluginDir, "wallow-plugin.json"), manifestJson, TestContext.Current.CancellationToken);
 
             Dictionary<string, string?> configData = new()
             {
@@ -274,7 +274,7 @@ public class PluginServiceExtensionsTests
                 ExportedServices: []);
 
             string manifestJson = JsonSerializer.Serialize(manifest, _jsonOptions);
-            await File.WriteAllTextAsync(Path.Combine(pluginDir, "wallow-plugin.json"), manifestJson);
+            await File.WriteAllTextAsync(Path.Combine(pluginDir, "wallow-plugin.json"), manifestJson, TestContext.Current.CancellationToken);
 
             Dictionary<string, string?> configData = new()
             {

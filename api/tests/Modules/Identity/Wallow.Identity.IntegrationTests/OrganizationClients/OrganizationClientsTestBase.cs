@@ -23,10 +23,11 @@ public abstract class OrganizationClientsTestBase(WallowApiFactory factory) : Id
 
     protected AuthorizationCodeFlowHarness Harness => _harness ??= new AuthorizationCodeFlowHarness(Factory);
 
-    public override async Task DisposeAsync()
+    public override async ValueTask DisposeAsync()
     {
         _harness?.Dispose();
         await base.DisposeAsync();
+        GC.SuppressFinalize(this);
     }
 
     /// <summary>Signs the person in through the application and hands back its tokens, refresh token included.</summary>

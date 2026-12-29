@@ -67,7 +67,7 @@ public sealed class UserEnrollmentServiceTests : IDisposable
         WallowUser user = await GivenVerifiedUserAsync();
         await GivenPolicyAsync(EnrollmentPolicy.Open);
 
-        EnrollmentOutcome outcome = await _sut.EnrollAsync(user.Id, _orgId);
+        EnrollmentOutcome outcome = await _sut.EnrollAsync(user.Id, _orgId, TestContext.Current.CancellationToken);
 
         outcome.Should().BeOfType<Enrolled>();
         Membership membership = await LoadMembershipAsync(user.Id);
@@ -83,7 +83,7 @@ public sealed class UserEnrollmentServiceTests : IDisposable
         WallowUser user = await GivenVerifiedUserAsync();
         await GivenPolicyAsync(EnrollmentPolicy.RequestApproval);
 
-        EnrollmentOutcome outcome = await _sut.EnrollAsync(user.Id, _orgId);
+        EnrollmentOutcome outcome = await _sut.EnrollAsync(user.Id, _orgId, TestContext.Current.CancellationToken);
 
         outcome.Should().BeOfType<PendingApproval>();
         Membership membership = await LoadMembershipAsync(user.Id);
@@ -100,7 +100,7 @@ public sealed class UserEnrollmentServiceTests : IDisposable
         WallowUser user = await GivenVerifiedUserAsync();
         await GivenPolicyAsync(EnrollmentPolicy.InviteOnly);
 
-        EnrollmentOutcome outcome = await _sut.EnrollAsync(user.Id, _orgId);
+        EnrollmentOutcome outcome = await _sut.EnrollAsync(user.Id, _orgId, TestContext.Current.CancellationToken);
 
         outcome.Should().BeOfType<Rejected>().Which.Reason.Should().Be("not_a_member");
         _dbContext.Memberships.Should().BeEmpty();
@@ -112,7 +112,7 @@ public sealed class UserEnrollmentServiceTests : IDisposable
         // Missing settings must not grant enrollment.
         WallowUser user = await GivenVerifiedUserAsync();
 
-        EnrollmentOutcome outcome = await _sut.EnrollAsync(user.Id, _orgId);
+        EnrollmentOutcome outcome = await _sut.EnrollAsync(user.Id, _orgId, TestContext.Current.CancellationToken);
 
         outcome.Should().BeOfType<Rejected>().Which.Reason.Should().Be("not_a_member");
         _dbContext.Memberships.Should().BeEmpty();
@@ -124,7 +124,7 @@ public sealed class UserEnrollmentServiceTests : IDisposable
         WallowUser user = await GivenUserAsync(emailConfirmed: false);
         await GivenPolicyAsync(EnrollmentPolicy.Open);
 
-        EnrollmentOutcome outcome = await _sut.EnrollAsync(user.Id, _orgId);
+        EnrollmentOutcome outcome = await _sut.EnrollAsync(user.Id, _orgId, TestContext.Current.CancellationToken);
 
         outcome.Should().BeOfType<Rejected>().Which.Reason.Should().Be("email_unverified");
         _dbContext.Memberships.Should().BeEmpty();
@@ -136,9 +136,9 @@ public sealed class UserEnrollmentServiceTests : IDisposable
         WallowUser user = await GivenVerifiedUserAsync();
         await GivenPolicyAsync(EnrollmentPolicy.Open);
         _organization.Archive(Guid.NewGuid(), TimeProvider.System);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        EnrollmentOutcome outcome = await _sut.EnrollAsync(user.Id, _orgId);
+        EnrollmentOutcome outcome = await _sut.EnrollAsync(user.Id, _orgId, TestContext.Current.CancellationToken);
 
         outcome.Should().BeOfType<Rejected>().Which.Reason.Should().Be("not_a_member");
     }
@@ -148,7 +148,7 @@ public sealed class UserEnrollmentServiceTests : IDisposable
     {
         WallowUser user = await GivenVerifiedUserAsync();
 
-        EnrollmentOutcome outcome = await _sut.EnrollAsync(user.Id, Guid.NewGuid());
+        EnrollmentOutcome outcome = await _sut.EnrollAsync(user.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         outcome.Should().BeOfType<Rejected>().Which.Reason.Should().Be("not_a_member");
     }
@@ -163,7 +163,7 @@ public sealed class UserEnrollmentServiceTests : IDisposable
         await GivenPolicyAsync(EnrollmentPolicy.Open);
         await GivenMembershipAsync(user.Id, status);
 
-        EnrollmentOutcome outcome = await _sut.EnrollAsync(user.Id, _orgId);
+        EnrollmentOutcome outcome = await _sut.EnrollAsync(user.Id, _orgId, TestContext.Current.CancellationToken);
 
         outcome.Should().BeOfType<Rejected>().Which.Reason.Should().Be(expectedReason);
         _dbContext.Memberships.Should().ContainSingle();
@@ -176,7 +176,7 @@ public sealed class UserEnrollmentServiceTests : IDisposable
         await GivenPolicyAsync(EnrollmentPolicy.RequestApproval);
         await GivenMembershipAsync(user.Id, MembershipStatus.Pending);
 
-        EnrollmentOutcome outcome = await _sut.EnrollAsync(user.Id, _orgId);
+        EnrollmentOutcome outcome = await _sut.EnrollAsync(user.Id, _orgId, TestContext.Current.CancellationToken);
 
         outcome.Should().BeOfType<PendingApproval>();
         _dbContext.Memberships.Should().ContainSingle();
@@ -190,7 +190,7 @@ public sealed class UserEnrollmentServiceTests : IDisposable
         await GivenPolicyAsync(EnrollmentPolicy.Open);
         await GivenMembershipAsync(user.Id, MembershipStatus.Active);
 
-        EnrollmentOutcome outcome = await _sut.EnrollAsync(user.Id, _orgId);
+        EnrollmentOutcome outcome = await _sut.EnrollAsync(user.Id, _orgId, TestContext.Current.CancellationToken);
 
         outcome.Should().BeOfType<Enrolled>();
         _dbContext.Memberships.Should().ContainSingle();
@@ -205,7 +205,7 @@ public sealed class UserEnrollmentServiceTests : IDisposable
         WallowUser user = await GivenVerifiedUserAsync();
         await GivenPolicyAsync(EnrollmentPolicy.RequestApproval);
 
-        EnrollmentOutcome outcome = await _sut.EnrollAsync(user.Id, _orgId);
+        EnrollmentOutcome outcome = await _sut.EnrollAsync(user.Id, _orgId, TestContext.Current.CancellationToken);
 
         outcome.Should().BeOfType<PendingApproval>();
         (await LoadMembershipAsync(user.Id)).Status.Should().Be(MembershipStatus.Pending);
@@ -220,7 +220,7 @@ public sealed class UserEnrollmentServiceTests : IDisposable
         WallowUser user = await GivenVerifiedUserAsync();
         await GivenPolicyAsync(EnrollmentPolicy.RequestApproval);
 
-        await _sut.EnrollAsync(user.Id, _orgId);
+        await _sut.EnrollAsync(user.Id, _orgId, TestContext.Current.CancellationToken);
 
         await _messageBus.Received(1).PublishAsync(Arg.Is<MembershipTransitionedEvent>(e =>
             e.Transition == MembershipTransition.AccessRequested
@@ -236,7 +236,7 @@ public sealed class UserEnrollmentServiceTests : IDisposable
         WallowUser user = await GivenVerifiedUserAsync();
         await GivenPolicyAsync(EnrollmentPolicy.Open);
 
-        await _sut.EnrollAsync(user.Id, _orgId);
+        await _sut.EnrollAsync(user.Id, _orgId, TestContext.Current.CancellationToken);
 
         await _messageBus.Received(1).PublishAsync(Arg.Is<MembershipTransitionedEvent>(e =>
             e.Transition == MembershipTransition.Enrolled
@@ -252,7 +252,7 @@ public sealed class UserEnrollmentServiceTests : IDisposable
         WallowUser user = await GivenVerifiedUserAsync();
         await GivenPolicyAsync(EnrollmentPolicy.InviteOnly);
 
-        await _sut.EnrollAsync(user.Id, _orgId);
+        await _sut.EnrollAsync(user.Id, _orgId, TestContext.Current.CancellationToken);
 
         await _messageBus.DidNotReceive().PublishAsync(Arg.Any<MembershipTransitionedEvent>());
     }

@@ -28,7 +28,7 @@ public class SignalRRealtimeDispatcherTests
         _hubContext.Clients.User("user-1").Returns(_clientProxy);
         RealtimeEnvelope envelope = RealtimeEnvelope.Create("Notifications", "TaskAssigned", new { TaskId = 42 });
 
-        await _sut.SendToUserAsync("user-1", envelope);
+        await _sut.SendToUserAsync("user-1", envelope, TestContext.Current.CancellationToken);
 
         await _clientProxy.Received(1).SendCoreAsync(
             "ReceiveNotifications",
@@ -42,7 +42,7 @@ public class SignalRRealtimeDispatcherTests
         _hubContext.Clients.Group("team-alpha").Returns(_clientProxy);
         RealtimeEnvelope envelope = RealtimeEnvelope.Create("Billing", "InvoiceCreated", new { TaskId = 7 });
 
-        await _sut.SendToGroupAsync("team-alpha", envelope);
+        await _sut.SendToGroupAsync("team-alpha", envelope, TestContext.Current.CancellationToken);
 
         await _clientProxy.Received(1).SendCoreAsync(
             "ReceiveBilling",
@@ -56,7 +56,7 @@ public class SignalRRealtimeDispatcherTests
         _hubContext.Clients.Group($"tenant:{_tenantId}").Returns(_clientProxy);
         RealtimeEnvelope envelope = RealtimeEnvelope.Create("Presence", "UserOnline", new { UserId = "user-1" });
 
-        await _sut.SendToTenantAsync(_tenantId, envelope);
+        await _sut.SendToTenantAsync(_tenantId, envelope, TestContext.Current.CancellationToken);
 
         await _clientProxy.Received(1).SendCoreAsync(
             "ReceivePresence",
@@ -114,7 +114,7 @@ public class SignalRRealtimeDispatcherTests
 
         RealtimeEnvelope envelope = RealtimeEnvelope.Create("Notifications", "Alert", new { Message = "<script>xss</script>" });
 
-        await _sut.SendToUserAsync("user-1", envelope);
+        await _sut.SendToUserAsync("user-1", envelope, TestContext.Current.CancellationToken);
 
         _sanitizer.Received().Sanitize("<script>xss</script>");
     }
@@ -130,7 +130,7 @@ public class SignalRRealtimeDispatcherTests
             Outer = new { Inner = "dirty" }
         });
 
-        await _sut.SendToTenantAsync(_tenantId, envelope);
+        await _sut.SendToTenantAsync(_tenantId, envelope, TestContext.Current.CancellationToken);
 
         _sanitizer.Received().Sanitize("dirty");
     }
@@ -147,7 +147,7 @@ public class SignalRRealtimeDispatcherTests
             Items = items
         });
 
-        await _sut.SendToTenantAsync(_tenantId, envelope);
+        await _sut.SendToTenantAsync(_tenantId, envelope, TestContext.Current.CancellationToken);
 
         _sanitizer.Received().Sanitize("one");
         _sanitizer.Received().Sanitize("two");
@@ -175,7 +175,7 @@ public class SignalRRealtimeDispatcherTests
             Items = new object[] { new { Name = "dirty" } }
         });
 
-        await _sut.SendToTenantAsync(_tenantId, envelope);
+        await _sut.SendToTenantAsync(_tenantId, envelope, TestContext.Current.CancellationToken);
 
         _sanitizer.Received().Sanitize("dirty");
     }

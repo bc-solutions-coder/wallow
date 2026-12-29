@@ -31,13 +31,10 @@ public sealed class DeactivationRevocationTests(WallowApiFactory factory)
         string clientId = $"deactivate-console-{suffix}";
         Guid ownerId = await AuthorizationCodeFlowHarness.CreateUserAsync(
             ScopedServices, $"deactivate-owner-{suffix}@wallow.dev", Password);
-        Guid organizationId = await AuthorizationCodeFlowHarness.CreateOrganizationAsync(
-            ScopedServices, $"Deactivation {suffix}", ownerId);
+        Guid organizationId = await AuthorizationCodeFlowHarness.CreateOrganizationAsync(ScopedServices, $"Deactivation {suffix}", ownerId, TestContext.Current.CancellationToken);
         Guid userId = await AuthorizationCodeFlowHarness.CreateUserAsync(ScopedServices, email, Password);
-        await AuthorizationCodeFlowHarness.EnrollMemberAsync(
-            ScopedServices, organizationId, userId, "user");
-        await AuthorizationCodeFlowHarness.RegisterClientAsync(
-            ScopedServices, clientId, ClientSecret, tenantId: null, _clientScopes, firstParty: true);
+        await AuthorizationCodeFlowHarness.EnrollMemberAsync(ScopedServices, organizationId, userId, "user", TestContext.Current.CancellationToken);
+        await AuthorizationCodeFlowHarness.RegisterClientAsync(ScopedServices, clientId, ClientSecret, tenantId: null, _clientScopes, firstParty: true, ct: TestContext.Current.CancellationToken);
 
         using AuthorizationCodeFlowHarness harness = new(Factory);
         await harness.SignInAsync(email, Password);
@@ -52,10 +49,9 @@ public sealed class DeactivationRevocationTests(WallowApiFactory factory)
                 services.AddScoped<IUserManagementService, UserManagementService>();
             }));
         using HttpClient admin = ActingClient(host, ownerId, "admin", organizationId);
-        using HttpResponseMessage deactivated = await admin.PostAsync(
-            new Uri($"/v1/identity/users/{userId}/deactivate", UriKind.Relative), content: null);
+        using HttpResponseMessage deactivated = await admin.PostAsync(new Uri($"/v1/identity/users/{userId}/deactivate", UriKind.Relative), content: null, cancellationToken: TestContext.Current.CancellationToken);
         deactivated.StatusCode.Should().Be(
-            HttpStatusCode.NoContent, await deactivated.Content.ReadAsStringAsync());
+            HttpStatusCode.NoContent, await deactivated.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         TokenOutcome refreshed = await harness.RefreshAsync(clientId, ClientSecret, tokens.RefreshToken!);
         refreshed.StatusCode.Should().Be(HttpStatusCode.BadRequest, refreshed.Body);
@@ -66,8 +62,7 @@ public sealed class DeactivationRevocationTests(WallowApiFactory factory)
             new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
         bearer.DefaultRequestHeaders.Add("Authorization", $"Bearer {tokens.RequireAccessToken()}");
         bearer.DefaultRequestHeaders.Add("X-Test-Auth-Skip", "true");
-        HttpResponseMessage bearerCall = await bearer.GetAsync(
-            new Uri("/identity/me/organizations", UriKind.Relative));
+        HttpResponseMessage bearerCall = await bearer.GetAsync(new Uri("/identity/me/organizations", UriKind.Relative), TestContext.Current.CancellationToken);
         bearerCall.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 

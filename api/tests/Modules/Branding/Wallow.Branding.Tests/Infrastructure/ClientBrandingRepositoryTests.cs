@@ -62,9 +62,9 @@ public sealed class ClientBrandingRepositoryTests : IDisposable
     {
         ClientBranding branding = ClientBranding.Create("client-1", "My App", "Tagline");
         _dbContext.ClientBrandings.Add(branding);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        ClientBranding? result = await _sut.GetByClientIdAsync("client-1");
+        ClientBranding? result = await _sut.GetByClientIdAsync("client-1", TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         result!.ClientId.Should().Be("client-1");
@@ -74,7 +74,7 @@ public sealed class ClientBrandingRepositoryTests : IDisposable
     [Fact]
     public async Task GetByClientIdAsync_WhenNotExists_ReturnsNull()
     {
-        ClientBranding? result = await _sut.GetByClientIdAsync("nonexistent");
+        ClientBranding? result = await _sut.GetByClientIdAsync("nonexistent", TestContext.Current.CancellationToken);
 
         result.Should().BeNull();
     }
@@ -87,16 +87,16 @@ public sealed class ClientBrandingRepositoryTests : IDisposable
     {
         ClientBranding branding = ClientBranding.Create("client-1", "Old Name");
         _dbContext.ClientBrandings.Add(branding);
-        await _dbContext.SaveChangesAsync();
-        (await _sut.GetByClientIdAsync("client-1")).Should().NotBeNull(); // now tracked in this scope
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        (await _sut.GetByClientIdAsync("client-1", TestContext.Current.CancellationToken)).Should().NotBeNull(); // now tracked in this scope
 
         await using BrandingDbContext otherDbContext = CreateDbContextForTenant(TenantId.New());
         ClientBrandingRepository concurrentWriter = new(otherDbContext, Substitute.For<IDbContextOutbox>());
-        ClientBranding winner = (await concurrentWriter.GetByClientIdAsync("client-1"))!;
+        ClientBranding winner = (await concurrentWriter.GetByClientIdAsync("client-1", TestContext.Current.CancellationToken))!;
         winner.Update("New Name", null, null, null);
-        await concurrentWriter.SaveChangesAsync();
+        await concurrentWriter.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        string? displayName = await _sut.FindDisplayNameAsync("client-1");
+        string? displayName = await _sut.FindDisplayNameAsync("client-1", TestContext.Current.CancellationToken);
 
         displayName.Should().Be("New Name");
     }
@@ -104,7 +104,7 @@ public sealed class ClientBrandingRepositoryTests : IDisposable
     [Fact]
     public async Task FindDisplayNameAsync_WhenNoRowExists_ReturnsNull()
     {
-        (await _sut.FindDisplayNameAsync("nonexistent")).Should().BeNull();
+        (await _sut.FindDisplayNameAsync("nonexistent", TestContext.Current.CancellationToken)).Should().BeNull();
     }
 
     [Fact]
@@ -113,9 +113,9 @@ public sealed class ClientBrandingRepositoryTests : IDisposable
         ClientBranding branding = ClientBranding.Create("client-1", "My App");
 
         _sut.Add(branding);
-        await _sut.SaveChangesAsync();
+        await _sut.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        ClientBranding? found = await _sut.GetByClientIdAsync("client-1");
+        ClientBranding? found = await _sut.GetByClientIdAsync("client-1", TestContext.Current.CancellationToken);
         found.Should().NotBeNull();
         found!.DisplayName.Should().Be("My App");
     }
@@ -125,12 +125,12 @@ public sealed class ClientBrandingRepositoryTests : IDisposable
     {
         ClientBranding branding = ClientBranding.Create("client-1", "My App");
         _dbContext.ClientBrandings.Add(branding);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         _sut.Remove(branding);
-        await _sut.SaveChangesAsync();
+        await _sut.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        ClientBranding? found = await _sut.GetByClientIdAsync("client-1");
+        ClientBranding? found = await _sut.GetByClientIdAsync("client-1", TestContext.Current.CancellationToken);
         found.Should().BeNull();
     }
 
@@ -141,9 +141,9 @@ public sealed class ClientBrandingRepositoryTests : IDisposable
         ClientBranding branding2 = ClientBranding.Create("client-2", "App Two");
         _dbContext.ClientBrandings.Add(branding1);
         _dbContext.ClientBrandings.Add(branding2);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        ClientBranding? result = await _sut.GetByClientIdAsync("client-2");
+        ClientBranding? result = await _sut.GetByClientIdAsync("client-2", TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         result!.DisplayName.Should().Be("App Two");
@@ -160,9 +160,9 @@ public sealed class ClientBrandingRepositoryTests : IDisposable
         ClientBrandingRepository otherRepository = new(otherDbContext, Substitute.For<IDbContextOutbox>());
 
         otherRepository.Add(ClientBranding.Create("cross-tenant-client", "Cross Tenant"));
-        await otherRepository.SaveChangesAsync();
+        await otherRepository.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        ClientBranding? result = await _sut.GetByClientIdAsync("cross-tenant-client");
+        ClientBranding? result = await _sut.GetByClientIdAsync("cross-tenant-client", TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         result!.DisplayName.Should().Be("Cross Tenant");
@@ -175,12 +175,12 @@ public sealed class ClientBrandingRepositoryTests : IDisposable
     public async Task GetByClientIdAsync_WhenNoTenantResolved_ReturnsBranding()
     {
         _dbContext.ClientBrandings.Add(ClientBranding.Create("client-1", "My App"));
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await using BrandingDbContext anonymousDbContext = CreateDbContextForTenant(default);
         ClientBrandingRepository anonymousRepository = new(anonymousDbContext, Substitute.For<IDbContextOutbox>());
 
-        ClientBranding? result = await anonymousRepository.GetByClientIdAsync("client-1");
+        ClientBranding? result = await anonymousRepository.GetByClientIdAsync("client-1", TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         result!.DisplayName.Should().Be("My App");
@@ -280,9 +280,9 @@ public sealed class ClientBrandingRepositoryTests : IDisposable
         IIntegrationEvent @event = UpdatedEvent();
         _sut.Add(ClientBranding.Create("client-1", "My App"));
 
-        await _sut.SaveChangesAndPublishAsync(@event);
+        await _sut.SaveChangesAndPublishAsync(@event, TestContext.Current.CancellationToken);
 
-        (await _sut.GetByClientIdAsync("client-1")).Should().NotBeNull();
+        (await _sut.GetByClientIdAsync("client-1", TestContext.Current.CancellationToken)).Should().NotBeNull();
         Received.InOrder(() =>
         {
             _outbox.Enroll(_dbContext);

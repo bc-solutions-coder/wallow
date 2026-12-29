@@ -57,7 +57,7 @@ public class CachedSettingsServiceTests
         byte[] cachedBytes = System.Text.Encoding.UTF8.GetBytes(JsonSerializer.Serialize(cached));
         _cache.GetAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(cachedBytes);
 
-        IReadOnlyList<ResolvedSetting> result = await _sut.GetTenantSettingsAsync(_tenantId);
+        IReadOnlyList<ResolvedSetting> result = await _sut.GetTenantSettingsAsync(_tenantId, TestContext.Current.CancellationToken);
 
         result.Should().HaveCount(1);
         result[0].Key.Should().Be("feature.enabled");
@@ -74,7 +74,7 @@ public class CachedSettingsServiceTests
         _tenantRepo.GetAllAsync(Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns([entity]);
 
-        IReadOnlyList<ResolvedSetting> result = await _sut.GetTenantSettingsAsync(_tenantId);
+        IReadOnlyList<ResolvedSetting> result = await _sut.GetTenantSettingsAsync(_tenantId, TestContext.Current.CancellationToken);
 
         result.Should().HaveCount(2); // 2 metadata keys
         ResolvedSetting featureSetting = result.First(r => r.Key == "feature.enabled");
@@ -90,7 +90,7 @@ public class CachedSettingsServiceTests
         _tenantRepo.GetAllAsync(Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns([]);
 
-        IReadOnlyList<ResolvedSetting> result = await _sut.GetTenantSettingsAsync(_tenantId);
+        IReadOnlyList<ResolvedSetting> result = await _sut.GetTenantSettingsAsync(_tenantId, TestContext.Current.CancellationToken);
 
         result.Should().HaveCount(2);
         result.Should().AllSatisfy(r => r.Source.Should().Be("default"));
@@ -107,7 +107,7 @@ public class CachedSettingsServiceTests
         _tenantRepo.GetAllAsync(Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns([customEntity]);
 
-        IReadOnlyList<ResolvedSetting> result = await _sut.GetTenantSettingsAsync(_tenantId);
+        IReadOnlyList<ResolvedSetting> result = await _sut.GetTenantSettingsAsync(_tenantId, TestContext.Current.CancellationToken);
 
         ResolvedSetting? customSetting = result.FirstOrDefault(r => r.Key == "custom.my-key");
         customSetting.Should().NotBeNull();
@@ -123,7 +123,7 @@ public class CachedSettingsServiceTests
         byte[] cachedBytes = System.Text.Encoding.UTF8.GetBytes(JsonSerializer.Serialize(cached));
         _cache.GetAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(cachedBytes);
 
-        IReadOnlyList<ResolvedSetting> result = await _sut.GetUserSettingsAsync(_tenantId, _userId);
+        IReadOnlyList<ResolvedSetting> result = await _sut.GetUserSettingsAsync(_tenantId, _userId, TestContext.Current.CancellationToken);
 
         result.Should().HaveCount(1);
         result[0].Source.Should().Be("user");
@@ -145,7 +145,7 @@ public class CachedSettingsServiceTests
         _userRepo.GetAllAsync(Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns([userEntity]);
 
-        IReadOnlyList<ResolvedSetting> result = await _sut.GetUserSettingsAsync(_tenantId, _userId);
+        IReadOnlyList<ResolvedSetting> result = await _sut.GetUserSettingsAsync(_tenantId, _userId, TestContext.Current.CancellationToken);
 
         ResolvedSetting featureSetting = result.First(r => r.Key == "feature.enabled");
         featureSetting.Value.Should().Be("true");
@@ -169,7 +169,7 @@ public class CachedSettingsServiceTests
         _userRepo.GetAllAsync(Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns([userOnlyEntity]);
 
-        IReadOnlyList<ResolvedSetting> result = await _sut.GetUserSettingsAsync(_tenantId, _userId);
+        IReadOnlyList<ResolvedSetting> result = await _sut.GetUserSettingsAsync(_tenantId, _userId, TestContext.Current.CancellationToken);
 
         ResolvedSetting? userPref = result.FirstOrDefault(r => r.Key == "custom.user-pref");
         userPref.Should().NotBeNull();
@@ -186,7 +186,7 @@ public class CachedSettingsServiceTests
         _userRepo.GetAllAsync(Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns([]);
 
-        ResolvedSettingsConfig config = await _sut.GetConfigAsync(_tenantId, _userId);
+        ResolvedSettingsConfig config = await _sut.GetConfigAsync(_tenantId, _userId, TestContext.Current.CancellationToken);
 
         config.Settings.Should().ContainKey("feature.enabled");
         config.Settings.Should().ContainKey("max.retries");
@@ -199,7 +199,7 @@ public class CachedSettingsServiceTests
         _registry.IsCodeDefinedKey("feature.enabled").Returns(true);
 
         List<SettingUpdate> updates = [new SettingUpdate("feature.enabled", "true")];
-        await _sut.UpdateTenantSettingsAsync(_tenantId, updates, _userId);
+        await _sut.UpdateTenantSettingsAsync(_tenantId, updates, _userId, TestContext.Current.CancellationToken);
 
         await _tenantRepo.Received(1).UpsertAsync(Arg.Any<TenantSettingEntity>(), Arg.Any<CancellationToken>());
         await _cache.Received().RemoveAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
@@ -221,7 +221,7 @@ public class CachedSettingsServiceTests
     public async Task UpdateUserSettingsAsync_WithValidCustomKey_UpsertsAndInvalidatesUserCache()
     {
         List<SettingUpdate> updates = [new SettingUpdate("custom.pref", "value")];
-        await _sut.UpdateUserSettingsAsync(_tenantId, _userId, updates);
+        await _sut.UpdateUserSettingsAsync(_tenantId, _userId, updates, TestContext.Current.CancellationToken);
 
         await _userRepo.Received(1).UpsertAsync(Arg.Any<UserSettingEntity>(), Arg.Any<CancellationToken>());
         await _cache.Received().RemoveAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
@@ -231,7 +231,7 @@ public class CachedSettingsServiceTests
     public async Task DeleteTenantSettingsAsync_WithValidKey_DeletesAndInvalidatesCache()
     {
         List<string> keys = ["feature.enabled"];
-        await _sut.DeleteTenantSettingsAsync(_tenantId, keys, _userId);
+        await _sut.DeleteTenantSettingsAsync(_tenantId, keys, _userId, TestContext.Current.CancellationToken);
 
         await _tenantRepo.Received(1).DeleteAsync(Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
         await _cache.Received().RemoveAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
@@ -241,7 +241,7 @@ public class CachedSettingsServiceTests
     public async Task DeleteUserSettingsAsync_DeletesAndInvalidatesUserCache()
     {
         List<string> keys = ["custom.pref"];
-        await _sut.DeleteUserSettingsAsync(_tenantId, _userId, keys);
+        await _sut.DeleteUserSettingsAsync(_tenantId, _userId, keys, TestContext.Current.CancellationToken);
 
         await _userRepo.Received(1).DeleteAsync(Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
         await _cache.Received().RemoveAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
@@ -256,7 +256,7 @@ public class CachedSettingsServiceTests
             new SettingUpdate("max.retries", "5")
         ];
 
-        await _sut.UpdateTenantSettingsAsync(_tenantId, updates, _userId);
+        await _sut.UpdateTenantSettingsAsync(_tenantId, updates, _userId, TestContext.Current.CancellationToken);
 
         await _tenantRepo.Received(2).UpsertAsync(Arg.Any<TenantSettingEntity>(), Arg.Any<CancellationToken>());
     }
@@ -270,8 +270,8 @@ public class CachedSettingsServiceTests
         _tenantRepo.GetAllAsync(Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns([]);
 
-        await _sut.GetTenantSettingsAsync(tenantId1);
-        await _sut.GetTenantSettingsAsync(tenantId2);
+        await _sut.GetTenantSettingsAsync(tenantId1, TestContext.Current.CancellationToken);
+        await _sut.GetTenantSettingsAsync(tenantId2, TestContext.Current.CancellationToken);
 
         await _cache.Received(1).GetAsync($"settings:test-module:{tenantId1}", Arg.Any<CancellationToken>());
         await _cache.Received(1).GetAsync($"settings:test-module:{tenantId2}", Arg.Any<CancellationToken>());
@@ -292,7 +292,7 @@ public class CachedSettingsServiceTests
         _userRepo.GetAllAsync(Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns([userCustom]);
 
-        IReadOnlyList<ResolvedSetting> result = await _sut.GetUserSettingsAsync(_tenantId, _userId);
+        IReadOnlyList<ResolvedSetting> result = await _sut.GetUserSettingsAsync(_tenantId, _userId, TestContext.Current.CancellationToken);
 
         ResolvedSetting? themeSetting = result.FirstOrDefault(r => r.Key == "custom.theme");
         themeSetting.Should().NotBeNull();
@@ -304,7 +304,7 @@ public class CachedSettingsServiceTests
     public async Task DeleteTenantSettingsAsync_WithMultipleKeys_DeletesAllAndInvalidatesCache()
     {
         List<string> keys = ["feature.enabled", "max.retries"];
-        await _sut.DeleteTenantSettingsAsync(_tenantId, keys, _userId);
+        await _sut.DeleteTenantSettingsAsync(_tenantId, keys, _userId, TestContext.Current.CancellationToken);
 
         await _tenantRepo.Received(2).DeleteAsync(Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
         await _cache.Received().RemoveAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
@@ -314,7 +314,7 @@ public class CachedSettingsServiceTests
     public async Task DeleteUserSettingsAsync_WithMultipleKeys_DeletesAll()
     {
         List<string> keys = ["custom.a", "custom.b"];
-        await _sut.DeleteUserSettingsAsync(_tenantId, _userId, keys);
+        await _sut.DeleteUserSettingsAsync(_tenantId, _userId, keys, TestContext.Current.CancellationToken);
 
         await _userRepo.Received(2).DeleteAsync(Arg.Any<TenantId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
@@ -337,7 +337,7 @@ public class CachedSettingsServiceTests
         _registry.IsCodeDefinedKey("feature.enabled").Returns(true);
         List<SettingUpdate> updates = [new SettingUpdate("feature.enabled", "true")];
 
-        await _sut.UpdateTenantSettingsAsync(_tenantId, updates, _userId);
+        await _sut.UpdateTenantSettingsAsync(_tenantId, updates, _userId, TestContext.Current.CancellationToken);
 
 
         await _cache.Received(2).RemoveAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());

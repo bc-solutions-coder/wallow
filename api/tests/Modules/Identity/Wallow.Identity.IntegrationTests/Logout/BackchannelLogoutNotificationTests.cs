@@ -77,9 +77,8 @@ public sealed class BackchannelLogoutNotificationTests(BackchannelLogoutTestFact
             frontchannelLogoutUri: frontchannelUri);
         using AuthorizationCodeFlowHarness harness = await SignedInWithTokensAsync(seed);
 
-        using HttpResponseMessage logout = await harness.Client.GetAsync(
-            new Uri("/connect/logout", UriKind.Relative));
-        string page = await logout.Content.ReadAsStringAsync();
+        using HttpResponseMessage logout = await harness.Client.GetAsync(new Uri("/connect/logout", UriKind.Relative), TestContext.Current.CancellationToken);
+        string page = await logout.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         // Back-channel delivery must coexist with the front-channel notification page.
         RpRequests(seed).Should().ContainSingle();

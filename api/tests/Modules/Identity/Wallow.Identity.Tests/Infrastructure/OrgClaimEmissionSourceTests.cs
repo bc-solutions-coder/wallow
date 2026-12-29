@@ -37,7 +37,7 @@ public sealed class OrgClaimEmissionSourceTests
         _organizationService.GetOrganizationByIdAsync(orgId, Arg.Any<CancellationToken>())
             .Returns(new OrganizationDto(orgId, "Contoso", null, 3));
 
-        ClientTenantInfo? tenantInfo = await _sut.ResolveAsync(clientId);
+        ClientTenantInfo? tenantInfo = await _sut.ResolveAsync(clientId, TestContext.Current.CancellationToken);
 
         tenantInfo.Should().NotBeNull();
 
@@ -66,7 +66,7 @@ public sealed class OrgClaimEmissionSourceTests
         _organizationService.GetOrganizationByIdAsync(orgId, Arg.Any<CancellationToken>())
             .Returns((OrganizationDto?)null);
 
-        ClientTenantInfo? tenantInfo = await _sut.ResolveAsync(clientId);
+        ClientTenantInfo? tenantInfo = await _sut.ResolveAsync(clientId, TestContext.Current.CancellationToken);
 
         tenantInfo.Should().NotBeNull();
         tenantInfo!.TenantId.Should().Be(orgId);

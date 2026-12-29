@@ -22,16 +22,13 @@ public class PasswordChangedNotificationHandlerTests
             FirstName = "Alice"
         };
 
-        _templateService.RenderAsync("passwordchanged", Arg.Any<object>())
-            .Returns("Your password has been changed.");
+        _templateService.RenderAsync("passwordchanged", Arg.Any<object>(), TestContext.Current.CancellationToken).Returns("Your password has been changed.");
 
         await PasswordChangedNotificationHandler.Handle(@event, _bus, _templateService);
 
-        await _templateService.Received(1).RenderAsync(
-            "passwordchanged",
-            Arg.Is<object>(model =>
+        await _templateService.Received(1).RenderAsync("passwordchanged", Arg.Is<object>(model =>
                 model.GetType().GetProperty("Email")!.GetValue(model)!.ToString() == "user@test.com" &&
-                model.GetType().GetProperty("FirstName")!.GetValue(model)!.ToString() == "Alice"));
+                model.GetType().GetProperty("FirstName")!.GetValue(model)!.ToString() == "Alice"), TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -45,8 +42,7 @@ public class PasswordChangedNotificationHandlerTests
             FirstName = "Alice"
         };
 
-        _templateService.RenderAsync("passwordchanged", Arg.Any<object>())
-            .Returns("Your password has been changed.");
+        _templateService.RenderAsync("passwordchanged", Arg.Any<object>(), TestContext.Current.CancellationToken).Returns("Your password has been changed.");
 
         await PasswordChangedNotificationHandler.Handle(@event, _bus, _templateService);
 

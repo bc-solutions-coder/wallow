@@ -57,7 +57,7 @@ public sealed class AuthAuditServiceTests : IDisposable
 
         await sut.RecordAsync(record, CancellationToken.None);
 
-        List<AuthAuditEntry> entries = await verifyContext.AuthAuditEntries.ToListAsync();
+        List<AuthAuditEntry> entries = await verifyContext.AuthAuditEntries.ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         entries.Should().HaveCount(1);
         entries[0].EventType.Should().Be("LoginSuccess");
         entries[0].UserId.Should().Be(record.UserId);
@@ -81,7 +81,7 @@ public sealed class AuthAuditServiceTests : IDisposable
 
         await sut.RecordAsync(record, CancellationToken.None);
 
-        List<AuthAuditEntry> entries = await verifyContext.AuthAuditEntries.ToListAsync();
+        List<AuthAuditEntry> entries = await verifyContext.AuthAuditEntries.ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         entries.Should().HaveCount(1);
         entries[0].IpAddress.Should().BeNull();
         entries[0].UserAgent.Should().BeNull();
@@ -102,7 +102,7 @@ public sealed class AuthAuditServiceTests : IDisposable
 
         await sut.RecordAsync(record, CancellationToken.None);
 
-        List<AuthAuditEntry> entries = await verifyContext.AuthAuditEntries.ToListAsync();
+        List<AuthAuditEntry> entries = await verifyContext.AuthAuditEntries.ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         entries[0].Id.Should().NotBe(Guid.Empty);
     }
 
@@ -145,7 +145,7 @@ public sealed class AuthAuditServiceTests : IDisposable
             }, CancellationToken.None);
         }
 
-        int count = await verifyContext.AuthAuditEntries.CountAsync();
+        int count = await verifyContext.AuthAuditEntries.CountAsync(cancellationToken: TestContext.Current.CancellationToken);
         count.Should().Be(3);
     }
 
@@ -168,7 +168,7 @@ public sealed class AuthAuditServiceTests : IDisposable
 
         await sut.RecordAsync(record, CancellationToken.None);
 
-        AuthAuditEntry entry = await verifyContext.AuthAuditEntries.SingleAsync();
+        AuthAuditEntry entry = await verifyContext.AuthAuditEntries.SingleAsync(cancellationToken: TestContext.Current.CancellationToken);
         entry.ActorId.Should().Be(record.ActorId);
         entry.UserId.Should().Be(record.UserId);
     }
@@ -186,7 +186,7 @@ public sealed class AuthAuditServiceTests : IDisposable
             OccurredAt = DateTimeOffset.UtcNow
         }, CancellationToken.None);
 
-        AuthAuditEntry entry = await verifyContext.AuthAuditEntries.SingleAsync();
+        AuthAuditEntry entry = await verifyContext.AuthAuditEntries.SingleAsync(cancellationToken: TestContext.Current.CancellationToken);
         entry.ActorId.Should().BeNull();
     }
 

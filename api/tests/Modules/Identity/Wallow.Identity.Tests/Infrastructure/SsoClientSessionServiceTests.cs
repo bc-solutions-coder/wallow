@@ -65,7 +65,7 @@ public sealed class SsoClientSessionServiceTests : IDisposable
         List<string> clients = await _dbContext.SsoSessionClients
             .Where(s => s.Sid == "sid-1")
             .Select(s => s.ClientId)
-            .ToListAsync();
+            .ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         clients.Should().Equal("web");
     }
 
@@ -77,7 +77,7 @@ public sealed class SsoClientSessionServiceTests : IDisposable
         await _sut.RecordAsync("sid-1", "web", userId, CancellationToken.None);
         await _sut.RecordAsync("sid-1", "web", userId, CancellationToken.None);
 
-        int count = await _dbContext.SsoSessionClients.CountAsync(s => s.Sid == "sid-1");
+        int count = await _dbContext.SsoSessionClients.CountAsync(s => s.Sid == "sid-1", cancellationToken: TestContext.Current.CancellationToken);
         count.Should().Be(1);
     }
 
@@ -143,7 +143,7 @@ public sealed class SsoClientSessionServiceTests : IDisposable
 
         await _sut.ForgetAsync("sid-1", CancellationToken.None);
 
-        List<string> remaining = await _dbContext.SsoSessionClients.Select(s => s.Sid).ToListAsync();
+        List<string> remaining = await _dbContext.SsoSessionClients.Select(s => s.Sid).ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         remaining.Should().Equal("sid-2");
     }
 }

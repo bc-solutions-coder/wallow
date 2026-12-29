@@ -2,7 +2,7 @@ using Testcontainers.Redis;
 
 namespace Wallow.Tests.Common.Fixtures;
 
-public class RedisFixture : IAsyncLifetime
+public sealed class RedisFixture : IAsyncLifetime
 {
     private readonly RedisContainer _redis = new RedisBuilder("valkey/valkey:8-alpine")
         .WithCleanUp(true)
@@ -10,13 +10,8 @@ public class RedisFixture : IAsyncLifetime
 
     public string ConnectionString => _redis.GetConnectionString();
 
-    public async Task InitializeAsync() => await _redis.StartAsync();
+    public async ValueTask InitializeAsync() => await _redis.StartAsync();
 
 
-    public async Task DisposeAsync() => await _redis.DisposeAsync();
-}
-
-[CollectionDefinition(nameof(RedisTestCollection))]
-public class RedisTestCollection : ICollectionFixture<RedisFixture>
-{
+    public async ValueTask DisposeAsync() => await _redis.DisposeAsync();
 }

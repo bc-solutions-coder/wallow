@@ -22,7 +22,7 @@ public class MembershipTransitionAuditTests(WallowApiFactory factory) : Identity
         (Guid orgId, Guid userId) = await GivenPendingRequestAsync();
         Guid actorId = Guid.NewGuid();
 
-        await ReviewService.ApproveAsync(orgId, userId, actorId);
+        await ReviewService.ApproveAsync(orgId, userId, actorId, TestContext.Current.CancellationToken);
 
         await ThenAuditedAsync("MembershipApproved", orgId, userId, actorId);
     }
@@ -33,7 +33,7 @@ public class MembershipTransitionAuditTests(WallowApiFactory factory) : Identity
         (Guid orgId, Guid userId) = await GivenPendingRequestAsync();
         Guid actorId = Guid.NewGuid();
 
-        await ReviewService.DenyAsync(orgId, userId, actorId);
+        await ReviewService.DenyAsync(orgId, userId, actorId, TestContext.Current.CancellationToken);
 
         await ThenAuditedAsync("MembershipDenied", orgId, userId, actorId);
     }
@@ -44,7 +44,7 @@ public class MembershipTransitionAuditTests(WallowApiFactory factory) : Identity
         (Guid orgId, Guid userId) = await GivenActiveMemberAsync();
         Guid actorId = Guid.NewGuid();
 
-        await ReviewService.SuspendAsync(orgId, userId, actorId);
+        await ReviewService.SuspendAsync(orgId, userId, actorId, TestContext.Current.CancellationToken);
 
         await ThenAuditedAsync("MembershipSuspended", orgId, userId, actorId);
     }
@@ -54,9 +54,9 @@ public class MembershipTransitionAuditTests(WallowApiFactory factory) : Identity
     {
         (Guid orgId, Guid userId) = await GivenActiveMemberAsync();
         Guid actorId = Guid.NewGuid();
-        await ReviewService.SuspendAsync(orgId, userId, Guid.NewGuid());
+        await ReviewService.SuspendAsync(orgId, userId, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
-        await ReviewService.ReinstateAsync(orgId, userId, actorId);
+        await ReviewService.ReinstateAsync(orgId, userId, actorId, TestContext.Current.CancellationToken);
 
         await ThenAuditedAsync("MembershipReinstated", orgId, userId, actorId);
     }
@@ -69,7 +69,7 @@ public class MembershipTransitionAuditTests(WallowApiFactory factory) : Identity
     {
         (Guid orgId, Guid userId) = await GivenActiveMemberAsync();
 
-        await ReviewService.LeaveAsync(orgId, userId);
+        await ReviewService.LeaveAsync(orgId, userId, TestContext.Current.CancellationToken);
 
         await ThenAuditedAsync("MembershipLeft", orgId, userId, userId);
     }

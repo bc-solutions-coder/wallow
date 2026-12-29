@@ -36,9 +36,10 @@ public class BackchannelLogoutTestFactory : WallowApiFactory
         });
     }
 
-    public override async Task DisposeAsync()
+    public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
+        GC.SuppressFinalize(this);
         _wireMock?.Stop();
         _wireMock?.Dispose();
     }

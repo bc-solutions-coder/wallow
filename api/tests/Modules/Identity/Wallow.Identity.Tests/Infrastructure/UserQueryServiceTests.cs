@@ -90,7 +90,7 @@ public sealed class UserQueryServiceTests : IDisposable
         Guid adminRoleId = await SeedRoleAsync("admin");
         await SeedMembershipAsync(user.Id, _organizationId, adminRoleId);
 
-        UserSearchPageResult result = await _sut.SearchUsersAsync(_organizationId, null, 0, 20);
+        UserSearchPageResult result = await _sut.SearchUsersAsync(_organizationId, null, 0, 20, TestContext.Current.CancellationToken);
 
         result.Items.Should().ContainSingle()
             .Which.Roles.Should().Contain("admin");
@@ -103,7 +103,7 @@ public sealed class UserQueryServiceTests : IDisposable
         Guid adminRoleId = await SeedRoleAsync("admin");
         await SeedMembershipAsync(user.Id, Guid.NewGuid(), adminRoleId);
 
-        UserSearchPageResult result = await _sut.SearchUsersAsync(_organizationId, null, 0, 20);
+        UserSearchPageResult result = await _sut.SearchUsersAsync(_organizationId, null, 0, 20, TestContext.Current.CancellationToken);
 
         // The directory row remains visible, but its roles from another organization do not.
         result.Items.Should().ContainSingle()
@@ -117,9 +117,9 @@ public sealed class UserQueryServiceTests : IDisposable
         Guid adminRoleId = await SeedRoleAsync("admin");
         Membership membership = await SeedMembershipAsync(user.Id, _organizationId, adminRoleId);
         membership.Suspend(Guid.NewGuid(), _timeProvider);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        UserSearchPageResult result = await _sut.SearchUsersAsync(_organizationId, null, 0, 20);
+        UserSearchPageResult result = await _sut.SearchUsersAsync(_organizationId, null, 0, 20, TestContext.Current.CancellationToken);
 
         result.Items.Should().ContainSingle()
             .Which.Roles.Should().BeEmpty();
@@ -135,7 +135,7 @@ public sealed class UserQueryServiceTests : IDisposable
         await SeedMembershipAsync(first.Id, _organizationId, adminRoleId);
         await SeedMembershipAsync(second.Id, _organizationId, userRoleId);
 
-        UserSearchPageResult result = await _sut.SearchUsersAsync(_organizationId, null, 0, 20);
+        UserSearchPageResult result = await _sut.SearchUsersAsync(_organizationId, null, 0, 20, TestContext.Current.CancellationToken);
 
         result.Items.Should().HaveCount(2);
         result.Items.Single(i => i.Id == first.Id).Roles.Should().Contain("admin");

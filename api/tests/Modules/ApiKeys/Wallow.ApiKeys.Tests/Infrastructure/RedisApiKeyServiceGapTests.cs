@@ -43,7 +43,7 @@ public class RedisApiKeyServiceGapTests
 
         RedisApiKeyService service = CreateService();
 
-        ApiKeyCreateResult result = await service.CreateApiKeyAsync("No Expiry Key", userId, tenantId);
+        ApiKeyCreateResult result = await service.CreateApiKeyAsync("No Expiry Key", userId, tenantId, ct: TestContext.Current.CancellationToken);
 
         result.Success.Should().BeTrue();
         result.ApiKey.Should().StartWith("sk_live_");
@@ -60,7 +60,7 @@ public class RedisApiKeyServiceGapTests
 
         RedisApiKeyService service = CreateService();
 
-        ApiKeyCreateResult result = await service.CreateApiKeyAsync("Key", userId, tenantId, scopes: null);
+        ApiKeyCreateResult result = await service.CreateApiKeyAsync("Key", userId, tenantId, scopes: null, ct: TestContext.Current.CancellationToken);
 
         result.Success.Should().BeTrue();
         result.ApiKey.Should().NotBeNullOrEmpty();
@@ -75,8 +75,7 @@ public class RedisApiKeyServiceGapTests
 
         RedisApiKeyService service = CreateService();
 
-        ApiKeyCreateResult result = await service.CreateApiKeyAsync(
-            "Expiring Key", userId, tenantId, _readScope, expiresAt);
+        ApiKeyCreateResult result = await service.CreateApiKeyAsync("Expiring Key", userId, tenantId, _readScope, expiresAt, TestContext.Current.CancellationToken);
 
         result.Success.Should().BeTrue();
 
@@ -97,7 +96,7 @@ public class RedisApiKeyServiceGapTests
 
         RedisApiKeyService service = CreateService();
 
-        await service.CreateApiKeyAsync("Key", userId, tenantId);
+        await service.CreateApiKeyAsync("Key", userId, tenantId, ct: TestContext.Current.CancellationToken);
 
         await _db.Received(1).SetAddAsync(
             Arg.Is<RedisKey>(k => k.ToString() == $"apikeys:user:{userId}"),
@@ -115,7 +114,7 @@ public class RedisApiKeyServiceGapTests
 
         RedisApiKeyService service = CreateService();
 
-        ApiKeyCreateResult result = await service.CreateApiKeyAsync("Key", userId, tenantId);
+        ApiKeyCreateResult result = await service.CreateApiKeyAsync("Key", userId, tenantId, ct: TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
         result.Error.Should().Contain("Failed");
@@ -126,7 +125,7 @@ public class RedisApiKeyServiceGapTests
     {
         RedisApiKeyService service = CreateService();
 
-        ApiKeyValidationResult result = await service.ValidateApiKeyAsync("   ");
+        ApiKeyValidationResult result = await service.ValidateApiKeyAsync("   ", TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeFalse();
         result.Error.Should().Contain("Invalid API key format");
@@ -137,7 +136,7 @@ public class RedisApiKeyServiceGapTests
     {
         RedisApiKeyService service = CreateService();
 
-        ApiKeyValidationResult result = await service.ValidateApiKeyAsync(null!);
+        ApiKeyValidationResult result = await service.ValidateApiKeyAsync(null!, TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeFalse();
         result.Error.Should().Contain("Invalid API key format");
@@ -168,7 +167,7 @@ public class RedisApiKeyServiceGapTests
 
         RedisApiKeyService service = CreateService();
 
-        ApiKeyValidationResult result = await service.ValidateApiKeyAsync("sk_live_somekeydata123456");
+        ApiKeyValidationResult result = await service.ValidateApiKeyAsync("sk_live_somekeydata123456", TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeTrue();
         result.Scopes.Should().Contain("admin");
@@ -199,12 +198,12 @@ public class RedisApiKeyServiceGapTests
 
         RedisApiKeyService service = CreateService();
 
-        ApiKeyValidationResult result = await service.ValidateApiKeyAsync("sk_live_somekeydata123456");
+        ApiKeyValidationResult result = await service.ValidateApiKeyAsync("sk_live_somekeydata123456", TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeTrue();
 
         // Allow fire-and-forget to complete
-        await Task.Delay(100);
+        await Task.Delay(100, TestContext.Current.CancellationToken);
 
         // At least one usage-cache write must have completed.
         await _db.Received().StringSetAsync(
@@ -244,7 +243,7 @@ public class RedisApiKeyServiceGapTests
 
         RedisApiKeyService service = CreateService();
 
-        ApiKeyValidationResult result = await service.ValidateApiKeyAsync("sk_live_somekeydata123456");
+        ApiKeyValidationResult result = await service.ValidateApiKeyAsync("sk_live_somekeydata123456", TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeTrue();
         result.KeyId.Should().Be("key-update-fail");
@@ -272,7 +271,7 @@ public class RedisApiKeyServiceGapTests
 
         RedisApiKeyService service = CreateService();
 
-        IReadOnlyList<ApiKeyMetadata> result = await service.ListApiKeysAsync(userId, tenantId);
+        IReadOnlyList<ApiKeyMetadata> result = await service.ListApiKeysAsync(userId, tenantId, TestContext.Current.CancellationToken);
 
         result.Should().HaveCount(2);
         result[0].Name.Should().Be("New Key");
@@ -290,7 +289,7 @@ public class RedisApiKeyServiceGapTests
 
         RedisApiKeyService service = CreateService();
 
-        IReadOnlyList<ApiKeyMetadata> result = await service.ListApiKeysAsync(userId, tenantId);
+        IReadOnlyList<ApiKeyMetadata> result = await service.ListApiKeysAsync(userId, tenantId, TestContext.Current.CancellationToken);
 
         result.Should().BeEmpty();
     }
@@ -306,7 +305,7 @@ public class RedisApiKeyServiceGapTests
 
         RedisApiKeyService service = CreateService();
 
-        IReadOnlyList<ApiKeyMetadata> result = await service.ListApiKeysAsync(userId, tenantId);
+        IReadOnlyList<ApiKeyMetadata> result = await service.ListApiKeysAsync(userId, tenantId, TestContext.Current.CancellationToken);
 
         result.Should().BeEmpty();
     }
@@ -318,7 +317,7 @@ public class RedisApiKeyServiceGapTests
 
         RedisApiKeyService service = CreateService();
 
-        bool result = await service.RevokeApiKeyAsync("key-1", userId);
+        bool result = await service.RevokeApiKeyAsync("key-1", userId, TestContext.Current.CancellationToken);
 
         result.Should().BeFalse();
         await _apiKeyRepository.DidNotReceive().RevokeAsync(
@@ -340,7 +339,7 @@ public class RedisApiKeyServiceGapTests
         RedisApiKeyService service = CreateService();
 
         string keyId = key.Id.Value.ToString();
-        bool result = await service.RevokeApiKeyAsync(keyId, userId);
+        bool result = await service.RevokeApiKeyAsync(keyId, userId, TestContext.Current.CancellationToken);
 
         result.Should().BeTrue();
 
@@ -371,7 +370,7 @@ public class RedisApiKeyServiceGapTests
 
         RedisApiKeyService service = CreateService();
 
-        bool result = await service.RevokeApiKeyAsync(key.Id.Value.ToString(), userId);
+        bool result = await service.RevokeApiKeyAsync(key.Id.Value.ToString(), userId, TestContext.Current.CancellationToken);
 
         result.Should().BeFalse();
     }
@@ -384,7 +383,7 @@ public class RedisApiKeyServiceGapTests
 
         RedisApiKeyService service = CreateService();
 
-        ApiKeyCreateResult result = await service.CreateApiKeyAsync("Key", userId, tenantId);
+        ApiKeyCreateResult result = await service.CreateApiKeyAsync("Key", userId, tenantId, ct: TestContext.Current.CancellationToken);
 
         result.Success.Should().BeTrue();
         result.Prefix.Should().HaveLength(16);
@@ -399,7 +398,7 @@ public class RedisApiKeyServiceGapTests
 
         RedisApiKeyService service = CreateService();
 
-        ApiKeyCreateResult result = await service.CreateApiKeyAsync("Key", userId, tenantId);
+        ApiKeyCreateResult result = await service.CreateApiKeyAsync("Key", userId, tenantId, ct: TestContext.Current.CancellationToken);
 
         result.Success.Should().BeTrue();
         result.KeyId.Should().NotBeNullOrEmpty();
@@ -425,7 +424,7 @@ public class RedisApiKeyServiceGapTests
 
         RedisApiKeyService service = CreateService();
 
-        ApiKeyValidationResult result = await service.ValidateApiKeyAsync("sk_live_somekeydata123456");
+        ApiKeyValidationResult result = await service.ValidateApiKeyAsync("sk_live_somekeydata123456", TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeTrue();
         result.KeyId.Should().Be(activeKey.Id.Value.ToString());
@@ -449,7 +448,7 @@ public class RedisApiKeyServiceGapTests
 
         RedisApiKeyService service = CreateService();
 
-        ApiKeyValidationResult result = await service.ValidateApiKeyAsync("sk_live_somekeydata123456");
+        ApiKeyValidationResult result = await service.ValidateApiKeyAsync("sk_live_somekeydata123456", TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeFalse();
         result.Error.Should().Be("API key not found");
@@ -472,7 +471,7 @@ public class RedisApiKeyServiceGapTests
 
         RedisApiKeyService service = CreateService();
 
-        ApiKeyValidationResult result = await service.ValidateApiKeyAsync("sk_live_somekeydata123456");
+        ApiKeyValidationResult result = await service.ValidateApiKeyAsync("sk_live_somekeydata123456", TestContext.Current.CancellationToken);
 
         result.IsValid.Should().BeFalse();
         result.Error.Should().Be("API key expired");
@@ -495,7 +494,7 @@ public class RedisApiKeyServiceGapTests
 
         RedisApiKeyService service = CreateService();
 
-        IReadOnlyList<ApiKeyMetadata> result = await service.ListApiKeysAsync(userId, tenantId);
+        IReadOnlyList<ApiKeyMetadata> result = await service.ListApiKeysAsync(userId, tenantId, TestContext.Current.CancellationToken);
 
         result.Should().HaveCount(1);
         ApiKeyMetadata key = result[0];

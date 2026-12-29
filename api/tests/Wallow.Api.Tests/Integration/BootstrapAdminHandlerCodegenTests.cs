@@ -26,7 +26,7 @@ public sealed class BootstrapAdminHandlerCodegenTests(WallowApiFactory factory)
             LastName: "Admin",
             OrganizationName: $"Wizard Org {Guid.NewGuid():N}");
 
-        Result result = await bus.InvokeAsync<Result>(command);
+        Result result = await bus.InvokeAsync<Result>(command, TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeTrue(
             "the setup wizard is the only way into an unseeded installation");

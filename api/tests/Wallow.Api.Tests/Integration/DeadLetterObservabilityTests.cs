@@ -54,8 +54,8 @@ public sealed class DeadLetterObservabilityTests(WallowApiFactory factory)
         using HttpClient client = factory.CreateClient();
 
         // Read the detailed health body even when another check makes the HTTP status unsuccessful.
-        using HttpResponseMessage health = await client.GetAsync("/health");
-        string healthBody = await health.Content.ReadAsStringAsync();
+        using HttpResponseMessage health = await client.GetAsync("/health", TestContext.Current.CancellationToken);
+        string healthBody = await health.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         using JsonDocument healthDocument = JsonDocument.Parse(healthBody);
         JsonElement dlqEntry = healthDocument.RootElement.GetProperty("checks").EnumerateArray()
             .Single(check => check.GetProperty("name").GetString() == "wolverine-dlq");
@@ -65,8 +65,8 @@ public sealed class DeadLetterObservabilityTests(WallowApiFactory factory)
             "a non-empty dead-letter queue is degraded service: visible on /health, but never " +
             "a dead process");
 
-        using HttpResponseMessage ready = await client.GetAsync("/health/ready");
-        string readyBody = await ready.Content.ReadAsStringAsync();
+        using HttpResponseMessage ready = await client.GetAsync("/health/ready", TestContext.Current.CancellationToken);
+        string readyBody = await ready.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         using JsonDocument readyDocument = JsonDocument.Parse(readyBody);
 
         readyDocument.RootElement.GetProperty("checks").EnumerateArray()

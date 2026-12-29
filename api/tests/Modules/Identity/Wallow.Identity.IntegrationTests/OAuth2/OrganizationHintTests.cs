@@ -43,10 +43,8 @@ public sealed class OrganizationHintTests(WallowApiFactory factory)
         Seed seed = await SeedAsync();
         Guid strangerId = await AuthorizationCodeFlowHarness.CreateUserAsync(
             ScopedServices, $"org-hint-stranger-{Guid.NewGuid():N}@wallow.dev", Password);
-        Guid approvalOrganizationId = await AuthorizationCodeFlowHarness.CreateOrganizationAsync(
-            ScopedServices, $"Org Hint Approval {Guid.NewGuid():N}", strangerId);
-        await ScopedServices.GetRequiredService<IOrganizationService>().UpdateEnrollmentAsync(
-            approvalOrganizationId, EnrollmentPolicy.RequestApproval, null, null, strangerId);
+        Guid approvalOrganizationId = await AuthorizationCodeFlowHarness.CreateOrganizationAsync(ScopedServices, $"Org Hint Approval {Guid.NewGuid():N}", strangerId, TestContext.Current.CancellationToken);
+        await ScopedServices.GetRequiredService<IOrganizationService>().UpdateEnrollmentAsync(approvalOrganizationId, EnrollmentPolicy.RequestApproval, null, null, strangerId, TestContext.Current.CancellationToken);
 
         using AuthorizationCodeFlowHarness harness = new(Factory);
         await harness.SignInAsync(seed.Email, Password);
@@ -64,8 +62,7 @@ public sealed class OrganizationHintTests(WallowApiFactory factory)
         Seed seed = await SeedAsync();
         Guid strangerId = await AuthorizationCodeFlowHarness.CreateUserAsync(
             ScopedServices, $"org-hint-closed-{Guid.NewGuid():N}@wallow.dev", Password);
-        Guid inviteOnlyOrganizationId = await AuthorizationCodeFlowHarness.CreateOrganizationAsync(
-            ScopedServices, $"Org Hint Closed {Guid.NewGuid():N}", strangerId);
+        Guid inviteOnlyOrganizationId = await AuthorizationCodeFlowHarness.CreateOrganizationAsync(ScopedServices, $"Org Hint Closed {Guid.NewGuid():N}", strangerId, TestContext.Current.CancellationToken);
 
         using AuthorizationCodeFlowHarness harness = new(Factory);
         await harness.SignInAsync(seed.Email, Password);

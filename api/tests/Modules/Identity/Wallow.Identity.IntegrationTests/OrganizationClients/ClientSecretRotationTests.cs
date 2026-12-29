@@ -21,12 +21,10 @@ public class ClientSecretRotationTests(WallowApiFactory factory) : OrganizationC
         (string clientId, string oldSecret) = await RegisterServiceAccountAsync(orgId, "Nightly sync");
         (await ClientCredentialsAsync(clientId, oldSecret)).StatusCode.Should().Be(HttpStatusCode.OK);
 
-        HttpResponseMessage response = await Client.PostAsJsonAsync(
-            $"/identity/organizations/{orgId}/clients/{clientId}/rotate-secret",
-            new { revokeActiveTokens = false });
+        HttpResponseMessage response = await Client.PostAsJsonAsync($"/identity/organizations/{orgId}/clients/{clientId}/rotate-secret", new { revokeActiveTokens = false }, cancellationToken: TestContext.Current.CancellationToken);
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
-        JsonElement body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        JsonElement body = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken);
         string newSecret = body.GetProperty("clientSecret").GetString()!;
         newSecret.Should().NotBeNullOrEmpty().And.NotBe(oldSecret);
         body.GetProperty("client").GetProperty("clientId").GetString().Should().Be(clientId);
@@ -37,8 +35,8 @@ public class ClientSecretRotationTests(WallowApiFactory factory) : OrganizationC
         (await ClientCredentialsAsync(clientId, newSecret)).StatusCode.Should().Be(HttpStatusCode.OK);
 
         // The client read response must not repeat the new secret.
-        HttpResponseMessage read = await Client.GetAsync($"/identity/organizations/{orgId}/clients/{clientId}");
-        string readBody = await read.Content.ReadAsStringAsync();
+        HttpResponseMessage read = await Client.GetAsync($"/identity/organizations/{orgId}/clients/{clientId}", TestContext.Current.CancellationToken);
+        string readBody = await read.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         readBody.Should().NotContain(newSecret).And.NotContain("clientSecret");
     }
 
@@ -84,7 +82,7 @@ public class ClientSecretRotationTests(WallowApiFactory factory) : OrganizationC
         await ActAsEnrolledAsync(orgId, "manager");
         (string clientId, string oldSecret) = await RegisterServiceAccountAsync(orgId, "Nightly sync");
         HttpResponseMessage minted = await ClientCredentialsAsync(clientId, oldSecret);
-        string accessToken = (await minted.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("access_token").GetString()!;
+        string accessToken = (await minted.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken)).GetProperty("access_token").GetString()!;
         (await BearerCallAsync(accessToken)).StatusCode.Should().Be(HttpStatusCode.OK, "the token is good until it is revoked");
 
         await RotateAsync(orgId, clientId, revokeActiveTokens: true);
@@ -99,7 +97,7 @@ public class ClientSecretRotationTests(WallowApiFactory factory) : OrganizationC
         await ActAsEnrolledAsync(orgId, "manager");
         (string clientId, string oldSecret) = await RegisterServiceAccountAsync(orgId, "Nightly sync");
         HttpResponseMessage minted = await ClientCredentialsAsync(clientId, oldSecret);
-        string accessToken = (await minted.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("access_token").GetString()!;
+        string accessToken = (await minted.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken)).GetProperty("access_token").GetString()!;
 
         await RotateAsync(orgId, clientId, revokeActiveTokens: false);
 
@@ -152,15 +150,11 @@ public class ClientSecretRotationTests(WallowApiFactory factory) : OrganizationC
 
         Guid otherOrg = await OrganizationOwnedBySomeoneElseAsync("Rotation Other Org");
         await ActAsEnrolledAsync(otherOrg, "manager");
-        HttpResponseMessage crossOrg = await Client.PostAsJsonAsync(
-            $"/identity/organizations/{otherOrg}/clients/{clientId}/rotate-secret",
-            new { revokeActiveTokens = false });
+        HttpResponseMessage crossOrg = await Client.PostAsJsonAsync($"/identity/organizations/{otherOrg}/clients/{clientId}/rotate-secret", new { revokeActiveTokens = false }, cancellationToken: TestContext.Current.CancellationToken);
         crossOrg.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
         await ActAsEnrolledAsync(ownerOrg, "user");
-        HttpResponseMessage asMember = await Client.PostAsJsonAsync(
-            $"/identity/organizations/{ownerOrg}/clients/{clientId}/rotate-secret",
-            new { revokeActiveTokens = false });
+        HttpResponseMessage asMember = await Client.PostAsJsonAsync($"/identity/organizations/{ownerOrg}/clients/{clientId}/rotate-secret", new { revokeActiveTokens = false }, cancellationToken: TestContext.Current.CancellationToken);
         asMember.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 }

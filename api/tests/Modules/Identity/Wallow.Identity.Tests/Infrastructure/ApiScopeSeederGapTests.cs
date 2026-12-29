@@ -35,9 +35,9 @@ public sealed class ApiScopeSeederGapTests : IDisposable
     [Fact]
     public async Task SeedAsync_WhenEmpty_SeedsExactlyTwentyOneScopes()
     {
-        await _seeder.SeedAsync(_dbContext);
+        await _seeder.SeedAsync(_dbContext, TestContext.Current.CancellationToken);
 
-        int count = await _dbContext.ApiScopes.IgnoreQueryFilters().CountAsync();
+        int count = await _dbContext.ApiScopes.IgnoreQueryFilters().CountAsync(cancellationToken: TestContext.Current.CancellationToken);
         count.Should().Be(21);
     }
 
@@ -48,19 +48,19 @@ public sealed class ApiScopeSeederGapTests : IDisposable
         ApiScope existingScope = ApiScope.Create("users.read", "Read Users", "Identity",
             "Access to read user profiles and data", isDefault: true);
         _dbContext.ApiScopes.Add(existingScope);
-        await _dbContext.SaveChangesAsync();
-        int preCount = await _dbContext.ApiScopes.IgnoreQueryFilters().CountAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        int preCount = await _dbContext.ApiScopes.IgnoreQueryFilters().CountAsync(cancellationToken: TestContext.Current.CancellationToken);
         preCount.Should().Be(1);
 
-        await _seeder.SeedAsync(_dbContext);
+        await _seeder.SeedAsync(_dbContext, TestContext.Current.CancellationToken);
 
-        int totalCount = await _dbContext.ApiScopes.IgnoreQueryFilters().CountAsync();
+        int totalCount = await _dbContext.ApiScopes.IgnoreQueryFilters().CountAsync(cancellationToken: TestContext.Current.CancellationToken);
         totalCount.Should().Be(21);
 
 
         int usersReadCount = await _dbContext.ApiScopes
             .IgnoreQueryFilters()
-            .CountAsync(s => s.Code == "users.read");
+            .CountAsync(s => s.Code == "users.read", cancellationToken: TestContext.Current.CancellationToken);
         usersReadCount.Should().Be(1);
     }
 
@@ -74,23 +74,23 @@ public sealed class ApiScopeSeederGapTests : IDisposable
             "Access to read user profiles and data", isDefault: true));
         _dbContext.ApiScopes.Add(ApiScope.Create("notifications.read", "Read Notifications", "Notifications",
             "Access to read notifications"));
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        await _seeder.SeedAsync(_dbContext);
+        await _seeder.SeedAsync(_dbContext, TestContext.Current.CancellationToken);
 
-        int totalCount = await _dbContext.ApiScopes.IgnoreQueryFilters().CountAsync();
+        int totalCount = await _dbContext.ApiScopes.IgnoreQueryFilters().CountAsync(cancellationToken: TestContext.Current.CancellationToken);
         totalCount.Should().Be(21);
     }
 
     [Fact]
     public async Task SeedAsync_SeedsAllExpectedScopeCodes()
     {
-        await _seeder.SeedAsync(_dbContext);
+        await _seeder.SeedAsync(_dbContext, TestContext.Current.CancellationToken);
 
         List<string> codes = await _dbContext.ApiScopes
             .IgnoreQueryFilters()
             .Select(s => s.Code)
-            .ToListAsync();
+            .ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         codes.Should().BeEquivalentTo([
             "users.read",
@@ -120,13 +120,13 @@ public sealed class ApiScopeSeederGapTests : IDisposable
     [Fact]
     public async Task SeedAsync_SeedsAllExpectedCategories()
     {
-        await _seeder.SeedAsync(_dbContext);
+        await _seeder.SeedAsync(_dbContext, TestContext.Current.CancellationToken);
 
         List<string> categories = await _dbContext.ApiScopes
             .IgnoreQueryFilters()
             .Select(s => s.Category)
             .Distinct()
-            .ToListAsync();
+            .ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         categories.Should().BeEquivalentTo([
             "Identity", "Storage", "Notifications", "Configuration", "Inquiries", "Platform"
@@ -136,12 +136,12 @@ public sealed class ApiScopeSeederGapTests : IDisposable
     [Fact]
     public async Task SeedAsync_NonDefaultScopes_HaveIsDefaultFalse()
     {
-        await _seeder.SeedAsync(_dbContext);
+        await _seeder.SeedAsync(_dbContext, TestContext.Current.CancellationToken);
 
         List<ApiScope> nonDefaultScopes = await _dbContext.ApiScopes
             .IgnoreQueryFilters()
             .Where(s => !s.IsDefault)
-            .ToListAsync();
+            .ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         nonDefaultScopes.Should().NotBeEmpty();
         nonDefaultScopes.Select(s => s.Code).Should().Contain("webhooks.manage");
@@ -150,9 +150,9 @@ public sealed class ApiScopeSeederGapTests : IDisposable
     [Fact]
     public async Task SeedAsync_AllScopes_HaveDescriptions()
     {
-        await _seeder.SeedAsync(_dbContext);
+        await _seeder.SeedAsync(_dbContext, TestContext.Current.CancellationToken);
 
-        List<ApiScope> scopes = await _dbContext.ApiScopes.IgnoreQueryFilters().ToListAsync();
+        List<ApiScope> scopes = await _dbContext.ApiScopes.IgnoreQueryFilters().ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         scopes.Should().AllSatisfy(s => s.Description.Should().NotBeNullOrWhiteSpace());
     }
@@ -160,9 +160,9 @@ public sealed class ApiScopeSeederGapTests : IDisposable
     [Fact]
     public async Task SeedAsync_AllScopes_HaveDisplayNames()
     {
-        await _seeder.SeedAsync(_dbContext);
+        await _seeder.SeedAsync(_dbContext, TestContext.Current.CancellationToken);
 
-        List<ApiScope> scopes = await _dbContext.ApiScopes.IgnoreQueryFilters().ToListAsync();
+        List<ApiScope> scopes = await _dbContext.ApiScopes.IgnoreQueryFilters().ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         scopes.Should().AllSatisfy(s => s.DisplayName.Should().NotBeNullOrWhiteSpace());
     }
@@ -173,7 +173,7 @@ public sealed class ApiScopeSeederGapTests : IDisposable
         using CancellationTokenSource cts = new();
         await _seeder.SeedAsync(_dbContext, cts.Token);
 
-        int count = await _dbContext.ApiScopes.IgnoreQueryFilters().CountAsync();
+        int count = await _dbContext.ApiScopes.IgnoreQueryFilters().CountAsync(cancellationToken: TestContext.Current.CancellationToken);
         count.Should().Be(21);
     }
 

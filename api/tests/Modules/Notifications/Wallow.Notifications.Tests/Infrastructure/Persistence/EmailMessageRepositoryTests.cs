@@ -44,9 +44,9 @@ public sealed class EmailMessageRepositoryTests : RepositoryTestBase
         EmailMessage message = CreateEmailMessage();
 
         _repository.Add(message);
-        await Context.SaveChangesAsync();
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        EmailMessage? result = await Context.EmailMessages.FindAsync(message.Id);
+        EmailMessage? result = await Context.EmailMessages.FindAsync(new object?[] { message.Id }, TestContext.Current.CancellationToken);
         result.Should().NotBeNull();
         result!.Status.Should().Be(EmailStatus.Pending);
     }
@@ -58,9 +58,9 @@ public sealed class EmailMessageRepositoryTests : RepositoryTestBase
         _repository.Add(CreateEmailMessage());
         _repository.Add(CreateEmailMessage(status: EmailStatus.Sent));
         _repository.Add(CreateEmailMessage(status: EmailStatus.Failed));
-        await Context.SaveChangesAsync();
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        IReadOnlyList<EmailMessage> result = await _repository.GetPendingAsync(10);
+        IReadOnlyList<EmailMessage> result = await _repository.GetPendingAsync(10, TestContext.Current.CancellationToken);
 
         result.Should().HaveCount(2);
         result.Should().OnlyContain(m => m.Status == EmailStatus.Pending);
@@ -74,9 +74,9 @@ public sealed class EmailMessageRepositoryTests : RepositoryTestBase
             _repository.Add(CreateEmailMessage());
         }
 
-        await Context.SaveChangesAsync();
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        IReadOnlyList<EmailMessage> result = await _repository.GetPendingAsync(3);
+        IReadOnlyList<EmailMessage> result = await _repository.GetPendingAsync(3, TestContext.Current.CancellationToken);
 
         result.Should().HaveCount(3);
     }
@@ -85,9 +85,9 @@ public sealed class EmailMessageRepositoryTests : RepositoryTestBase
     public async Task GetPendingAsync_WhenNoPending_ReturnsEmpty()
     {
         _repository.Add(CreateEmailMessage(status: EmailStatus.Sent));
-        await Context.SaveChangesAsync();
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        IReadOnlyList<EmailMessage> result = await _repository.GetPendingAsync(10);
+        IReadOnlyList<EmailMessage> result = await _repository.GetPendingAsync(10, TestContext.Current.CancellationToken);
 
         result.Should().BeEmpty();
     }
@@ -99,9 +99,9 @@ public sealed class EmailMessageRepositoryTests : RepositoryTestBase
         _repository.Add(failed);
         _repository.Add(CreateEmailMessage());
         _repository.Add(CreateEmailMessage(status: EmailStatus.Sent));
-        await Context.SaveChangesAsync();
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        IReadOnlyList<EmailMessage> result = await _repository.GetFailedRetryableAsync(maxRetries: 3, limit: 10);
+        IReadOnlyList<EmailMessage> result = await _repository.GetFailedRetryableAsync(maxRetries: 3, limit: 10, cancellationToken: TestContext.Current.CancellationToken);
 
         result.Should().HaveCount(1);
         result[0].Status.Should().Be(EmailStatus.Failed);
@@ -117,9 +117,9 @@ public sealed class EmailMessageRepositoryTests : RepositoryTestBase
         message.MarkAsFailed("fail3", TimeProvider.System);
         message.ClearDomainEvents();
         _repository.Add(message);
-        await Context.SaveChangesAsync();
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        IReadOnlyList<EmailMessage> result = await _repository.GetFailedRetryableAsync(maxRetries: 3, limit: 10);
+        IReadOnlyList<EmailMessage> result = await _repository.GetFailedRetryableAsync(maxRetries: 3, limit: 10, cancellationToken: TestContext.Current.CancellationToken);
 
         result.Should().BeEmpty();
     }
@@ -132,9 +132,9 @@ public sealed class EmailMessageRepositoryTests : RepositoryTestBase
             _repository.Add(CreateEmailMessage(status: EmailStatus.Failed));
         }
 
-        await Context.SaveChangesAsync();
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        IReadOnlyList<EmailMessage> result = await _repository.GetFailedRetryableAsync(maxRetries: 3, limit: 2);
+        IReadOnlyList<EmailMessage> result = await _repository.GetFailedRetryableAsync(maxRetries: 3, limit: 2, cancellationToken: TestContext.Current.CancellationToken);
 
         result.Should().HaveCount(2);
     }
@@ -145,9 +145,9 @@ public sealed class EmailMessageRepositoryTests : RepositoryTestBase
         EmailMessage message = CreateEmailMessage();
         _repository.Add(message);
 
-        await _repository.SaveChangesAsync();
+        await _repository.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        EmailMessage? result = await Context.EmailMessages.FindAsync(message.Id);
+        EmailMessage? result = await Context.EmailMessages.FindAsync(new object?[] { message.Id }, TestContext.Current.CancellationToken);
         result.Should().NotBeNull();
     }
 }

@@ -30,9 +30,9 @@ public sealed class TenantPushConfigurationRepositoryTests : RepositoryTestBase
     {
         TenantPushConfiguration config = CreateConfiguration(platform: PushPlatform.Fcm);
 
-        await _repository.UpsertAsync(config);
+        await _repository.UpsertAsync(config, TestContext.Current.CancellationToken);
 
-        TenantPushConfiguration? result = await _repository.GetAsync();
+        TenantPushConfiguration? result = await _repository.GetAsync(TestContext.Current.CancellationToken);
         result.Should().NotBeNull();
         result!.Platform.Should().Be(PushPlatform.Fcm);
     }
@@ -41,12 +41,12 @@ public sealed class TenantPushConfigurationRepositoryTests : RepositoryTestBase
     public async Task UpsertAsync_UpdatesExistingConfiguration()
     {
         TenantPushConfiguration config = CreateConfiguration(credentials: "original");
-        await _repository.UpsertAsync(config);
+        await _repository.UpsertAsync(config, TestContext.Current.CancellationToken);
 
         config.UpdateCredentials("updated", TimeProvider.System);
-        await _repository.UpsertAsync(config);
+        await _repository.UpsertAsync(config, TestContext.Current.CancellationToken);
 
-        TenantPushConfiguration? result = await _repository.GetAsync();
+        TenantPushConfiguration? result = await _repository.GetAsync(TestContext.Current.CancellationToken);
         result.Should().NotBeNull();
         result!.EncryptedCredentials.Should().Be("updated");
     }
@@ -54,7 +54,7 @@ public sealed class TenantPushConfigurationRepositoryTests : RepositoryTestBase
     [Fact]
     public async Task GetAsync_WhenNoConfigurations_ReturnsNull()
     {
-        TenantPushConfiguration? result = await _repository.GetAsync();
+        TenantPushConfiguration? result = await _repository.GetAsync(TestContext.Current.CancellationToken);
 
         result.Should().BeNull();
     }
@@ -62,10 +62,10 @@ public sealed class TenantPushConfigurationRepositoryTests : RepositoryTestBase
     [Fact]
     public async Task GetByPlatformAsync_ReturnsMatchingPlatform()
     {
-        await _repository.UpsertAsync(CreateConfiguration(platform: PushPlatform.Fcm, credentials: "fcm-creds"));
-        await _repository.UpsertAsync(CreateConfiguration(platform: PushPlatform.Apns, credentials: "apns-creds"));
+        await _repository.UpsertAsync(CreateConfiguration(platform: PushPlatform.Fcm, credentials: "fcm-creds"), TestContext.Current.CancellationToken);
+        await _repository.UpsertAsync(CreateConfiguration(platform: PushPlatform.Apns, credentials: "apns-creds"), TestContext.Current.CancellationToken);
 
-        TenantPushConfiguration? result = await _repository.GetByPlatformAsync(PushPlatform.Apns);
+        TenantPushConfiguration? result = await _repository.GetByPlatformAsync(PushPlatform.Apns, TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         result!.Platform.Should().Be(PushPlatform.Apns);
@@ -75,7 +75,7 @@ public sealed class TenantPushConfigurationRepositoryTests : RepositoryTestBase
     [Fact]
     public async Task GetByPlatformAsync_WhenNotFound_ReturnsNull()
     {
-        TenantPushConfiguration? result = await _repository.GetByPlatformAsync(PushPlatform.Fcm);
+        TenantPushConfiguration? result = await _repository.GetByPlatformAsync(PushPlatform.Fcm, TestContext.Current.CancellationToken);
 
         result.Should().BeNull();
     }
@@ -85,13 +85,13 @@ public sealed class TenantPushConfigurationRepositoryTests : RepositoryTestBase
     [Fact(Skip = "ExecuteDeleteAsync is not supported by EF Core InMemory provider")]
     public async Task DeleteByPlatformAsync_RemovesConfiguration()
     {
-        await _repository.UpsertAsync(CreateConfiguration(platform: PushPlatform.Fcm));
-        await _repository.UpsertAsync(CreateConfiguration(platform: PushPlatform.Apns));
+        await _repository.UpsertAsync(CreateConfiguration(platform: PushPlatform.Fcm), TestContext.Current.CancellationToken);
+        await _repository.UpsertAsync(CreateConfiguration(platform: PushPlatform.Apns), TestContext.Current.CancellationToken);
 
-        await _repository.DeleteByPlatformAsync(PushPlatform.Fcm);
+        await _repository.DeleteByPlatformAsync(PushPlatform.Fcm, TestContext.Current.CancellationToken);
 
-        TenantPushConfiguration? deleted = await _repository.GetByPlatformAsync(PushPlatform.Fcm);
-        TenantPushConfiguration? remaining = await _repository.GetByPlatformAsync(PushPlatform.Apns);
+        TenantPushConfiguration? deleted = await _repository.GetByPlatformAsync(PushPlatform.Fcm, TestContext.Current.CancellationToken);
+        TenantPushConfiguration? remaining = await _repository.GetByPlatformAsync(PushPlatform.Apns, TestContext.Current.CancellationToken);
 
         deleted.Should().BeNull();
         remaining.Should().NotBeNull();

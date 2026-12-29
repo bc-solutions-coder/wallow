@@ -32,11 +32,10 @@ public class InvitationTenantReachTests(WallowApiFactory factory) : IdentityInte
 
         // Send verification without authentication headers.
         using HttpClient anonymous = Factory.CreateClient();
-        HttpResponseMessage response = await anonymous.GetAsync(
-            $"/identity/invitations/verify/{invitation.Token}");
+        HttpResponseMessage response = await anonymous.GetAsync($"/identity/invitations/verify/{invitation.Token}", TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        InvitationRow? row = await response.Content.ReadFromJsonAsync<InvitationRow>();
+        InvitationRow? row = await response.Content.ReadFromJsonAsync<InvitationRow>(cancellationToken: TestContext.Current.CancellationToken);
         row.Should().NotBeNull();
         row!.Email.Should().Be(email);
     }
@@ -52,15 +51,14 @@ public class InvitationTenantReachTests(WallowApiFactory factory) : IdentityInte
 
         SetTestUser(userId.ToString());
         SetTestTenant(currentOrgId);
-        HttpResponseMessage response = await Client.PostAsJsonAsync(
-            $"/identity/invitations/{invitation.Token}/accept", new { });
+        HttpResponseMessage response = await Client.PostAsJsonAsync($"/identity/invitations/{invitation.Token}/accept", new { }, cancellationToken: TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
-        Membership? membership = await Memberships.GetAsync(userId, invitingOrgId);
+        Membership? membership = await Memberships.GetAsync(userId, invitingOrgId, TestContext.Current.CancellationToken);
         membership.Should().NotBeNull();
         membership!.Status.Should().Be(MembershipStatus.Active);
-        (await Memberships.GetAsync(userId, currentOrgId)).Should().BeNull();
+        (await Memberships.GetAsync(userId, currentOrgId, TestContext.Current.CancellationToken)).Should().BeNull();
     }
 
     [Fact]
@@ -75,11 +73,11 @@ public class InvitationTenantReachTests(WallowApiFactory factory) : IdentityInte
             Guid.NewGuid(), $"invited-{Guid.NewGuid():N}@wallow.dev");
 
         DbContext.SetTenant(default);
-        await ScopedServices.GetRequiredService<IInvitationService>().CleanupExpiredAsync();
+        await ScopedServices.GetRequiredService<IInvitationService>().CleanupExpiredAsync(TestContext.Current.CancellationToken);
 
-        (await Invitations.GetByTokenAsync(inOrgA.Token))!.Status.Should().Be(InvitationStatus.Expired);
-        (await Invitations.GetByTokenAsync(inOrgB.Token))!.Status.Should().Be(InvitationStatus.Expired);
-        (await Invitations.GetByTokenAsync(live.Token))!.Status.Should().Be(InvitationStatus.Pending);
+        (await Invitations.GetByTokenAsync(inOrgA.Token, TestContext.Current.CancellationToken))!.Status.Should().Be(InvitationStatus.Expired);
+        (await Invitations.GetByTokenAsync(inOrgB.Token, TestContext.Current.CancellationToken))!.Status.Should().Be(InvitationStatus.Expired);
+        (await Invitations.GetByTokenAsync(live.Token, TestContext.Current.CancellationToken))!.Status.Should().Be(InvitationStatus.Pending);
     }
 
     /// <summary>

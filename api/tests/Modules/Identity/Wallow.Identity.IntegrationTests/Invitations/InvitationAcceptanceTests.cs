@@ -36,7 +36,7 @@ public class InvitationAcceptanceTests(WallowApiFactory factory) : IdentityInteg
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
-        Membership? membership = await Memberships.GetAsync(userId, invitingOrgId);
+        Membership? membership = await Memberships.GetAsync(userId, invitingOrgId, TestContext.Current.CancellationToken);
         membership.Should().NotBeNull();
         membership!.Status.Should().Be(MembershipStatus.Active);
         membership.OrganizationId.Value.Should().Be(invitingOrgId);
@@ -59,7 +59,7 @@ public class InvitationAcceptanceTests(WallowApiFactory factory) : IdentityInteg
         HttpResponseMessage response = await AcceptAsync(invitation.Token, userId);
 
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
-        (await Memberships.GetAsync(userId, invitingOrgId)).Should().BeNull();
+        (await Memberships.GetAsync(userId, invitingOrgId, TestContext.Current.CancellationToken)).Should().BeNull();
 
         // Acceptance of an expired token must also mark its invitation expired.
         Invitation lapsed = await ReReadAsync(invitation.Token);
@@ -78,7 +78,7 @@ public class InvitationAcceptanceTests(WallowApiFactory factory) : IdentityInteg
         HttpResponseMessage response = await AcceptAsync(invitation.Token, userId);
 
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
-        (await Memberships.GetAsync(userId, invitingOrgId)).Should().BeNull();
+        (await Memberships.GetAsync(userId, invitingOrgId, TestContext.Current.CancellationToken)).Should().BeNull();
 
         Invitation unspent = await ReReadAsync(invitation.Token);
         unspent.Status.Should().Be(InvitationStatus.Pending);
@@ -96,7 +96,7 @@ public class InvitationAcceptanceTests(WallowApiFactory factory) : IdentityInteg
         HttpResponseMessage response = await AcceptAsync(invitation.Token, userId);
 
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
-        (await Memberships.GetAsync(userId, invitingOrgId)).Should().BeNull();
+        (await Memberships.GetAsync(userId, invitingOrgId, TestContext.Current.CancellationToken)).Should().BeNull();
 
         Invitation unspent = await ReReadAsync(invitation.Token);
         unspent.Status.Should().Be(InvitationStatus.Pending);

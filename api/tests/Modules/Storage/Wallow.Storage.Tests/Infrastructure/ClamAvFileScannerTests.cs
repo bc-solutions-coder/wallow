@@ -22,7 +22,7 @@ public sealed class ClamAvFileScannerTests
         byte[] content = "clean file content"u8.ToArray();
         using MemoryStream stream = new MemoryStream(content);
 
-        FileScanResult result = await scanner.ScanAsync(stream, "clean.txt");
+        FileScanResult result = await scanner.ScanAsync(stream, "clean.txt", TestContext.Current.CancellationToken);
         await server.WaitForCompletionAsync();
 
         result.IsClean.Should().BeTrue();
@@ -38,7 +38,7 @@ public sealed class ClamAvFileScannerTests
         byte[] content = "infected content"u8.ToArray();
         using MemoryStream stream = new MemoryStream(content);
 
-        FileScanResult result = await scanner.ScanAsync(stream, "virus.exe");
+        FileScanResult result = await scanner.ScanAsync(stream, "virus.exe", TestContext.Current.CancellationToken);
         await server.WaitForCompletionAsync();
 
         result.IsClean.Should().BeFalse();
@@ -54,7 +54,7 @@ public sealed class ClamAvFileScannerTests
         byte[] content = "some content"u8.ToArray();
         using MemoryStream stream = new MemoryStream(content);
 
-        FileScanResult result = await scanner.ScanAsync(stream, "mystery.bin");
+        FileScanResult result = await scanner.ScanAsync(stream, "mystery.bin", TestContext.Current.CancellationToken);
         await server.WaitForCompletionAsync();
 
         result.IsClean.Should().BeFalse();
@@ -111,7 +111,7 @@ public sealed class ClamAvFileScannerTests
 
         using MemoryStream stream = new MemoryStream([]);
 
-        FileScanResult result = await scanner.ScanAsync(stream, "empty.txt");
+        FileScanResult result = await scanner.ScanAsync(stream, "empty.txt", TestContext.Current.CancellationToken);
         await server.WaitForCompletionAsync();
 
         result.IsClean.Should().BeTrue();
@@ -129,7 +129,7 @@ public sealed class ClamAvFileScannerTests
         RandomNumberGenerator.Fill(content);
         using MemoryStream stream = new MemoryStream(content);
 
-        FileScanResult result = await scanner.ScanAsync(stream, "exact-chunk.bin");
+        FileScanResult result = await scanner.ScanAsync(stream, "exact-chunk.bin", TestContext.Current.CancellationToken);
         await server.WaitForCompletionAsync();
 
         result.IsClean.Should().BeTrue();
@@ -146,7 +146,7 @@ public sealed class ClamAvFileScannerTests
         byte[] content = "bad"u8.ToArray();
         using MemoryStream stream = new MemoryStream(content);
 
-        FileScanResult result = await scanner.ScanAsync(stream, "no-colon.bin");
+        FileScanResult result = await scanner.ScanAsync(stream, "no-colon.bin", TestContext.Current.CancellationToken);
         await server.WaitForCompletionAsync();
 
         result.IsClean.Should().BeFalse();
@@ -163,7 +163,7 @@ public sealed class ClamAvFileScannerTests
         byte[] content = "content"u8.ToArray();
         using MemoryStream stream = new MemoryStream(content);
 
-        FileScanResult result = await scanner.ScanAsync(stream, "lower-ok.txt");
+        FileScanResult result = await scanner.ScanAsync(stream, "lower-ok.txt", TestContext.Current.CancellationToken);
         await server.WaitForCompletionAsync();
 
         result.IsClean.Should().BeTrue();
@@ -178,7 +178,7 @@ public sealed class ClamAvFileScannerTests
         byte[] content = "content"u8.ToArray();
         using MemoryStream stream = new MemoryStream(content);
 
-        FileScanResult result = await scanner.ScanAsync(stream, "case-found.bin");
+        FileScanResult result = await scanner.ScanAsync(stream, "case-found.bin", TestContext.Current.CancellationToken);
         await server.WaitForCompletionAsync();
 
         result.IsClean.Should().BeFalse();
@@ -194,7 +194,7 @@ public sealed class ClamAvFileScannerTests
         byte[] content = "content"u8.ToArray();
         using MemoryStream stream = new MemoryStream(content);
 
-        FileScanResult result = await scanner.ScanAsync(stream, "trimmed.txt");
+        FileScanResult result = await scanner.ScanAsync(stream, "trimmed.txt", TestContext.Current.CancellationToken);
         await server.WaitForCompletionAsync();
 
         result.IsClean.Should().BeTrue();
@@ -210,7 +210,7 @@ public sealed class ClamAvFileScannerTests
         byte[] content = "data"u8.ToArray();
         using MemoryStream stream = new MemoryStream(content);
 
-        FileScanResult result = await scanner.ScanAsync(stream, "edge.bin");
+        FileScanResult result = await scanner.ScanAsync(stream, "edge.bin", TestContext.Current.CancellationToken);
         await server.WaitForCompletionAsync();
 
         result.IsClean.Should().BeFalse();
@@ -228,7 +228,7 @@ public sealed class ClamAvFileScannerTests
         RandomNumberGenerator.Fill(largeContent);
         using MemoryStream stream = new MemoryStream(largeContent);
 
-        FileScanResult result = await scanner.ScanAsync(stream, "large-file.bin");
+        FileScanResult result = await scanner.ScanAsync(stream, "large-file.bin", TestContext.Current.CancellationToken);
         await server.WaitForCompletionAsync();
 
         result.IsClean.Should().BeTrue();
@@ -245,7 +245,7 @@ public sealed class ClamAvFileScannerTests
         byte[] content = "data"u8.ToArray();
         using MemoryStream stream = new MemoryStream(content);
 
-        FileScanResult result = await scanner.ScanAsync(stream, "no-space-found.bin");
+        FileScanResult result = await scanner.ScanAsync(stream, "no-space-found.bin", TestContext.Current.CancellationToken);
         await server.WaitForCompletionAsync();
 
         result.IsClean.Should().BeFalse();
@@ -262,7 +262,7 @@ public sealed class ClamAvFileScannerTests
         byte[] content = "data"u8.ToArray();
         using MemoryStream stream = new MemoryStream(content);
 
-        FileScanResult result = await scanner.ScanAsync(stream, "too-large.bin");
+        FileScanResult result = await scanner.ScanAsync(stream, "too-large.bin", TestContext.Current.CancellationToken);
         await server.WaitForCompletionAsync();
 
         result.IsClean.Should().BeFalse();
@@ -280,7 +280,7 @@ public sealed class ClamAvFileScannerTests
         byte[] content = "data"u8.ToArray();
         using MemoryStream stream = new MemoryStream(content);
 
-        FileScanResult result = await scanner.ScanAsync(stream, "empty-response.bin");
+        FileScanResult result = await scanner.ScanAsync(stream, "empty-response.bin", TestContext.Current.CancellationToken);
         await server.WaitForCompletionAsync();
 
         result.IsClean.Should().BeFalse();
@@ -296,7 +296,7 @@ public sealed class ClamAvFileScannerTests
         byte[] content = "test"u8.ToArray();
         using MemoryStream stream = new MemoryStream(content);
 
-        FileScanResult result = await scanner.ScanAsync(stream, "cmd-test.txt");
+        FileScanResult result = await scanner.ScanAsync(stream, "cmd-test.txt", TestContext.Current.CancellationToken);
         await server.WaitForCompletionAsync();
 
         result.IsClean.Should().BeTrue();
@@ -312,7 +312,7 @@ public sealed class ClamAvFileScannerTests
         byte[] content = "test data"u8.ToArray();
         using MemoryStream stream = new MemoryStream(content);
 
-        FileScanResult result = await scanner.ScanAsync(stream, "terminator-test.txt");
+        FileScanResult result = await scanner.ScanAsync(stream, "terminator-test.txt", TestContext.Current.CancellationToken);
         await server.WaitForCompletionAsync();
 
         result.IsClean.Should().BeTrue();
@@ -330,7 +330,7 @@ public sealed class ClamAvFileScannerTests
         RandomNumberGenerator.Fill(content);
         using MemoryStream stream = new MemoryStream(content);
 
-        FileScanResult result = await scanner.ScanAsync(stream, "multi-chunk.bin");
+        FileScanResult result = await scanner.ScanAsync(stream, "multi-chunk.bin", TestContext.Current.CancellationToken);
         await server.WaitForCompletionAsync();
 
         result.IsClean.Should().BeTrue();
@@ -348,7 +348,7 @@ public sealed class ClamAvFileScannerTests
         byte[] content = "data"u8.ToArray();
         using MemoryStream stream = new MemoryStream(content);
 
-        FileScanResult result = await scanner.ScanAsync(stream, "whitespace.bin");
+        FileScanResult result = await scanner.ScanAsync(stream, "whitespace.bin", TestContext.Current.CancellationToken);
         await server.WaitForCompletionAsync();
 
         result.IsClean.Should().BeFalse();
@@ -365,7 +365,7 @@ public sealed class ClamAvFileScannerTests
         byte[] content = "clean content"u8.ToArray();
         using MemoryStream stream = new MemoryStream(content);
 
-        FileScanResult result = await scanner.ScanAsync(stream, "log-clean.txt");
+        FileScanResult result = await scanner.ScanAsync(stream, "log-clean.txt", TestContext.Current.CancellationToken);
         await server.WaitForCompletionAsync();
 
         result.IsClean.Should().BeTrue();
@@ -381,7 +381,7 @@ public sealed class ClamAvFileScannerTests
         byte[] content = "infected"u8.ToArray();
         using MemoryStream stream = new MemoryStream(content);
 
-        FileScanResult result = await scanner.ScanAsync(stream, "log-infected.exe");
+        FileScanResult result = await scanner.ScanAsync(stream, "log-infected.exe", TestContext.Current.CancellationToken);
         await server.WaitForCompletionAsync();
 
         result.IsClean.Should().BeFalse();
@@ -398,7 +398,7 @@ public sealed class ClamAvFileScannerTests
         byte[] content = "data"u8.ToArray();
         using MemoryStream stream = new MemoryStream(content);
 
-        FileScanResult result = await scanner.ScanAsync(stream, "log-unexpected.bin");
+        FileScanResult result = await scanner.ScanAsync(stream, "log-unexpected.bin", TestContext.Current.CancellationToken);
         await server.WaitForCompletionAsync();
 
         result.IsClean.Should().BeFalse();
@@ -415,7 +415,7 @@ public sealed class ClamAvFileScannerTests
         byte[] content = "data"u8.ToArray();
         using MemoryStream stream = new MemoryStream(content);
 
-        FileScanResult result = await scanner.ScanAsync(stream, "empty-threat.bin");
+        FileScanResult result = await scanner.ScanAsync(stream, "empty-threat.bin", TestContext.Current.CancellationToken);
         await server.WaitForCompletionAsync();
 
         result.IsClean.Should().BeFalse();
@@ -431,7 +431,7 @@ public sealed class ClamAvFileScannerTests
         byte[] content = [0x42];
         using MemoryStream stream = new MemoryStream(content);
 
-        FileScanResult result = await scanner.ScanAsync(stream, "one-byte.bin");
+        FileScanResult result = await scanner.ScanAsync(stream, "one-byte.bin", TestContext.Current.CancellationToken);
         await server.WaitForCompletionAsync();
 
         result.IsClean.Should().BeTrue();
@@ -449,7 +449,7 @@ public sealed class ClamAvFileScannerTests
         byte[] content = "data"u8.ToArray();
         using MemoryStream stream = new MemoryStream(content);
 
-        FileScanResult result = await scanner.ScanAsync(stream, "no-colon2.bin");
+        FileScanResult result = await scanner.ScanAsync(stream, "no-colon2.bin", TestContext.Current.CancellationToken);
         await server.WaitForCompletionAsync();
 
         result.IsClean.Should().BeFalse();

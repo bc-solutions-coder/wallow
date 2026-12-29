@@ -41,7 +41,7 @@ public class FcmPushProviderTests
         using MockHttpMessageHandler handler = new(HttpStatusCode.OK);
         FcmPushProvider provider = CreateProvider(handler);
 
-        PushDeliveryResult result = await provider.SendAsync(_message, DeviceToken);
+        PushDeliveryResult result = await provider.SendAsync(_message, DeviceToken, TestContext.Current.CancellationToken);
 
         result.Success.Should().BeTrue();
         result.ErrorMessage.Should().BeNull();
@@ -53,7 +53,7 @@ public class FcmPushProviderTests
         using MockHttpMessageHandler handler = new(HttpStatusCode.OK);
         FcmPushProvider provider = CreateProvider(handler);
 
-        await provider.SendAsync(_message, DeviceToken);
+        await provider.SendAsync(_message, DeviceToken, TestContext.Current.CancellationToken);
 
         handler.LastRequest.Should().NotBeNull();
         handler.LastRequest!.RequestUri!.ToString().Should().Be("https://fcm.googleapis.com/v1/projects/-/messages:send");
@@ -66,7 +66,7 @@ public class FcmPushProviderTests
         using MockHttpMessageHandler handler = new(HttpStatusCode.OK);
         FcmPushProvider provider = CreateProvider(handler);
 
-        await provider.SendAsync(_message, DeviceToken);
+        await provider.SendAsync(_message, DeviceToken, TestContext.Current.CancellationToken);
 
         handler.LastRequest!.Headers.Authorization.Should().NotBeNull();
         handler.LastRequest.Headers.Authorization!.Scheme.Should().Be("Bearer");
@@ -79,7 +79,7 @@ public class FcmPushProviderTests
         using MockHttpMessageHandler handler = new(HttpStatusCode.OK);
         FcmPushProvider provider = CreateProvider(handler);
 
-        await provider.SendAsync(_message, DeviceToken);
+        await provider.SendAsync(_message, DeviceToken, TestContext.Current.CancellationToken);
 
         handler.LastRequestBody.Should().Contain("\"token\":\"fcm-device-token-123\"");
         handler.LastRequestBody.Should().Contain("\"title\":\"Test Title\"");
@@ -95,7 +95,7 @@ public class FcmPushProviderTests
         using MockHttpMessageHandler handler = new(statusCode, responseBody);
         FcmPushProvider provider = CreateProvider(handler);
 
-        PushDeliveryResult result = await provider.SendAsync(_message, DeviceToken);
+        PushDeliveryResult result = await provider.SendAsync(_message, DeviceToken, TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().Contain($"FCM returned {(int)statusCode}");
@@ -108,7 +108,7 @@ public class FcmPushProviderTests
         using ThrowingHttpMessageHandler handler = new(new HttpRequestException("Network error"));
         FcmPushProvider provider = CreateProvider(handler);
 
-        PushDeliveryResult result = await provider.SendAsync(_message, DeviceToken);
+        PushDeliveryResult result = await provider.SendAsync(_message, DeviceToken, TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().Be("Network error");
@@ -120,7 +120,7 @@ public class FcmPushProviderTests
         using ThrowingHttpMessageHandler handler = new(new TaskCanceledException("Timeout"));
         FcmPushProvider provider = CreateProvider(handler);
 
-        PushDeliveryResult result = await provider.SendAsync(_message, DeviceToken);
+        PushDeliveryResult result = await provider.SendAsync(_message, DeviceToken, TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().Contain("Timeout");
@@ -132,7 +132,7 @@ public class FcmPushProviderTests
         using MockHttpMessageHandler handler = new(HttpStatusCode.OK);
         FcmPushProvider provider = CreateProvider(handler);
 
-        await provider.SendAsync(_message, DeviceToken);
+        await provider.SendAsync(_message, DeviceToken, TestContext.Current.CancellationToken);
 
         handler.LastRequest!.Content!.Headers.ContentType!.MediaType.Should().Be("application/json");
     }
@@ -143,7 +143,7 @@ public class FcmPushProviderTests
         using MockHttpMessageHandler handler = new(HttpStatusCode.OK);
         FcmPushProvider provider = CreateProvider(handler);
 
-        await provider.SendAsync(_message, DeviceToken);
+        await provider.SendAsync(_message, DeviceToken, TestContext.Current.CancellationToken);
 
         handler.LastRequestBody.Should().Contain("\"message\":");
         handler.LastRequestBody.Should().Contain("\"notification\":");
@@ -155,7 +155,7 @@ public class FcmPushProviderTests
         using MockHttpMessageHandler handler = new(HttpStatusCode.NotFound, "{\"error\":\"NOT_FOUND\"}");
         FcmPushProvider provider = CreateProvider(handler);
 
-        PushDeliveryResult result = await provider.SendAsync(_message, DeviceToken);
+        PushDeliveryResult result = await provider.SendAsync(_message, DeviceToken, TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().Contain("404");

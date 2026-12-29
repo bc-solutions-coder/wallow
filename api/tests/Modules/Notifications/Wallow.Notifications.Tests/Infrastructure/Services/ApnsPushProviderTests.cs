@@ -40,7 +40,7 @@ public class ApnsPushProviderTests
         using MockHttpMessageHandler handler = new(HttpStatusCode.OK);
         ApnsPushProvider provider = CreateProvider(handler);
 
-        PushDeliveryResult result = await provider.SendAsync(_message, DeviceToken);
+        PushDeliveryResult result = await provider.SendAsync(_message, DeviceToken, TestContext.Current.CancellationToken);
 
         result.Success.Should().BeTrue();
         result.ErrorMessage.Should().BeNull();
@@ -52,7 +52,7 @@ public class ApnsPushProviderTests
         using MockHttpMessageHandler handler = new(HttpStatusCode.OK);
         ApnsPushProvider provider = CreateProvider(handler);
 
-        await provider.SendAsync(_message, DeviceToken);
+        await provider.SendAsync(_message, DeviceToken, TestContext.Current.CancellationToken);
 
         handler.LastRequest.Should().NotBeNull();
         handler.LastRequest!.RequestUri!.ToString().Should().Be($"https://api.push.apple.com/3/device/{DeviceToken}");
@@ -65,7 +65,7 @@ public class ApnsPushProviderTests
         using MockHttpMessageHandler handler = new(HttpStatusCode.OK);
         ApnsPushProvider provider = CreateProvider(handler);
 
-        await provider.SendAsync(_message, DeviceToken);
+        await provider.SendAsync(_message, DeviceToken, TestContext.Current.CancellationToken);
 
         handler.LastRequest!.Headers.GetValues("apns-topic").Should().ContainSingle("com.wallow.app");
         handler.LastRequest.Headers.GetValues("apns-push-type").Should().ContainSingle("alert");
@@ -77,7 +77,7 @@ public class ApnsPushProviderTests
         using MockHttpMessageHandler handler = new(HttpStatusCode.OK);
         ApnsPushProvider provider = CreateProvider(handler);
 
-        await provider.SendAsync(_message, DeviceToken);
+        await provider.SendAsync(_message, DeviceToken, TestContext.Current.CancellationToken);
 
         handler.LastRequestBody.Should().Contain("\"title\":\"Test Title\"");
         handler.LastRequestBody.Should().Contain("\"body\":\"Test Body\"");
@@ -92,7 +92,7 @@ public class ApnsPushProviderTests
         using MockHttpMessageHandler handler = new(statusCode, responseBody);
         ApnsPushProvider provider = CreateProvider(handler);
 
-        PushDeliveryResult result = await provider.SendAsync(_message, DeviceToken);
+        PushDeliveryResult result = await provider.SendAsync(_message, DeviceToken, TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().Contain($"APNs returned {(int)statusCode}");
@@ -105,7 +105,7 @@ public class ApnsPushProviderTests
         using ThrowingHttpMessageHandler handler = new(new HttpRequestException("Connection refused"));
         ApnsPushProvider provider = CreateProvider(handler);
 
-        PushDeliveryResult result = await provider.SendAsync(_message, DeviceToken);
+        PushDeliveryResult result = await provider.SendAsync(_message, DeviceToken, TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().Be("Connection refused");
@@ -117,7 +117,7 @@ public class ApnsPushProviderTests
         using ThrowingHttpMessageHandler handler = new(new TaskCanceledException("Request timed out"));
         ApnsPushProvider provider = CreateProvider(handler);
 
-        PushDeliveryResult result = await provider.SendAsync(_message, DeviceToken);
+        PushDeliveryResult result = await provider.SendAsync(_message, DeviceToken, TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().Contain("timed out");
@@ -129,7 +129,7 @@ public class ApnsPushProviderTests
         using MockHttpMessageHandler handler = new(HttpStatusCode.OK);
         ApnsPushProvider provider = CreateProvider(handler);
 
-        await provider.SendAsync(_message, DeviceToken);
+        await provider.SendAsync(_message, DeviceToken, TestContext.Current.CancellationToken);
 
         handler.LastRequest!.Content!.Headers.ContentType!.MediaType.Should().Be("application/json");
     }
@@ -140,7 +140,7 @@ public class ApnsPushProviderTests
         using MockHttpMessageHandler handler = new(HttpStatusCode.OK);
         ApnsPushProvider provider = CreateProvider(handler);
 
-        await provider.SendAsync(_message, DeviceToken);
+        await provider.SendAsync(_message, DeviceToken, TestContext.Current.CancellationToken);
 
         handler.LastRequestBody.Should().Contain("\"aps\":");
         handler.LastRequestBody.Should().Contain("\"alert\":");
@@ -152,7 +152,7 @@ public class ApnsPushProviderTests
         using MockHttpMessageHandler handler = new(HttpStatusCode.NotFound, "{\"reason\":\"BadDeviceToken\"}");
         ApnsPushProvider provider = CreateProvider(handler);
 
-        PushDeliveryResult result = await provider.SendAsync(_message, DeviceToken);
+        PushDeliveryResult result = await provider.SendAsync(_message, DeviceToken, TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().Contain("404");

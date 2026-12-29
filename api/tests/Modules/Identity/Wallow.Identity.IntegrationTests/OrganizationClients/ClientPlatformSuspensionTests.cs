@@ -29,11 +29,9 @@ public class ClientPlatformSuspensionTests(WallowApiFactory factory) : Organizat
         CancellationToken stream = OpenRealtimeStreamAsync(userId, orgId, clientId);
 
         Guid operatorId = await ActAsGlobalAdminAsync();
-        HttpResponseMessage placed = await Client.PostAsJsonAsync(
-            $"/identity/organizations/{orgId}/clients/{clientId}/platform-suspension",
-            new { reason = "Terms of service violation" });
-        placed.StatusCode.Should().Be(HttpStatusCode.OK, await placed.Content.ReadAsStringAsync());
-        JsonElement suspended = await placed.Content.ReadFromJsonAsync<JsonElement>();
+        HttpResponseMessage placed = await Client.PostAsJsonAsync($"/identity/organizations/{orgId}/clients/{clientId}/platform-suspension", new { reason = "Terms of service violation" }, cancellationToken: TestContext.Current.CancellationToken);
+        placed.StatusCode.Should().Be(HttpStatusCode.OK, await placed.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        JsonElement suspended = await placed.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken);
         suspended.GetProperty("platformSuspensionReason").GetString().Should().Be("Terms of service violation");
         suspended.GetProperty("status").GetString().Should().Be(
             "active", "the platform's axis is separate from the organization's own status");
@@ -52,20 +50,17 @@ public class ClientPlatformSuspensionTests(WallowApiFactory factory) : Organizat
         JsonElement seen = await GetClientAsync(orgId, clientId);
         seen.GetProperty("platformSuspensionReason").GetString().Should().Be("Terms of service violation");
         seen.GetProperty("platformSuspendedAt").ValueKind.Should().NotBe(JsonValueKind.Null);
-        (await Client.PostAsync($"/identity/organizations/{orgId}/clients/{clientId}/reinstate", null))
+        (await Client.PostAsync($"/identity/organizations/{orgId}/clients/{clientId}/reinstate", null, TestContext.Current.CancellationToken))
             .StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
-        (await Client.PostAsJsonAsync(
-                $"/identity/organizations/{orgId}/clients/{clientId}/platform-suspension",
-                new { reason = "not mine to place" }))
+        (await Client.PostAsJsonAsync($"/identity/organizations/{orgId}/clients/{clientId}/platform-suspension", new { reason = "not mine to place" }, cancellationToken: TestContext.Current.CancellationToken))
             .StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        (await Client.DeleteAsync($"/identity/organizations/{orgId}/clients/{clientId}/platform-suspension"))
+        (await Client.DeleteAsync($"/identity/organizations/{orgId}/clients/{clientId}/platform-suspension", TestContext.Current.CancellationToken))
             .StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
         Guid liftingOperatorId = await ActAsGlobalAdminAsync();
-        HttpResponseMessage lifted = await Client.DeleteAsync(
-            $"/identity/organizations/{orgId}/clients/{clientId}/platform-suspension");
-        lifted.StatusCode.Should().Be(HttpStatusCode.OK, await lifted.Content.ReadAsStringAsync());
-        JsonElement reinstated = await lifted.Content.ReadFromJsonAsync<JsonElement>();
+        HttpResponseMessage lifted = await Client.DeleteAsync($"/identity/organizations/{orgId}/clients/{clientId}/platform-suspension", TestContext.Current.CancellationToken);
+        lifted.StatusCode.Should().Be(HttpStatusCode.OK, await lifted.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        JsonElement reinstated = await lifted.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken);
         reinstated.GetProperty("platformSuspensionReason").ValueKind.Should().Be(JsonValueKind.Null);
 
         AuthorizeOutcome again = await Harness.AuthorizeAsync(clientId, LoginScope);
@@ -91,25 +86,19 @@ public class ClientPlatformSuspensionTests(WallowApiFactory factory) : Organizat
         (string clientId, string secret) = await RegisterServiceAccountAsync(orgId, "Platform Suspend Worker");
 
         await ActAsGlobalAdminAsync();
-        (await Client.DeleteAsync($"/identity/organizations/{orgId}/clients/{clientId}/platform-suspension"))
+        (await Client.DeleteAsync($"/identity/organizations/{orgId}/clients/{clientId}/platform-suspension", TestContext.Current.CancellationToken))
             .StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, "there is no suspension to lift");
-        (await Client.PostAsJsonAsync(
-                $"/identity/organizations/{orgId}/clients/{clientId}/platform-suspension",
-                new { reason = " " }))
+        (await Client.PostAsJsonAsync($"/identity/organizations/{orgId}/clients/{clientId}/platform-suspension", new { reason = " " }, cancellationToken: TestContext.Current.CancellationToken))
             .StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, "a platform suspension carries its reason");
 
-        (await Client.PostAsJsonAsync(
-                $"/identity/organizations/{orgId}/clients/{clientId}/platform-suspension",
-                new { reason = "Abuse report" }))
+        (await Client.PostAsJsonAsync($"/identity/organizations/{orgId}/clients/{clientId}/platform-suspension", new { reason = "Abuse report" }, cancellationToken: TestContext.Current.CancellationToken))
             .StatusCode.Should().Be(HttpStatusCode.OK);
-        (await Client.PostAsJsonAsync(
-                $"/identity/organizations/{orgId}/clients/{clientId}/platform-suspension",
-                new { reason = "Abuse report again" }))
+        (await Client.PostAsJsonAsync($"/identity/organizations/{orgId}/clients/{clientId}/platform-suspension", new { reason = "Abuse report again" }, cancellationToken: TestContext.Current.CancellationToken))
             .StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, "one suspension is already in force");
 
         HttpResponseMessage refusedToken = await ClientCredentialsAsync(clientId, secret);
         refusedToken.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        (await refusedToken.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error").GetString()
+        (await refusedToken.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken)).GetProperty("error").GetString()
             .Should().Be("invalid_client");
     }
 

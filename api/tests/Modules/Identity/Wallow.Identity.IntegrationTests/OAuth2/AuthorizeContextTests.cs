@@ -24,17 +24,15 @@ public sealed class AuthorizeContextTests(WallowApiFactory factory) : IdentityIn
         string clientId = "ctx-bound-client";
         Guid ownerId = await AuthorizationCodeFlowHarness.CreateUserAsync(
             ScopedServices, "ctx-owner@example.com", "CtxOwner1234!");
-        Guid orgId = await AuthorizationCodeFlowHarness.CreateOrganizationAsync(
-            ScopedServices, "Authorize Context Org", ownerId);
-        await AuthorizationCodeFlowHarness.RegisterClientAsync(
-            ScopedServices, clientId, ClientSecret, orgId, _clientScopes);
+        Guid orgId = await AuthorizationCodeFlowHarness.CreateOrganizationAsync(ScopedServices, "Authorize Context Org", ownerId, TestContext.Current.CancellationToken);
+        await AuthorizationCodeFlowHarness.RegisterClientAsync(ScopedServices, clientId, ClientSecret, orgId, _clientScopes, ct: TestContext.Current.CancellationToken);
         await EnsureScopeAsync();
 
         HttpResponseMessage response = await GetContextAsync(
             ReturnUrl(clientId, scope: $"openid {ScopeName}"));
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        JsonElement context = await response.Content.ReadFromJsonAsync<JsonElement>();
+        JsonElement context = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken);
         context.GetProperty("clientId").GetString().Should().Be(clientId);
         context.GetProperty("displayName").GetString().Should().Be(clientId);
         context.GetProperty("organizationName").GetString().Should().Be("Authorize Context Org");
@@ -52,15 +50,14 @@ public sealed class AuthorizeContextTests(WallowApiFactory factory) : IdentityIn
     public async Task ExplicitScopeParameter_NarrowsTheDescribedScopes()
     {
         string clientId = "ctx-narrowed-client";
-        await AuthorizationCodeFlowHarness.RegisterClientAsync(
-            ScopedServices, clientId, ClientSecret, null, _clientScopes, firstParty: true);
+        await AuthorizationCodeFlowHarness.RegisterClientAsync(ScopedServices, clientId, ClientSecret, null, _clientScopes, firstParty: true, ct: TestContext.Current.CancellationToken);
         await EnsureScopeAsync();
 
         HttpResponseMessage response = await GetContextAsync(
             ReturnUrl(clientId, scope: "openid profile"), scope: ScopeName);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        JsonElement context = await response.Content.ReadFromJsonAsync<JsonElement>();
+        JsonElement context = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken);
         context.GetProperty("scopes").EnumerateArray()
             .Select(s => s.GetProperty("name").GetString())
             .Should().BeEquivalentTo([ScopeName], "the consent redirect's granted set wins over the embedded scope");
@@ -70,13 +67,12 @@ public sealed class AuthorizeContextTests(WallowApiFactory factory) : IdentityIn
     public async Task FirstPartyClient_IsMarkedFirstPartyWithNoOrganization()
     {
         string clientId = "ctx-first-party-client";
-        await AuthorizationCodeFlowHarness.RegisterClientAsync(
-            ScopedServices, clientId, ClientSecret, null, _clientScopes, firstParty: true);
+        await AuthorizationCodeFlowHarness.RegisterClientAsync(ScopedServices, clientId, ClientSecret, null, _clientScopes, firstParty: true, ct: TestContext.Current.CancellationToken);
 
         HttpResponseMessage response = await GetContextAsync(ReturnUrl(clientId));
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        JsonElement context = await response.Content.ReadFromJsonAsync<JsonElement>();
+        JsonElement context = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken);
         context.GetProperty("firstParty").GetBoolean().Should().BeTrue();
         context.GetProperty("organizationName").ValueKind.Should().Be(JsonValueKind.Null);
     }
@@ -85,8 +81,7 @@ public sealed class AuthorizeContextTests(WallowApiFactory factory) : IdentityIn
     public async Task RedirectUriTheClientNeverRegistered_IsNotFound()
     {
         string clientId = "ctx-redirect-probe-client";
-        await AuthorizationCodeFlowHarness.RegisterClientAsync(
-            ScopedServices, clientId, ClientSecret, null, _clientScopes, firstParty: true);
+        await AuthorizationCodeFlowHarness.RegisterClientAsync(ScopedServices, clientId, ClientSecret, null, _clientScopes, firstParty: true, ct: TestContext.Current.CancellationToken);
 
         HttpResponseMessage response = await GetContextAsync(
             ReturnUrl(clientId, redirectUri: "https://attacker.example.com/callback"));
@@ -99,16 +94,13 @@ public sealed class AuthorizeContextTests(WallowApiFactory factory) : IdentityIn
     {
         // Confirm the client is resolvable before checking that the old anonymous routes return 404.
         string clientId = "ctx-legacy-read-client";
-        await AuthorizationCodeFlowHarness.RegisterClientAsync(
-            ScopedServices, clientId, ClientSecret, null, _clientScopes, firstParty: true);
+        await AuthorizationCodeFlowHarness.RegisterClientAsync(ScopedServices, clientId, ClientSecret, null, _clientScopes, firstParty: true, ct: TestContext.Current.CancellationToken);
 
         HttpResponseMessage context = await GetContextAsync(ReturnUrl(clientId));
         context.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        HttpResponseMessage branding = await Client.GetAsync(
-            new Uri($"/identity/apps/{clientId}/branding", UriKind.Relative));
-        HttpResponseMessage consentInfo = await Client.GetAsync(
-            new Uri($"/identity/apps/consent-info/{clientId}", UriKind.Relative));
+        HttpResponseMessage branding = await Client.GetAsync(new Uri($"/identity/apps/{clientId}/branding", UriKind.Relative), TestContext.Current.CancellationToken);
+        HttpResponseMessage consentInfo = await Client.GetAsync(new Uri($"/identity/apps/consent-info/{clientId}", UriKind.Relative), TestContext.Current.CancellationToken);
 
         branding.StatusCode.Should().Be(HttpStatusCode.NotFound);
         consentInfo.StatusCode.Should().Be(HttpStatusCode.NotFound);

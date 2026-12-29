@@ -24,14 +24,14 @@ public sealed class WebPushSubscriptionTests(WallowApiFactory factory) : Identit
     private const string ClientSecret = "push-client-secret";
     private WebApplicationFactory<Program> _apiFactory = null!;
 
-    public override async Task InitializeAsync()
+    public override async ValueTask InitializeAsync()
     {
         await base.InitializeAsync();
         _apiFactory = Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
             services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<TenantContext>())));
     }
 
-    public override async Task DisposeAsync()
+    public override async ValueTask DisposeAsync()
     {
         await _apiFactory.DisposeAsync();
         await base.DisposeAsync();
@@ -42,13 +42,13 @@ public sealed class WebPushSubscriptionTests(WallowApiFactory factory) : Identit
     {
         (Guid organization, string application) = await OrganizationAsync();
         using HttpClient member = await MemberAsync(organization, application);
-        using HttpResponseMessage unavailable = await member.GetAsync("/v1/push/web-push/public-key");
+        using HttpResponseMessage unavailable = await member.GetAsync("/v1/push/web-push/public-key", TestContext.Current.CancellationToken);
         unavailable.StatusCode.Should().Be(HttpStatusCode.Conflict);
         WebPushSigningKey key = SigningKey("v1");
         await ConfigureAsync(organization, "v1", key);
-        using HttpResponseMessage response = await member.GetAsync("/v1/push/web-push/public-key");
-        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
-        JsonElement body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        using HttpResponseMessage response = await member.GetAsync("/v1/push/web-push/public-key", TestContext.Current.CancellationToken);
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        JsonElement body = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken);
         body.GetProperty("keyId").GetString().Should().Be("v1");
         body.GetProperty("publicKey").GetString().Should().Be(key.PublicKey);
         body.EnumerateObject().Select(property => property.Name).Should().BeEquivalentTo(["keyId", "publicKey"]);
@@ -69,7 +69,7 @@ public sealed class WebPushSubscriptionTests(WallowApiFactory factory) : Identit
         Device original = (await DevicesAsync(owner)).Single();
         await RegisterAsync(owner, request);
         (await DevicesAsync(owner)).Should().ContainSingle().Which.Id.Should().Be(original.Id);
-        using HttpResponseMessage conflict = await peer.PostAsJsonAsync("/v1/push/devices", request);
+        using HttpResponseMessage conflict = await peer.PostAsJsonAsync("/v1/push/devices", request, cancellationToken: TestContext.Current.CancellationToken);
         conflict.StatusCode.Should().Be(HttpStatusCode.Conflict);
         await RegisterAsync(outsider, request);
         (await DevicesAsync(outsider)).Should().ContainSingle();
@@ -79,7 +79,7 @@ public sealed class WebPushSubscriptionTests(WallowApiFactory factory) : Identit
         await RegisterAsync(owner, replacement);
         Device replaced = (await DevicesAsync(owner)).Single();
         replaced.Id.Should().NotBe(original.Id);
-        using HttpResponseMessage staleRemoval = await owner.DeleteAsync($"/v1/push/devices/{original.Id}");
+        using HttpResponseMessage staleRemoval = await owner.DeleteAsync($"/v1/push/devices/{original.Id}", TestContext.Current.CancellationToken);
         staleRemoval.StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await DevicesAsync(owner)).Should().ContainSingle().Which.Id.Should().Be(replaced.Id);
     }
@@ -98,11 +98,11 @@ public sealed class WebPushSubscriptionTests(WallowApiFactory factory) : Identit
         await ConfigureAsync(organization, "v2", original, next);
         await RegisterAsync(owner, existing);
         (await DevicesAsync(owner)).Should().ContainSingle().Which.Id.Should().Be(originalId);
-        using HttpResponseMessage obsolete = await owner.PostAsJsonAsync("/v1/push/devices", Subscription("https://push.example.com/new"));
+        using HttpResponseMessage obsolete = await owner.PostAsJsonAsync("/v1/push/devices", Subscription("https://push.example.com/new"), cancellationToken: TestContext.Current.CancellationToken);
         obsolete.IsSuccessStatusCode.Should().BeFalse();
         await RegisterAsync(owner, Subscription("https://push.example.com/current") with { SigningKeyId = "v2" });
         await ConfigureAsync(organization, "v2", original with { Retired = true, PrivateKey = null }, next);
-        using HttpResponseMessage retired = await owner.PostAsJsonAsync("/v1/push/devices", existing);
+        using HttpResponseMessage retired = await owner.PostAsJsonAsync("/v1/push/devices", existing, cancellationToken: TestContext.Current.CancellationToken);
         retired.IsSuccessStatusCode.Should().BeFalse();
     }
 
@@ -116,7 +116,7 @@ public sealed class WebPushSubscriptionTests(WallowApiFactory factory) : Identit
         (Guid organization, string application) = await OrganizationAsync();
         await ConfigureAsync(organization, "v1", SigningKey("v1"));
         using HttpClient member = await MemberAsync(organization, application);
-        using HttpResponseMessage response = await member.PostAsJsonAsync("/v1/push/devices", Subscription(endpoint));
+        using HttpResponseMessage response = await member.PostAsJsonAsync("/v1/push/devices", Subscription(endpoint), cancellationToken: TestContext.Current.CancellationToken);
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
@@ -128,7 +128,7 @@ public sealed class WebPushSubscriptionTests(WallowApiFactory factory) : Identit
         using HttpClient member = await MemberAsync(organization, application);
         Registration request = Subscription();
         request = request with { Subscription = request.Subscription with { Keys = new SubscriptionKeys("invalid", "invalid") } };
-        using HttpResponseMessage response = await member.PostAsJsonAsync("/v1/push/devices", request);
+        using HttpResponseMessage response = await member.PostAsJsonAsync("/v1/push/devices", request, cancellationToken: TestContext.Current.CancellationToken);
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await DevicesAsync(member)).Should().BeEmpty();
     }
@@ -137,12 +137,12 @@ public sealed class WebPushSubscriptionTests(WallowApiFactory factory) : Identit
     public async Task PublicKey_RequiresAuthenticatedOrganization()
     {
         using HttpClient anonymous = ApiClient(null);
-        using HttpResponseMessage denied = await anonymous.GetAsync("/v1/push/web-push/public-key");
+        using HttpResponseMessage denied = await anonymous.GetAsync("/v1/push/web-push/public-key", TestContext.Current.CancellationToken);
         denied.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         string application = $"push-first-party-{Guid.NewGuid():N}";
-        await AuthorizationCodeFlowHarness.RegisterClientAsync(ScopedServices, application, ClientSecret, null, ["openid", "profile", "email"], firstParty: true);
+        await AuthorizationCodeFlowHarness.RegisterClientAsync(ScopedServices, application, ClientSecret, null, ["openid", "profile", "email"], firstParty: true, ct: TestContext.Current.CancellationToken);
         using HttpClient organizationless = await MemberAsync(null, application);
-        using HttpResponseMessage forbidden = await organizationless.GetAsync("/v1/push/web-push/public-key");
+        using HttpResponseMessage forbidden = await organizationless.GetAsync("/v1/push/web-push/public-key", TestContext.Current.CancellationToken);
         forbidden.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
@@ -152,11 +152,11 @@ public sealed class WebPushSubscriptionTests(WallowApiFactory factory) : Identit
         (Guid organization, string application) = await OrganizationAsync();
         using HttpClient member = await MemberAsync(organization, application);
         const string path = "/v1/admin/push/config/web-push/keys";
-        using HttpResponseMessage list = await member.GetAsync(path);
+        using HttpResponseMessage list = await member.GetAsync(path, TestContext.Current.CancellationToken);
         list.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        using HttpResponseMessage generate = await member.PostAsJsonAsync(path, new { subject = "mailto:push@example.com" });
+        using HttpResponseMessage generate = await member.PostAsJsonAsync(path, new { subject = "mailto:push@example.com" }, cancellationToken: TestContext.Current.CancellationToken);
         generate.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        using HttpResponseMessage retire = await member.DeleteAsync($"{path}/v1");
+        using HttpResponseMessage retire = await member.DeleteAsync($"{path}/v1", TestContext.Current.CancellationToken);
         retire.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
@@ -176,24 +176,24 @@ public sealed class WebPushSubscriptionTests(WallowApiFactory factory) : Identit
         second.KeyId.Should().NotBe(first.KeyId);
         second.PublicKey.Should().NotBe(first.PublicKey);
         await RegisterAsync(member, existing);
-        using HttpResponseMessage metadata = await administrator.GetAsync(path);
+        using HttpResponseMessage metadata = await administrator.GetAsync(path, TestContext.Current.CancellationToken);
         metadata.StatusCode.Should().Be(HttpStatusCode.OK);
-        string metadataJson = await metadata.Content.ReadAsStringAsync();
+        string metadataJson = await metadata.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         metadataJson.Should().Contain(first.KeyId).And.Contain(second.KeyId);
         metadataJson.Should().NotContain("privateKey");
         for (int retry = 0; retry < 2; retry++)
         {
-            using HttpResponseMessage retired = await administrator.DeleteAsync($"{path}/{first.KeyId}");
-            retired.StatusCode.Should().Be(HttpStatusCode.NoContent, await retired.Content.ReadAsStringAsync());
+            using HttpResponseMessage retired = await administrator.DeleteAsync($"{path}/{first.KeyId}", TestContext.Current.CancellationToken);
+            retired.StatusCode.Should().Be(HttpStatusCode.NoContent, await retired.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         }
-        using HttpResponseMessage discovery = await member.GetAsync("/v1/push/web-push/public-key");
+        using HttpResponseMessage discovery = await member.GetAsync("/v1/push/web-push/public-key", TestContext.Current.CancellationToken);
         discovery.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await discovery.Content.ReadFromJsonAsync<PublicSigningKey>()).Should().Be(second);
-        using HttpResponseMessage retiredRetry = await member.PostAsJsonAsync("/v1/push/devices", existing);
+        (await discovery.Content.ReadFromJsonAsync<PublicSigningKey>(cancellationToken: TestContext.Current.CancellationToken)).Should().Be(second);
+        using HttpResponseMessage retiredRetry = await member.PostAsJsonAsync("/v1/push/devices", existing, cancellationToken: TestContext.Current.CancellationToken);
         retiredRetry.IsSuccessStatusCode.Should().BeFalse();
-        using HttpResponseMessage retiredCurrent = await administrator.DeleteAsync($"{path}/{second.KeyId}");
+        using HttpResponseMessage retiredCurrent = await administrator.DeleteAsync($"{path}/{second.KeyId}", TestContext.Current.CancellationToken);
         retiredCurrent.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        using HttpResponseMessage unavailable = await member.GetAsync("/v1/push/web-push/public-key");
+        using HttpResponseMessage unavailable = await member.GetAsync("/v1/push/web-push/public-key", TestContext.Current.CancellationToken);
         unavailable.StatusCode.Should().Be(HttpStatusCode.Conflict);
     }
 
@@ -203,7 +203,7 @@ public sealed class WebPushSubscriptionTests(WallowApiFactory factory) : Identit
         (Guid organization, _) = await OrganizationAsync();
         await ConfigureAsync(organization, "v1", SigningKey("v1"));
         using IServiceScope stale = ConfigurationScope(organization);
-        await stale.ServiceProvider.GetRequiredService<ITenantPushConfigurationRepository>().GetByPlatformAsync(PushPlatform.WebPush);
+        await stale.ServiceProvider.GetRequiredService<ITenantPushConfigurationRepository>().GetByPlatformAsync(PushPlatform.WebPush, TestContext.Current.CancellationToken);
         using (IServiceScope retiring = ConfigurationScope(organization))
         {
             (await retiring.ServiceProvider.GetRequiredService<IWebPushConfiguration>().RetireAsync("v1", CancellationToken.None)).Should().BeTrue();
@@ -224,8 +224,8 @@ public sealed class WebPushSubscriptionTests(WallowApiFactory factory) : Identit
         await ConfigureAsync(organization, "v1", SigningKey("v1"));
         using IServiceScope first = ConfigurationScope(organization);
         using IServiceScope second = ConfigurationScope(organization);
-        await first.ServiceProvider.GetRequiredService<ITenantPushConfigurationRepository>().GetByPlatformAsync(PushPlatform.WebPush);
-        await second.ServiceProvider.GetRequiredService<ITenantPushConfigurationRepository>().GetByPlatformAsync(PushPlatform.WebPush);
+        await first.ServiceProvider.GetRequiredService<ITenantPushConfigurationRepository>().GetByPlatformAsync(PushPlatform.WebPush, TestContext.Current.CancellationToken);
+        await second.ServiceProvider.GetRequiredService<ITenantPushConfigurationRepository>().GetByPlatformAsync(PushPlatform.WebPush, TestContext.Current.CancellationToken);
         WebPushPublicKey? winner = await first.ServiceProvider.GetRequiredService<IWebPushConfiguration>()
             .RotateAsync("mailto:push@example.com", CancellationToken.None);
         winner.Should().NotBeNull();

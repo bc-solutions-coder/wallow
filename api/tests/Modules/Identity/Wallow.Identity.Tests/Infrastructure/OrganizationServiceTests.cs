@@ -100,7 +100,7 @@ public sealed class OrganizationServiceTests : IDisposable
             .When(r => r.Add(Arg.Any<Organization>()))
             .Do(_ => { });
 
-        Guid result = await _sut.CreateOrganizationAsync("Test Org", "test.com", "admin@test.com");
+        Guid result = await _sut.CreateOrganizationAsync("Test Org", "test.com", "admin@test.com", ct: TestContext.Current.CancellationToken);
 
         result.Should().NotBe(Guid.Empty);
         _organizationRepository.Received(1).Add(Arg.Any<Organization>());
@@ -115,7 +115,7 @@ public sealed class OrganizationServiceTests : IDisposable
     [Fact]
     public async Task CreateOrganizationAsync_WithNullCreatorEmail_UsesEmptyString()
     {
-        Guid result = await _sut.CreateOrganizationAsync("Test Org");
+        Guid result = await _sut.CreateOrganizationAsync("Test Org", ct: TestContext.Current.CancellationToken);
 
         await _messageBus.Received(1).PublishAsync(Arg.Is<OrganizationCreatedEvent>(e =>
             e.CreatorEmail == string.Empty));
@@ -130,7 +130,7 @@ public sealed class OrganizationServiceTests : IDisposable
             .When(r => r.Add(Arg.Any<Organization>()))
             .Do(call => capturedOrganization = call.Arg<Organization>());
 
-        Guid result = await _sut.CreateOrganizationAsync("Test Org", creatorUserId: creatorUserId);
+        Guid result = await _sut.CreateOrganizationAsync("Test Org", creatorUserId: creatorUserId, ct: TestContext.Current.CancellationToken);
 
         result.Should().NotBe(Guid.Empty);
         capturedOrganization.Should().NotBeNull();
@@ -151,7 +151,7 @@ public sealed class OrganizationServiceTests : IDisposable
     {
         Guid creatorUserId = Guid.NewGuid();
 
-        Guid result = await _sut.CreateOrganizationAsync("Test Org", creatorUserId: creatorUserId);
+        Guid result = await _sut.CreateOrganizationAsync("Test Org", creatorUserId: creatorUserId, ct: TestContext.Current.CancellationToken);
 
         await _messageBus.Received(1).PublishAsync(Arg.Is<MembershipTransitionedEvent>(e =>
             e.Transition == MembershipTransition.OwnerMarked &&
@@ -169,7 +169,7 @@ public sealed class OrganizationServiceTests : IDisposable
             .When(r => r.Add(Arg.Any<Organization>()))
             .Do(call => capturedOrganization = call.Arg<Organization>());
 
-        await _sut.CreateOrganizationAsync("Test Org");
+        await _sut.CreateOrganizationAsync("Test Org", ct: TestContext.Current.CancellationToken);
 
         capturedOrganization.Should().NotBeNull();
         capturedOrganization!.CreatedBy.Should().Be(Guid.Empty);
@@ -186,7 +186,7 @@ public sealed class OrganizationServiceTests : IDisposable
         _organizationRepository.GetByIdAsync(Arg.Any<OrganizationId>(), Arg.Any<CancellationToken>())
             .Returns(organization);
 
-        OrganizationDto? result = await _sut.GetOrganizationByIdAsync(orgId);
+        OrganizationDto? result = await _sut.GetOrganizationByIdAsync(orgId, TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         result!.Name.Should().Be("Test Org");
@@ -199,7 +199,7 @@ public sealed class OrganizationServiceTests : IDisposable
         _organizationRepository.GetByIdAsync(Arg.Any<OrganizationId>(), Arg.Any<CancellationToken>())
             .Returns((Organization?)null);
 
-        OrganizationDto? result = await _sut.GetOrganizationByIdAsync(Guid.NewGuid());
+        OrganizationDto? result = await _sut.GetOrganizationByIdAsync(Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         result.Should().BeNull();
     }
@@ -216,7 +216,7 @@ public sealed class OrganizationServiceTests : IDisposable
         _organizationRepository.GetAllAsync(null, 0, 20, Arg.Any<CancellationToken>())
             .Returns(organizations);
 
-        IReadOnlyList<OrganizationDto> result = await _sut.GetOrganizationsAsync();
+        IReadOnlyList<OrganizationDto> result = await _sut.GetOrganizationsAsync(ct: TestContext.Current.CancellationToken);
 
         result.Should().HaveCount(2);
         result[0].Name.Should().Be("Org A");
@@ -234,7 +234,7 @@ public sealed class OrganizationServiceTests : IDisposable
         _organizationRepository.GetByIdAsync(Arg.Any<OrganizationId>(), Arg.Any<CancellationToken>())
             .Returns(organization);
 
-        await _sut.AddMemberAsync(orgId, userId, "user", Guid.NewGuid());
+        await _sut.AddMemberAsync(orgId, userId, "user", Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         Membership? membership = await MembershipFor(userId, orgId);
         membership.Should().NotBeNull();
@@ -261,7 +261,7 @@ public sealed class OrganizationServiceTests : IDisposable
         _organizationRepository.GetByIdAsync(Arg.Any<OrganizationId>(), Arg.Any<CancellationToken>())
             .Returns(organization);
 
-        await _sut.EnrollOwnerAsync(orgId, userId);
+        await _sut.EnrollOwnerAsync(orgId, userId, TestContext.Current.CancellationToken);
 
         Membership? membership = await MembershipFor(userId, orgId);
         membership.Should().NotBeNull();
@@ -302,7 +302,7 @@ public sealed class OrganizationServiceTests : IDisposable
         _organizationRepository.GetByIdAsync(Arg.Any<OrganizationId>(), Arg.Any<CancellationToken>())
             .Returns(organization);
 
-        await _sut.AddMemberAsync(orgId, userId, "user", actorId);
+        await _sut.AddMemberAsync(orgId, userId, "user", actorId, TestContext.Current.CancellationToken);
 
         Membership? membership = await MembershipFor(userId, orgId);
         membership.Should().NotBeNull();
@@ -331,12 +331,12 @@ public sealed class OrganizationServiceTests : IDisposable
 
         _membershipRepository.Add(Membership.Enroll(
             userId, OrganizationId.Create(orgId), RoleId("user"), TimeProvider.System));
-        await _membershipRepository.SaveChangesAsync();
+        await _membershipRepository.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         _organizationRepository.GetByIdAsync(Arg.Any<OrganizationId>(), Arg.Any<CancellationToken>())
             .Returns(organization);
 
-        await _sut.RemoveMemberAsync(orgId, userId, Guid.NewGuid());
+        await _sut.RemoveMemberAsync(orgId, userId, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         (await MembershipFor(userId, orgId)).Should().BeNull();
         await _messageBus.Received(1).PublishAsync(Arg.Is<OrganizationMemberRemovedEvent>(e =>
@@ -363,7 +363,7 @@ public sealed class OrganizationServiceTests : IDisposable
         _organizationRepository.GetByIdAsync(Arg.Any<OrganizationId>(), Arg.Any<CancellationToken>())
             .Returns((Organization?)null);
 
-        IReadOnlyList<UserDto> result = await _sut.GetMembersAsync(Guid.NewGuid());
+        IReadOnlyList<UserDto> result = await _sut.GetMembersAsync(Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         result.Should().BeEmpty();
     }
@@ -377,7 +377,7 @@ public sealed class OrganizationServiceTests : IDisposable
         _organizationRepository.GetByIdAsync(Arg.Any<OrganizationId>(), Arg.Any<CancellationToken>())
             .Returns(organization);
 
-        IReadOnlyList<UserDto> result = await _sut.GetMembersAsync(Guid.NewGuid());
+        IReadOnlyList<UserDto> result = await _sut.GetMembersAsync(Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         result.Should().BeEmpty();
     }
@@ -394,7 +394,7 @@ public sealed class OrganizationServiceTests : IDisposable
         _organizationRepository.GetByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(organizations);
 
-        IReadOnlyList<OrganizationDto> result = await _sut.GetUserOrganizationsAsync(userId);
+        IReadOnlyList<OrganizationDto> result = await _sut.GetUserOrganizationsAsync(userId, TestContext.Current.CancellationToken);
 
         result.Should().HaveCount(1);
         result[0].Name.Should().Be("Org A");
@@ -408,11 +408,11 @@ public sealed class OrganizationServiceTests : IDisposable
         Organization joined = GivenOrganization("Org B", "org-b");
         GivenMembership(userId, owned, isOwner: true);
         GivenMembership(userId, joined, isOwner: false);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
         _organizationRepository.GetByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns([owned, joined]);
 
-        IReadOnlyList<MyOrganizationDto> result = await _sut.GetMyOrganizationsAsync(userId);
+        IReadOnlyList<MyOrganizationDto> result = await _sut.GetMyOrganizationsAsync(userId, TestContext.Current.CancellationToken);
 
         result.Should().BeEquivalentTo(
         [
@@ -433,11 +433,11 @@ public sealed class OrganizationServiceTests : IDisposable
         _dbContext.Memberships.Add(Membership.RequestAccess(userId, asked.Id, TimeProvider.System));
         GivenMembership(userId, archived, isOwner: false);
         archived.Archive(Guid.NewGuid(), TimeProvider.System);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
         _organizationRepository.GetByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns([asked, archived]);
 
-        IReadOnlyList<MyOrganizationDto> result = await _sut.GetMyOrganizationsAsync(userId);
+        IReadOnlyList<MyOrganizationDto> result = await _sut.GetMyOrganizationsAsync(userId, TestContext.Current.CancellationToken);
 
         result.Should().BeEmpty();
     }

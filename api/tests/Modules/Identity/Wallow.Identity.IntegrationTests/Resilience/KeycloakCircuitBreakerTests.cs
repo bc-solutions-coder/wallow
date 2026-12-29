@@ -7,7 +7,7 @@ namespace Wallow.Identity.IntegrationTests.Resilience;
 /// </summary>
 [Collection("IdentityResilience")]
 [Trait("Category", "Integration")]
-public class IdentityResilienceCircuitBreakerTests : IAsyncLifetime
+public sealed class IdentityResilienceCircuitBreakerTests : IAsyncLifetime
 {
     private readonly IdentityResilienceTestFactory _factory;
     private IServiceScope? _scope;
@@ -17,17 +17,17 @@ public class IdentityResilienceCircuitBreakerTests : IAsyncLifetime
         _factory = factory;
     }
 
-    public Task InitializeAsync()
+    public ValueTask InitializeAsync()
     {
         _ = _factory.CreateClient();
         _scope = _factory.Services.CreateScope();
         _factory.SetupAllEndpointsReturn500();
-        return Task.CompletedTask;
+        return ValueTask.CompletedTask;
     }
 
-    public Task DisposeAsync()
+    public ValueTask DisposeAsync()
     {
         _scope?.Dispose();
-        return Task.CompletedTask;
+        return ValueTask.CompletedTask;
     }
 }

@@ -93,10 +93,10 @@ public sealed class OrganizationMfaPolicyServiceTests : IDisposable
             allowPasswordlessLogin: false, mfaGracePeriodDays: 0,
             user.Id, TimeProvider.System);
         _dbContext.OrganizationSettings.Add(settings);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Enroll(org, user.Id, MembershipStatus.Active);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         OrgMfaPolicyResult result = await _sut.CheckAsync(user.Id, CancellationToken.None);
 
@@ -121,7 +121,7 @@ public sealed class OrganizationMfaPolicyServiceTests : IDisposable
         _dbContext.OrganizationSettings.Add(settings);
 
         Enroll(org, user.Id, MembershipStatus.Active);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         OrgMfaPolicyResult result = await _sut.CheckAsync(user.Id, CancellationToken.None);
 
@@ -148,7 +148,7 @@ public sealed class OrganizationMfaPolicyServiceTests : IDisposable
         _dbContext.OrganizationSettings.Add(settings);
 
         Enroll(org, user.Id, MembershipStatus.Active);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         OrgMfaPolicyResult result = await _sut.CheckAsync(user.Id, CancellationToken.None);
 
@@ -174,7 +174,7 @@ public sealed class OrganizationMfaPolicyServiceTests : IDisposable
         _dbContext.OrganizationSettings.Add(settings);
 
         Enroll(org, user.Id, MembershipStatus.Pending);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         OrgMfaPolicyResult result = await _sut.CheckAsync(user.Id, CancellationToken.None);
 

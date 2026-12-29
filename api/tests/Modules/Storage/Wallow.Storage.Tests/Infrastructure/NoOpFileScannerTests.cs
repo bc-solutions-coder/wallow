@@ -20,7 +20,7 @@ public sealed class NoOpFileScannerTests
     {
         using MemoryStream stream = new(new byte[] { 1, 2, 3 });
 
-        FileScanResult result = await _scanner.ScanAsync(stream, "test.txt");
+        FileScanResult result = await _scanner.ScanAsync(stream, "test.txt", TestContext.Current.CancellationToken);
 
         result.IsClean.Should().BeTrue();
         result.ThreatName.Should().BeNull();
@@ -31,7 +31,7 @@ public sealed class NoOpFileScannerTests
     {
         using MemoryStream stream = new();
 
-        FileScanResult result = await _scanner.ScanAsync(stream, "empty.txt");
+        FileScanResult result = await _scanner.ScanAsync(stream, "empty.txt", TestContext.Current.CancellationToken);
 
         result.IsClean.Should().BeTrue();
     }

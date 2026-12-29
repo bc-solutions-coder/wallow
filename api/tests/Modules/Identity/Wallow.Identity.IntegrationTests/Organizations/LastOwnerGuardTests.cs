@@ -23,8 +23,7 @@ public class LastOwnerGuardTests(WallowApiFactory factory) : IdentityIntegration
         ILastOwnerGuard guard = ScopedServices.GetRequiredService<ILastOwnerGuard>();
         IdentityDbContext dbContext = ScopedServices.GetRequiredService<IdentityDbContext>();
 
-        await guard.ExecuteDepartureAsync(
-            orgId, firstOwner, token => RemoveMembershipAsync(dbContext, orgId, firstOwner, token));
+        await guard.ExecuteDepartureAsync(orgId, firstOwner, token => RemoveMembershipAsync(dbContext, orgId, firstOwner, token), TestContext.Current.CancellationToken);
 
         Func<Task> lastOne = () => guard.ExecuteDepartureAsync(
             orgId, secondOwner, token => RemoveMembershipAsync(dbContext, orgId, secondOwner, token));
@@ -41,8 +40,7 @@ public class LastOwnerGuardTests(WallowApiFactory factory) : IdentityIntegration
         ILastOwnerGuard guard = ScopedServices.GetRequiredService<ILastOwnerGuard>();
         IdentityDbContext dbContext = ScopedServices.GetRequiredService<IdentityDbContext>();
 
-        await guard.ExecuteDepartureAsync(
-            orgId, firstOwner, token => RemoveMembershipAsync(dbContext, orgId, firstOwner, token));
+        await guard.ExecuteDepartureAsync(orgId, firstOwner, token => RemoveMembershipAsync(dbContext, orgId, firstOwner, token), TestContext.Current.CancellationToken);
 
         (await CountActiveOwnersAsync(orgId)).Should().Be(1);
     }
@@ -68,18 +66,18 @@ public class LastOwnerGuardTests(WallowApiFactory factory) : IdentityIntegration
                 await RemoveMembershipAsync(
                     firstScope.ServiceProvider.GetRequiredService<IdentityDbContext>(),
                     orgId, firstOwner, token);
-            });
+            }, TestContext.Current.CancellationToken);
 
         await insideFirst.Task;
 
         Task second = secondScope.ServiceProvider.GetRequiredService<ILastOwnerGuard>()
             .ExecuteDepartureAsync(orgId, secondOwner, token => RemoveMembershipAsync(
                 secondScope.ServiceProvider.GetRequiredService<IdentityDbContext>(),
-                orgId, secondOwner, token));
+                orgId, secondOwner, token), TestContext.Current.CancellationToken);
 
         // Give the second departure time to contend before releasing the first.
         // This delay does not confirm that the second has reached the database lock.
-        await Task.Delay(TimeSpan.FromMilliseconds(500));
+        await Task.Delay(TimeSpan.FromMilliseconds(500), TestContext.Current.CancellationToken);
         releaseFirst.SetResult();
 
         await first;

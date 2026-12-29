@@ -32,15 +32,8 @@ public sealed class BackchannelLogoutSsrfTests(WallowApiFactory factory)
         string clientId = $"ssrf-gate-app-{suffix}";
 
         Guid userId = await AuthorizationCodeFlowHarness.CreateUserAsync(ScopedServices, email, Password);
-        Guid organizationId = await AuthorizationCodeFlowHarness.CreateOrganizationAsync(
-            ScopedServices, $"Ssrf Gate {suffix}", userId);
-        await AuthorizationCodeFlowHarness.RegisterClientAsync(
-            ScopedServices,
-            clientId,
-            ClientSecret,
-            organizationId,
-            _clientScopes,
-            backchannelLogoutUri: internalService.Url + "/backchannel-logout");
+        Guid organizationId = await AuthorizationCodeFlowHarness.CreateOrganizationAsync(ScopedServices, $"Ssrf Gate {suffix}", userId, TestContext.Current.CancellationToken);
+        await AuthorizationCodeFlowHarness.RegisterClientAsync(ScopedServices, clientId, ClientSecret, organizationId, _clientScopes, backchannelLogoutUri: internalService.Url + "/backchannel-logout", ct: TestContext.Current.CancellationToken);
 
         using AuthorizationCodeFlowHarness harness = new(Factory);
         await harness.SignInAsync(email, Password);
@@ -55,11 +48,10 @@ public sealed class BackchannelLogoutSsrfTests(WallowApiFactory factory)
             clientId, ClientSecret, authorize.Code!, authorize.CodeVerifier);
         tokens.StatusCode.Should().Be(HttpStatusCode.OK, tokens.Body);
 
-        using HttpResponseMessage logout = await harness.Client.GetAsync(
-            new Uri("/connect/logout", UriKind.Relative));
+        using HttpResponseMessage logout = await harness.Client.GetAsync(new Uri("/connect/logout", UriKind.Relative), TestContext.Current.CancellationToken);
 
         // Refusing the target must avoid a server error and send no request to the loopback service.
-        ((int)logout.StatusCode).Should().BeLessThan(500, await logout.Content.ReadAsStringAsync());
+        ((int)logout.StatusCode).Should().BeLessThan(500, await logout.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         internalService.LogEntries.Should().BeEmpty();
     }
 }

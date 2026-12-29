@@ -218,7 +218,7 @@ public class PluginLifecycleManagerTests
                     "ExportedServices": []
                 }
                 """;
-            await File.WriteAllTextAsync(Path.Combine(pluginDir, "wallow-plugin.json"), manifestJson);
+            await File.WriteAllTextAsync(Path.Combine(pluginDir, "wallow-plugin.json"), manifestJson, TestContext.Current.CancellationToken);
 
             IReadOnlyList<PluginManifest> result = await _sut.DiscoverPluginsAsync(pluginsDir);
 
@@ -304,8 +304,8 @@ public class PluginLifecycleManagerTests
                     "ExportedServices": []
                 }
                 """;
-            await File.WriteAllTextAsync(Path.Combine(pluginADir, "wallow-plugin.json"), manifestA);
-            await File.WriteAllTextAsync(Path.Combine(pluginBDir, "wallow-plugin.json"), manifestB);
+            await File.WriteAllTextAsync(Path.Combine(pluginADir, "wallow-plugin.json"), manifestA, TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(Path.Combine(pluginBDir, "wallow-plugin.json"), manifestB, TestContext.Current.CancellationToken);
 
             IReadOnlyList<PluginManifest> result = await _sut.DiscoverPluginsAsync(pluginsDir);
 
@@ -799,7 +799,7 @@ public sealed class PluginLifecycleManagerLoggingTests : IDisposable
                     "ExportedServices": []
                 }
                 """;
-            await File.WriteAllTextAsync(Path.Combine(pluginDir, "wallow-plugin.json"), manifestJson);
+            await File.WriteAllTextAsync(Path.Combine(pluginDir, "wallow-plugin.json"), manifestJson, TestContext.Current.CancellationToken);
 
             IReadOnlyList<PluginManifest> result = await _sut.DiscoverPluginsAsync(pluginsDir);
 
@@ -923,8 +923,8 @@ public sealed class PluginLifecycleManagerLoggingTests : IDisposable
                     "ExportedServices": []
                 }
                 """;
-            await File.WriteAllTextAsync(Path.Combine(pluginADir, "wallow-plugin.json"), manifestA);
-            await File.WriteAllTextAsync(Path.Combine(pluginBDir, "wallow-plugin.json"), manifestB);
+            await File.WriteAllTextAsync(Path.Combine(pluginADir, "wallow-plugin.json"), manifestA, TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(Path.Combine(pluginBDir, "wallow-plugin.json"), manifestB, TestContext.Current.CancellationToken);
 
             IReadOnlyList<PluginManifest> result = await _sut.DiscoverPluginsAsync(pluginsDir);
 

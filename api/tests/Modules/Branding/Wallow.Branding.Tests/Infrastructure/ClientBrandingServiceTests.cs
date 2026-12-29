@@ -33,7 +33,7 @@ public sealed class ClientBrandingServiceTests : IDisposable
         _repository.GetByClientIdAsync("unknown", Arg.Any<CancellationToken>())
             .Returns((ClientBranding?)null);
 
-        ClientBrandingDto? result = await _sut.GetBrandingAsync("unknown");
+        ClientBrandingDto? result = await _sut.GetBrandingAsync("unknown", TestContext.Current.CancellationToken);
 
         result.Should().BeNull();
     }
@@ -45,7 +45,7 @@ public sealed class ClientBrandingServiceTests : IDisposable
         _repository.GetByClientIdAsync("client-1", Arg.Any<CancellationToken>())
             .Returns(entity);
 
-        ClientBrandingDto? result = await _sut.GetBrandingAsync("client-1");
+        ClientBrandingDto? result = await _sut.GetBrandingAsync("client-1", TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         result!.ClientId.Should().Be("client-1");
@@ -63,7 +63,7 @@ public sealed class ClientBrandingServiceTests : IDisposable
         _storageProvider.GetPresignedUrlAsync("logos/key.png", Arg.Any<TimeSpan>(), false, Arg.Any<CancellationToken>())
             .Returns("https://cdn.example.com/logos/key.png?signed");
 
-        ClientBrandingDto? result = await _sut.GetBrandingAsync("client-1");
+        ClientBrandingDto? result = await _sut.GetBrandingAsync("client-1", TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         result!.LogoUrl.Should().Be("https://cdn.example.com/logos/key.png?signed");
@@ -76,8 +76,8 @@ public sealed class ClientBrandingServiceTests : IDisposable
         _repository.GetByClientIdAsync("client-1", Arg.Any<CancellationToken>())
             .Returns(entity);
 
-        await _sut.GetBrandingAsync("client-1");
-        await _sut.GetBrandingAsync("client-1");
+        await _sut.GetBrandingAsync("client-1", TestContext.Current.CancellationToken);
+        await _sut.GetBrandingAsync("client-1", TestContext.Current.CancellationToken);
 
         await _repository.Received(1).GetByClientIdAsync("client-1", Arg.Any<CancellationToken>());
     }
@@ -88,8 +88,8 @@ public sealed class ClientBrandingServiceTests : IDisposable
         _repository.GetByClientIdAsync("missing", Arg.Any<CancellationToken>())
             .Returns((ClientBranding?)null);
 
-        await _sut.GetBrandingAsync("missing");
-        await _sut.GetBrandingAsync("missing");
+        await _sut.GetBrandingAsync("missing", TestContext.Current.CancellationToken);
+        await _sut.GetBrandingAsync("missing", TestContext.Current.CancellationToken);
 
         await _repository.Received(1).GetByClientIdAsync("missing", Arg.Any<CancellationToken>());
     }
@@ -101,7 +101,7 @@ public sealed class ClientBrandingServiceTests : IDisposable
         _repository.GetByClientIdAsync("client-1", Arg.Any<CancellationToken>())
             .Returns(entity);
 
-        ClientBrandingDto? result = await _sut.GetBrandingAsync("client-1");
+        ClientBrandingDto? result = await _sut.GetBrandingAsync("client-1", TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         result!.ThemeJson.Should().Be("{\"primary\":\"#000\"}");
@@ -114,9 +114,9 @@ public sealed class ClientBrandingServiceTests : IDisposable
         _repository.GetByClientIdAsync("client-1", Arg.Any<CancellationToken>())
             .Returns(entity);
 
-        await _sut.GetBrandingAsync("client-1");
+        await _sut.GetBrandingAsync("client-1", TestContext.Current.CancellationToken);
         _sut.InvalidateCache("client-1");
-        await _sut.GetBrandingAsync("client-1");
+        await _sut.GetBrandingAsync("client-1", TestContext.Current.CancellationToken);
 
         await _repository.Received(2).GetByClientIdAsync("client-1", Arg.Any<CancellationToken>());
     }

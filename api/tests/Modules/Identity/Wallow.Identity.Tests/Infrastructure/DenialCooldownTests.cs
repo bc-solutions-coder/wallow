@@ -79,7 +79,7 @@ public sealed class DenialCooldownTests : IDisposable
         WallowUser user = await GivenDeniedRequesterAsync(EnrollmentPolicy.RequestApproval);
         _time.Advance(Membership.DenialCooldown - TimeSpan.FromDays(1));
 
-        EnrollmentOutcome outcome = await _enrollment.EnrollAsync(user.Id, _orgId);
+        EnrollmentOutcome outcome = await _enrollment.EnrollAsync(user.Id, _orgId, TestContext.Current.CancellationToken);
 
         outcome.Should().BeOfType<Rejected>().Which.Reason.Should().Be("membership_denied");
         _dbContext.Memberships.Should().ContainSingle()
@@ -93,7 +93,7 @@ public sealed class DenialCooldownTests : IDisposable
         WallowUser user = await GivenDeniedRequesterAsync(EnrollmentPolicy.RequestApproval);
         _time.Advance(Membership.DenialCooldown);
 
-        EnrollmentOutcome outcome = await _enrollment.EnrollAsync(user.Id, _orgId);
+        EnrollmentOutcome outcome = await _enrollment.EnrollAsync(user.Id, _orgId, TestContext.Current.CancellationToken);
 
         outcome.Should().BeOfType<PendingApproval>();
         Membership membership = _dbContext.Memberships.Should().ContainSingle().Subject;
@@ -112,7 +112,7 @@ public sealed class DenialCooldownTests : IDisposable
         WallowUser user = await GivenDeniedRequesterAsync(EnrollmentPolicy.Open);
         _time.Advance(Membership.DenialCooldown);
 
-        EnrollmentOutcome outcome = await _enrollment.EnrollAsync(user.Id, _orgId);
+        EnrollmentOutcome outcome = await _enrollment.EnrollAsync(user.Id, _orgId, TestContext.Current.CancellationToken);
 
         outcome.Should().BeOfType<Enrolled>();
         Membership membership = await LoadMembershipAsync(user.Id);
@@ -127,11 +127,11 @@ public sealed class DenialCooldownTests : IDisposable
     {
         WallowUser user = await GivenDeniedRequesterAsync(EnrollmentPolicy.RequestApproval);
 
-        await _review.ClearDenialAsync(_orgId, user.Id, _actorId);
+        await _review.ClearDenialAsync(_orgId, user.Id, _actorId, TestContext.Current.CancellationToken);
 
         _dbContext.Memberships.Should().BeEmpty();
 
-        EnrollmentOutcome outcome = await _enrollment.EnrollAsync(user.Id, _orgId);
+        EnrollmentOutcome outcome = await _enrollment.EnrollAsync(user.Id, _orgId, TestContext.Current.CancellationToken);
 
         outcome.Should().BeOfType<PendingApproval>();
         (await LoadMembershipAsync(user.Id)).Status.Should().Be(MembershipStatus.Pending);
@@ -142,7 +142,7 @@ public sealed class DenialCooldownTests : IDisposable
     {
         WallowUser user = await GivenVerifiedUserAsync();
         await GivenPolicyAsync(EnrollmentPolicy.Open);
-        await _enrollment.EnrollAsync(user.Id, _orgId);
+        await _enrollment.EnrollAsync(user.Id, _orgId, TestContext.Current.CancellationToken);
 
         Func<Task> clear = () => _review.ClearDenialAsync(_orgId, user.Id, _actorId);
 

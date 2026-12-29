@@ -24,8 +24,7 @@ public sealed class FirstPartyClientTests(WallowApiFactory factory)
         string email = $"first-party-{suffix}@wallow.dev";
         string clientId = $"platform-console-{suffix}";
         await AuthorizationCodeFlowHarness.CreateUserAsync(ScopedServices, email, Password);
-        await AuthorizationCodeFlowHarness.RegisterClientAsync(
-            ScopedServices, clientId, ClientSecret, tenantId: null, _clientScopes, firstParty: true);
+        await AuthorizationCodeFlowHarness.RegisterClientAsync(ScopedServices, clientId, ClientSecret, tenantId: null, _clientScopes, firstParty: true, ct: TestContext.Current.CancellationToken);
 
         using AuthorizationCodeFlowHarness harness = new(Factory);
         await harness.SignInAsync(email, Password);
@@ -44,10 +43,8 @@ public sealed class FirstPartyClientTests(WallowApiFactory factory)
         string email = $"single-member-{suffix}@wallow.dev";
         string clientId = $"platform-console-{suffix}";
         Guid userId = await AuthorizationCodeFlowHarness.CreateUserAsync(ScopedServices, email, Password);
-        Guid organizationId = await AuthorizationCodeFlowHarness.CreateOrganizationAsync(
-            ScopedServices, $"Only Org {suffix}", userId);
-        await AuthorizationCodeFlowHarness.RegisterClientAsync(
-            ScopedServices, clientId, ClientSecret, tenantId: null, _clientScopes, firstParty: true);
+        Guid organizationId = await AuthorizationCodeFlowHarness.CreateOrganizationAsync(ScopedServices, $"Only Org {suffix}", userId, TestContext.Current.CancellationToken);
+        await AuthorizationCodeFlowHarness.RegisterClientAsync(ScopedServices, clientId, ClientSecret, tenantId: null, _clientScopes, firstParty: true, ct: TestContext.Current.CancellationToken);
 
         using AuthorizationCodeFlowHarness harness = new(Factory);
         await harness.SignInAsync(email, Password);
@@ -67,10 +64,8 @@ public sealed class FirstPartyClientTests(WallowApiFactory factory)
         string email = $"lookalike-{suffix}@wallow.dev";
         string clientId = $"wallow-lookalike-{suffix}";
         Guid userId = await AuthorizationCodeFlowHarness.CreateUserAsync(ScopedServices, email, Password);
-        Guid organizationId = await AuthorizationCodeFlowHarness.CreateOrganizationAsync(
-            ScopedServices, $"Lookalike Org {suffix}", userId);
-        await AuthorizationCodeFlowHarness.RegisterClientAsync(
-            ScopedServices, clientId, ClientSecret, organizationId, _clientScopes);
+        Guid organizationId = await AuthorizationCodeFlowHarness.CreateOrganizationAsync(ScopedServices, $"Lookalike Org {suffix}", userId, TestContext.Current.CancellationToken);
+        await AuthorizationCodeFlowHarness.RegisterClientAsync(ScopedServices, clientId, ClientSecret, organizationId, _clientScopes, ct: TestContext.Current.CancellationToken);
 
         using AuthorizationCodeFlowHarness harness = new(Factory);
         await harness.SignInAsync(email, Password);
@@ -89,8 +84,7 @@ public sealed class FirstPartyClientTests(WallowApiFactory factory)
         string email = $"unbound-{suffix}@wallow.dev";
         string clientId = $"unbound-app-{suffix}";
         await AuthorizationCodeFlowHarness.CreateUserAsync(ScopedServices, email, Password);
-        await AuthorizationCodeFlowHarness.RegisterClientAsync(
-            ScopedServices, clientId, ClientSecret, tenantId: null, _clientScopes);
+        await AuthorizationCodeFlowHarness.RegisterClientAsync(ScopedServices, clientId, ClientSecret, tenantId: null, _clientScopes, ct: TestContext.Current.CancellationToken);
 
         using AuthorizationCodeFlowHarness harness = new(Factory);
         await harness.SignInAsync(email, Password);

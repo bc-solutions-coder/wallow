@@ -37,7 +37,7 @@ public sealed class AccessRequestRecipientResolverTests : IDisposable
         await GivenSettingsAsync("access@acme.test");
         await GivenOwnerAsync("owner@acme.test");
 
-        IReadOnlyList<string> recipients = await _sut.ResolveAsync(_orgId);
+        IReadOnlyList<string> recipients = await _sut.ResolveAsync(_orgId, TestContext.Current.CancellationToken);
 
         recipients.Should().ContainSingle().Which.Should().Be("access@acme.test");
     }
@@ -48,7 +48,7 @@ public sealed class AccessRequestRecipientResolverTests : IDisposable
         await GivenSettingsAsync(null);
         await GivenOwnerAsync("owner@acme.test");
 
-        IReadOnlyList<string> recipients = await _sut.ResolveAsync(_orgId);
+        IReadOnlyList<string> recipients = await _sut.ResolveAsync(_orgId, TestContext.Current.CancellationToken);
 
         recipients.Should().ContainSingle().Which.Should().Be("owner@acme.test");
     }
@@ -63,9 +63,9 @@ public sealed class AccessRequestRecipientResolverTests : IDisposable
         membership.MarkOwner(true, Guid.NewGuid(), TimeProvider.System);
         membership.Suspend(Guid.NewGuid(), TimeProvider.System);
         _dbContext.Memberships.Add(membership);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        IReadOnlyList<string> recipients = await _sut.ResolveAsync(_orgId);
+        IReadOnlyList<string> recipients = await _sut.ResolveAsync(_orgId, TestContext.Current.CancellationToken);
 
         recipients.Should().BeEmpty();
     }
@@ -73,7 +73,7 @@ public sealed class AccessRequestRecipientResolverTests : IDisposable
     [Fact]
     public async Task ResolveAsync_WithNobodyToTell_YieldsNothingRatherThanThrowing()
     {
-        IReadOnlyList<string> recipients = await _sut.ResolveAsync(_orgId);
+        IReadOnlyList<string> recipients = await _sut.ResolveAsync(_orgId, TestContext.Current.CancellationToken);
 
         recipients.Should().BeEmpty();
     }

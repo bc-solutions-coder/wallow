@@ -193,7 +193,7 @@ public class TenantResolutionMiddlewareTests
         context.Response.ContentType.Should().StartWith("application/problem+json");
 
         context.Response.Body.Position = 0;
-        JsonElement body = await JsonSerializer.DeserializeAsync<JsonElement>(context.Response.Body);
+        JsonElement body = await JsonSerializer.DeserializeAsync<JsonElement>(context.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
         body.GetProperty("code").GetString().Should().Be(SharedErrors.Forbidden.Code);
         body.GetProperty("detail").GetString().Should().Contain("organization");
         body.GetProperty("traceId").GetString().Should().NotBeNullOrEmpty();

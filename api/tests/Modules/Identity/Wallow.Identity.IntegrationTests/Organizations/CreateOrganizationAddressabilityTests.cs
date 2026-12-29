@@ -35,10 +35,10 @@ public class CreateOrganizationAddressabilityTests(WallowApiFactory factory) : I
     {
         Guid orgId = await CreateOrganizationAsRealmAdminAsync("Addressable Read Org");
 
-        HttpResponseMessage getResponse = await Client.GetAsync($"/identity/organizations/{orgId}");
+        HttpResponseMessage getResponse = await Client.GetAsync($"/identity/organizations/{orgId}", TestContext.Current.CancellationToken);
 
         getResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-        OrganizationDto? fetched = await getResponse.Content.ReadFromJsonAsync<OrganizationDto>();
+        OrganizationDto? fetched = await getResponse.Content.ReadFromJsonAsync<OrganizationDto>(cancellationToken: TestContext.Current.CancellationToken);
         fetched.Should().NotBeNull();
         fetched!.Id.Should().Be(orgId);
     }
@@ -54,12 +54,12 @@ public class CreateOrganizationAddressabilityTests(WallowApiFactory factory) : I
 
         object addMemberRequest = new { userId = memberId, role = "user" };
         HttpResponseMessage addMemberResponse =
-            await Client.PostAsJsonAsync($"/identity/organizations/{orgId}/members", addMemberRequest);
+            await Client.PostAsJsonAsync($"/identity/organizations/{orgId}/members", addMemberRequest, cancellationToken: TestContext.Current.CancellationToken);
         addMemberResponse.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
-        HttpResponseMessage membersResponse = await Client.GetAsync($"/identity/organizations/{orgId}/members");
+        HttpResponseMessage membersResponse = await Client.GetAsync($"/identity/organizations/{orgId}/members", TestContext.Current.CancellationToken);
         membersResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-        IReadOnlyList<UserDto>? members = await membersResponse.Content.ReadFromJsonAsync<IReadOnlyList<UserDto>>();
+        IReadOnlyList<UserDto>? members = await membersResponse.Content.ReadFromJsonAsync<IReadOnlyList<UserDto>>(cancellationToken: TestContext.Current.CancellationToken);
         members.Should().NotBeNull();
         members!.Select(m => m.Id).Should().Contain(memberId);
     }
@@ -74,7 +74,7 @@ public class CreateOrganizationAddressabilityTests(WallowApiFactory factory) : I
 
         object settingsRequest = new { requireMfa = false, mfaGracePeriodDays = 0 };
         HttpResponseMessage updateResponse =
-            await Client.PutAsJsonAsync($"/identity/organizations/{orgId}/settings", settingsRequest);
+            await Client.PutAsJsonAsync($"/identity/organizations/{orgId}/settings", settingsRequest, cancellationToken: TestContext.Current.CancellationToken);
 
         updateResponse.StatusCode.Should().Be(HttpStatusCode.NoContent);
     }

@@ -39,10 +39,10 @@ public sealed class InquiriesDbContextTests : IDisposable
         Inquiry inquiry = Inquiry.Create("Context Test", "ctx@example.com", "555-0100", null, null, "Web", "$5k", "1 month", "Test message.", "127.0.0.1", TimeProvider.System);
         inquiry.ClearDomainEvents();
 
-        await _context.Inquiries.AddAsync(inquiry);
-        await _context.SaveChangesAsync();
+        await _context.Inquiries.AddAsync(inquiry, TestContext.Current.CancellationToken);
+        await _context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        Inquiry? result = await _context.Inquiries.FindAsync(inquiry.Id);
+        Inquiry? result = await _context.Inquiries.FindAsync(new object?[] { inquiry.Id }, TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         result!.Name.Should().Be("Context Test");

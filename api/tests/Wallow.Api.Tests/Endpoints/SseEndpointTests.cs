@@ -318,13 +318,13 @@ public sealed class SseEndpointTests
             cts.Token);
 
         // Allow the 15-second heartbeat timer to tick before cancellation.
-        await Task.Delay(TimeSpan.FromSeconds(16));
+        await Task.Delay(TimeSpan.FromSeconds(16), TestContext.Current.CancellationToken);
         await cts.CancelAsync();
         await sseTask;
 
         responseBody.Position = 0;
         using StreamReader reader = new(responseBody);
-        string responseContent = await reader.ReadToEndAsync();
+        string responseContent = await reader.ReadToEndAsync(TestContext.Current.CancellationToken);
         responseContent.Should().Contain(": heartbeat");
     }
 

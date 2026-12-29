@@ -22,7 +22,7 @@ public class WolverineDeadLetterQueueHealthCheckTests
     {
         WolverineDeadLetterQueueHealthCheck sut = new(StoreWithDeadLetterCount(0));
 
-        HealthCheckResult result = await sut.CheckHealthAsync(new HealthCheckContext());
+        HealthCheckResult result = await sut.CheckHealthAsync(new HealthCheckContext(), TestContext.Current.CancellationToken);
 
         result.Status.Should().Be(HealthStatus.Healthy);
     }
@@ -32,7 +32,7 @@ public class WolverineDeadLetterQueueHealthCheckTests
     {
         WolverineDeadLetterQueueHealthCheck sut = new(StoreWithDeadLetterCount(3));
 
-        HealthCheckResult result = await sut.CheckHealthAsync(new HealthCheckContext());
+        HealthCheckResult result = await sut.CheckHealthAsync(new HealthCheckContext(), TestContext.Current.CancellationToken);
 
         result.Status.Should().Be(
             HealthStatus.Degraded,
@@ -49,7 +49,7 @@ public class WolverineDeadLetterQueueHealthCheckTests
         store.Admin.FetchCountsAsync().ThrowsAsync(failure);
         WolverineDeadLetterQueueHealthCheck sut = new(store);
 
-        HealthCheckResult result = await sut.CheckHealthAsync(new HealthCheckContext());
+        HealthCheckResult result = await sut.CheckHealthAsync(new HealthCheckContext(), TestContext.Current.CancellationToken);
 
         result.Status.Should().Be(HealthStatus.Unhealthy);
         result.Exception.Should().BeSameAs(failure);
@@ -72,7 +72,7 @@ public class WolverineDeadLetterQueueHealthCheckTests
         listener.Start();
 
         WolverineDeadLetterQueueHealthCheck sut = new(StoreWithDeadLetterCount(7));
-        await sut.CheckHealthAsync(new HealthCheckContext());
+        await sut.CheckHealthAsync(new HealthCheckContext(), TestContext.Current.CancellationToken);
 
         recordedDepth.Should().Be(
             7,

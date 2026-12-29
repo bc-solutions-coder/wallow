@@ -58,7 +58,7 @@ public sealed class SetupStatusCheckerTests : IDisposable
     [Fact]
     public async Task IsSetupRequiredAsync_WhenNoRolesExist_ReturnsTrue()
     {
-        bool required = await _sut.IsSetupRequiredAsync();
+        bool required = await _sut.IsSetupRequiredAsync(TestContext.Current.CancellationToken);
 
         required.Should().BeTrue();
     }
@@ -68,7 +68,7 @@ public sealed class SetupStatusCheckerTests : IDisposable
     {
         await SeedRoleAsync("admin");
 
-        bool required = await _sut.IsSetupRequiredAsync();
+        bool required = await _sut.IsSetupRequiredAsync(TestContext.Current.CancellationToken);
 
         required.Should().BeTrue();
     }
@@ -79,7 +79,7 @@ public sealed class SetupStatusCheckerTests : IDisposable
         Guid adminRoleId = await SeedRoleAsync("admin");
         await SeedMembershipAsync(adminRoleId);
 
-        bool required = await _sut.IsSetupRequiredAsync();
+        bool required = await _sut.IsSetupRequiredAsync(TestContext.Current.CancellationToken);
 
         required.Should().BeFalse();
     }
@@ -91,7 +91,7 @@ public sealed class SetupStatusCheckerTests : IDisposable
         Guid userRoleId = await SeedRoleAsync("user");
         await SeedMembershipAsync(userRoleId);
 
-        bool required = await _sut.IsSetupRequiredAsync();
+        bool required = await _sut.IsSetupRequiredAsync(TestContext.Current.CancellationToken);
 
         required.Should().BeTrue();
     }
@@ -102,7 +102,7 @@ public sealed class SetupStatusCheckerTests : IDisposable
         Guid adminRoleId = await SeedRoleAsync("admin");
         await SeedMembershipAsync(adminRoleId, suspended: true);
 
-        bool required = await _sut.IsSetupRequiredAsync();
+        bool required = await _sut.IsSetupRequiredAsync(TestContext.Current.CancellationToken);
 
         required.Should().BeTrue();
     }

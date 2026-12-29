@@ -20,7 +20,7 @@ public sealed class CompiledQueryTenantFilterTests(PostgresContainerFixture fixt
 {
     private StoredFileRepository _repository = null!;
 
-    public override async Task InitializeAsync()
+    public override async ValueTask InitializeAsync()
     {
         await base.InitializeAsync();
         _repository = new StoredFileRepository(DbContext);
@@ -37,10 +37,10 @@ public sealed class CompiledQueryTenantFilterTests(PostgresContainerFixture fixt
         StoredFile otherFile = await SeedFileAsync(otherDbContext, otherRepository, "other-tenant.txt");
 
         // Query this tenant before attempting the cross-tenant lookup.
-        StoredFile? ownLookup = await _repository.GetByIdAsync(ownFile.Id);
+        StoredFile? ownLookup = await _repository.GetByIdAsync(ownFile.Id, TestContext.Current.CancellationToken);
         ownLookup.Should().NotBeNull();
 
-        StoredFile? crossTenantLookup = await _repository.GetByIdAsync(otherFile.Id);
+        StoredFile? crossTenantLookup = await _repository.GetByIdAsync(otherFile.Id, TestContext.Current.CancellationToken);
 
         crossTenantLookup.Should().BeNull(
             "the compiled GetByIdAsync query must filter on the executing context's tenant, not leak another tenant's file");
@@ -56,10 +56,10 @@ public sealed class CompiledQueryTenantFilterTests(PostgresContainerFixture fixt
         StoredFileRepository otherRepository = new(otherDbContext);
         StoredFile otherFile = await SeedFileAsync(otherDbContext, otherRepository, "second-tenant.txt");
 
-        await _repository.GetByIdAsync(ownFile.Id);
+        await _repository.GetByIdAsync(ownFile.Id, TestContext.Current.CancellationToken);
 
-        StoredFile? leakedIntoSecondTenant = await otherRepository.GetByIdAsync(ownFile.Id);
-        StoredFile? secondTenantsOwnFile = await otherRepository.GetByIdAsync(otherFile.Id);
+        StoredFile? leakedIntoSecondTenant = await otherRepository.GetByIdAsync(ownFile.Id, TestContext.Current.CancellationToken);
+        StoredFile? secondTenantsOwnFile = await otherRepository.GetByIdAsync(otherFile.Id, TestContext.Current.CancellationToken);
 
         leakedIntoSecondTenant.Should().BeNull(
             "a second tenant reusing the already-compiled query must not inherit the first tenant's filter value");
@@ -77,14 +77,14 @@ public sealed class CompiledQueryTenantFilterTests(PostgresContainerFixture fixt
         StoredFileRepository secondRepository = new(secondDbContext);
         StoredFile secondFile = await SeedFileAsync(secondDbContext, secondRepository, "tenant-b.txt");
 
-        await _repository.GetByIdAsync(firstFile.Id);
-        await secondRepository.GetByIdAsync(secondFile.Id);
+        await _repository.GetByIdAsync(firstFile.Id, TestContext.Current.CancellationToken);
+        await secondRepository.GetByIdAsync(secondFile.Id, TestContext.Current.CancellationToken);
 
         await using StorageDbContext thirdDbContext = CreateDbContextForTenant(TenantId.New(), "ThirdTenant");
         StoredFileRepository thirdRepository = new(thirdDbContext);
 
-        StoredFile? firstLeak = await thirdRepository.GetByIdAsync(firstFile.Id);
-        StoredFile? secondLeak = await thirdRepository.GetByIdAsync(secondFile.Id);
+        StoredFile? firstLeak = await thirdRepository.GetByIdAsync(firstFile.Id, TestContext.Current.CancellationToken);
+        StoredFile? secondLeak = await thirdRepository.GetByIdAsync(secondFile.Id, TestContext.Current.CancellationToken);
 
         firstLeak.Should().BeNull("a tenant with no data must not see the first tenant's file");
         secondLeak.Should().BeNull("a tenant with no data must not see the second tenant's file");
@@ -96,7 +96,7 @@ public sealed class CompiledQueryTenantFilterTests(PostgresContainerFixture fixt
         // Reuse one context under a second tenant, as a pooled factory can do.
         StoredFile firstTenantFile = await SeedFileAsync(DbContext, _repository, "lease-one.txt");
 
-        StoredFile? beforeRelease = await _repository.GetByIdAsync(firstTenantFile.Id);
+        StoredFile? beforeRelease = await _repository.GetByIdAsync(firstTenantFile.Id, TestContext.Current.CancellationToken);
         beforeRelease.Should().NotBeNull();
 
         TenantId secondTenantId = TenantId.New();
@@ -105,8 +105,8 @@ public sealed class CompiledQueryTenantFilterTests(PostgresContainerFixture fixt
 
         StoredFile secondTenantFile = await SeedFileAsync(DbContext, _repository, "lease-two.txt");
 
-        StoredFile? staleLookup = await _repository.GetByIdAsync(firstTenantFile.Id);
-        StoredFile? currentLookup = await _repository.GetByIdAsync(secondTenantFile.Id);
+        StoredFile? staleLookup = await _repository.GetByIdAsync(firstTenantFile.Id, TestContext.Current.CancellationToken);
+        StoredFile? currentLookup = await _repository.GetByIdAsync(secondTenantFile.Id, TestContext.Current.CancellationToken);
 
         staleLookup.Should().BeNull(
             "after SetTenant the compiled query must read the context's current tenant id, not the one captured at first execution");

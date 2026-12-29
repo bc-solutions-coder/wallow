@@ -21,24 +21,15 @@ public class TokenAcquisitionTests(WallowApiFactory factory) : IdentityIntegrati
 
         // Ownership grants admin in A; that role must not appear in the token for B.
         Guid userId = await AuthorizationCodeFlowHarness.CreateUserAsync(ScopedServices, email, Password);
-        await AuthorizationCodeFlowHarness.CreateOrganizationAsync(
-            ScopedServices, $"Refresh Org A {suffix}", userId);
+        await AuthorizationCodeFlowHarness.CreateOrganizationAsync(ScopedServices, $"Refresh Org A {suffix}", userId, TestContext.Current.CancellationToken);
 
         Guid outsiderId = await AuthorizationCodeFlowHarness.CreateUserAsync(
             ScopedServices, $"refresh-owner-{suffix}@wallow.dev", Password);
-        Guid organizationB = await AuthorizationCodeFlowHarness.CreateOrganizationAsync(
-            ScopedServices, $"Refresh Org B {suffix}", outsiderId);
-        await AuthorizationCodeFlowHarness.EnrollMemberAsync(
-            ScopedServices, organizationB, userId, "user");
+        Guid organizationB = await AuthorizationCodeFlowHarness.CreateOrganizationAsync(ScopedServices, $"Refresh Org B {suffix}", outsiderId, TestContext.Current.CancellationToken);
+        await AuthorizationCodeFlowHarness.EnrollMemberAsync(ScopedServices, organizationB, userId, "user", TestContext.Current.CancellationToken);
 
         string clientId = $"wallow-refresh-{suffix}";
-        await AuthorizationCodeFlowHarness.RegisterClientAsync(
-            ScopedServices,
-            clientId,
-            RefreshClientSecret,
-            tenantId: null,
-            ["openid", "profile", "email", "roles", "offline_access"],
-            firstParty: true);
+        await AuthorizationCodeFlowHarness.RegisterClientAsync(ScopedServices, clientId, RefreshClientSecret, tenantId: null, ["openid", "profile", "email", "roles", "offline_access"], firstParty: true, ct: TestContext.Current.CancellationToken);
 
         using AuthorizationCodeFlowHarness harness = new(Factory);
         await harness.SignInAsync(email, Password);

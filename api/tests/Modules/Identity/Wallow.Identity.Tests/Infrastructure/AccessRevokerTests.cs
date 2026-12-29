@@ -58,7 +58,7 @@ public sealed class AccessRevokerTests
             .Returns(ToAsyncEnumerable(authorization));
         UnboundApplication("unbound-first-party");
 
-        await _sut.RevokeMembershipAsync(_userId, _organizationId);
+        await _sut.RevokeMembershipAsync(_userId, _organizationId, TestContext.Current.CancellationToken);
 
         await _tokens.Received(1).TryRevokeAsync(token, Arg.Any<CancellationToken>());
         await _authorizations.Received(1).TryRevokeAsync(authorization, Arg.Any<CancellationToken>());
@@ -77,7 +77,7 @@ public sealed class AccessRevokerTests
             .Returns(ToAsyncEnumerable(token));
         UnboundApplication("unbound-first-party");
 
-        await _sut.RevokeMembershipAsync(_userId, _organizationId);
+        await _sut.RevokeMembershipAsync(_userId, _organizationId, TestContext.Current.CancellationToken);
 
         await _tokens.DidNotReceive().TryRevokeAsync(Arg.Any<object>(), Arg.Any<CancellationToken>());
         await _authorizations.DidNotReceive().TryRevokeAsync(Arg.Any<object>(), Arg.Any<CancellationToken>());
@@ -91,7 +91,7 @@ public sealed class AccessRevokerTests
             .Returns(ToAsyncEnumerable(token));
         BoundApplication("bound-partner", _organizationId);
 
-        await _sut.RevokeMembershipAsync(_userId, _organizationId);
+        await _sut.RevokeMembershipAsync(_userId, _organizationId, TestContext.Current.CancellationToken);
 
         await _tokens.Received(1).TryRevokeAsync(token, Arg.Any<CancellationToken>());
         await _realtime.Received(1).RevokeAsync(_userId.ToString(), _organizationId, Arg.Any<CancellationToken>());
@@ -107,7 +107,7 @@ public sealed class AccessRevokerTests
         _authorizations.FindBySubjectAsync(_userId.ToString(), Arg.Any<CancellationToken>())
             .Returns(ToAsyncEnumerable(authorization));
 
-        await _sut.RevokeSessionAsync(_userId, "session-under-test");
+        await _sut.RevokeSessionAsync(_userId, "session-under-test", TestContext.Current.CancellationToken);
 
         await _tokens.Received(1).TryRevokeAsync(token, Arg.Any<CancellationToken>());
         await _authorizations.Received(1).TryRevokeAsync(authorization, Arg.Any<CancellationToken>());
@@ -122,7 +122,7 @@ public sealed class AccessRevokerTests
         _authorizations.FindBySubjectAsync(_userId.ToString(), Arg.Any<CancellationToken>())
             .Returns(ToAsyncEnumerable(otherSession, consentRecord));
 
-        await _sut.RevokeSessionAsync(_userId, "session-under-test");
+        await _sut.RevokeSessionAsync(_userId, "session-under-test", TestContext.Current.CancellationToken);
 
         await _tokens.DidNotReceive().TryRevokeAsync(Arg.Any<object>(), Arg.Any<CancellationToken>());
         await _authorizations.DidNotReceive().TryRevokeAsync(Arg.Any<object>(), Arg.Any<CancellationToken>());
@@ -143,7 +143,7 @@ public sealed class AccessRevokerTests
             .Returns(ToAsyncEnumerable(access, refresh, alreadyRevoked));
         _tokens.TryRevokeAsync(alreadyRevoked, Arg.Any<CancellationToken>()).Returns(ValueTask.FromResult(false));
 
-        int revoked = await _sut.RevokeClientAsync("app-one");
+        int revoked = await _sut.RevokeClientAsync("app-one", TestContext.Current.CancellationToken);
 
         revoked.Should().Be(2);
         await _tokens.Received(1).TryRevokeAsync(access, Arg.Any<CancellationToken>());
@@ -157,7 +157,7 @@ public sealed class AccessRevokerTests
         _applications.FindByClientIdAsync("missing", Arg.Any<CancellationToken>())
             .Returns(ValueTask.FromResult<object?>(null));
 
-        int revoked = await _sut.RevokeClientAsync("missing");
+        int revoked = await _sut.RevokeClientAsync("missing", TestContext.Current.CancellationToken);
 
         revoked.Should().Be(0);
         await _tokens.DidNotReceive().TryRevokeAsync(Arg.Any<object>(), Arg.Any<CancellationToken>());
@@ -178,7 +178,7 @@ public sealed class AccessRevokerTests
         _tokens.FindBySubjectAsync(_userId.ToString(), Arg.Any<CancellationToken>())
             .Returns(ToAsyncEnumerable(chained, stray));
 
-        await _sut.RevokeUserAsync(_userId);
+        await _sut.RevokeUserAsync(_userId, TestContext.Current.CancellationToken);
 
         // The chained token appears in both walks; Received(1) asserts the dedup holds.
         await _tokens.Received(1).TryRevokeAsync(chained, Arg.Any<CancellationToken>());
@@ -199,7 +199,7 @@ public sealed class AccessRevokerTests
         _memberships.GetForUserAsync(_userId, Arg.Any<CancellationToken>())
             .Returns(new List<Membership> { active, suspended }.AsReadOnly());
 
-        await _sut.RevokeUserAsync(_userId);
+        await _sut.RevokeUserAsync(_userId, TestContext.Current.CancellationToken);
 
         await _realtime.Received(1).RevokeAsync(_userId.ToString(), _organizationId, Arg.Any<CancellationToken>());
         await _realtime.DidNotReceive().RevokeAsync(_userId.ToString(), suspendedOrgId, Arg.Any<CancellationToken>());

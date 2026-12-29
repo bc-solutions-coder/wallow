@@ -49,7 +49,7 @@ public sealed class OrganizationServiceGapTests : IDisposable
         Guid actorId = Guid.NewGuid();
         Organization org = Organization.Create(new TenantId(_tenantId), "AO", "ao", Guid.NewGuid(), TimeProvider.System);
         _orgRepo.GetByIdAsync(Arg.Any<OrganizationId>(), Arg.Any<CancellationToken>()).Returns(org);
-        await _sut.ArchiveAsync(Guid.NewGuid(), actorId);
+        await _sut.ArchiveAsync(Guid.NewGuid(), actorId, TestContext.Current.CancellationToken);
         await _orgRepo.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
         await _messageBus.Received(1).PublishAsync(Arg.Is<OrganizationArchivedEvent>(e => e.ArchivedBy == actorId));
     }
@@ -69,7 +69,7 @@ public sealed class OrganizationServiceGapTests : IDisposable
         Organization org = Organization.Create(new TenantId(_tenantId), "RO", "ro", Guid.NewGuid(), TimeProvider.System);
         org.Archive(Guid.NewGuid(), TimeProvider.System);
         _orgRepo.GetByIdAsync(Arg.Any<OrganizationId>(), Arg.Any<CancellationToken>()).Returns(org);
-        await _sut.ReactivateAsync(Guid.NewGuid(), actorId);
+        await _sut.ReactivateAsync(Guid.NewGuid(), actorId, TestContext.Current.CancellationToken);
         await _messageBus.Received(1).PublishAsync(Arg.Is<OrganizationReactivatedEvent>(e => e.ReactivatedBy == actorId));
     }
 
@@ -117,15 +117,15 @@ public sealed class OrganizationServiceGapTests : IDisposable
     {
         Guid oid = Guid.NewGuid();
         OrganizationSettings s = OrganizationSettings.Create(OrganizationId.Create(oid), new TenantId(_tenantId), true, false, 14, Guid.Empty, TimeProvider.System);
-        _dbContext.OrganizationSettings.Add(s); await _dbContext.SaveChangesAsync();
-        OrganizationSettingsDto? r = await _sut.GetSettingsAsync(oid);
+        _dbContext.OrganizationSettings.Add(s); await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        OrganizationSettingsDto? r = await _sut.GetSettingsAsync(oid, TestContext.Current.CancellationToken);
         r.Should().NotBeNull(); r!.RequireMfa.Should().BeTrue(); r.MfaGracePeriodDays.Should().Be(14);
     }
 
     [Fact]
     public async Task GetSettings_None_ReturnsNull()
     {
-        (await _sut.GetSettingsAsync(Guid.NewGuid())).Should().BeNull();
+        (await _sut.GetSettingsAsync(Guid.NewGuid(), TestContext.Current.CancellationToken)).Should().BeNull();
     }
 
     [Fact]
@@ -133,8 +133,8 @@ public sealed class OrganizationServiceGapTests : IDisposable
     {
         Guid oid = Guid.NewGuid();
         OrganizationSettings s = OrganizationSettings.Create(OrganizationId.Create(oid), new TenantId(_tenantId), false, true, 7, Guid.Empty, TimeProvider.System);
-        _dbContext.OrganizationSettings.Add(s); await _dbContext.SaveChangesAsync();
-        await _sut.UpdateSettingsAsync(oid, true, false, 30, Guid.NewGuid());
+        _dbContext.OrganizationSettings.Add(s); await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _sut.UpdateSettingsAsync(oid, true, false, 30, Guid.NewGuid(), TestContext.Current.CancellationToken);
         await _messageBus.Received(1).PublishAsync(Arg.Is<OrganizationSettingsUpdatedEvent>(e => e.RequireMfa && e.MfaGracePeriodDays == 30));
     }
 
@@ -143,7 +143,7 @@ public sealed class OrganizationServiceGapTests : IDisposable
     {
         Guid oid = Guid.NewGuid();
         Guid actorId = Guid.NewGuid();
-        await _sut.UpdateSettingsAsync(oid, true, false, 7, actorId);
+        await _sut.UpdateSettingsAsync(oid, true, false, 7, actorId, TestContext.Current.CancellationToken);
         await _messageBus.Received(1).PublishAsync(Arg.Is<OrganizationSettingsUpdatedEvent>(e => e.RequireMfa && e.MfaGracePeriodDays == 7));
     }
 
@@ -152,11 +152,11 @@ public sealed class OrganizationServiceGapTests : IDisposable
     {
         Guid oid = Guid.NewGuid();
         OrganizationSettings s = OrganizationSettings.Create(OrganizationId.Create(oid), new TenantId(_tenantId), false, true, 7, Guid.Empty, TimeProvider.System);
-        _dbContext.OrganizationSettings.Add(s); await _dbContext.SaveChangesAsync();
+        _dbContext.OrganizationSettings.Add(s); await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        await _sut.UpdateEnrollmentAsync(oid, EnrollmentPolicy.Open, "join@acme.test", null, Guid.NewGuid());
+        await _sut.UpdateEnrollmentAsync(oid, EnrollmentPolicy.Open, "join@acme.test", null, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
-        OrganizationSettingsDto? r = await _sut.GetSettingsAsync(oid);
+        OrganizationSettingsDto? r = await _sut.GetSettingsAsync(oid, TestContext.Current.CancellationToken);
         r!.EnrollmentPolicy.Should().Be(EnrollmentPolicy.Open);
         r.AccessRequestEmail.Should().Be("join@acme.test");
         r.AllowPasswordlessLogin.Should().BeTrue();
@@ -166,9 +166,9 @@ public sealed class OrganizationServiceGapTests : IDisposable
     [Fact]
     public async Task UpdateEnrollment_None_CreatesSettings()
     {
-        await _sut.UpdateEnrollmentAsync(_tenantId, EnrollmentPolicy.RequestApproval, null, null, Guid.NewGuid());
+        await _sut.UpdateEnrollmentAsync(_tenantId, EnrollmentPolicy.RequestApproval, null, null, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
-        OrganizationSettingsDto? r = await _sut.GetSettingsAsync(_tenantId);
+        OrganizationSettingsDto? r = await _sut.GetSettingsAsync(_tenantId, TestContext.Current.CancellationToken);
         r!.EnrollmentPolicy.Should().Be(EnrollmentPolicy.RequestApproval);
     }
 
@@ -178,11 +178,11 @@ public sealed class OrganizationServiceGapTests : IDisposable
         Guid oid = _tenantId;
         Guid roleId = Guid.NewGuid();
         _dbContext.Roles.Add(new WallowRole { Id = roleId, Name = "member", NormalizedName = "MEMBER" });
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        await _sut.UpdateEnrollmentAsync(oid, EnrollmentPolicy.Open, null, roleId, Guid.NewGuid());
+        await _sut.UpdateEnrollmentAsync(oid, EnrollmentPolicy.Open, null, roleId, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
-        (await _sut.GetSettingsAsync(oid))!.DefaultRoleId.Should().Be(roleId);
+        (await _sut.GetSettingsAsync(oid, TestContext.Current.CancellationToken))!.DefaultRoleId.Should().Be(roleId);
     }
 
     [Fact]
@@ -198,21 +198,21 @@ public sealed class OrganizationServiceGapTests : IDisposable
     {
         Guid oid = Guid.NewGuid();
         OrganizationBranding b = OrganizationBranding.Create(OrganizationId.Create(oid), new TenantId(_tenantId), "https://l.png", "#F00", "#0F0", Guid.Empty, TimeProvider.System);
-        _dbContext.OrganizationBrandings.Add(b); await _dbContext.SaveChangesAsync();
-        OrganizationBrandingDto? r = await _sut.GetBrandingAsync(oid);
+        _dbContext.OrganizationBrandings.Add(b); await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        OrganizationBrandingDto? r = await _sut.GetBrandingAsync(oid, TestContext.Current.CancellationToken);
         r.Should().NotBeNull(); r!.LogoUrl.Should().Be("https://l.png");
     }
 
     [Fact]
     public async Task GetBranding_None_ReturnsNull()
     {
-        (await _sut.GetBrandingAsync(Guid.NewGuid())).Should().BeNull();
+        (await _sut.GetBrandingAsync(Guid.NewGuid(), TestContext.Current.CancellationToken)).Should().BeNull();
     }
 
     [Fact]
     public async Task UpdateBranding_New_Creates()
     {
-        OrganizationBrandingDto r = await _sut.UpdateBrandingAsync(Guid.NewGuid(), "D", "https://n.png", "#AAA", Guid.NewGuid());
+        OrganizationBrandingDto r = await _sut.UpdateBrandingAsync(Guid.NewGuid(), "D", "https://n.png", "#AAA", Guid.NewGuid(), TestContext.Current.CancellationToken);
         r.LogoUrl.Should().Be("https://n.png");
     }
 
@@ -221,8 +221,8 @@ public sealed class OrganizationServiceGapTests : IDisposable
     {
         Guid oid = Guid.NewGuid();
         OrganizationBranding b = OrganizationBranding.Create(OrganizationId.Create(oid), new TenantId(_tenantId), "https://o.png", "#000", "#FFF", Guid.Empty, TimeProvider.System);
-        _dbContext.OrganizationBrandings.Add(b); await _dbContext.SaveChangesAsync();
-        OrganizationBrandingDto r = await _sut.UpdateBrandingAsync(oid, null, "https://u.png", "#111", Guid.NewGuid());
+        _dbContext.OrganizationBrandings.Add(b); await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        OrganizationBrandingDto r = await _sut.UpdateBrandingAsync(oid, null, "https://u.png", "#111", Guid.NewGuid(), TestContext.Current.CancellationToken);
         r.LogoUrl.Should().Be("https://u.png");
     }
 
@@ -230,7 +230,7 @@ public sealed class OrganizationServiceGapTests : IDisposable
     public async Task UploadBrandingLogo_ReturnsPath()
     {
         Guid oid = Guid.NewGuid();
-        string r = await _sut.UploadBrandingLogoAsync(oid, Stream.Null, "l.png", "image/png", Guid.NewGuid());
+        string r = await _sut.UploadBrandingLogoAsync(oid, Stream.Null, "l.png", "image/png", Guid.NewGuid(), TestContext.Current.CancellationToken);
         r.Should().Contain(oid.ToString()); r.Should().Contain("l.png");
     }
 
@@ -240,12 +240,12 @@ public sealed class OrganizationServiceGapTests : IDisposable
         Guid uid = Guid.NewGuid();
         WallowUser user = WallowUser.Create("T", "M", "m@t.com", TimeProvider.System);
         typeof(WallowUser).GetProperty("Id")!.SetValue(user, uid);
-        _dbContext.Users.Add(user); await _dbContext.SaveChangesAsync();
+        _dbContext.Users.Add(user); await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
         Organization org = Organization.Create(new TenantId(_tenantId), "MO", "mo", Guid.NewGuid(), TimeProvider.System);
         _dbContext.Memberships.Add(Membership.Enroll(uid, org.Id, Guid.NewGuid(), TimeProvider.System));
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
         _orgRepo.GetByIdAsync(Arg.Any<OrganizationId>(), Arg.Any<CancellationToken>()).Returns(org);
-        IReadOnlyList<UserDto> r = await _sut.GetMembersAsync(org.Id.Value);
+        IReadOnlyList<UserDto> r = await _sut.GetMembersAsync(org.Id.Value, TestContext.Current.CancellationToken);
         r.Should().HaveCount(1); r[0].Email.Should().Be("m@t.com");
     }
 }

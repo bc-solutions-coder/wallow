@@ -73,7 +73,7 @@ public class ClientLifecycleTests(WallowApiFactory factory) : OrganizationClient
 
         HttpResponseMessage refused = await ClientCredentialsAsync(clientId, secret);
         refused.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        (await refused.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error").GetString()
+        (await refused.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken)).GetProperty("error").GetString()
             .Should().Be("invalid_client");
 
         await LifecycleAsync(orgId, clientId, "reinstate");
@@ -87,10 +87,10 @@ public class ClientLifecycleTests(WallowApiFactory factory) : OrganizationClient
         await ActAsEnrolledAsync(orgId, "admin");
         (string clientId, _) = await RegisterServiceAccountAsync(orgId, "Repeat Worker");
 
-        (await Client.PostAsync($"/identity/organizations/{orgId}/clients/{clientId}/reinstate", null))
+        (await Client.PostAsync($"/identity/organizations/{orgId}/clients/{clientId}/reinstate", null, TestContext.Current.CancellationToken))
             .StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, "an active client cannot be reinstated");
         await LifecycleAsync(orgId, clientId, "suspend");
-        (await Client.PostAsync($"/identity/organizations/{orgId}/clients/{clientId}/suspend", null))
+        (await Client.PostAsync($"/identity/organizations/{orgId}/clients/{clientId}/suspend", null, TestContext.Current.CancellationToken))
             .StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, "a suspended client cannot be suspended again");
     }
 
@@ -106,7 +106,7 @@ public class ClientLifecycleTests(WallowApiFactory factory) : OrganizationClient
         await WaitForAsync(async () => await BrandingOfAsync(clientId) is not null);
         (await BrandingOfAsync(clientId)).Should().NotBeNull("registration creates the branding row");
 
-        HttpResponseMessage deleted = await Client.DeleteAsync($"/identity/organizations/{orgId}/clients/{clientId}");
+        HttpResponseMessage deleted = await Client.DeleteAsync($"/identity/organizations/{orgId}/clients/{clientId}", TestContext.Current.CancellationToken);
         deleted.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         AuthorizeOutcome unknown = await Harness.AuthorizeAsync(clientId, LoginScope);
@@ -119,7 +119,7 @@ public class ClientLifecycleTests(WallowApiFactory factory) : OrganizationClient
         TokenOutcome refresh = await Harness.RefreshAsync(clientId, secret, tokens.RefreshToken!);
         refresh.StatusCode.Should().Be(HttpStatusCode.Unauthorized, refresh.Body);
         refresh.Error.Should().Be("invalid_client");
-        (await Client.GetAsync($"/identity/organizations/{orgId}/clients/{clientId}")).StatusCode
+        (await Client.GetAsync($"/identity/organizations/{orgId}/clients/{clientId}", TestContext.Current.CancellationToken)).StatusCode
             .Should().Be(HttpStatusCode.NotFound);
 
         AuthAuditEntry deleteRow = await AuditRowAsync("ClientDeleted", clientId);
@@ -147,15 +147,15 @@ public class ClientLifecycleTests(WallowApiFactory factory) : OrganizationClient
 
         Guid otherOrg = await OrganizationOwnedBySomeoneElseAsync("Lifecycle Other Org");
         await ActAsEnrolledAsync(otherOrg, "admin");
-        (await Client.PostAsync($"/identity/organizations/{otherOrg}/clients/{clientId}/suspend", null))
+        (await Client.PostAsync($"/identity/organizations/{otherOrg}/clients/{clientId}/suspend", null, TestContext.Current.CancellationToken))
             .StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await Client.DeleteAsync($"/identity/organizations/{otherOrg}/clients/{clientId}"))
+        (await Client.DeleteAsync($"/identity/organizations/{otherOrg}/clients/{clientId}", TestContext.Current.CancellationToken))
             .StatusCode.Should().Be(HttpStatusCode.NotFound);
 
         await ActAsEnrolledAsync(ownerOrg, "user");
-        (await Client.PostAsync($"/identity/organizations/{ownerOrg}/clients/{clientId}/suspend", null))
+        (await Client.PostAsync($"/identity/organizations/{ownerOrg}/clients/{clientId}/suspend", null, TestContext.Current.CancellationToken))
             .StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        (await Client.DeleteAsync($"/identity/organizations/{ownerOrg}/clients/{clientId}"))
+        (await Client.DeleteAsync($"/identity/organizations/{ownerOrg}/clients/{clientId}", TestContext.Current.CancellationToken))
             .StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
