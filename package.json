@@ -32,13 +32,13 @@
     "@arethetypeswrong/cli": "^0.18.6",
     "@bc-solutions-coder/lint": "workspace:*",
     "husky": "^9.1.7",
-    "knip": "^6.31.0",
-    "lint-staged": "^17.0.8",
-    "oxfmt": "^0.59.0",
-    "oxlint": "^1.74.0",
-    "publint": "^0.3.22",
+    "knip": "^6.58.0",
+    "lint-staged": "^17.7.1",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
+    "publint": "^0.3.25",
     "sherif": "^1.13.0",
-    "turbo": "^2.10.8"
+    "turbo": "^2.11.17"
   },
   "packageManager": "pnpm@11.24.0"
 }

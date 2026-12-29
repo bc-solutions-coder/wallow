@@ -24,8 +24,8 @@
     "@types/node": "^24.0.0",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
-    "@vitejs/plugin-react": "^6.0.3",
-    "nitro": "3.0.260610-beta",
+    "@vitejs/plugin-react": "^6.4.0",
+    "nitro": "3.0.26122300",
     "typescript": "catalog:tooling",
     "vite": "^8.1.7"
   }
