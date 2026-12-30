@@ -1,111 +1,199 @@
 # Wallow Developer Guide
 
----
-
-## Prerequisites
-
-- .NET 11 SDK
-- Node 24 (see `.nvmrc`) and pnpm 11.24.0, for the frontend workspace
-- Docker and Docker Compose
-- Rider or Visual Studio 2022+
-
----
-
 ## Getting Started
 
-### 1. Create the Docker environment file
+Choose one way to run Wallow. **[Aspire](#aspire)** starts the whole application.
+Use **[manual Compose](#manual-compose)** when you want to debug individual processes
+or keep the database across restarts. The two stacks compete for ports, including SMTP.
+[Stop one before switching](#stop-or-switch).
 
-Docker Compose reads `docker/.env`, which is not committed. Copy the example and fill in your own values:
+### Prerequisites
 
-```bash
-cp docker/.env.example docker/.env
-```
+- Git and a running Docker engine. Manual services also use the Docker Compose v2 plugin.
+- Install the .NET SDK selected by [api/global.json](https://github.com/bc-solutions-coder/wallow/blob/main/api/global.json).
+  Run `(cd api && dotnet --version)` to check the SDK against the pin.
+- Use the Node major in [.nvmrc](https://github.com/bc-solutions-coder/wallow/blob/main/.nvmrc)
+  and the pnpm version in [package.json](https://github.com/bc-solutions-coder/wallow/blob/main/package.json).
+  Check with `node --version` and `pnpm --version`.
 
-`GF_ADMIN_PASSWORD` is **required** -- Compose refuses to start the Grafana LGTM service when it is unset.
-
-### 2. Start Infrastructure
-
-Wallow depends on PostgreSQL, Valkey (Redis-compatible cache), GarageHQ (S3-compatible object storage), and Mailpit. Docker Compose provisions all of them:
-
-```bash
-pnpm backend:infra          # = cd docker && docker compose up -d
-pnpm backend:infra:down     # stop them again
-```
-
-To also start ClamAV for virus scanning on file uploads (optional), use Compose directly -- there is no pnpm wrapper for the profile:
+Clone [Wallow](https://github.com/bc-solutions-coder/wallow) or your fork.
+Run the examples from the repository root in Bash. Install once for either path.
 
 ```bash
-cd docker && docker compose --profile clamav up -d
+pnpm install --frozen-lockfile
 ```
 
-Authentication is handled by the embedded OpenIddict server (part of the Identity module), so no external identity provider container is needed.
-
-### 3. Run the API
+### Aspire
 
 ```bash
 pnpm backend
 ```
 
-`pnpm backend` runs the .NET Aspire host (`Wallow.AppHost`), which orchestrates the infrastructure containers, the `wallow-migrations` project resource, the seeder, the API and both React apps. It is the canonical way to run Wallow locally, and step 2 is only needed when you want the containers without Aspire.
+Open the dashboard login URL printed by the command. If the dashboard certificate
+is missing, run `dotnet dev-certs https` and follow your OS's development certificate
+trust instructions. The [AppHost](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.AppHost/Program.cs)
+provisions containers, then runs `wallow-migrations` and `wallow-seeder` in order.
+Both jobs should exit successfully. The API waits for the seeder, Valkey and Garage.
+Auth and Web start once the API and Valkey are available.
 
-The API starts on `http://localhost:5001`. Interactive API documentation is available at `http://localhost:5001/scalar/v1`.
+Aspire injects the database, cache, storage endpoint and frontend environment.
+Leave `docker/.env`, `pnpm backend:infra` and `pnpm dev` out of this path.
+Continue to [verify the running app](#local-services). For local dashboards beyond
+Aspire, see [optional telemetry](#optional-telemetry).
 
-You can still run the API alone with `dotnet run --project api/src/Wallow.Api` against `pnpm backend:infra`, but **nothing migrates on API startup** -- you must run `Wallow.MigrationService` or `dotnet ef database update` yourself first. See [Database Migrations](../development/database-migrations.md).
+### Manual Compose
 
-### 4. Run Tests
+Use a local, disposable database. The standalone migration and seed workers write
+to the database you specify. They need a connection string even if the API has its
+own development settings.
 
-```bash
-# All tests
-./scripts/run-tests.sh
-
-# Specific module
-./scripts/run-tests.sh identity
-
-# Specific test project
-./scripts/run-tests.sh api/tests/Modules/Inquiries/Wallow.Inquiries.Tests
-```
-
-The script outputs structured per-assembly pass/fail counts and lists individual failed test names. Supported shorthands, as defined in `resolve_filter()` in `scripts/run-tests.sh`: `identity`, `storage`, `notifications`, `inquiries`, `branding`, `apikeys`, `api`, `arch` (or `architecture`), `seeder`, `migrations`, `shared`, `kernel`, `integration`, `all`. Matching is case-insensitive; anything else is passed through to `dotnet test` as a project path.
-
-Integration tests require Docker. Testcontainers spins up ephemeral Postgres and Valkey containers automatically. They are excluded from a normal run, because every argument other than `integration` and `all` appends `--filter "Category!=E2E&Category!=Integration"`:
+**Prepare the containers.** Create `docker/.env` only if it doesn't exist.
 
 ```bash
-./scripts/run-tests.sh integration   # ONLY Category=Integration, across the whole solution
-./scripts/run-tests.sh all           # the fast suites and the integration suites together
+test -f docker/.env || cp docker/.env.example docker/.env
 ```
 
-A second argument narrows the tier to the first argument's target -- `./scripts/run-tests.sh api integration` runs only `Wallow.Api.Tests`'s integration tests, and anything other than `integration` or `all` there exits 2 rather than being ignored.
-
-Both select by category over `api/Wallow.slnx` rather than by project, because integration tests live in multiple assemblies -- `Wallow.Api.Tests` among them, whose `HandlerCodegenTests` is the only guard that every discovered Wolverine handler compiles. A run that excludes the tier prints `SCOPE: fast suites only` beside its totals and ends with an `INTEGRATION TESTS DID NOT RUN` banner, so a green total is never mistakable for full coverage.
-
-### 5. Run the Frontend
-
-The API is headless. The user interfaces are two TanStack Start React apps in the pnpm workspace: `apps/wallow-web` (dashboard) and `apps/wallow-auth` (login, signup, MFA).
-
-The workspace targets **Node 24** (pinned in `.nvmrc`) and **pnpm 11.24.0** (pinned as `packageManager` in `package.json`). Install the workspace once:
+Set `POSTGRES_PASSWORD`, `VALKEY_PASSWORD` and `GF_ADMIN_PASSWORD` in that file.
+Compose checks the Grafana password even when you select other services.
+For these examples, use simple alphanumeric values and the example's database name,
+user and Garage settings. The commands below source the file as Bash. Only use your
+own reviewed, shell-compatible local file. Never commit it.
 
 ```bash
-pnpm install
+docker compose -f docker/docker-compose.yml up -d --wait postgres valkey garage mailpit
 ```
 
-Then start everything -- infrastructure, the API, and both React apps -- through the .NET Aspire AppHost, which runs the frontends as Node resources:
+For the full local infrastructure, use `pnpm backend:infra` **instead**. It also
+starts Alloy, Grafana and a containerized docs site. Check readiness with
+`docker compose -f docker/docker-compose.yml ps`. Neither option runs application
+processes. For [virus scanning](../architecture/file-storage.md), add
+`docker compose -f docker/docker-compose.yml --profile clamav up -d clamav`
+and enable the scanner in [configuration](configuration.md#clamav-virus-scanning-optional).
+
+**Prepare the database and start the API.** In the first terminal, use the same
+values for the workers and the API. Each command waits for the previous one to succeed.
 
 ```bash
-pnpm backend
+. ./docker/.env
+export DOTNET_ENVIRONMENT=Development
+export ConnectionStrings__DefaultConnection="Host=localhost;Port=5432;Database=$POSTGRES_DB;Username=$POSTGRES_USER;Password=$POSTGRES_PASSWORD;SSL Mode=Disable"
+export ConnectionStrings__Redis="localhost:6379,password=$VALKEY_PASSWORD,abortConnect=false"
+
+dotnet run --project api/src/Wallow.MigrationService &&
+dotnet run --project api/src/Wallow.SeederService &&
+dotnet run --project api/src/Wallow.Api
 ```
 
-| App | URL | Package |
-|-----|-----|---------|
-| Web (dashboard) | http://localhost:3000 | `apps/wallow-web` |
-| Auth (login/signup/MFA) | http://localhost:3002 | `apps/wallow-auth` |
+Development reads use the primary connection unless you configure
+`ConnectionStrings__ReadReplicaConnection`. The
+[development S3 settings](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.Api/appsettings.Development.json)
+match the public, local-only Garage values in
+[the Compose example](https://github.com/bc-solutions-coder/wallow/blob/main/docker/.env.example).
+If you customize the key pair, also set `Storage__S3__AccessKey` and
+`Storage__S3__SecretKey` for the API. An existing volume with a different key ID
+for the same name causes the entrypoint to stop. Check the original settings before restarting.
 
-Both ports can be overridden with `PORT`. For running an app on its own, the shared SDK build order, and the same-origin BFF setup, see the [Frontend Setup guide](../development/frontend-setup.md).
+#### Start the frontends
 
-The workspace's quality gate is `pnpm check`: format check, both lint passes, manifest/dependency/env checks, then `turbo run build typecheck test` and `check:exports`. It is what `js.yml` runs in CI, so run it before opening a PR that touches `apps/` or `packages/`. Turbo caches build, typecheck and test locally in `.turbo/`, so a warm run is far faster than the first.
+Skip this step for API-only work. With the standalone API running, start Auth
+in a second terminal. It proxies requests to the API.
 
-Workflow YAML has a separate gate: `pnpm lint:actions` runs actionlint over `.github/workflows`, preferring an `actionlint` on your PATH and falling back to a pinned docker image. It stays out of `pnpm check` so `check` remains runnable offline; the shared CI policy job runs it on every PR and main push. Run it before pushing a workflow edit.
+```bash
+WALLOW_API_INTERNAL_URL=http://localhost:5001 pnpm --filter ./apps/wallow-auth dev
+```
 
-#### Turbo remote cache
+Start Web in a third terminal. These development settings use the
+[seeded Web client](https://github.com/bc-solutions-coder/wallow/blob/main/api/seed.json).
+The browser visits Auth, while the [BFF](../integrations/bff-pattern.md) reads
+discovery directly from the API. Keep `COOKIE_SECURE=false` exclusive to local HTTP.
+
+```bash
+. ./docker/.env
+export OIDC_ISSUER=http://localhost:3002
+export OIDC_METADATA_URL=http://localhost:5001/.well-known/openid-configuration
+export OIDC_CLIENT_ID=wallow-web-client
+export OIDC_CLIENT_SECRET=wallow-web-secret
+export OIDC_REDIRECT_URI=http://localhost:3000/bff/callback
+export OIDC_POST_LOGOUT_REDIRECT_URI=http://localhost:3000/
+export BFF_API_BASE_URL=http://localhost:5001
+export COOKIE_PASSWORD="$(node -p "require('node:crypto').randomBytes(32).toString('hex')")"
+export COOKIE_SECURE=false
+export REDIS_URL="redis://:$VALKEY_PASSWORD@localhost:6379"
+pnpm --filter ./apps/wallow-web dev
+```
+
+Root `pnpm dev` launches both dev servers through Turbo. It supplies neither the
+backend nor the BFF settings. The individual commands above pass each server
+its own environment. See [frontend setup](../development/frontend-setup.md) for builds.
+
+### Local services
+
+Use `localhost` consistently for redirects and cookies. The table compares the
+[AppHost](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.AppHost/Program.cs)
+with [local Compose](https://github.com/bc-solutions-coder/wallow/blob/main/docker/docker-compose.yml)
+plus the host processes above. In Aspire, follow the dashboard for assigned endpoints.
+
+| Service | Aspire | Manual Compose |
+| --- | --- | --- |
+| Web | [Web](http://localhost:3000) | Same, after starting Web |
+| Auth and public OIDC issuer | [Auth](http://localhost:3002) | Same, after starting Auth |
+| API | [API readiness](http://localhost:5001/health/ready) | Same, after starting the API |
+| PostgreSQL and Valkey | Assigned ports and credentials | `5432` and `6379` using `docker/.env` |
+| Garage | Assigned S3 port | S3 on `3900` and admin API on `3903` |
+| Mailpit | SMTP on `1025` and UI in dashboard | SMTP on `1025` and [inbox](http://localhost:8025) |
+| ClamAV | `3310` | `3310` with the `clamav` profile |
+| Alloy and Grafana | Optional, start separately | Full infrastructure includes OTLP gRPC on `4317`, HTTP on `4318` and [Grafana](http://localhost:3001) |
+| [DocFX](http://localhost:5004) | Start separately | Full infrastructure serves the built site |
+
+To serve documentation separately, run `dotnet tool restore`, `dotnet restore api/Wallow.slnx`
+and `./scripts/docs-serve.sh`. Only one DocFX server can use port 5004 at a time.
+
+**Check your setup.** Check API readiness, then open [Scalar](http://localhost:5001/scalar/v1).
+Open Web and select **Get Started**. On a fresh, unmodified
+[development seed](https://github.com/bc-solutions-coder/wallow/blob/main/api/seed.json),
+use `admin@wallow.dev` and `Admin123!`. Confirm that Auth returns you to the dashboard.
+Use these public credentials only on an isolated local machine. The external
+[minimal app](https://github.com/bc-solutions-coder/wallow/blob/main/apps/minimal-app/README.md#run-it-against-the-local-stack)
+has its own registration and startup.
+
+[AsyncAPI](http://localhost:5001/asyncapi) describes event contracts.
+The [Hangfire dashboard](http://localhost:5001/hangfire) can return HTTP 401
+to an anonymous browser even in development. For machine access, follow
+[service accounts](../api/service-accounts.md).
+
+### Optional telemetry
+
+The AppHost points Node logs at the Alloy HTTP receiver but doesn't start it.
+To add Grafana to Aspire or the smaller Compose setup, prepare `docker/.env`
+as in [manual Compose](#manual-compose), then run only the telemetry services.
+
+```bash
+docker compose -f docker/docker-compose.yml up -d alloy grafana-lgtm
+```
+
+Sign in to Grafana as `admin` with `GF_ADMIN_PASSWORD`. See
+[observability](../operations/observability.md#local-development) for dashboards and queries.
+
+### Stop or switch
+
+- Press Ctrl+C in the AppHost terminal or in each terminal running a standalone process.
+  Aspire assigns fresh database and cache resources on a new run. Garage uses named volumes.
+- If you started Compose services, run `pnpm backend:infra:down`. If you enabled
+  ClamAV, use `docker compose -f docker/docker-compose.yml --profile clamav down`.
+  Both preserve volumes. Stop the local docs server before using Compose's docs site.
+- If a port is busy or a dependency fails, check the dashboard or
+  [troubleshooting guide](../operations/troubleshooting.md#1-infrastructure-issues)
+  for the mode you started.
+
+## Development checks
+
+Run `dotnet restore api/Wallow.slnx` before the first backend test run.
+Use `./scripts/run-tests.sh` for fast backend tests and `pnpm check` for the frontend.
+Docker is required for the integration tier. See [testing](../development/testing.md)
+for selecting suites and [Playwright](../development/testing-e2e.md) for end-to-end tests.
+Use `pnpm lint:actions` for workflow changes. It runs separately from `pnpm check`.
+
+### Turbo remote cache
 
 Main CI uses the private Turbo cache through the existing GitHub `production` environment.
 Developer machines use local Turbo caching. Every PR, including same-repository and fork PRs,
@@ -136,51 +224,6 @@ versions. See [the cache deployment configuration](https://github.com/bc-solutio
 
 Use `TURBO_CACHE=local:rw pnpm exec turbo run <task>` to explicitly select local caching.
 `pnpm exec turbo run <task> --force` re-executes the task and updates the selected caches.
-
-### Local Services
-
-| Service | URL | Credentials |
-|---------|-----|-------------|
-| API | http://localhost:5001 | - |
-| Scalar Docs | http://localhost:5001/scalar/v1 | - |
-| OpenIddict Authorize | http://localhost:5001/connect/authorize | - |
-| OpenIddict Token | http://localhost:5001/connect/token | - |
-| Hangfire Dashboard | http://localhost:5001/hangfire | - |
-| Web app | http://localhost:3000 | - |
-| Auth app | http://localhost:3002 | - |
-| Docs site (DocFX) | http://localhost:5004 | Started separately: `./scripts/docs-serve.sh` |
-| GarageHQ (S3 API) | http://localhost:3900 | See `docker/.env` |
-| GarageHQ (Admin API) | http://localhost:3903 | See `docker/.env` |
-| Mailpit | http://localhost:8025 | - |
-| PostgreSQL | localhost:5432 | See `docker/.env` |
-| Valkey | localhost:6379 | See `docker/.env` |
-| AsyncAPI Viewer | http://localhost:5001/asyncapi | Dev only |
-| ClamAV (optional) | localhost:3310 | - |
-| Grafana | http://localhost:3001 | `admin` / `GF_ADMIN_PASSWORD` from `docker/.env` |
-
-### Getting a Test Token
-
-Use the OpenIddict token endpoint with client credentials or authorization code flow:
-
-```bash
-# Client credentials (service account)
-curl -s -X POST http://localhost:5001/connect/token \
-  -d "grant_type=client_credentials" \
-  -d "client_id=<your-client-id>" \
-  -d "client_secret=<your-client-secret>" \
-  -d "scope=openid profile email"
-```
-
-In development, the `ApiScopeSeeder` seeds default API scopes at startup. Use the `ClientsController` admin API (`/v1/identity/clients`) to register new OpenIddict applications and obtain client credentials.
-
-### Resetting Infrastructure
-
-`pnpm backend:infra:down` stops the containers but keeps their volumes. To wipe the data too, drop to Compose for the `-v` flag, then bring everything back up through Aspire so migrations and seeding run again:
-
-```bash
-cd docker && docker compose down -v && cd ..
-pnpm backend
-```
 
 ---
 
@@ -319,28 +362,9 @@ Api            -> Controllers, request/response contracts. Depends on Applicatio
 
 ## Adding a New Module
 
-The step-by-step walkthrough lives in the
-[Module Creation Guide](../architecture/module-creation.md) — it is the canonical reference for
-project layout, layer contents, handler shapes, the DbContext/tenancy wiring, feature flags,
-migrations, and tests. In outline: create the four class libraries under
-`api/src/Modules/{Module}/` with the Clean Architecture references above, implement
-`IWallowModule` once in the module's Infrastructure layer (naming its `HandlerAssemblies`,
-`DbContextTypes`, and schema), and add one entry to `WallowModuleRegistry.All` in
-`api/src/Wallow.Modules.Registry/WallowModuleRegistry.cs`.
-
-That is almost the whole registration. `Wallow.Api` filters the registry against its
-`FeatureManagement:Modules.*` configuration; `Wallow.MigrationService` takes it unfiltered. The
-remaining touchpoints are a row in `_moduleApiAssemblies` in
-`api/src/Wallow.Api/WallowModules.cs` naming one of the module's controller types (the host
-refuses to start if that table and the registry disagree), an initial EF Core migration, and a
-shorthand for the module in `scripts/run-tests.sh`'s `resolve_filter` case block.
-
-Wolverine discovers handlers in exactly the assemblies each enabled module declares through
-`IWallowModule.HandlerAssemblies` — no assembly scan, no per-handler registration — and routes
-all module-to-module messages by type over the in-memory transport. A stateless module still
-implements `IWallowModule`; it just returns an empty `DbContextTypes` list.
-
----
+Use [module creation](../architecture/module-creation.md) for the project layout,
+registration, controller map, feature flag, migrations and tests. The API loads
+enabled modules. The migration worker uses the full registry, even for disabled modules.
 
 ## Cross-Module Communication
 
@@ -492,24 +516,10 @@ Each module owns its own schema. Migrations are per-module.
 
 ### Running Migrations
 
-```bash
-dotnet ef migrations add MigrationName \
-    --project api/src/Modules/{Module}/Wallow.{Module}.Infrastructure \
-    --startup-project api/src/Wallow.Api \
-    --context {Module}DbContext
-
-dotnet ef database update \
-    --project api/src/Modules/{Module}/Wallow.{Module}.Infrastructure \
-    --startup-project api/src/Wallow.Api \
-    --context {Module}DbContext
-```
-
-> **Nothing migrates at application startup**, and modules have no startup hook to migrate from.
-> `Wallow.MigrationService` applies migrations — as the `wallow-migrations` project resource
-> under Aspire (`pnpm backend`), and as the `wallow-migrations` service in the Compose, E2E, staging
-> and production stacks. The single exception is the `Testing` environment, where
-> `WallowModules.RunTestMigrationsAsync` migrates inline for Testcontainers. See
-> [Database Migrations](../development/database-migrations.md) for details.
+Follow [database migrations](../development/database-migrations.md) when changing a schema.
+For local startup, [Aspire](#aspire) runs the migration worker automatically.
+In [manual Compose](#manual-compose) you run it before seeding. Only the `Testing`
+environment runs migrations inside the API.
 
 ### Write vs. Read Strategy
 
@@ -642,10 +652,7 @@ public class InquiriesControllerTests : IClassFixture<WallowApiFactory>
 
 ## Troubleshooting
 
-**DB connection failures**: Verify Postgres is running with `docker compose ps`. Check connection strings in `appsettings.Development.json`.
-
-**GarageHQ issues**: Check admin API at http://localhost:3903. Verify the bucket exists with `docker exec wallow-garage garage bucket list`. If the init script failed, restart with `docker compose restart garage`.
-
-**Tests failing**: Integration tests need Docker. Run `docker ps` to verify. Testcontainers creates ephemeral containers; ensure Docker has enough resources.
-
-**Reset everything**: `cd docker && docker compose down -v && cd .. && pnpm backend`. The `-v` is what drops the volumes (`pnpm backend:infra:down` keeps them), and `pnpm backend` brings the stack back up through Aspire so `wallow-migrations` and the seeder run before the API does.
+Start with [local services](#local-services) to identify which process owns each endpoint.
+Use [infrastructure diagnostics](../operations/troubleshooting.md#1-infrastructure-issues)
+to check database and cache connections. See [test failures](../operations/troubleshooting.md#5-test-failures)
+for problems with disposable test containers.

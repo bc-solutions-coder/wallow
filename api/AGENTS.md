@@ -1,6 +1,6 @@
 # Working on the .NET backend
 
-Run commands from the repository root. [Backend setup](README.md#running) covers Aspire,
+Run commands from the repository root. [Backend setup](../docs/getting-started/developer-guide.md#getting-started) covers Aspire,
 seeding and migrations. Build with `dotnet build api/Wallow.slnx` and format C# changes
 with `dotnet format api/Wallow.slnx`.
 
