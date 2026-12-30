@@ -54,7 +54,11 @@ The module provides:
 
 ## Architecture
 
-### Clean Architecture Layers
+### Find an operation
+
+Run `python3 scripts/wallow-navigate.py http ScopesList` from the root. Follow the Web form to `Wallow.Identity.Api/Features/Scopes/GetApiScopes` and the corresponding unit tests. For a write, use `ApiKeysCreateApiKey`. The operation lives under `Features/ApiKeys/CreateApiKey` in Identity. Leave protocol handling in the OpenIddict controllers.
+
+### Projects
 
 ```
 src/Modules/Identity/

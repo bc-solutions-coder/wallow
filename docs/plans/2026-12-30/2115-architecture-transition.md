@@ -162,77 +162,77 @@ Keep Identity core and its four assemblies intact. Pilot one read. Move the rema
 
 Identity owner · After B1, B2 · 7 SDK
 
-- [ ] **I1.1** Start with `GET /v1/identity/scopes` alone. Preserve `ScopesController.List`, `ScopeRead`, optional category, ordering, platform-only metadata and `ScopesList`. Move the action and test first. In a separate cleanup use one mapping for the action and `GetApiScopesHandler`. Verify zero extra database queries and unchanged generated functions.
-- [ ] **I1.2** Prove the new location is discoverable from the SDK and the Web registration form. Then move Roles.GetRoles, Roles.GetRolePermissions, Users.GetUsers, Users.GetUserById, Users.GetCurrentUser and Me.GetOrganizations. Test 401, 403, owner, administrator, wrong tenant and empty results as applicable.
+- [x] **I1.1** Start with `GET /v1/identity/scopes` alone. Preserve `ScopesController.List`, `ScopeRead`, optional category, ordering, platform-only metadata and `ScopesList`. Move the action and test first. In a separate cleanup use one mapping for the action and `GetApiScopesHandler`. Verify zero extra database queries and unchanged generated functions.
+- [x] **I1.2** Prove the new location is discoverable from the SDK and the Web registration form. Then move Roles.GetRoles, Roles.GetRolePermissions, Users.GetUsers, Users.GetUserById, Users.GetCurrentUser and Me.GetOrganizations. Test 401, 403, owner, administrator, wrong tenant and empty results as applicable.
 
 ### I2 · Bootstrap, user changes and development support
 
 Identity owner · After I1 · 7 SDK plus 1 development
 
-- [ ] **I2.1** Migrate Setup.GetStatus and CreateAdmin together with their existing requests. Test simultaneous first setup, seeded state and reruns. Preserve the authorized development-only isolated-org endpoint, 404 outside Development and exclusion from OpenAPI.
-- [ ] **I2.2** Move create, activate, deactivate, assign-role and remove-role separately. Verify privilege boundaries, lockout, last-administrator protection, audit facts, access revocation and session eviction.
+- [x] **I2.1** Migrate Setup.GetStatus and CreateAdmin together with their existing requests. Test simultaneous first setup, seeded state and reruns. Preserve the authorized development-only isolated-org endpoint, 404 outside Development and exclusion from OpenAPI.
+- [x] **I2.2** Move create, activate, deactivate, assign-role and remove-role separately. Verify privilege boundaries, lockout, last-administrator protection, audit facts, access revocation and session eviction.
 
 ### I3 · Organization lifecycle and settings
 
 Identity owner · After I2 · 21 SDK
 
-- [ ] **I3.1** Group the 14 non-membership Organizations actions into directory and lifecycle, platform suspension, organization branding, enrollment and settings. Preserve ownership, fallback, audit and approval rules. Test the effect of each state transition.
-- [ ] **I3.2** Move the seven IdentitySettings operations. Compare user override, tenant override, default, delete and invalidation behavior with the old version. Verify separate keyed services for Storage and Identity.
+- [x] **I3.1** Group the 14 non-membership Organizations actions into directory and lifecycle, platform suspension, organization branding, enrollment and settings. Preserve ownership, fallback, audit and approval rules. Test the effect of each state transition.
+- [x] **I3.2** Move the seven IdentitySettings operations. Compare user override, tenant override, default, delete and invalidation behavior with the old version. Verify separate keyed services for Storage and Identity.
 
 ### I4 · Membership decisions and invitations
 
 Identity owner · After I3 · 17 SDK
 
-- [ ] **I4.1** Move the 12 membership operations around member lists, approval, denial and clearing, suspension, reinstatement, leaving and removal. Preserve the transition owner and protect the last owner during competing requests. Check session invalidation and audit.
-- [ ] **I4.2** Move the five invitation operations. Test issuance, expiration, wrong organization, duplicate acceptance, revoke, pruning and mail. Verify only one membership is created after retries.
+- [x] **I4.1** Move the 12 membership operations around member lists, approval, denial and clearing, suspension, reinstatement, leaving and removal. Preserve the transition owner and protect the last owner during competing requests. Check session invalidation and audit.
+- [x] **I4.2** Move the five invitation operations. Test issuance, expiration, wrong organization, duplicate acceptance, revoke, pruning and mail. Verify only one membership is created after retries.
 
 ### I5 · Platform and organization clients
 
 Identity owner · After I4 · 16 SDK
 
-- [ ] **I5.1** Keep six platform Clients operations distinct from ten organization client operations. Test client registration, secret rotation, scope limits, redirect rules, suspension and reinstatement with the correct actor.
-- [ ] **I5.2** Exercise failed registration, deletion, revocation and out-of-order branding events. Verify secrets appear only where intended. Test the consumer-facing directory and current display name after retries.
+- [x] **I5.1** Keep six platform Clients operations distinct from ten organization client operations. Test client registration, secret rotation, scope limits, redirect rules, suspension and reinstatement with the correct actor.
+- [x] **I5.2** Exercise failed registration, deletion, revocation and out-of-order branding events. Verify secrets appear only where intended. Test the consumer-facing directory and current display name after retries.
 
 ### I6 · Client observability
 
 Identity owner · After I5 · 4 SDK
 
-- [ ] **I6.1** Keep enable, rotate, revoke and disable under OrganizationClients. Preserve the desired-state event and provisioning consumer.
-- [ ] **I6.2** Test replay, delayed delivery, gateway outage and client deletion against the existing gateway contract. Confirm stale registrations cannot recover access and the latest approved state converges.
+- [x] **I6.1** Keep enable, rotate, revoke and disable under OrganizationClients. Preserve the desired-state event and provisioning consumer.
+- [x] **I6.2** Test replay, delayed delivery, gateway outage and client deletion against the existing gateway contract. Confirm stale registrations cannot recover access and the latest approved state converges.
 
 ### I7 · API key lifecycle and request authentication
 
 Identity owner · After I1 · 3 SDK
 
-- [ ] **I7.1** Keep `CreateApiKey`, `ListApiKeys` and `RevokeApiKey` under Identity. Preserve `ApiKeyManage`, owner checks, limits, one-time secrets and the existing `/v1/identity/auth/keys` routes. No second module, registry entry, migration or key store.
+- [x] **I7.1** Keep `CreateApiKey`, `ListApiKeys` and `RevokeApiKey` under Identity. Preserve `ApiKeyManage`, owner checks, limits, one-time secrets and the existing `/v1/identity/auth/keys` routes. No second module, registry entry, migration or key store.
 - [ ] **I7.2** Through the real middleware, exercise blank, expired, revoked, valid, insufficient-scope and mixed credentials. Include an Inquiries call, cache outage and repeated revocation. Test existing synthetic keys after restart and rollback. Never log the key.
 
 ### I8 · Registration and recovery
 
 Identity and Auth · After I2 · 10 SDK
 
-- [ ] **I8.1** Move register, verify email, forgot and reset password, change and confirm email. Preserve account privacy, expiry, rate limits, tenant binding, mail links and error shapes.
-- [ ] **I8.2** Move the send and verify pairs for magic links and OTPs. Check retries, attempt limits, single use, replay, delayed delivery and absence of a session after failure.
+- [x] **I8.1** Move register, verify email, forgot and reset password, change and confirm email. Preserve account privacy, expiry, rate limits, tenant binding, mail links and error shapes.
+- [x] **I8.2** Move the send and verify pairs for magic links and OTPs. Check retries, attempt limits, single use, replay, delayed delivery and absence of a session after failure.
 
 ### I9 · Login and external providers
 
 Identity and Auth · After I8 · 10 SDK
 
-- [ ] **I9.1** Move Login, VerifyMfaChallenge, SignOut, GetClientTenant and ValidateRedirectUri. Exercise successful login, lockout, interrupted MFA, unsafe return targets and session teardown.
-- [ ] **I9.2** Move the five external-provider and ticket operations. Test correlation state, all upstream cookies, repeated tickets and the real Auth base path.
+- [x] **I9.1** Move Login, VerifyMfaChallenge, SignOut, GetClientTenant and ValidateRedirectUri. Exercise successful login, lockout, interrupted MFA, unsafe return targets and session teardown.
+- [x] **I9.2** Move the five external-provider and ticket operations. Test correlation state, all upstream cookies, repeated tickets and the real Auth base path.
 
 ### I10 · MFA, sessions and consent
 
 Identity and Web · After I9 · 13 SDK
 
-- [ ] **I10.1** Migrate the nine MFA actions. Cover enrollment, grace periods, challenge, recovery codes, administrator resets, token exchange, lockout and replay. Keep the domain decisions with their existing owner.
-- [ ] **I10.2** Move both Session and both MeAuthorizations operations. Verify consent withdrawal, server-side session and token invalidation, logout notification, live stream closure and isolation of unrelated sessions.
+- [x] **I10.1** Migrate the nine MFA actions. Cover enrollment, grace periods, challenge, recovery codes, administrator resets, token exchange, lockout and replay. Keep the domain decisions with their existing owner.
+- [x] **I10.2** Move both Session and both MeAuthorizations operations. Verify consent withdrawal, server-side session and token invalidation, logout notification, live stream closure and isolation of unrelated sessions.
 
 ### I11 · Check OIDC and hidden adapters last
 
 Identity and relying parties · After I6, I7, I10 · 1 SDK plus 7 OIDC
 
-- [ ] **I11.1** Move `AuthorizeContext.Get`. Keep the Authorization, Logout, Token and Userinfo controllers as named protocol adapters. Exercise GET and POST authorize, GET and POST logout, POST token and both userinfo verbs. Preserve OpenIddict path-base, discovery, signing-key and revocation behavior.
+- [x] **I11.1** Move `AuthorizeContext.Get`. Keep the Authorization, Logout, Token and Userinfo controllers as named protocol adapters. Exercise GET and POST authorize, GET and POST logout, POST token and both userinfo verbs. Preserve OpenIddict path-base, discovery, signing-key and revocation behavior.
 - [ ] **I11.2** Use real Auth, Web and an external relying party for PKCE, consent denial, redirect mismatch, client credentials, refresh, audience, revoked credentials and front- and back-channel logout. Reconcile the 117 Identity pairs against R1. Ensure every ordinary action is now covered.
 
 **Exit** — All 109 published Identity operations and the 8 extra verb/path pairs have passing behavioral tests and assigned source locations. Old clients, permissions, OAuth grants, key use and revocation still work.
@@ -339,6 +339,16 @@ Maintainers · After V1 · finish
 - **B1.1–2** · The 7 Inquiries and 19 Notifications actions have feature or shared test ownership. The focused runs above include permission failures, preference persistence, unread and device flows. Submission, status and comment retain 3/2/3 consumers. Restarting the original writer's database drained three incoming envelopes, ran the delayed jobs, and left zero dead letters. Repeating the same event ID still left one in-app row. A failed local SMTP attempt remains retryable. A provider can deliver twice if it accepts a send before acknowledgement fails. Do not promise exactly-once external delivery. The only added status query is the row-lock check described in A3. Recheck the combined host before the Identity switch.
 - **B2.1–2** · 107 Branding and 548 Storage tests passed in their respective runs. All 20 Storage requests have direct controller coverage, including signed GET and PUT. Completion failure, scan rejection, expiry, retry, uploader and tenant rules and settings precedence have explicit assertions. Three job compatibility cases passed. Three fresh processes against local files and a loopback TLS S3-compatible emulator read the prior bytes. Local process-key links required reissue, S3 links survived. The separate Identity branding tests are ready for I3. The final gate compares distinct versions.
 - **Phase 3** · 9 tasks covered by G1, C1, B1 and B2. Keep the feature, event and negative guards on. The corrected phase 2 head is 02af958b. The next operation is Scopes.List in the four-project Identity layout.
+
+### Four-project Identity checkpoint at 09d291bd
+
+- **A4 follow-up** · CI exposed a PUT response change after reloading PostgreSQL jsonb. The formatting regression failed before the fix. Return the submitted text for equal values and keep different values from a concurrent writer. All 110 Branding tests passed at f1882eb5. The equivalent parent for this checkpoint is a5c1ce34.
+- **I1** · Characterization 13e8c738 preceded the first move df87dc90. The scope read still makes one catalog call. Both consumers now use the same projection (4aab5038). The eight pilot cases passed on both sides. Follow `ScopesList` from RegisterClient to the action and its tests with `python3 scripts/wallow-navigate.py http ScopesList`. The adjacent reads moved at 31351941.
+- **I2–I4** · Bootstrap and user administration a5c178d0, organizations and settings 330503e3, membership and invitations 00916b81. The focused reads and setup run passed 116 cases. Keep TestSupport out of the SDK and require the previously registered development policy.
+- **I5–I7** · Split platform and organization actions at 54b5012a. Keep observability with the latter (fff79eb4). The API key operations moved inside Identity at 1a03dff2. No handler, grant or account store changed. The focused middle batches passed 870 cases. Verify the persisted key again during M3.
+- **I8–I11** · Recovery 1438767b, login and external tickets 75ee48af, MFA and session controls e466b996, authorization context f2f9f85a. Keep the four named OpenIddict adapters in place. The full Identity unit suite passed 1,866 cases after the moves. The test locator shares 40 explicit test-method entries across the five modules with the architecture suite. All other operations have a matching feature test directory. All 12 navigation tests and 326 architecture cases passed. The legacy action list is empty and removed.
+- **Compatibility** · Compared the running four-project layout to ddb4f94b. All 166 verb/template and policy records (117 Identity), 47 event signatures with candidate handler names, 15 migration IDs, five module registrations and three serialized pruning jobs matched. The SDK check found all 156 operations and the TypeScript packages have no changes. The synthetic Inquiries write, list and authenticated key read succeeded. The only source changes after the descriptor capture were the isolated Branding response correction and test above.
+- **Recovery** · Revert the latest operation with its tests, or restore a5c1ce34 for the entire phase. Recheck the full CI suites and real clients before accepting the runtime switch. Retain this four-project tree for rollback.
 
 ## Pattern for a single operation
 
