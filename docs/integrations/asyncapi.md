@@ -52,8 +52,8 @@ curl http://localhost:5001/asyncapi/v1.json | jq .
 
 At startup, [MapAsyncApiEndpoints](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.Api/Extensions/AsyncApiEndpointExtensions.cs)
 takes the API host, `Wallow.Shared.Infrastructure` and each enabled module's handler
-assemblies. It appends `Wallow.Shared.Contracts`. A disabled module contributes no
-handler assemblies, but its event contracts can still appear.
+assemblies. It also scans `Wallow.Shared.Contracts` and `Wallow.Inquiries.Contracts`.
+A disabled module contributes no handler assemblies, but its event contracts can still appear.
 
 [EventFlowDiscovery](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Shared/Wallow.Shared.Infrastructure/AsyncApi/EventFlowDiscovery.cs)
 uses these rules.

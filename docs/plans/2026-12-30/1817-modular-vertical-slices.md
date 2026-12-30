@@ -26,6 +26,7 @@ The numbered reviews below were the original proposal. The implementation uses a
 - The writes now publish committed inquiry events. Enabling Notifications therefore has a real delivery effect. Staff recipient selection uses the registered `InquiriesRead` permission. A comment lookup in another tenant returns 404. Review the recipient change and the delivery implications before deployment.
 - The worker preserved the four migration histories and a seeded inquiry through upgrade, a second run and rollback to #440. The Release document matched the checked-in SDK for all 124 paths and 156 operations after excluding the server address. Storage and v1 payload checks used disposable local and S3-compatible storage and synthetic messages. They do not validate production credentials, live backlogs or every dead-letter payload.
 - The committed recovery test suppresses the final in-memory flush and re-enqueues the persisted envelopes. A separate process rehearsal used the Development host with disposable PostgreSQL and Valkey. The producer exited after commit with one inquiry and three incoming envelopes. A second process connected to the same database, detected the stale worker and handled all three automatically. The row count remained one. This verifies restart recovery for a submission. It does not prove exactly-once delivery to an external provider.
+- A separate Storage rehearsal completed one clean and one rejected upload with a controlled scanner, then exited. The next process returned both saved decisions without calls to the scanner or storage provider. Both files still counted toward quota. The [PostgreSQL regression tests](../../../api/tests/Modules/Storage/Wallow.Storage.Tests/Features/CompletePresignedUpload/CompletePresignedUploadPersistenceTests.cs) exercise the same decisions across fresh contexts.
 - Keep the two legacy Hangfire names through the rollback window. Drain pending deliveries before reverting to a build without the new local subscriptions. Reissue local presigned links on restart. In-app inserts deduplicate retries. External email and SSE may repeat. Submissions with Notifications off do not schedule a later backfill.
 
 ## Delivery map
@@ -401,7 +402,7 @@ For the explicit writer path, place InquirySubmittedMapper, InquiryStatusChanged
 
 - [x] **7.1.1** Record bucket, file, settings, local transfer and presigned operations from actual routes. Capture object-key construction for multipart and presigned uploads. Verify tenant isolation, quotas, file status, rejected content, expiry and deletion.
 - [x] **7.1.2** Inventory IStorageProvider, StorageObjectInfo, UploadResult and UploadFileCommand callers. Preserve the current shared upload command until every caller is migrated. Verify the Branding logo flow.
-- [ ] **7.1.3** Exercise completion twice and after a process restart. Record how pending and rejected files affect quota. Test local storage and a disposable S3-compatible backend, using controlled scanner outcomes.
+- [x] **7.1.3** Exercise completion twice and after a process restart. Record how pending and rejected files affect quota. Test local storage and a disposable S3-compatible backend, using controlled scanner outcomes.
 
 **Acceptance** · Both transfer paths and cross-module callers have working fixtures. Retrying completion cannot duplicate a file or consume quota twice.
 
