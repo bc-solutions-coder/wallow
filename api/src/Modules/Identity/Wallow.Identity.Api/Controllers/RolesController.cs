@@ -18,39 +18,4 @@ namespace Wallow.Identity.Api.Controllers;
 [Tags("Roles")]
 [Produces("application/json")]
 [Consumes("application/json")]
-public class RolesController(RoleManager<WallowRole> roleManager, IRolePermissionLookup rolePermissionLookup) : ControllerBase
-{
-
-    /// <summary>
-    /// List available roles.
-    /// </summary>
-    /// <remarks>
-    /// Requires RolesRead in the resolved tenant. Returns names from the global role catalog, rather than the caller
-    /// role assignments.
-    /// </remarks>
-    [HttpGet]
-    [HasPermission(PermissionType.RolesRead)]
-    [ProducesResponseType(typeof(IReadOnlyList<RoleResponse>), StatusCodes.Status200OK)]
-    public async Task<ActionResult> GetRoles(CancellationToken ct)
-    {
-        List<WallowRole> roles = await roleManager.Roles.ToListAsync(ct);
-        List<object> result = roles.Select(r => new { r.Name } as object).ToList();
-        return Ok(result);
-    }
-
-    /// <summary>
-    /// Get permissions for a role.
-    /// </summary>
-    /// <remarks>
-    /// Requires RolesRead in the resolved tenant. Returns permission names from the platform role mapping for
-    /// roleName. An unknown role returns an empty list.
-    /// </remarks>
-    [HttpGet("{roleName}/permissions")]
-    [HasPermission(PermissionType.RolesRead)]
-    [ProducesResponseType(typeof(IReadOnlyList<string>), StatusCodes.Status200OK)]
-    public ActionResult GetRolePermissions(string roleName)
-    {
-        IReadOnlyCollection<string> permissions = rolePermissionLookup.GetPermissions(new[] { roleName });
-        return Ok(permissions);
-    }
-}
+public partial class RolesController(RoleManager<WallowRole> roleManager, IRolePermissionLookup rolePermissionLookup) : ControllerBase;

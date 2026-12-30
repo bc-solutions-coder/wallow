@@ -49,7 +49,6 @@ internal static class LegacyIdentityActions
         "InvitationsController.Verify",
         "MeAuthorizationsController.ListConnectedApplications",
         "MeAuthorizationsController.WithdrawConsent",
-        "MeController.GetOrganizations",
         "MfaController.AdminClearLockout",
         "MfaController.AdminDisableMfa",
         "MfaController.ConfirmEnrollment",
@@ -99,8 +98,6 @@ internal static class LegacyIdentityActions
         "OrganizationsController.UpdateEnrollment",
         "OrganizationsController.UpdateSettings",
         "OrganizationsController.UploadBrandingLogo",
-        "RolesController.GetRolePermissions",
-        "RolesController.GetRoles",
         "SessionController.ListSessions",
         "SessionController.RevokeSession",
         "SetupController.CreateAdmin",
@@ -109,9 +106,6 @@ internal static class LegacyIdentityActions
         "UsersController.AssignRole",
         "UsersController.CreateUser",
         "UsersController.DeactivateUser",
-        "UsersController.GetCurrentUser",
-        "UsersController.GetUserById",
-        "UsersController.GetUsers",
         "UsersController.RemoveRole",
     };
 }

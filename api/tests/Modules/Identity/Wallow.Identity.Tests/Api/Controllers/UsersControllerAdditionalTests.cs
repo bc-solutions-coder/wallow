@@ -15,7 +15,7 @@ using WallowClaims = Wallow.Shared.Kernel.Extensions.ClaimsPrincipalExtensions;
 
 namespace Wallow.Identity.Tests.Api.Controllers;
 
-public class UsersControllerAdditionalTests
+public partial class UsersControllerAdditionalTests
 {
     private static readonly string[] _adminUserRoles = ["admin", "user"];
     private static readonly string[] _expectedRoles = ["admin", "manager"];
@@ -53,102 +53,6 @@ public class UsersControllerAdditionalTests
             HttpContext = new DefaultHttpContext { User = user }
         };
     }
-
-    #region GetUserById
-
-    [Fact]
-    public async Task GetUserById_WhenUserNotInTenant_ReturnsNotFound()
-    {
-        Guid userId = Guid.NewGuid();
-        UserDto user = new(userId, "a@test.com", "Alice", "Smith", true, []);
-        _userManagement.GetUserByIdAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(user);
-        _organizationService.GetUserOrganizationsAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(new List<OrganizationDto> { new(Guid.NewGuid(), "Other Org", null, 1) });
-
-        ActionResult<UserDto> result = await _controller.GetUserById(userId, CancellationToken.None);
-
-        result.Result.Should().BeOfType<NotFoundResult>();
-    }
-
-    [Fact]
-    public async Task GetUserById_WhenUserHasNoOrganizations_ReturnsNotFound()
-    {
-        Guid userId = Guid.NewGuid();
-        UserDto user = new(userId, "a@test.com", "Alice", "Smith", true, []);
-        _userManagement.GetUserByIdAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(user);
-        _organizationService.GetUserOrganizationsAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(new List<OrganizationDto>());
-
-        ActionResult<UserDto> result = await _controller.GetUserById(userId, CancellationToken.None);
-
-        result.Result.Should().BeOfType<NotFoundResult>();
-    }
-
-    [Fact]
-    public async Task GetUserById_WhenUserExistsAndBelongsToTenant_ReturnsOkWithAllFields()
-    {
-        Guid userId = Guid.NewGuid();
-        UserDto user = new(userId, "alice@test.com", "Alice", "Smith", true, _adminUserRoles);
-        _userManagement.GetUserByIdAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(user);
-        _organizationService.GetUserOrganizationsAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(new List<OrganizationDto> { new(_tenantGuid, "Test Org", null, 5) });
-
-        ActionResult<UserDto> result = await _controller.GetUserById(userId, CancellationToken.None);
-
-        OkObjectResult ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
-        UserDto dto = ok.Value.Should().BeOfType<UserDto>().Subject;
-        dto.Id.Should().Be(userId);
-        dto.Email.Should().Be("alice@test.com");
-        dto.FirstName.Should().Be("Alice");
-        dto.LastName.Should().Be("Smith");
-        dto.Enabled.Should().BeTrue();
-        dto.Roles.Should().BeEquivalentTo(_adminUserRoles);
-    }
-
-    #endregion
-
-    #region GetCurrentUser
-
-    [Fact]
-    public void GetCurrentUser_ReturnsExactRoleAndPermissionCounts()
-    {
-        ActionResult<CurrentUserResponse> result = _controller.GetCurrentUser();
-
-        OkObjectResult ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
-        CurrentUserResponse response = ok.Value.Should().BeOfType<CurrentUserResponse>().Subject;
-        response.Id.Should().Be(_userId);
-        response.Email.Should().Be("current@example.com");
-        response.FirstName.Should().Be("Current");
-        response.LastName.Should().Be("User");
-        response.Roles.Should().HaveCount(2);
-        response.Roles.Should().BeEquivalentTo(_expectedRoles);
-        response.Permissions.Should().HaveCount(3);
-        response.Permissions.Should().BeEquivalentTo(_expectedPermissions);
-        response.IsGlobalAdmin.Should().BeFalse("organization roles never grant the platform's own authority");
-    }
-
-    [Fact]
-    public void GetCurrentUser_WithGlobalAdminClaim_CarriesTheAuthority()
-    {
-        ClaimsPrincipal globalAdmin = new(new ClaimsIdentity(new[]
-        {
-            new Claim(ClaimTypes.NameIdentifier, _userId.ToString()),
-            new Claim(ClaimTypes.Email, "operator@example.com"),
-            new Claim(WallowClaims.GlobalAdminClaimType, "true")
-        }, "TestAuth"));
-        _controller.ControllerContext.HttpContext = new DefaultHttpContext { User = globalAdmin };
-
-        ActionResult<CurrentUserResponse> result = _controller.GetCurrentUser();
-
-        OkObjectResult ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
-        CurrentUserResponse response = ok.Value.Should().BeOfType<CurrentUserResponse>().Subject;
-        response.IsGlobalAdmin.Should().BeTrue();
-    }
-
-    #endregion
 
     #region DeactivateUser
 
@@ -290,85 +194,6 @@ public class UsersControllerAdditionalTests
 
         result.Should().BeOfType<NoContentResult>();
         await _userManagement.Received(1).RemoveRoleAsync(userId, _tenantGuid, "editor", Arg.Any<Guid>(), Arg.Any<CancellationToken>());
-    }
-
-    #endregion
-
-    #region GetUsers
-
-    [Fact]
-    public async Task GetUsers_ReturnsPaginationMetadata()
-    {
-        List<UserSearchItem> items =
-        [
-            new(Guid.NewGuid(), "a@test.com", "Alice", "Smith", true, ["user"])
-        ];
-        _userQueryService.SearchUsersAsync(_tenantGuid, null, 5, 10, Arg.Any<CancellationToken>())
-            .Returns(new UserSearchPageResult(items, 25, 5, 10));
-
-        ActionResult<PagedResult<UserDto>> result = await _controller.GetUsers(null, 5, 10, CancellationToken.None);
-
-        OkObjectResult ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
-        PagedResult<UserDto> page = ok.Value.Should().BeOfType<PagedResult<UserDto>>().Subject;
-        page.TotalCount.Should().Be(25);
-        page.Page.Should().Be(5);
-        page.PageSize.Should().Be(10);
-        page.Items.Should().HaveCount(1);
-    }
-
-    [Fact]
-    public async Task GetUsers_MapsAllUserFieldsCorrectly()
-    {
-        Guid userId = Guid.NewGuid();
-        List<UserSearchItem> items =
-        [
-            new(userId, "mapped@test.com", "Mapped", "User", false, _adminUserRoles)
-        ];
-        _userQueryService.SearchUsersAsync(_tenantGuid, null, 0, 20, Arg.Any<CancellationToken>())
-            .Returns(new UserSearchPageResult(items, 1, 0, 20));
-
-        ActionResult<PagedResult<UserDto>> result = await _controller.GetUsers(null, 0, 20, CancellationToken.None);
-
-        OkObjectResult ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
-        PagedResult<UserDto> page = ok.Value.Should().BeOfType<PagedResult<UserDto>>().Subject;
-        UserDto dto = page.Items[0];
-        dto.Id.Should().Be(userId);
-        dto.Email.Should().Be("mapped@test.com");
-        dto.FirstName.Should().Be("Mapped");
-        dto.LastName.Should().Be("User");
-        dto.Enabled.Should().BeFalse();
-        dto.Roles.Should().BeEquivalentTo(_adminUserRoles);
-    }
-
-    [Fact]
-    public async Task GetUsers_WithMaxZero_StillReturnsPage()
-    {
-        _userQueryService.SearchUsersAsync(_tenantGuid, null, 0, 0, Arg.Any<CancellationToken>())
-            .Returns(new UserSearchPageResult([], 0, 0, 0));
-
-        ActionResult<PagedResult<UserDto>> result =
-            await _controller.GetUsers(null, 0, 0, CancellationToken.None);
-
-        result.Result.Should().BeOfType<OkObjectResult>();
-    }
-
-    [Fact]
-    public async Task GetUsers_SearchByLastName_FiltersResults()
-    {
-        List<UserSearchItem> items =
-        [
-            new(Guid.NewGuid(), "bob@test.com", "Bob", "Jones", true, [])
-        ];
-        _userQueryService.SearchUsersAsync(_tenantGuid, "Jones", 0, 10, Arg.Any<CancellationToken>())
-            .Returns(new UserSearchPageResult(items, 1, 0, 10));
-
-        ActionResult<PagedResult<UserDto>> result =
-            await _controller.GetUsers("Jones", 0, 10, CancellationToken.None);
-
-        OkObjectResult ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
-        PagedResult<UserDto> page = ok.Value.Should().BeOfType<PagedResult<UserDto>>().Subject;
-        page.Items.Should().HaveCount(1);
-        page.Items[0].LastName.Should().Be("Jones");
     }
 
     #endregion

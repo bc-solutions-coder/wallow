@@ -25,83 +25,9 @@ namespace Wallow.Identity.Api.Controllers;
 [Tags("Users")]
 [Produces("application/json")]
 [Consumes("application/json")]
-public class UsersController(IUserManagementService userManagement, IOrganizationService organizationService, IUserQueryService userQueryService, ITenantContext tenantContext) : ControllerBase
+public partial class UsersController(IUserManagementService userManagement, IOrganizationService organizationService, IUserQueryService userQueryService, ITenantContext tenantContext) : ControllerBase
 {
     private Guid ActorId() => Guid.Parse(User.GetUserId()!);
-
-    /// <summary>
-    /// Search user accounts.
-    /// </summary>
-    /// <remarks>
-    /// Requires UsersRead in the resolved tenant. Searches the global user directory by email, first name, or last
-    /// name, ordered by email; displayed roles come only from active memberships in the resolved tenant. first is a
-    /// zero-based offset and max is the page size; the response includes total count and page metadata.
-    /// </remarks>
-    [HttpGet]
-    [HasPermission(PermissionType.UsersRead)]
-    public async Task<ActionResult<PagedResult<UserDto>>> GetUsers(
-        [FromQuery] string? search,
-        [FromQuery] int first = 0,
-        [FromQuery] int max = 20,
-        CancellationToken ct = default)
-    {
-        Guid tenantId = tenantContext.TenantId.Value;
-        UserSearchPageResult result = await userQueryService.SearchUsersAsync(tenantId, search, first, max, ct);
-
-        IReadOnlyList<UserDto> items = result.Items
-            .Select(u => new UserDto(u.Id, u.Email, u.FirstName, u.LastName, u.IsActive, u.Roles))
-            .ToList();
-
-        return Ok(new PagedResult<UserDto>(items, result.TotalCount, result.Page, result.PageSize));
-    }
-
-    /// <summary>
-    /// Get an organization member account.
-    /// </summary>
-    /// <remarks>
-    /// Requires UsersRead and an active membership for the target user in the resolved tenant. Returns the account
-    /// profile and roles in that tenant, or 404 when the user is missing or is not a member.
-    /// </remarks>
-    [HttpGet("{id:guid}")]
-    [HasPermission(PermissionType.UsersRead)]
-    public async Task<ActionResult<UserDto>> GetUserById(Guid id, CancellationToken ct)
-    {
-        UserDto? user = await userManagement.GetUserByIdAsync(id, ct);
-        if (user is null)
-        {
-            return NotFound();
-        }
-
-        if (!await UserBelongsToTenantAsync(id, ct))
-        {
-            return NotFound();
-        }
-
-        return Ok(user);
-    }
-
-    /// <summary>
-    /// Get the authenticated user profile.
-    /// </summary>
-    /// <remarks>
-    /// Requires authentication without an organization context or management permission. Returns profile fields,
-    /// roles, permissions, and global administrator status from the current authentication claims.
-    /// </remarks>
-    [HttpGet("me")]
-    [AllowWithoutOrganization]
-    public ActionResult<CurrentUserResponse> GetCurrentUser()
-    {
-        return Ok(new CurrentUserResponse
-        {
-            Id = Guid.Parse(User.GetUserId()!),
-            Email = User.GetEmail() ?? string.Empty,
-            FirstName = User.GetFirstName() ?? string.Empty,
-            LastName = User.GetLastName() ?? string.Empty,
-            Roles = User.GetRoles().ToList(),
-            Permissions = User.GetPermissions().ToList(),
-            IsGlobalAdmin = User.IsGlobalAdmin()
-        });
-    }
 
     /// <summary>
     /// Create a user and organization membership.
