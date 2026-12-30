@@ -262,7 +262,7 @@ Identity and API · After M1 · single structural PR
 
 Identity and API · After M2 · go or revert
 
-- [ ] **M3.1** Build from clean output. Run the architecture suite, both Identity suites and API handler compilation. Compare the registry, actions, policies, contracts, handlers and SDK to R1. Reject duplicate registrations and unapproved schema or wire changes.
+- [x] **M3.1** Build from clean output. Run the architecture suite, both Identity suites and API handler compilation. Compare the registry, actions, policies, contracts, handlers and SDK to R1. Reject duplicate registrations and unapproved schema or wire changes.
 - [x] **M3.2** Run migrations and seed twice on empty and populated databases. Replay synthetic sessions, keys, delayed jobs and pending messages. Restart, then run the previous compatible reader against the upgraded state. Require stable IDs, no lost work and no duplicate persistent effects.
 
 **Exit** — A clean checkout loads one Identity runtime with one set of controllers, handlers and validators. Schema, histories, contract names, jobs, active sessions and the previous client survive a rehearsal.
@@ -284,7 +284,7 @@ Maintainers · After M3 · final SHA
 
 Maintainers · After V1 · finish
 
-- [ ] **V2.1** Update scoped instructions, module READMEs, creation and messaging guides, navigation fixtures and CI paths only where behavior changed. From a clean checkout, use a route and matching test to trace one read and one write without reading the full plan.
+- [x] **V2.1** Update scoped instructions, module READMEs, creation and messaging guides, navigation fixtures and CI paths only where behavior changed. From a clean checkout, use a route and matching test to trace one read and one write without reading the full plan.
 - [ ] **V2.2** Record all six exits and unresolved non-blocking follow-ups. Mark this plan completed only when its evidence is present. Hand off the tenant matrix, SHA, representative requests and failing-test locations to the separate Finbuckle goal. Do not install the library in this migration.
 
 **Exit** — The full required test matrix passes on a recorded revision. No unresolved isolation, data-loss or compatibility failure remains. The final check and rollback record are reproducible.
@@ -370,6 +370,12 @@ Maintainers · After V1 · finish
 - The fixture used the original sign-in cookie, key and DP key ring, one additional synthetic active session row, three scheduled Hangfire jobs and three incoming envelopes. Both readers used the old key to retrieve the correct inquiry and the old cookie to return the same active session ID. The consolidated host ran all three jobs. The previous host read all three as succeeded. Replay of the same event ID on each version kept one durable in-app notification, zero pending incoming envelopes and zero dead letters. SMTP was deliberately unavailable in this recovery drill. Retry behavior here does not establish exactly-once mail delivery.
 - **Contract probe** · The four-project and single-runtime applications each needed one scope-catalog query for the full list and one for an empty category. Both returned 401 for anonymous access and a malformed API key, and 400 for a malformed status request. The action and policy records, event signatures, serialized job names and migration histories matched the original capture. Only the Identity handler assembly list changed in the registry. Also exercised comment submission and a local signed PUT/GET round trip through HTTP. Reusing the upload URL for GET returned 403.
 - Restore 983a3b06 as a unit if the runtime switch must be withdrawn. Retain the database, job store, encryption keys and envelope rows. After restart check pending and dead-letter counts, job states, session access and the number of notifications per event ID. Do not republish a recovered message manually.
+
+### Runtime acceptance and feature discovery
+
+- **M3.1** · The [clean Release run for ef3c90d5](https://github.com/bc-solutions-coder/wallow/actions/runs/52854127529) built the consolidated runtime. The fast suite passed 4,962 cases across 13 test assemblies, including 1,866 Identity cases and 324 architecture cases. Integration passed 450 across six assemblies, with 288 Identity and 117 API cases including `EveryDiscoveredHandler_Compiles`. The separate cross-tenant filter passed 206 cases across five assemblies. These are overlapping filters. The local Release build completed with zero warnings and errors.
+- **V2.1** · From a clean checkout without generated build outputs, all 12 navigation tests passed. `python3 scripts/wallow-navigate.py http ScopesList` traced the Web registration form to GET /v1/identity/scopes, `Features/Scopes/GetApiScopes` and the query and controller tests. `python3 scripts/wallow-navigate.py http ApiKeysCreateApiKey` traced POST /v1/identity/auth/keys to `Features/ApiKeys/CreateApiKey` and its scope and controller tests. The 44-guide validator passed. The module guide, scoped instructions, command examples, messaging and navigation guides use the consolidated layout.
+- **Review at 9e2a5acc** · Moved ten operation-only HTTP records next to their actions, preserving their public declarations. Retained explicit API versioning references and the standard test friend. Added assertions for scope ordering, platform metadata and exact categories. A new logout check failed for the trailing slash and passed for the canonical path. Both forms now use the session-specific frame policy. Recheck these fixes with the final release candidate. The four-project rollback and the tenant matrix remain unchanged.
 
 ## Pattern for a single operation
 
