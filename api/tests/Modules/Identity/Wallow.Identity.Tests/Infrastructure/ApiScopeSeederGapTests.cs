@@ -168,16 +168,6 @@ public sealed class ApiScopeSeederGapTests : IDisposable
     }
 
     [Fact]
-    public async Task SeedAsync_WithCancellationToken_PropagatesToken()
-    {
-        using CancellationTokenSource cts = new();
-        await _seeder.SeedAsync(_dbContext, cts.Token);
-
-        int count = await _dbContext.ApiScopes.IgnoreQueryFilters().CountAsync(cancellationToken: TestContext.Current.CancellationToken);
-        count.Should().Be(21);
-    }
-
-    [Fact]
     public async Task SeedAsync_WithCancelledToken_ThrowsOperationCancelled()
     {
         using CancellationTokenSource cts = new();

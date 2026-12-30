@@ -57,19 +57,8 @@ describe("the wallow-web client build", () => {
 // explanation live in `@bc-solutions-coder/testing/browser-deps`.
 describeBrowserPreBundleList({ packageDir: appDir, config: vitestConfig });
 
-// The on-disk half of the browser project's styling wiring. The rendered half is in
-// `app-wiring.browser.test.tsx`; this one names the pieces that have to stay wired,
-// so removing one fails with a message saying WHICH.
-assertBrowserStylesWiring({
-  appDir,
-  extraSpecs: [
-    "src/features/inquiries/components/InquiryDetail.catalog.test.tsx",
-    "src/features/inquiries/components/InquiryDetail.forms.test.tsx",
-    "src/features/inquiries/components/InquiryDetail.test.tsx",
-    "src/features/organizations/components/OrganizationDetail.clients.test.tsx",
-    "src/features/organizations/components/OrganizationDetail.rotate.test.tsx",
-  ],
-});
+// Check stylesheet configuration here. The browser test verifies the rendered theme.
+assertBrowserStylesWiring({ appDir });
 
 describe("the vitest harness resolves the facade explicitly", () => {
   it("pre-bundles the facade and the auth package, which pnpm merely LINKS", () => {

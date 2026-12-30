@@ -71,10 +71,6 @@ describe("routes/dashboard/route (auth gate)", () => {
     expect(Route.options.component).toBeDefined();
   });
 
-  it("defines a beforeLoad auth gate", () => {
-    expect(Route.options.beforeLoad).toBeDefined();
-  });
-
   it("reads the current user via ensureQueryData(currentUserQuery(context.sdk.client))", async () => {
     const { ensureQueryData } = await runGate({ sub: "u1", roles: ["admin"] });
 

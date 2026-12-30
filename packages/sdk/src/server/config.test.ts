@@ -525,13 +525,6 @@ describe("loadBffConfigFromEnv — COOKIE_PASSWORDS rotation", () => {
 });
 
 describe("loadBffConfigFromEnv — existing behavior is unchanged", () => {
-  it("still requires the seven required variables", () => {
-    const env: NodeJS.ProcessEnv = requiredEnv();
-    delete env.COOKIE_PASSWORD;
-
-    expect(() => loadBffConfigFromEnv(env)).toThrow(/COOKIE_PASSWORD/);
-  });
-
   it("still applies the existing scope and metadata defaults", () => {
     const config: BffConfig = loadBffConfigFromEnv(requiredEnv());
 

@@ -7,13 +7,6 @@ import { createVitestProjects, ssrSpecGlob } from "./vitest-projects";
 // Verify project routing and consumer overrides by checking the emitted config objects.
 
 describe("createVitestProjects — default (no options)", () => {
-  it("returns a node + browser project pair", () => {
-    const { node, browser } = createVitestProjects();
-
-    expect(node).toBeDefined();
-    expect(browser).toBeDefined();
-  });
-
   it("configures the node project for pure-logic specs", () => {
     const { node } = createVitestProjects();
 
@@ -83,12 +76,8 @@ describe("createVitestProjects — nodeTsxSpecs routing", () => {
   });
 });
 
-// `browserPlugins` / `browserSetupFiles` get no spec here on purpose. They are
-// pass-throughs, and breaking one is LOUD rather than silent: with no stylesheet
-// a ui control measures 0x0 and every spec that clicks it hangs to Playwright's
-// actionability timeout. The two apps' `shared/testing/browser-styles-wiring.test.ts`
-// already name the wiring at the consumer end, where a failure can say which half
-// went missing.
+// The apps check styling configuration in app-wiring.test.ts and rendered layout in
+// app-wiring.browser.test.tsx. Missing styles can leave controls with no clickable area.
 
 describe("createVitestProjects — extraBrowserOptimizeDeps", () => {
   it("appends app-specific optimizeDeps onto the shared baseline", () => {

@@ -14,6 +14,7 @@ import { Input } from "./input";
  * here on purpose — they belong to the Field task, which owns that subpath.
  */
 
+// Existing consumers rely on this recipe. The full class comparison also guards the disabled state.
 const LEGACY_RECIPE =
   "w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground";
 
@@ -59,19 +60,6 @@ describe("Input", () => {
     const { container } = await render(<Input />);
 
     expect(classSet(onlyInput(container))).toEqual(expectedClasses());
-  });
-
-  it("keeps every class of the pre-rebuild recipe, adding only the disabled-state utility", async () => {
-    // The compat guarantee, stated as its own test so a future change to the
-    // recipe has to acknowledge which of the 23 measured call sites it moves.
-    const { container } = await render(<Input />);
-
-    const input = onlyInput(container);
-    for (const legacy of LEGACY_RECIPE.split(" ")) {
-      expect(input.classList.contains(legacy), legacy).toBe(true);
-    }
-
-    expect(input.classList.contains(STATE_DISABLED_UTILITY)).toBe(true);
   });
 
   it("forwards native input attributes (id, type, placeholder, name, required, autoComplete)", async () => {

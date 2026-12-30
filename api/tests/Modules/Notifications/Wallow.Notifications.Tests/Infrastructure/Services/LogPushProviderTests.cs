@@ -184,12 +184,6 @@ public class LogPushProviderTests
         result.Success.Should().BeTrue();
     }
 
-    [Fact]
-    public void Provider_ImplementsIPushProvider()
-    {
-        _provider.Should().BeAssignableTo<IPushProvider>();
-    }
-
 #pragma warning disable CA2000 // Test logger factory is not disposed.
     [Fact]
     public async Task SendAsync_WithLoggingDisabled_StillReturnsSuccess()

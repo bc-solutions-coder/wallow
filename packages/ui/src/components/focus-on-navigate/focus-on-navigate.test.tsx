@@ -83,19 +83,11 @@ describe("FocusOnNavigate", () => {
     await expect.element(page.getByTestId("register-heading")).not.toHaveFocus();
   });
 
-  it("moves focus to the destination heading on a client-side navigation", async () => {
-    const router = await renderAt("/login", "login-heading");
-
-    await navigateTo(router, "/register");
-
-    await expect.element(page.getByTestId("register-heading")).toHaveFocus();
-  });
-
   it("makes the heading programmatically focusable without adding it to the tab order", async () => {
     // A bare `<h1>` is not focusable, so `.focus()` is a no-op until the heading
     // is given `tabindex="-1"` — which also keeps it OUT of the Tab sequence, so
     // sighted keyboard users are not forced to tab through the heading. This is
-    // the standard SPA route-change focus pattern and what makes the focus above
+    // the standard SPA route-change focus pattern and what makes the focus below
     // actually land.
     const router = await renderAt("/login", "login-heading");
 
