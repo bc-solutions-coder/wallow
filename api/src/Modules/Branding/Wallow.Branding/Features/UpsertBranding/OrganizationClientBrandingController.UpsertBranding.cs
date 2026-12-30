@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -175,6 +176,14 @@ public partial class OrganizationClientBrandingController
         brandingService.InvalidateCache(clientId);
         await LogoCleanup.DeleteAsync(storageProvider, displaced, logger);
         ClientBrandingDto? result = await brandingService.GetBrandingAsync(clientId, ct);
+        // PostgreSQL jsonb normalizes whitespace and key order. Keep the submitted text
+        // in the PUT response, unless the reload found another writer's different theme.
+        if (themeJson is not null && result?.ThemeJson is { } savedTheme
+            && JsonElement.DeepEquals(JsonElement.Parse(themeJson), JsonElement.Parse(savedTheme)))
+        {
+            result = result with { ThemeJson = themeJson };
+        }
+
         return Ok(result);
 
         void ApplyRequest(ClientBranding target) =>

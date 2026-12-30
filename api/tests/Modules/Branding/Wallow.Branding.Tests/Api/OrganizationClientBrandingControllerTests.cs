@@ -166,6 +166,25 @@ public sealed class OrganizationClientBrandingControllerTests
     }
 
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UpsertBranding_PreservesThemeFormattingUnlessAnotherWriterChangedIt(bool sameTheme)
+    {
+        const string submitted = """{"light":{"primary":"#123"},"dark":{}}""";
+        string stored = sameTheme
+            ? """{"dark": {}, "light": {"primary": "#123"}}"""
+            : """{"light":{"primary":"#abc"}}""";
+        _brandingService.GetBrandingAsync(ClientId, Arg.Any<CancellationToken>())
+            .Returns(new ClientBrandingDto(ClientId, "Acme Portal", null, null, stored));
+
+        ActionResult<ClientBrandingDto> result = await _sut.UpsertBranding(
+            _orgId, ClientId, Request(themeJson: submitted), null, CancellationToken.None);
+
+        OkObjectResult ok = result.Result.Should().BeOfType<OkObjectResult>().Which;
+        ok.Value.Should().BeOfType<ClientBrandingDto>().Which.ThemeJson.Should().Be(sameTheme ? submitted : stored);
+    }
+
     [Fact]
     public async Task UpsertBranding_ForAForeignOrganization_Returns404()
     {
