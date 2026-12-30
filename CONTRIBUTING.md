@@ -4,36 +4,14 @@ Thank you for your interest in contributing to Wallow! This guide will help you 
 
 ## Getting Started
 
-### Prerequisites
+Fork and clone the repository, then follow the
+[developer guide](docs/getting-started/developer-guide.md#getting-started) to start
+Wallow and verify your setup. See the [fork guide](docs/getting-started/fork-guide.md)
+if you maintain a product fork.
 
-- [.NET 11 SDK](https://dotnet.microsoft.com/download)
-- [Docker](https://www.docker.com/) and Docker Compose
-- [Node 24](https://nodejs.org/) (see `.nvmrc`) and pnpm 11.24.0 (see `packageManager` in
-  `package.json`)
-- A code editor (Visual Studio, Rider, or VS Code)
-
-### Local Setup
-
-1. Fork and clone the repository
-2. Install workspace dependencies:
-   ```bash
-   pnpm install
-   ```
-3. Start infrastructure services:
-   ```bash
-   pnpm backend:infra
-   ```
-4. Run the backend (the Aspire AppHost orchestrates the API, both React apps, migrations, and the seeder):
-   ```bash
-   pnpm backend
-   ```
-5. Run the quality gates to verify your setup:
-   ```bash
-   ./scripts/run-tests.sh          # backend
-   pnpm check                      # frontend
-   ```
-
-See the [Developer Guide](docs/getting-started/developer-guide.md) for detailed setup instructions and service URLs.
+Run `./scripts/run-tests.sh` for the fast backend suites and `pnpm check` for the
+frontend. Choose additional checks from the [testing guide](docs/development/testing.md)
+for the areas you changed.
 
 ### Agent and repo conventions
 
@@ -89,7 +67,7 @@ with `node --test scripts/docs-review.test.mjs`.
 
 ### Reporting Bugs
 
-- Search [existing issues](../../issues) to avoid duplicates
+- Search [existing issues](https://github.com/bc-solutions-coder/wallow/issues) to avoid duplicates
 - Open a new issue using the **Bug Report** template
 - Include steps to reproduce, expected vs actual behavior, and your environment details
 
@@ -109,21 +87,13 @@ with `node --test scripts/docs-review.test.mjs`.
 
 ## Architecture
 
-Wallow is a modular monolith following Clean Architecture and DDD principles. Before contributing, understand these rules:
+Follow the [module creation guide](docs/architecture/module-creation.md) for project
+references, registration and tests. Modules own their persistence and communicate through
+shared contracts. Check the [architecture tests](api/tests/Wallow.Architecture.Tests/)
+and [backend guidance](api/AGENTS.md) when changing boundaries.
 
-- **Modules:** Identity, Storage, Notifications, Inquiries, ApiKeys, Branding
-- **Layer order:** Domain → Application → Infrastructure → Api
-- Domain has no external dependencies; Application depends only on Domain
-- Modules communicate via Wolverine in-memory events, never direct project references
-- Cross-module contracts go in `Shared.Contracts` only
-- Each module owns its own database schema
-- EF Core is the only data-access technology: writes through the module's `TenantAwareDbContext`, reads `NoTracking` through `IReadDbContext<T>`
-
-The frontend half is a pnpm workspace: `apps/wallow-web`, `apps/wallow-auth`, and `apps/minimal-app`
-(the external relying-party example, built on the published SDK alone), built on the `packages/*` libraries. See
-[app guidance](apps/AGENTS.md) and [Frontend Setup](docs/development/frontend-setup.md).
-
-For adding new modules, see `docs/architecture/module-creation.md`.
+For app and package changes, use [app guidance](apps/AGENTS.md),
+[frontend setup](docs/development/frontend-setup.md) and the [package index](packages/README.md).
 
 ## Commit Messages
 
@@ -168,8 +138,8 @@ Add `!` after the type for breaking changes: `feat!: redesign authentication API
 
 ## Questions?
 
-If you have questions about contributing, open a [Discussion](../../discussions) or reach out at BC@bcordes.dev.
+If you have questions about contributing, open a [Discussion](https://github.com/bc-solutions-coder/wallow/discussions) or reach out at BC@bcordes.dev.
 
 ## License
 
-By contributing to Wallow, you agree that your contributions will be licensed under the [Apache License 2.0](LICENSE).
+By contributing to Wallow, you agree that your contributions will be licensed under the [MIT License](LICENSE).

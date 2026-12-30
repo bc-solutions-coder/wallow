@@ -444,8 +444,9 @@ Rules that make this a valid production client:
   1 day otherwise. See the
   [Configuration guide](../getting-started/configuration.md#identity-refresh-token-lifetimes).
 
-Both `api/seed.json` and `docker/seed.production.json` are marked `merge=ours` in
-`.gitattributes`, so your fork's seed edits survive upstream merges. See the
+Review `api/seed.json` and `docker/seed.production.json` after each upstream sync.
+Both use the [fork merge driver](../getting-started/fork-guide.md#merge-driver-setup)
+when configured locally. See the
 [Deployment guide](deployment.md#3-first-boot-sequence) for the seeder's full production
 behavior and the [Configuration guide](../getting-started/configuration.md) for the full seed
 schema.

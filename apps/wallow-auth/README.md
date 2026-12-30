@@ -123,9 +123,10 @@ session; the OIDC contract belongs to `wallow-web`'s BFF and to the API.
 
 ## Run locally
 
-After `pnpm install`, run `pnpm backend` from the repository root to start
-the API, Auth and Web through Aspire. For a separately running API on
-`http://localhost:5001`, use `pnpm --filter ./apps/wallow-auth dev`.
+Follow the [developer guide](../../docs/getting-started/developer-guide.md#getting-started)
+to run Web and Auth with Aspire. For an API you started separately, use the
+[manual frontend settings](../../docs/getting-started/developer-guide.md#start-the-frontends).
+See [frontend setup](../../docs/development/frontend-setup.md#running-locally) for the production build.
 
 ## E2E
 
