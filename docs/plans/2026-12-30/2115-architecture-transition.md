@@ -1,0 +1,405 @@
+**status: active**
+
+# Wallow architecture transition
+
+**Finish the module migration first. Introduce Finbuckle afterward.** Wallow already resolves tenants across HTTP, EF, messages and background work. During the move, the existing implementation gives us a known reference. Test those boundaries now and reuse the tests when changing the tenant provider.
+
+The [reviewed PR](https://github.com/bc-solutions-coder/wallow/pull/443) at `ddb4f94b` puts Inquiries, Branding, Storage and Notifications into feature folders. Its [CI run](https://github.com/bc-solutions-coder/wallow/actions/runs/52837016011) passed. A separate local check reproduced two delivery errors. Start by pinning the revision that will actually ship. Keep new inquiry delivery out of production until the recipient and preference tests pass.
+
+This is the active sequence for the remaining work. The [pilot](1817-modular-vertical-slices.md) and [repository review](2054-repository-migration-path.md) retain the earlier evidence, examples and wider backlog. Their unchecked lists are not additional completion criteria. Reuse existing proof where the accepted revision still matches.
+
+## Completion goal
+
+```text
+Complete the Wallow feature migration in docs/plans/2026-12-30/2115-architecture-transition.md.
+Start with the first unchecked step whose prerequisites have passed. Work in small, reversible changes.
+Preserve the current tenant pipeline, API keys inside Identity, OIDC, public HTTP and event contracts,
+schema and migration history. Leave Finbuckle for a separate goal. Fix demonstrated defects separately
+from file moves. Run the tests for each step, record evidence against its revision and update the checklist.
+If a gate fails, repair the cause before proceeding with dependent work. Never weaken isolation or silently
+change permissions to make a test pass. Finish when all six phase exits are evidenced on the final candidate,
+including a clean build, tenant tests, old-client journeys and a verified rollback. Report outstanding
+decisions or blocked checks explicitly. Do not deploy or publish as part of this goal.
+```
+
+## What counts as done
+
+- Five business modules have a predictable operation and test location. The proposed end state is one runtime each, with the existing Inquiries contracts project. Identity owns key management and authentication. The Identity packaging switch comes after its operations work in the current four projects.
+- Every ordinary HTTP operation has one owner and a discoverable behavioral test. Every dispatched request has one handler. A direct service call needs no forwarding handler. Protocol and development endpoints have explicit tests.
+- Both delivery regressions are closed. Concurrent writes, logo failure, replay, isolation and permission behavior have evidence. No unapproved changes to externally observable contracts, data, job identities or clients remain.
+- A clean checkout can build, upgrade, exercise the supported journeys and return to a compatible revision. Document the next Finbuckle experiment separately. Completing that experiment is outside this goal.
+
+**Scope limit.** No new broker, service, tenant package, custom tenant abstraction or data-model redesign. Keep apps, packages, shared infrastructure and deployment scripts in place. Modify them only for a demonstrated dependency, broken check or compatibility issue. Defer broad package reviews, stylistic renaming and performance studies. Check for unexpected query or latency regressions on changed paths.
+
+## How to execute
+
+Use one business change per PR. Larger steps list groups, not one large commit. First capture a passing characterization test for a move or a failing regression for a bug. Change the smallest owner, update its test and callers together, and compare the contract before marking the task done. A bug fix must be independently releasable from a structural move.
+
+The Markdown checklist is the durable record. At each exit, record the candidate SHA, commands, results, approved behavior changes, rollback point and next unchecked ID. A failed or skipped required check leaves the step open. When the base changes, repeat affected checks. Do not merge two acceptance decisions into a single checkbox.
+
+## Phase map
+
+6 phases · 27 steps · 58 tasks. The step IDs match the operation tracker. The first runnable step is R1.
+
+| Phase | Steps | Tasks | Finish when |
+| --- | --- | ---: | --- |
+| 1. Baseline | R1, R2, I0 | 7 | The route, tenant, message and database baselines are reproducible. Every known failure has a named test and owner. |
+| 2. Functionality | A1, A2, A3, A4 | 9 | A linked user receives only the appropriate delivery, conflicting writers have a tested outcome, and a failed logo change preserves the current object. |
+| 3. Architecture tests | G1, C1, B1, B2 | 9 | All 49 migrated actions are covered by a feature test or a verified shared test. Illegal dependencies fail the guard suite. The API starts with supported module combinations and old events still dispatch. |
+| 4. Identity features | I1, I2, I3, I4, I5, I6, I7, I8, I9, I10, I11 | 22 | All 109 published Identity operations and the 8 extra verb/path pairs have passing behavioral tests and assigned source locations. Old clients, permissions, OAuth grants, key use and revocation still work. |
+| 5. Assembly switch | M1, M2, M3 | 7 | A clean checkout loads one Identity runtime with one set of controllers, handlers and validators. Schema, histories, contract names, jobs, active sessions and the previous client survive a rehearsal. |
+| 6. Acceptance | V1, V2 | 4 | The full required test matrix passes on a recorded revision. No unresolved isolation, data-loss or compatibility failure remains. The final check and rollback record are reproducible. |
+
+## Phase 1 · Freeze behavior and tenant ownership
+
+Record what works and reproduce what fails on the actual starting revision. No runtime changes.
+
+### R1 · Pin the starting revision
+
+API and QA · Start here · start
+
+- [ ] **R1.1** Record the accepted SHA of #443 or its successor, module flags, test data and previous compatible build. Reuse the CI run only for matching code. Check the registry, API controller map and two Identity handler assemblies.
+- [ ] **R1.2** Capture MVC verbs, routes, policies, errors, SDK symbols, event type names and enabled handlers. The reviewed snapshot has 156 SDK operations and 10 extra verb/path pairs. Compare with live MVC metadata and keep OpenIddict, health, realtime and gateway probes separate.
+- [ ] **R1.3** Take a disposable populated database snapshot. Save the EF migration IDs, pending durable messages, delayed jobs, client and key fixtures with synthetic data. Repeat a read, a write and a login with the previous client.
+
+### R2 · Freeze tenant behavior at public boundaries
+
+Identity and shared infrastructure · After R1 · tenant matrix
+
+- [ ] **R2.1** Turn the tenant matrix below into parameterized tests. Reuse existing kernel, middleware, Identity, messaging and integration suites. Verify a request, job or message for tenant B cannot inherit tenant A after success, cancellation or failure.
+- [ ] **R2.2** Include an actual authenticated API request and two simultaneous sessions for one user. Preserve existing authorization and override rules. Classify unexpected exposure as a defect. Never record it as the new expected behavior.
+
+### I0 · Record Identity contracts and operational dependencies
+
+Identity owner · After R1 · 39 event records
+
+- [ ] **I0.1** Capture the grant, consent, refresh, logout, key authentication and session revocation journeys. Save permission metadata, claim names, error codes, redirect behavior, issuer, cookie scope and seeded IDs. Include the separate Identity integration project.
+- [ ] **I0.2** Trace current Identity messages to audit, email, branding, session and telemetry consumers. Save representative serialized jobs for session, OpenIddict-token and invitation pruning. Record existing code-generation, schema and error-catalog discovery.
+
+**Exit** — The route, tenant, message and database baselines are reproducible. Every known failure has a named test and owner.
+
+**Rollback** — Keep the current build. If the baseline changed, refresh the evidence and avoid replaying fixes already merged.
+
+## Phase 2 · Fix confirmed defects and settle risky behavior
+
+Close the specific failure cases before reusing the examples in other modules. Each change gets its own behavioral test.
+
+### A1 · Limit inquiry replies to the correct session
+
+Notifications and API · After R2, I0 · review P1 and P3
+
+- [ ] **A1.1** Reproduce a public staff reply to U in tenant A. Open A/U, B/U and A/V sessions. Cover the real comment handler, Redis subscriber and connection manager. Assert only A/U receives the payload, including after reconnect. Test an unsubscribed session and mismatched producer tenant.
+- [ ] **A1.2** Use the tenant channel plus the existing target-user filter for linked submitters. Check the published envelope and the delivered payload. Exercise real Redis with disposable data. Keep intentionally global events unchanged.
+- [ ] **A1.3** Record the internal-comment audience for read-only staff, submitters and a staff member who is also the submitter. Compare HTTP, SSE, in-app and email paths. Require an explicit policy decision before widening access.
+
+### A2 · Honor notification preferences
+
+Notifications · After R2, I0 · review P2
+
+- [ ] **A2.1** Exercise a linked submitter through the actual comment handler, preference store and a fake mail provider. Test global mute, type mute, another tenant’s preference, enabled mail, disabled module and internal content.
+- [ ] **A2.2** Pass the linked user ID and the same notification type key that settings persist. Muted cases must produce zero provider calls and no pending email. The allowed case produces one send in a normal attempt. Test guests separately. Never infer an account from its email address.
+
+### A3 · Prove transition consistency under contention
+
+Inquiries · After R2, I0 · review P4
+
+- [ ] **A3.1** Synchronize two PostgreSQL contexts after reading the same inquiry. Attempt identical and conflicting status changes. Record resulting state, response codes, distinct event IDs and delivery counts per handler. Repeat after a transient failure.
+- [ ] **A3.2** If both writers can publish the same logical transition, agree on stale-write semantics and fix that outcome separately. Test that an unsuccessful write leaves no new fact. Do not silently change HTTP errors or add a schema change in a folder move.
+
+### A4 · Protect logos across failed storage writes
+
+Branding and Storage · After R2, I0 · review S3
+
+- [ ] **A4.1** Fail upload, database commit, duplicate insert and deletion independently. After each failure, verify the committed row still points at a readable object. Include a registration race and an uncertain transaction outcome.
+- [ ] **A4.2** Stage the new object, commit the reference and event, then invalidate the cache and clean up superseded keys safely. For deletion, commit removal of the reference first. Test retry and orphan cleanup without deleting another writer’s winning key.
+
+**Exit** — A linked user receives only the appropriate delivery, conflicting writers have a tested outcome, and a failed logo change preserves the current object.
+
+**Rollback** — Keep verified safety fixes when reverting a later refactor. If safe delivery cannot be proven, pause the affected delivery path and preserve queued work.
+
+## Phase 3 · Enforce the feature layout and close the pilot
+
+Verify four already-migrated modules in place. Extend the existing architecture suite before changing the remaining module.
+
+### G1 · Make operation ownership and tests enforceable
+
+Architecture · After A1, A2, A3, A4 · review S1
+
+- [ ] **G1.1** Extend `FeatureStructureTests` and `ModuleLayoutCoverageTests`. Require one partial action per ordinary operation and one handler per dispatched request. Admit direct service actions. Keep shared authorization on the controller. Verify static and instance handlers.
+- [ ] **G1.2** Resolve the 18 missing test-folder matches. Branding has 3, Storage 10 and Notifications 5. Move focused tests with their behavior or map a specific shared suite and method. A matching directory alone cannot prove the assertions.
+- [ ] **G1.3** Add negative fixtures for a sibling runtime dependency, domain access to EF or MVC, duplicate handlers, nested dispatch, missing test and missing authorization. Keep the narrow ASP.NET Identity domain exception. Verify the checks fail for the right reason.
+
+### C1 · Preserve cross-module contracts and event discovery
+
+API and contracts · After G1 · review S2 and S4
+
+- [ ] **C1.1** Check all 47 contract event declarations against active producers and consumers. Use a common list of public contract assemblies for AsyncAPI and convention tests. Compare with projects on disk separately. Keep enabled handler discovery independent. Do not activate dormant contracts.
+- [ ] **C1.2** Verify `ClientBrandingUpdatedEvent` reaches the static audit and instance display-name handlers. Check message source attribution, disabled consumers, saga steps and no duplicate handlers. Reconcile documentation for durable takeover versus live broadcast. Replay a stored v1 envelope.
+
+### B1 · Verify Inquiries and Notifications together
+
+Inquiries and Notifications · After C1 · 26 routes
+
+- [ ] **B1.1** Exercise all 7 inquiry and 19 notification operations. Cover empty and unauthorized comment lists, public submission, status changes, unread counts, preference changes, device registration, key rotation and delivery failures. Compare DTOs, list ordering, SQL calls and activity tags.
+- [ ] **B1.2** Prove state and delivery intent commit together. Check submission, status and comment fan-out of 3, 2 and 3 independent handlers. Simulate crash before flush, restart, redrive and duplicate input. Verify persistent in-app deduplication and record the external send retry window.
+
+### B2 · Verify Branding and Storage together
+
+Branding and Storage · After C1 · 23 routes
+
+- [ ] **B2.1** Exercise the 3 client-branding actions and all 20 Storage verb/path pairs. Include signed GET and PUT excluded from the SDK, upload completion, scanner rejection, tenant limits, file ownership, provider failures and invalid signature or expiry. Cover Identity’s separate organization branding fallback.
+- [ ] **B2.2** Run local and S3-compatible storage checks across restart. Reissue process-key local links. Verify the legacy retry-email and orphan-sweep job aliases, the shared upload command and settings precedence. Check optional modules disabled and enabled.
+
+**Exit** — All 49 migrated actions are covered by a feature test or a verified shared test. Illegal dependencies fail the guard suite. The API starts with supported module combinations and old events still dispatch.
+
+**Rollback** — Revert an incorrect discovery change with its fixture. Retain working boundaries and the phase 2 fixes. Never disable a failing guard globally.
+
+## Phase 4 · Move Identity by capability inside the current projects
+
+Keep Identity core and its four assemblies intact. Pilot one read. Move the remaining ordinary operations in small batches with their tests. Keep API keys inside Identity.
+
+### I1 · Pilot ScopesList, then move adjacent reads
+
+Identity owner · After B1, B2 · 7 SDK
+
+- [ ] **I1.1** Start with `GET /v1/identity/scopes` alone. Preserve `ScopesController.List`, `ScopeRead`, optional category, ordering, platform-only metadata and `ScopesList`. Move the action and test first. In a separate cleanup use one mapping for the action and `GetApiScopesHandler`. Verify zero extra database queries and unchanged generated functions.
+- [ ] **I1.2** Prove the new location is discoverable from the SDK and the Web registration form. Then move Roles.GetRoles, Roles.GetRolePermissions, Users.GetUsers, Users.GetUserById, Users.GetCurrentUser and Me.GetOrganizations. Test 401, 403, owner, administrator, wrong tenant and empty results as applicable.
+
+### I2 · Bootstrap, user changes and development support
+
+Identity owner · After I1 · 7 SDK plus 1 development
+
+- [ ] **I2.1** Migrate Setup.GetStatus and CreateAdmin together with their existing requests. Test simultaneous first setup, seeded state and reruns. Preserve the authorized development-only isolated-org endpoint, 404 outside Development and exclusion from OpenAPI.
+- [ ] **I2.2** Move create, activate, deactivate, assign-role and remove-role separately. Verify privilege boundaries, lockout, last-administrator protection, audit facts, access revocation and session eviction.
+
+### I3 · Organization lifecycle and settings
+
+Identity owner · After I2 · 21 SDK
+
+- [ ] **I3.1** Group the 14 non-membership Organizations actions into directory and lifecycle, platform suspension, organization branding, enrollment and settings. Preserve ownership, fallback, audit and approval rules. Test the effect of each state transition.
+- [ ] **I3.2** Move the seven IdentitySettings operations. Compare user override, tenant override, default, delete and invalidation behavior with the old version. Verify separate keyed services for Storage and Identity.
+
+### I4 · Membership decisions and invitations
+
+Identity owner · After I3 · 17 SDK
+
+- [ ] **I4.1** Move the 12 membership operations around member lists, approval, denial and clearing, suspension, reinstatement, leaving and removal. Preserve the transition owner and protect the last owner during competing requests. Check session invalidation and audit.
+- [ ] **I4.2** Move the five invitation operations. Test issuance, expiration, wrong organization, duplicate acceptance, revoke, pruning and mail. Verify only one membership is created after retries.
+
+### I5 · Platform and organization clients
+
+Identity owner · After I4 · 16 SDK
+
+- [ ] **I5.1** Keep six platform Clients operations distinct from ten organization client operations. Test client registration, secret rotation, scope limits, redirect rules, suspension and reinstatement with the correct actor.
+- [ ] **I5.2** Exercise failed registration, deletion, revocation and out-of-order branding events. Verify secrets appear only where intended. Test the consumer-facing directory and current display name after retries.
+
+### I6 · Client observability
+
+Identity owner · After I5 · 4 SDK
+
+- [ ] **I6.1** Keep enable, rotate, revoke and disable under OrganizationClients. Preserve the desired-state event and provisioning consumer.
+- [ ] **I6.2** Test replay, delayed delivery, gateway outage and client deletion against the existing gateway contract. Confirm stale registrations cannot recover access and the latest approved state converges.
+
+### I7 · API key lifecycle and request authentication
+
+Identity owner · After I1 · 3 SDK
+
+- [ ] **I7.1** Keep `CreateApiKey`, `ListApiKeys` and `RevokeApiKey` under Identity. Preserve `ApiKeyManage`, owner checks, limits, one-time secrets and the existing `/v1/identity/auth/keys` routes. No second module, registry entry, migration or key store.
+- [ ] **I7.2** Through the real middleware, exercise blank, expired, revoked, valid, insufficient-scope and mixed credentials. Include an Inquiries call, cache outage and repeated revocation. Test existing synthetic keys after restart and rollback. Never log the key.
+
+### I8 · Registration and recovery
+
+Identity and Auth · After I2 · 10 SDK
+
+- [ ] **I8.1** Move register, verify email, forgot and reset password, change and confirm email. Preserve account privacy, expiry, rate limits, tenant binding, mail links and error shapes.
+- [ ] **I8.2** Move the send and verify pairs for magic links and OTPs. Check retries, attempt limits, single use, replay, delayed delivery and absence of a session after failure.
+
+### I9 · Login and external providers
+
+Identity and Auth · After I8 · 10 SDK
+
+- [ ] **I9.1** Move Login, VerifyMfaChallenge, SignOut, GetClientTenant and ValidateRedirectUri. Exercise successful login, lockout, interrupted MFA, unsafe return targets and session teardown.
+- [ ] **I9.2** Move the five external-provider and ticket operations. Test correlation state, all upstream cookies, repeated tickets and the real Auth base path.
+
+### I10 · MFA, sessions and consent
+
+Identity and Web · After I9 · 13 SDK
+
+- [ ] **I10.1** Migrate the nine MFA actions. Cover enrollment, grace periods, challenge, recovery codes, administrator resets, token exchange, lockout and replay. Keep the domain decisions with their existing owner.
+- [ ] **I10.2** Move both Session and both MeAuthorizations operations. Verify consent withdrawal, server-side session and token invalidation, logout notification, live stream closure and isolation of unrelated sessions.
+
+### I11 · Check OIDC and hidden adapters last
+
+Identity and relying parties · After I6, I7, I10 · 1 SDK plus 7 OIDC
+
+- [ ] **I11.1** Move `AuthorizeContext.Get`. Keep the Authorization, Logout, Token and Userinfo controllers as named protocol adapters. Exercise GET and POST authorize, GET and POST logout, POST token and both userinfo verbs. Preserve OpenIddict path-base, discovery, signing-key and revocation behavior.
+- [ ] **I11.2** Use real Auth, Web and an external relying party for PKCE, consent denial, redirect mismatch, client credentials, refresh, audience, revoked credentials and front- and back-channel logout. Reconcile the 117 Identity pairs against R1. Ensure every ordinary action is now covered.
+
+**Exit** — All 109 published Identity operations and the 8 extra verb/path pairs have passing behavioral tests and assigned source locations. Old clients, permissions, OAuth grants, key use and revocation still work.
+
+**Rollback** — Revert the last operation with its tests and registrations. Earlier batches stay usable because namespaces, contracts and persistence are stable.
+
+## Phase 5 · Switch Identity to the final runtime
+
+Make this a mechanical change after the features are green. One runtime is the proposed target. Preserve the real domain boundary, protocol semantics and serialized identities.
+
+### M1 · Prove the boundary before combining projects
+
+Identity and architecture · After I11 · preflight
+
+- [ ] **M1.1** Check the project graph, namespace rules, friend assemblies, seed access, public contract consumers, migrations, resources and persisted type names. Verify clean-build tests can catch domain-to-infrastructure imports even when assemblies merge. Maintain the narrow ASP.NET Identity exception.
+- [ ] **M1.2** Prepare the transition for `DenyByDefaultAuthorizationTests` and other source-path checks. Resolve the expected source through the actual registered layout and fail if missing. Use an exact protocol and development exception list. Verify the old layout passes and an invented bypass fails.
+
+### M2 · Change references and registrations as one unit
+
+Identity and API · After M1 · single structural PR
+
+- [ ] **M2.1** Combine the four runtime projects under `Wallow.Identity`. Move existing feature trees by prefix. Co-locate operation-only requests, validators, DTOs and handlers while preserving CLR namespaces. Retain shared services, domain rules, EF maps, migrations and OpenIddict adapters. Preserve needed friend access. Avoid duplicate types or a new contracts assembly.
+- [ ] **M2.2** Update `api/Wallow.slnx`, registry, controller map, API, seeder, tests, benchmark references and build inputs. `IdentityModule` remains core and returns a single handler assembly. Register validators once. Verify both Identity and API-key error catalogs. Remove obsolete project entries in the same change.
+- [ ] **M2.3** Preserve the identity schema, factory, snapshot and migration IDs, including `AddIdentityApiKeys`. Verify old serialized jobs and type headers. If needed, install compatible aliases before writing new identifiers and keep previous readers during rollback.
+
+### M3 · Prove both directions on disposable infrastructure
+
+Identity and API · After M2 · go or revert
+
+- [ ] **M3.1** Build from clean output. Run the architecture suite, both Identity suites and API handler compilation. Compare the registry, actions, policies, contracts, handlers and SDK to R1. Reject duplicate registrations and unapproved schema or wire changes.
+- [ ] **M3.2** Run migrations and seed twice on empty and populated databases. Replay synthetic sessions, keys, delayed jobs and pending messages. Restart, then run the previous compatible reader against the upgraded state. Require stable IDs, no lost work and no duplicate persistent effects.
+
+**Exit** — A clean checkout loads one Identity runtime with one set of controllers, handlers and validators. Schema, histories, contract names, jobs, active sessions and the previous client survive a rehearsal.
+
+**Rollback** — On a failed rehearsal keep the tested four-project version from phase 4. Restore all references and registrations together. Leave the gate open and record the blocker. A permanent exception needs a separate decision.
+
+## Phase 6 · Verify the whole application and hand off tenancy
+
+Check one final candidate across API, tests and actual consumers. End with a stable revision for a separate Finbuckle evaluation.
+
+### V1 · Run the integrated release checks
+
+Maintainers · After M3 · final SHA
+
+- [ ] **V1.1** Run the release checks below. Verify nonzero discovery in expected suites. Repeat hidden-route, external-client and event comparisons with supported flags. Cover real PostgreSQL and Redis, multi-session delivery, login, key authentication, dashboard access, file transfer and comment submission.
+- [ ] **V1.2** Test old and new readers in supported order. Compare request errors, query counts, pending work, retries, duplicate persistent effects and authorization outcomes. Re-run affected checks after fixes. Record the rollback revision and recovery evidence.
+
+### V2 · Make the pattern repeatable and close the goal
+
+Maintainers · After V1 · finish
+
+- [ ] **V2.1** Update scoped instructions, module READMEs, creation and messaging guides, navigation fixtures and CI paths only where behavior changed. From a clean checkout, use a route and matching test to trace one read and one write without reading the full plan.
+- [ ] **V2.2** Record all six exits and unresolved non-blocking follow-ups. Mark this plan completed only when its evidence is present. Hand off the tenant matrix, SHA, representative requests and failing-test locations to the separate Finbuckle goal. Do not install the library in this migration.
+
+**Exit** — The full required test matrix passes on a recorded revision. No unresolved isolation, data-loss or compatibility failure remains. The final check and rollback record are reproducible.
+
+**Rollback** — Pause affected writes, preserve pending work, restore the last compatible registrations and readers, then reconcile committed state. Prefer forward repair if old code cannot safely read the new state.
+
+## Pattern for a single operation
+
+Use the existing [module guide](../../architecture/module-creation.md) for Inquiries, Branding, Storage and Notifications. Identity uses an intermediate layout so each capability can be reviewed before the assembly changes. For example, `ScopesList` follows these locations relative to `api/src/Modules/Identity`.
+
+```text
+Today
+  Wallow.Identity.Api/Controllers/ScopesController.cs
+  Wallow.Identity.Application/Queries/GetApiScopes/
+  Wallow.Identity.Infrastructure/Repositories/ApiScopeRepository.cs
+
+Phase 4
+  Wallow.Identity.Api/Controllers/ScopesController.cs       route, auth, constructor
+  Wallow.Identity.Api/Features/Scopes/GetApiScopes/ScopesController.GetApiScopes.cs
+  Wallow.Identity.Application/Queries/GetApiScopes/        existing handler
+  Wallow.Identity.Infrastructure/Repositories/ApiScopeRepository.cs
+
+Phase 5
+  Wallow.Identity/Controllers/ScopesController.cs
+  Wallow.Identity/Features/Scopes/GetApiScopes/
+    ScopesController.GetApiScopes.cs
+    GetApiScopesQuery.cs
+    GetApiScopesHandler.cs
+  Wallow.Identity/Repositories/ApiScopeRepository.cs
+
+Both phases, relative to api/tests/Modules/Identity
+  Wallow.Identity.Tests/Features/Scopes/GetApiScopes/
+  Wallow.Identity.IntegrationTests/Scopes/ApiScopesTests.cs
+```
+
+Keep the original C# namespaces, controller name, method name and metadata. A partial class belongs in one assembly. Leave a shared policy in its service and a state transition on its aggregate. Move operation-only inputs, validators and mappings with the action when their assembly allows it. Keep shared types in one place. Add a handler only for a real request boundary. Do not manufacture a new event or contract to satisfy a folder convention.
+
+**Guard against a premature switch.** `FeatureStructureTests.EveryConsolidatedControllerActionBelongsToOneFeature` becomes applicable when `ModuleLayout.IsConsolidated("Identity")` turns true. In phase 4, check opted-in Identity operations and reduce the legacy list with every batch. At M1, validate the complete list before changing the registry. Only the six OIDC action methods on Authorization, Logout, Token and Userinfo plus TestSupport.CreateIsolatedOrg may stay as explicit adapters. Assert their names, routes, verbs, environments and authorization independently. Userinfo uses one action for two verbs. Reject new exemptions.
+
+### Copy for a step
+
+```text
+Complete <step ID> against <SHA>. Start with <route or event> and <owning test>.
+Preserve <tenant, authorization, contract, state and delivery invariants>.
+Change only <owner and necessary callers>. Run <focused commands> and compare <baseline>.
+Record <tests passed, failures, exceptions, rollback SHA and next step>.
+If a change requires new policy, schema or tenant-provider semantics, isolate that decision.
+```
+
+## Tenant matrix to keep through both migrations
+
+Use this matrix twice. First run the cases with the current Wallow implementation. Later run the identical inputs and assertions against the proposed Finbuckle integration. Keep expected outcomes independent of library types. A known defect gets a regression test with the intended result.
+
+| Boundary | What the regression test must prove | Starting points |
+| --- | --- | --- |
+| HTTP | Authenticated organization claims establish the tenant. An ordinary tenant role cannot override it. Exercise valid global-admin and operator overrides, malformed headers, region precedence, missing organization and endpoints allowing anonymous or organization-free access. Keep the Identity application-cookie exception scoped. | `Wallow.Api/Program.cs`, `TenantResolutionMiddleware`, `TenantResolutionMiddleware*Tests`, `OAuth2/TenantResolutionSourceTests` |
+| API keys | Preserve authentication → API-key validation → tenant resolution → authorization. A valid key carries the correct tenant. Blank headers pass through. Invalid or mixed credentials fail. Check issuer, scope, expiry, revocation, cache and concurrent tenants. | `ApiKeyAuthenticationMiddleware`, `ApiKeys/ApiKeyLifecycleTests` |
+| Data reads and writes | Query tenant A and B with the same logical data. Compare filtered results, insert stamps, rejected tenant changes, unresolved scope and reuse of a pooled context. Check the Identity context separately, including legitimate global records. | `IdentityDbContext`, `TenantAwareDbContextTests`, `TenantSaveChangesInterceptorTests`, `MultiTenancyArchitectureTests` |
+| Messages | Keep the trusted envelope tenant across commit, restart and retry. Test a valid header, missing or malformed header with a body tenant, conflicting values and neither present. Validate scope before tenant-bound effects. Do not treat an HTTP override as a trusted message header. | `TenantStampingMiddlewareTests`, `TenantRestoringMiddlewareTests`, `InquiryDeliveryTests` |
+| Jobs and caches | Resolve dependent contexts inside the tenant scope. Dispose it even on exception. A job for tenant B must never read tenant A’s settings, file keys, membership or cached authorization. | `ITenantContextFactory`, `TenantContextFactoryTests`, provider and settings suites |
+| Realtime and notifications | Same account in two tenants, two accounts in one tenant, revoked session, reconnect and preference changes. Check the recipient, active tenant, content and number of sends. | `SseConnectionManagerTests`, `SseRedisSubscriberTests`, `InquiryCommentAdded*HandlerTests`, `EmailDeliveryServiceTests` |
+
+During this goal, use the existing `ITenantContext` for reads, `ITenantContextSetter` at infrastructure boundaries and `ITenantContextFactory` for scoped background work. Preserve the current enforcement paths, model filters and save interceptor. Avoid introducing a parallel resolver, a new tenant base class, a new header interpretation or an additional source of tenant identity.
+
+### Separate goal after acceptance
+
+At the accepted revision, evaluate Finbuckle compatibility with the pinned .NET, ASP.NET Core, EF Core and Identity versions. Start with a disposable read-only HTTP example that exposes the same Wallow tenant context to a feature. Compare the old and candidate resolution results in separate test runs. A mismatch in authorization, tenant, data visibility or cleanup blocks replacement. Keep one authoritative resolver per request. Design EF, job, message and realtime integration separately after the read passes. Keep rollback to the accepted Wallow implementation available.
+
+## Test gates and evidence
+
+Run from the repository root with the pinned SDK and workspace dependencies. Use disposable infrastructure for integration and E2E. Run the relevant subset on each change and the entire release set at V1. These are future execution commands.
+
+```sh
+# Prepare the checkout and verify discovery
+dotnet restore api/Wallow.slnx
+dotnet build api/Wallow.slnx --no-restore
+python3 scripts/wallow-navigate.py check
+python3 scripts/ci/test_wallow_navigate.py
+./scripts/run-tests.sh arch
+
+# Use the affected targets for each batch
+./scripts/run-tests.sh kernel
+./scripts/run-tests.sh shared
+./scripts/run-tests.sh notifications
+./scripts/run-tests.sh inquiries
+./scripts/run-tests.sh branding
+./scripts/run-tests.sh storage
+./scripts/run-tests.sh identity
+./scripts/run-tests.sh api
+./scripts/run-tests.sh api integration
+./scripts/run-tests.sh api/tests/Modules/Identity/Wallow.Identity.IntegrationTests integration
+
+# Candidate verification
+./scripts/run-tests.sh all
+dotnet build api/Wallow.slnx --configuration Release --no-restore
+dotnet test api/Wallow.slnx --configuration Release --no-build --filter "Category=CrossTenant"
+pnpm install --frozen-lockfile
+pnpm check
+./scripts/fork-smoke.sh
+./scripts/e2e.sh
+python3 scripts/ci/docs_check.py
+```
+
+Run the applicable module integration suite after persistence or message changes. The Identity shorthand selects the unit project. The separate Identity integration project covers the actual protocol and key flows. For any handler or registration change include the API integration suite for Wolverine compilation. The SDK check does not include signed local access, hidden auth endpoints or framework middleware. Test those over HTTP. A passing cross-tenant category does not prove coverage of a multi-session SSE regression.
+
+### Phase exit record
+
+```text
+Phase and commit
+Completed task IDs
+Checked profiles, commands, pass/fail counts and CI link
+Contract comparison and approved behavior differences
+Tenant isolation, failure and recovery evidence
+Last compatible SHA and tested rollback action
+Unresolved blocker, owner and next step
+```
+
+The original #443 review used in-memory Redis callbacks and a fake email provider. It observed delivery to A/U and B/U and zero preference checks before a send. Those observations establish what to fix. A1 and A2 require permanent tests with the actual application paths before closure.

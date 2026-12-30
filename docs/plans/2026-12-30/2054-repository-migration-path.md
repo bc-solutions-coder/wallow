@@ -1,4 +1,6 @@
-**status: active**
+**status: superseded**
+
+Use the [architecture transition plan](2115-architecture-transition.md) for the current goal and task order. This broader review remains available for evidence and examples.
 
 # Wallow migration path and reusable feature template
 
