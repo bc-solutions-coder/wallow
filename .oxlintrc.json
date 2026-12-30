@@ -405,6 +405,8 @@
       "files": [
         // Git fixtures create disposable repositories and run the actual pre-push hooks.
         "scripts/docs-review.test.mjs",
+        // Generate the DocFX inventory from disposable manifests and read its Markdown output.
+        "scripts/docs-stack.test.mjs",
         // Tool-output guardrails: run the real oxlint binary over fixture files.
         "packages/lint/src/fixtures.test.ts",
         "packages/sdk/src/oxlint-guardrails.test.ts",

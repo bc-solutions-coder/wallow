@@ -16,8 +16,11 @@
   repository links with the current tree. After building, run
   `python3 scripts/ci/docs_check.py --site` to check local links and fragments
   on rendered guide pages. Generated API pages have separate navigation.
-- From the root, restore workspace dependencies, run `dotnet restore api/Wallow.slnx`
-  and `dotnet tool restore`, then `./scripts/docs-serve.sh --build-only`.
-  With Playwright Chromium installed, run
+- From the root, restore workspace dependencies, run `dotnet tool restore`,
+  then `./scripts/docs-serve.sh --build-only`. The script restores the solution
+  and generates the [technology stack](getting-started/technology-stack.md)
+  tables in `.docfx/` before DocFX builds the site. Keep versions in the manifests.
+  Run `node --test scripts/docs-stack.test.mjs` after the build to check the
+  generator, sidebar and search index. With Playwright Chromium installed, run
   `pnpm --filter @bc-solutions-coder/testing test:docfx`. Check the
   [CI docs job](../.github/workflows/ci.yml) for the full sequence.
