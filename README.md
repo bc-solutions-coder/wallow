@@ -101,9 +101,8 @@ Backend detail (tiers, coverage, the integration category) is in
 | GarageHQ (S3) | http://localhost:3900 |
 | Grafana | http://localhost:3001 |
 
-Credentials and config: [configuration guide](docs/getting-started/configuration.md). The
-application rows are duplicated in root `CLAUDE.md`'s Local Development table. Change both
-together.
+See [configuration](docs/getting-started/configuration.md) for credentials and the
+[developer guide](docs/getting-started/developer-guide.md) for local services.
 
 ## Documentation
 

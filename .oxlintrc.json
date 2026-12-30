@@ -1,10 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  // Root registration became possible when packages/sdk/src/oxlint-guardrails.test.ts
-  // moved its config-copy mirror inside the repo (.lint-mirror/), where this bare
-  // specifier resolves through the workspace node_modules. The nested configs
-  // still own per-tree ENABLEMENT and options for the other wallow/* rules;
-  // packages/lint/CLAUDE.md carries the census of which configs exist.
+  // Register the plugin once. Nested configs enable rules and supply local options.
   "jsPlugins": [{ "name": "wallow", "specifier": "@bc-solutions-coder/lint" }],
   "plugins": ["typescript", "unicorn", "oxc", "react", "import"],
   "categories": {
@@ -16,9 +12,7 @@
   },
   "rules": {
     "one-var": ["warn", "never"],
-    // Repo-wide: a spec asserts behaviour, never source text (.claude/rules/TESTING.md).
-    // Self-gates on *.test.* filenames; the doctrine-blessed exemptions are one
-    // override block near the end of this file.
+    // Prefer behavior tests. The override below lists the permitted file readers.
     "wallow/no-source-tests": "error",
     // Repo-wide: a library's lib entries, exports, publishConfig.exports and
     // tsconfig.build.json include must name one module set. Self-gates on
@@ -407,9 +401,7 @@
       }
     },
     {
-      // The doctrine-blessed node:fs specs (.claude/rules/TESTING.md names the
-      // exemption classes). Exactly these files, never a glob — a new node:fs
-      // spec must argue its way in here or assert behaviour instead.
+      // Scope each exception to a named test and document the artifact it reads.
       "files": [
         // Tool-output guardrails: run the real oxlint binary over fixture files.
         "packages/lint/src/fixtures.test.ts",

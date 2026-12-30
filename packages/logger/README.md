@@ -43,8 +43,9 @@ export const handleLogs = createLogIngestHandler({
 
 Pass a trusted runtime address resolver as `clientAddress` to separate rate-limit
 buckets. Without it, all callers share the `unknown` bucket. The default limit is
-60 accepted requests per minute per client per handler instance. The origin allowlist
-is required; an empty list rejects all requests. Supply `authorize(request, batch)`
+60 requests per minute per client per handler instance. Requests count after method
+and origin checks, even if payload validation or authorization later fails.
+An empty origin allowlist rejects all requests. Supply `authorize(request, batch)`
 when the app requires session or CSRF validation, and `context(request)` for trusted
 user and tenant IDs. The handler does not infer authentication from its route name.
 

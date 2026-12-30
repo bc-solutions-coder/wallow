@@ -68,7 +68,7 @@ public class AppHostWebResourceTests
     {
         _programSource.Should().Contain(
             "3000",
-            "apps/wallow-web serves on dev port 3000 (per the port table in the root CLAUDE.md); " +
+            "apps/wallow-web serves on dev port 3000 and " +
             "the endpoint must be pinned so WebUrl repointing resolves correctly");
     }
 

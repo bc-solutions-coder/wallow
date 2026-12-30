@@ -7,7 +7,28 @@ The [reviewed tree](https://github.com/bc-solutions-coder/wallow/tree/9d6e807f9f
 is the baseline. Check the implementation again before changing each claim.
 Use the ticket for completion evidence so this plan never becomes a second operating guide.
 
-## Scope
+## Current scope and changes to the audit
+
+The baseline table below records the original review. The following decisions supersede
+the affected recommendations and retain their original source links in #433.
+
+- Consolidate all 28 legacy instruction files into [one entry point](../../../AGENTS.md)
+  and scoped guides for the API, apps, packages, Docker and docs. This replaces the
+  original recommendations to update 14, condense eight and keep six. Redirect links,
+  tests, diagnostics and discovery settings. Keep instruction files out of DocFX.
+- Replace six platform-specific roles with six [Codex agents](../../../.codex/agents/).
+  Keep model selection and permission enforcement in the parent session. Put shared
+  requirements in portable instructions, the Identity decision and the issue guide.
+  Retire the old plugin setting and duplicate skill links. Keep the Playwright suites.
+- Remove the platform-specific handoff and Git hook installers. Keep the portable
+  handoff and both search skills. Reconcile local skill edits with the lockfile.
+  Review other optional bundles separately using the original 39-skill baseline.
+- Validate each role's name, description and instructions, guides and relative links,
+  retained skill names and hashes, GitHub issue references, DocFX output and relevant
+  automated tests. Check a read-only review and each specialist's remit before
+  relying on automatic delegation. Record any unavailable client checks on #433.
+
+## Original scope
 
 The audit covered 232 Markdown files, 79 supporting files and 18 files with embedded guidance.
 Each path has one primary workstream. A file can need corrections across several topics.
@@ -34,7 +55,7 @@ The per-file decisions, rationale and source lines live in the issue.
 - [06–07 and 10–11 · Frontend, checks, history and site](https://github.com/bc-solutions-coder/wallow/issues/433#issuecomment-8222677486)
 - [08–09 · Prompts, rules, skills and metadata](https://github.com/bc-solutions-coder/wallow/issues/433#issuecomment-8222677909)
 
-The 85 retained files anchor verification. The other 244 paths need a correction, consolidation,
+The original 85 keep recommendations anchor verification. The other 244 paths need a correction, consolidation,
 relocation or a decision about their place in the working tree. Review whole skills as units.
 A documentation mismatch alone does not justify changing application behavior.
 
@@ -132,7 +153,7 @@ and a documented mapping from the release catalog to each consumer guide.
 4. **Agent instructions.** Keep the root router short. Limit assumptions about disposable
    state and remote writes to the intended task. Align GitHub issue forms with the registry.
    Distinguish category labels from triage state. Make approval requirements reachable from
-   the tracker instructions, including clients that do not load Claude rules.
+   the tracker instructions, including clients that only read shared Markdown.
 
 **Verify** the relevant architecture checks and representative lint and app tests. Run a
 review fixture for each diff mode and test discovery with a category-only issue fixture.
@@ -140,13 +161,13 @@ review fixture for each diff mode and test discovery with a category-only issue 
 ## E · Consolidate guides and skills (06, 08–10)
 
 - Package READMEs own public entry points and one example. Keep local editing constraints in
-  scoped instructions. Use the SDK guide for shared environment settings and app docs for
+  the applicable shared guide. Use the SDK guide for shared environment settings and app docs for
   differences. Validate query and mutation exports, form failures, server module placement,
   navigation focus, component examples, Storybook and E2E selectors against live behavior.
 - Check usage and dependencies before trimming the 39 skills. The proposal retains 17 shared,
   moves 18 to optional installation and withdraws four setup or course-specific bundles.
   Repair bootstrap fallback references in retained workflows first. Keep helpers and metadata
-  with each skill, regenerate the lockfile, then verify names, symlinks and cross-skill calls
+  with each skill, regenerate the lockfile, then verify names and cross-skill calls
   after a clean install. Keep a restoration path for any workflow still in use.
 - Link historical IDs and resolved research to pinned evidence. Keep current instructions in
   one owner document. Keep generic vendor examples and dated work out of standards lookup.

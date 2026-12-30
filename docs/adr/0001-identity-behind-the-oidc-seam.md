@@ -58,6 +58,3 @@ The price is discipline: in-process shortcuts into Identity are forbidden even w
 would be convenient, and new cross-module features must be designed as claims or contracts.
 `api/tests/Wallow.Architecture.Tests` is the natural home for enforcing rules 1–2
 mechanically; add coverage there as violations become expressible.
-
-The agent-facing copy of the seam rules lives in `.claude/rules/IDENTITY.md`; this ADR is
-the authoritative statement.

@@ -40,7 +40,7 @@ import { useReturnUrlGuard } from "@shared/hooks/use-return-url-guard";
  * ONE exception: `mfa-enroll-done`. The oracle's Done button carries no testid,
  * but the success hand-off — the whole point of the returnUrl thread — is
  * untestable without one, so it is invented under the `{page}-{element}`
- * kebab-case rule (`.claude/rules/E2E.md`).
+ * kebab-case convention.
  *
  * The API is reached through the request-scoped SDK on the router context
  * (`useRouteContext({ from: "__root__" })`), calling the generated operations

@@ -910,7 +910,7 @@ pnpm exec playwright install chromium
 
 If a spec that touches the DOM instead runs in Node — `document is not defined`, or
 `assertBrowserModeSmoke` failing — the file is in the wrong vitest project. Check the consumer's
-`vite.config.ts` project inventory; see `packages/testing/CLAUDE.md` for the split.
+`vitest.config.ts` and [frontend test projects](../development/testing.md#frontend-tests).
 
 ### E2E suites fail against a backend that is not there
 

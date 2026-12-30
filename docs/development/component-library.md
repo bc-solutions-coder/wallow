@@ -33,9 +33,8 @@ the semantic colour set (`default`, `muted`, `primary`, `accent`, `destructive`,
 `MutedText` is now literally `<Text as="p" variant="bodySm" color="muted" />` — keep using it for
 secondary copy, but reach for `Text` whenever you need a scale step or colour it does not name.
 
-Four entries wrap no Base UI part; each names a stack the apps had been rebuilding by hand
-(the failure surfaces `FailureBanner`, `FailureToaster`, and `FailureMessagesProvider` are a
-fifth kind — the failure model's screen half, described in `packages/ui/CLAUDE.md`):
+These components combine smaller pieces into patterns shared by the apps. For failure
+messages, see the [SDK error handling guide](../integrations/typescript-sdk.md#error-handling-and-resilience).
 
 - **`CardHeader`** (`Card`'s folder, not one of its own) — a card's title-and-description pair.
   It owns the `<h2>`, so a screen composing it gets the card-heading step by construction instead
@@ -201,7 +200,7 @@ never the reverse.
 
 App specs must never replace `@bc-solutions-coder/ui` with stubs. The components run in the same
 real headless Chromium the app's own specs do, and a stub is how a passing spec starts hiding a
-broken screen. See `.claude/rules/TESTING.md`.
+broken screen. See [frontend tests](testing.md#frontend-tests).
 
 ## Theming and dark mode
 
@@ -279,9 +278,6 @@ The subpath export needs no manifest edit: `package.json` maps `./*` to `src/com
 in-repo (and to `dist/components/*/index.js` at publish time, via `publishConfig`), so the folder
 you created is already importable as `@bc-solutions-coder/ui/<name>`.
 
-`packages/ui/CLAUDE.md` holds the full contributor detail — package layering, the recipe/JSX split,
-and the Vitest browser-mode pitfalls specific to headless components.
-
 ## How it is tested
 
 `pnpm --filter @bc-solutions-coder/ui test` runs three Vitest projects:
@@ -295,4 +291,4 @@ and the Vitest browser-mode pitfalls specific to headless components.
 Stories carry the render and interaction coverage; `*.test.tsx` covers the edges a story cannot
 express. Because the `storybook` project compiles real CSS, it is also the only place a spec can
 assert that a recipe utility actually paints. Nothing in the package is mocked — real Base UI parts,
-a real browser, real design tokens. See `.claude/rules/TESTING.md`.
+a real browser, real design tokens. See [frontend tests](testing.md#frontend-tests).

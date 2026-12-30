@@ -42,7 +42,7 @@ export default async function warmUpAppUnderTest(config: FullConfig): Promise<vo
   try {
     const page: Page = await browser.newPage();
     await page.goto(baseURL);
-    // The same readiness marker every spec waits on (.claude/rules/E2E.md), so
+    // Wait for the same readiness marker as the route checks so
     // the warm-up proves precisely the condition the suite goes on to assume.
     await page
       .locator("[data-app-ready='true']")

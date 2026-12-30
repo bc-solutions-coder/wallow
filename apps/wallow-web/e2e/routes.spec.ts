@@ -1,28 +1,13 @@
 import { expect, test } from "@playwright/test";
 
 /**
- * Route-reachability gate: every route listed here must render through a real
- * browser and reach hydration (`data-app-ready="true"`, stamped by
- * src/components/ready-indicator.tsx once the client bundle hydrates the SSR'd
- * document). It asserts reachability, not flow correctness, and takes NO backend
- * dependency — mirroring apps/wallow-auth/e2e/routes.spec.ts.
+ * Both public routes must hydrate without a running API. The landing route
+ * checks `ensureCurrentUser` during SSR. An absent session yields a 401 from
+ * the local BFF and resolves to an anonymous user. Playwright supplies the
+ * BFF configuration needed to handle that first request.
  *
- * Both routes here render for an anonymous visitor with the API absent:
- *   - `/` — the marketing landing. Its `beforeLoad` resolves `getUser()` during
- *     SSR against the app's OWN `/bff/user` server route, which 401s off the
- *     absent session cookie without ever reaching the issuer, so the gate reads
- *     "not signed in" and falls through to `LandingPage`. That route builds the
- *     BFF host on first use and the build needs the OIDC env, which is why
- *     playwright.config.ts supplies the Aspire dev values to its `webServer` —
- *     without them every `/bff/*` request 500s.
- *   - `/bff-demo` — no `beforeLoad` gate at all; its `getUser()` call runs
- *     client-side and merely logs when the API is down, which does not block the
- *     readiness marker.
- *
- * `/dashboard/**` stays excluded: it is auth-gated, so `beforeLoad` drives a real
- * BFF login navigation (`/bff/login` -> OIDC) when unauthenticated, needing the
- * API. That cross-app login journey is covered by the backend-dependent suite
- * (Wallow-xzha.4.3), not this render-only gate.
+ * The demo fetches `/bff/user` in the browser. Dashboard routes require an
+ * actual OIDC login and are covered by the cross-app suite.
  */
 const routes: string[] = ["/", "/bff-demo"];
 

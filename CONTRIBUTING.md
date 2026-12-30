@@ -37,10 +37,18 @@ See the [Developer Guide](docs/getting-started/developer-guide.md) for detailed 
 
 ### Agent and repo conventions
 
-Working rules that apply to every change live in [`CLAUDE.md`](CLAUDE.md) and `.claude/rules/`
-(testing, E2E, coding conventions, and team-agent lifecycle). Issue tracking uses
-[GitHub Issues](../../issues) via the `gh` CLI — `gh issue list --state open` lists available
-work, and `docs/agents/issue-tracker.md` documents the conventions.
+Start with [the shared agent guide](AGENTS.md) and follow the linked guides for the
+areas you change. Use the [issue tracker conventions](docs/agents/issue-tracker.md)
+and [testing guide](docs/development/testing.md) in any client.
+
+Codex reads project roles from [`.codex/agents/`](.codex/agents/). Ask it to use
+`code-reviewer` for backend review, `csharp-developer` for implementation,
+`enterprise-architect` for design, `docfx-specialist` for the site,
+`dotnet-concurrency-specialist` for race analysis or `dotnet-benchmark-designer`
+for measurement. For example, ask it to have `code-reviewer` inspect the pending
+backend changes and report findings without editing files. The roles inherit
+session permissions. Use a read-only session when you need enforced read-only access.
+Other clients can use the same [task guides](.agents/skills/) and repository instructions.
 
 ## How to Contribute
 
@@ -78,7 +86,7 @@ Wallow is a modular monolith following Clean Architecture and DDD principles. Be
 
 The frontend half is a pnpm workspace: `apps/wallow-web`, `apps/wallow-auth`, and `apps/minimal-app`
 (the external relying-party example, built on the published SDK alone), built on the `packages/*` libraries. See
-[`apps/CLAUDE.md`](apps/CLAUDE.md) and [Frontend Setup](docs/development/frontend-setup.md).
+[app guidance](apps/AGENTS.md) and [Frontend Setup](docs/development/frontend-setup.md).
 
 For adding new modules, see `docs/architecture/module-creation.md`.
 
@@ -107,7 +115,7 @@ Add `!` after the type for breaking changes: `feat!: redesign authentication API
 ## Code Style
 
 - **C#:** use explicit types instead of `var` (this rule is C#-only; TypeScript uses inference
-  normally). Full C# conventions are in `api/CLAUDE.md`.
+  normally). Check the [backend guide](api/AGENTS.md) and [editor settings](api/.editorconfig).
 - **TypeScript:** the toolchain is oxc (`oxfmt` + `oxlint`), not prettier/eslint — `pnpm format`
   and `pnpm lint` are the entry points.
 - Follow existing patterns within each module

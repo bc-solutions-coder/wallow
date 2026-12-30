@@ -373,7 +373,7 @@ The asymmetry is not an oversight — it mirrors this document:
   a plain ordinal `permissions.Contains(requirement.Permission)`.
 
 The user itself comes from `useCurrentUser(client)`, or from `ensureCurrentUser({ queryClient, client })`
-in a route's `beforeLoad`. See `packages/auth/CLAUDE.md` for the full export table.
+in a route's `beforeLoad`. Check `packages/auth/src/index.ts` for the exported helpers.
 
 ---
 
@@ -407,4 +407,4 @@ in a route's `beforeLoad`. See `packages/auth/CLAUDE.md` for the full export tab
 - [Authentication](authentication.md) — how the token the permissions ride on is issued
 - [Module Creation](module-creation.md) — adding a permission-guarded controller to a new module
 - [Service Accounts](../api/service-accounts.md) — scopes and the machine-to-machine path
-- `packages/auth/CLAUDE.md` — the browser-side `hasRole`/`hasPermission` layer
+- [Browser authorization helpers](https://github.com/bc-solutions-coder/wallow/blob/main/packages/auth/README.md) — `hasRole` and `hasPermission`

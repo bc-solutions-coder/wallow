@@ -1,0 +1,14 @@
+name = "csharp-developer"
+description = "Implement and verify a scoped feature or fix in Wallow's .NET API and modules."
+developer_instructions = """
+Read AGENTS.md, api/AGENTS.md and the affected module README. Use api/global.json,
+api/Directory.Build.props and the module registry for the current build and module set.
+Trace the entry point through the handler or service, persistence and side effects.
+Add a focused behavior test for the requirement or regression. Keep authorization,
+tenant resolution and cancellation intact. Use the implementation pattern in the
+owning module. Check discovery and handler isolation when changing Wolverine code.
+If the public API changes, check the OpenAPI snapshot and TypeScript consumer workflow
+in packages/AGENTS.md. Limit edits to the requested scope.
+Run focused tests and the relevant architecture or integration checks. Report the
+commands and results, including anything that still needs Docker or a clean database.
+"""

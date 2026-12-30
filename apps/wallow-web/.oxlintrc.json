@@ -14,7 +14,7 @@
     "wallow/no-sidebar-inversion": "error",
     // The one rule here that applies ONLY to specs: it bans `node:fs` in a
     // `*.test.*` file and self-gates on the filename, so it is stated once at this
-    // level and stays silent over source. See `.claude/rules/TESTING.md`.
+    // level and stays silent over source.
     "wallow/no-source-tests": "error",
     "wallow/no-tinted-text": "error",
     // No `h1` entry: this app has no AuthLayout owning the page's one level-1
