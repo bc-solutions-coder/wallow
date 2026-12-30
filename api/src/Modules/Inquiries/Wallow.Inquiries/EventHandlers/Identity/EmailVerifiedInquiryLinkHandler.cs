@@ -1,5 +1,6 @@
-using Wallow.Inquiries.Application.Interfaces;
+using Microsoft.EntityFrameworkCore;
 using Wallow.Inquiries.Domain.Entities;
+using Wallow.Inquiries.Infrastructure.Persistence;
 using Wallow.Shared.Contracts.Identity.Events;
 
 namespace Wallow.Inquiries.Application.EventHandlers;
@@ -8,25 +9,24 @@ public static class EmailVerifiedInquiryLinkHandler
 {
     public static async Task HandleAsync(
         EmailVerifiedEvent message,
-        IInquiryRepository repository,
+        InquiriesDbContext db,
         TimeProvider timeProvider,
         CancellationToken ct)
     {
-        IReadOnlyList<Inquiry> unlinkedInquiries = await repository.GetUnlinkedByEmailAsync(
-            message.Email, ct);
-
-        if (unlinkedInquiries.Count == 0)
+        if (db.CurrentTenantId == default || (message.TenantId is { } tenant && tenant != db.CurrentTenantId.Value))
         {
             return;
         }
 
-        string userId = message.UserId.ToString();
+        List<Inquiry> unlinked = await db.Inquiries.AsTracking()
+            .Where(row => row.Email == message.Email && row.SubmitterId == null)
+            .ToListAsync(ct);
 
-        foreach (Inquiry inquiry in unlinkedInquiries)
+        foreach (Inquiry inquiry in unlinked)
         {
-            inquiry.LinkToSubmitter(userId, timeProvider);
+            inquiry.LinkToSubmitter(message.UserId.ToString(), timeProvider);
         }
 
-        await repository.SaveChangesAsync(ct);
+        // Wolverine commits the tracked changes in the scoped context.
     }
 }

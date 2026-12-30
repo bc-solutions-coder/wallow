@@ -18,6 +18,7 @@ public sealed class InquiryComment : AggregateRoot<InquiryCommentId>, ITenantSco
     private InquiryComment() { } // EF Core
 
     public static InquiryComment Create(
+        TenantId tenantId,
         InquiryId inquiryId,
         string authorId,
         string authorName,
@@ -25,8 +26,14 @@ public sealed class InquiryComment : AggregateRoot<InquiryCommentId>, ITenantSco
         bool isInternal,
         TimeProvider timeProvider)
     {
+        if (tenantId == default)
+        {
+            throw new ArgumentException("Comments require a resolved tenant.", nameof(tenantId));
+        }
+
         InquiryComment comment = new()
         {
+            TenantId = tenantId,
             Id = InquiryCommentId.New(),
             InquiryId = inquiryId,
             AuthorId = authorId,

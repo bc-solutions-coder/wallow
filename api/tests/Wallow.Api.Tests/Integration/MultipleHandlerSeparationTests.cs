@@ -1,7 +1,8 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Wallow.Inquiries.Application.Interfaces;
 using Wallow.Inquiries.Domain.Entities;
 using Wallow.Inquiries.Domain.Identity;
+using Wallow.Inquiries.Infrastructure.Persistence;
 using Wallow.Notifications.Application.Channels.InApp.Interfaces;
 using Wallow.Notifications.Domain.Channels.InApp.Entities;
 using Wallow.Shared.Contracts.Identity.Events;
@@ -49,8 +50,8 @@ public sealed class MultipleHandlerSeparationTests(WallowApiFactory factory)
         AssertHandlersRanIndependently<EmailVerifiedEvent>(session, handlerCount: 2);
 
         using IServiceScope scope = factory.Services.CreateScope();
-        IInquiryRepository repository = scope.ServiceProvider.GetRequiredService<IInquiryRepository>();
-        Inquiry? linked = await repository.GetByIdAsync(inquiryId, TestContext.Current.CancellationToken);
+        InquiriesDbContext db = scope.ServiceProvider.GetRequiredService<InquiriesDbContext>();
+        Inquiry? linked = await db.Inquiries.SingleOrDefaultAsync(row => row.Id == inquiryId, TestContext.Current.CancellationToken);
 
         linked.Should().NotBeNull();
         linked!.SubmitterId.Should().Be(
@@ -194,7 +195,7 @@ public sealed class MultipleHandlerSeparationTests(WallowApiFactory factory)
     private async Task<InquiryId> SeedUnlinkedInquiryAsync(string email)
     {
         using IServiceScope scope = factory.Services.CreateScope();
-        IInquiryRepository repository = scope.ServiceProvider.GetRequiredService<IInquiryRepository>();
+        InquiriesDbContext db = scope.ServiceProvider.GetRequiredService<InquiriesDbContext>();
         TimeProvider timeProvider = scope.ServiceProvider.GetRequiredService<TimeProvider>();
 
         Inquiry inquiry = Inquiry.Create(
@@ -210,8 +211,8 @@ public sealed class MultipleHandlerSeparationTests(WallowApiFactory factory)
             submitterIpAddress: "127.0.0.1",
             timeProvider: timeProvider);
 
-        await repository.AddAsync(inquiry);
-        await repository.SaveChangesAsync();
+        db.Inquiries.Add(inquiry);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         return inquiry.Id;
     }

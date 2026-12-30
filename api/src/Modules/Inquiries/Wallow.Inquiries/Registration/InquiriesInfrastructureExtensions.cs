@@ -5,7 +5,6 @@ using Npgsql;
 using Wallow.Inquiries.Application.Interfaces;
 using Wallow.Inquiries.Infrastructure.Modules;
 using Wallow.Inquiries.Infrastructure.Persistence;
-using Wallow.Inquiries.Infrastructure.Persistence.Repositories;
 using Wallow.Inquiries.Infrastructure.Services;
 using Wallow.Shared.Infrastructure.Core.Extensions;
 using Wallow.Shared.Infrastructure.RateLimiting;
@@ -47,8 +46,6 @@ public static class InquiriesInfrastructureExtensions
 
         services.AddReadDbContext<InquiriesDbContext>(configuration);
 
-        services.AddScoped<IInquiryRepository, InquiryRepository>();
-        services.AddScoped<IInquiryCommentRepository, InquiryCommentRepository>();
         services.AddFixedWindowCounter();
         services.AddSingleton<IRateLimitService, InquiryRateLimitService>();
 

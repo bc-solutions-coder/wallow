@@ -1,43 +1,31 @@
+using Microsoft.Extensions.Configuration;
 using Wallow.Inquiries.Application.Commands.SubmitInquiry;
-using Wallow.Inquiries.Application.DTOs;
-using Wallow.Inquiries.Application.Interfaces;
 using Wallow.Inquiries.Domain.Entities;
-using Wallow.Shared.Kernel.Results;
+using Wallow.Shared.Contracts.Inquiries.Events;
 
-namespace Wallow.Inquiries.Tests.Application.Commands.SubmitInquiry;
+namespace Wallow.Inquiries.Tests.Features.SubmitInquiry;
 
-public class SubmitInquiryHandlerTests
+public sealed class SubmitInquiryHandlerTests
 {
-    private static SubmitInquiryCommand BuildCommand() =>
-        new("John Doe", "john@example.com", "555-0100", "Acme", null, "Web App", "$10k", "3 months", "We need help.");
-
     [Fact]
-    public async Task HandleAsync_WithValidData_ReturnsSuccessWithDto()
+    public void SubmissionKeepsTheOriginalFactAndConfiguredRecipients()
     {
-        IInquiryRepository repo = Substitute.For<IInquiryRepository>();
+        Guid admin = Guid.NewGuid();
+        IConfiguration config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Inquiries:AdminEmail"] = "admin@example.com",
+            ["Inquiries:AdminUserIds:0"] = admin.ToString()
+        }).Build();
 
-        SubmitInquiryCommand command = BuildCommand();
-
-        Result<InquiryDto> result = await SubmitInquiryHandler.HandleAsync(command, repo, TimeProvider.System, CancellationToken.None);
-
-        result.IsSuccess.Should().BeTrue();
-        result.Value.Name.Should().Be(command.Name);
-        result.Value.Email.Should().Be(command.Email);
-        await repo.Received(1).AddAsync(Arg.Any<Inquiry>(), Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task HandleAsync_CreatesInquiryWithCorrectFields()
-    {
-        IInquiryRepository repo = Substitute.For<IInquiryRepository>();
-
-        SubmitInquiryCommand command = BuildCommand();
-
-        Result<InquiryDto> result = await SubmitInquiryHandler.HandleAsync(command, repo, TimeProvider.System, CancellationToken.None);
-
-        result.IsSuccess.Should().BeTrue();
-        result.Value.ProjectType.Should().Be(command.ProjectType);
-        result.Value.BudgetRange.Should().Be(command.BudgetRange);
-        result.Value.Timeline.Should().Be(command.Timeline);
+        Inquiry inquiry = InquiryTestDatabase.NewInquiry();
+        InquirySubmittedEvent message = InquirySubmittedMapper.Map(inquiry, config);
+        message.AdminEmail.Should().Be("admin@example.com");
+        message.AdminUserIds.Should().Equal(admin);
+        message.InquiryId.Should().Be(inquiry.Id.Value);
+        message.Email.Should().Be(inquiry.Email);
+        message.SubmittedAt.Should().Be(inquiry.CreatedAt);
+        message.EventId.Should().Be(inquiry.DomainEvents.Single().EventId);
+        message.OccurredAt.Should().Be(inquiry.DomainEvents.Single().OccurredAt);
+        InquirySubmittedMapper.Map(inquiry, config).EventId.Should().Be(message.EventId);
     }
 }

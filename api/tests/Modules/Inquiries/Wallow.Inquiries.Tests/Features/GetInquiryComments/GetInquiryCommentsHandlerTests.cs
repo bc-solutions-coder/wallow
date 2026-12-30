@@ -22,9 +22,9 @@ public sealed class GetInquiryCommentsHandlerTests
         (await handler.Handle(new(parent.Id, false, null), ct)).IsFailure.Should().BeTrue();
         (await handler.Handle(new(InquiryId.New(), true, null), ct)).Value.Should().BeEmpty();
 
-        InquiryComment note = InquiryComment.Create(parent.Id, "author", "Author", "staff", true, TimeProvider.System);
+        InquiryComment note = InquiryComment.Create(parent.TenantId, parent.Id, "author", "Author", "staff", true, TimeProvider.System);
         note.SetCreated(DateTimeOffset.UtcNow.AddDays(-1));
-        InquiryComment reply = InquiryComment.Create(parent.Id, "author", "Author", "public", false, TimeProvider.System);
+        InquiryComment reply = InquiryComment.Create(parent.TenantId, parent.Id, "author", "Author", "public", false, TimeProvider.System);
         db.AddRange(note, reply);
         await db.SaveChangesAsync(ct);
         db.ChangeTracker.Clear();

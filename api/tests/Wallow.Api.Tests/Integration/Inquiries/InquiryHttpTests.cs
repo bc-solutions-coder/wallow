@@ -2,7 +2,10 @@ using System.Net;
 using System.Text.Json;
 using Wallow.Inquiries.Api.Contracts;
 using Wallow.Inquiries.Domain.Errors;
+using Wallow.Shared.Contracts.Inquiries.Events;
 using Wallow.Tests.Common.Factories;
+using Wolverine;
+using Wolverine.Tracking;
 
 namespace Wallow.Api.Tests.Integration.Inquiries;
 
@@ -64,6 +67,8 @@ public sealed class InquiryHttpTests(WallowApiFactory factory)
         (await owner.GetFromJsonAsync<InquiryCommentResponse[]>(comments, ct)).Should().ContainSingle(x => x.Content == "public");
         (await staff.GetFromJsonAsync<InquiryCommentResponse[]>(comments, ct))!.Select(x => x.Content).Should().Equal("public", "private");
         (await foreign.GetFromJsonAsync<InquiryCommentResponse[]>(comments, ct)).Should().BeEmpty();
+        using HttpResponseMessage denied = await foreign.PostAsJsonAsync(comments, new AddInquiryCommentRequest("Denied", false), ct);
+        denied.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Fact]
@@ -83,6 +88,35 @@ public sealed class InquiryHttpTests(WallowApiFactory factory)
         using HttpResponseMessage repeat = await client.PatchAsJsonAsync(path, change, ct);
         repeat.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         (await repeat.Content.ReadAsStringAsync(ct)).Should().Contain(InquiriesErrors.InvalidStatusTransition.Code);
+    }
+
+    [Fact]
+    public async Task HttpWritesPublishTheCommittedFactsInTheRequestTenant()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        Guid tenant = Guid.NewGuid();
+        Guid owner = Guid.NewGuid();
+        using HttpClient client = Client(tenant, owner, "user");
+        using HttpClient staff = Client(tenant, Guid.NewGuid(), "admin");
+        Guid id = default;
+        ITrackedSession session = await factory.Services.TrackActivity()
+            .Timeout(TimeSpan.FromSeconds(60))
+            .ExecuteAndWaitAsync(async Task (IMessageContext _) =>
+            {
+                id = await SubmitAsync(client, owner, ct);
+                using HttpResponseMessage status = await staff.PatchAsJsonAsync(
+                    $"{Root}/{id}/status", new UpdateInquiryStatusRequest("Reviewed"), ct);
+                status.EnsureSuccessStatusCode();
+                using HttpResponseMessage reply = await staff.PostAsJsonAsync(
+                    $"{Root}/{id}/comments", new AddInquiryCommentRequest("Response", false), ct);
+                reply.EnsureSuccessStatusCode();
+            });
+
+        EnvelopeRecord[] deliveries = session.MessageSucceeded.RecordsInOrder().ToArray();
+        deliveries.Count(record => record.Message is InquirySubmittedEvent e && e.InquiryId == id).Should().Be(3);
+        deliveries.Count(record => record.Message is InquiryStatusChangedEvent e && e.InquiryId == id).Should().Be(2);
+        deliveries.Count(record => record.Message is InquiryCommentAddedEvent e && e.InquiryId == id &&
+            e.TenantId == tenant && e.SubmitterUserId == owner && e.CommentContent == "Response").Should().Be(3);
     }
 
     private static async Task<Guid> SubmitAsync(HttpClient client, Guid user, CancellationToken ct)

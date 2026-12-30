@@ -1,16 +1,23 @@
+using Microsoft.Extensions.Configuration;
 using Wallow.Inquiries.Application.DTOs;
-using Wallow.Inquiries.Application.Interfaces;
 using Wallow.Inquiries.Application.Mappings;
 using Wallow.Inquiries.Domain.Entities;
+using Wallow.Inquiries.Infrastructure.Persistence;
+using Wallow.Inquiries.Messaging;
 using Wallow.Shared.Kernel.Results;
+using Wolverine.Attributes;
+using Wolverine.EntityFrameworkCore;
 
 namespace Wallow.Inquiries.Application.Commands.SubmitInquiry;
 
+[NonTransactional]
 public static class SubmitInquiryHandler
 {
     public static async Task<Result<InquiryDto>> HandleAsync(
         SubmitInquiryCommand command,
-        IInquiryRepository inquiryRepository,
+        InquiriesDbContext db,
+        IDbContextOutbox outbox,
+        IConfiguration configuration,
         TimeProvider timeProvider,
         CancellationToken cancellationToken)
     {
@@ -27,8 +34,8 @@ public static class SubmitInquiryHandler
             string.Empty,
             timeProvider);
 
-        await inquiryRepository.AddAsync(inquiry, cancellationToken);
-        await inquiryRepository.SaveChangesAsync(cancellationToken);
+        db.Inquiries.Add(inquiry);
+        await InquiryEventWriter.CommitAsync(db, outbox, inquiry, InquirySubmittedMapper.Map(inquiry, configuration), cancellationToken);
 
         return Result.Success(inquiry.ToDto());
     }
