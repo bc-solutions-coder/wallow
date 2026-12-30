@@ -7,7 +7,7 @@ internal static class FeatureTestCoverage
 {
     // Multi-operation scenarios keep their shared setup. Each entry names an executable test,
     // so moving, renaming or skipping that test breaks the association.
-    private static readonly Dictionary<string, (string Path, string Method)> SharedTests =
+    private static readonly Dictionary<string, (string Path, string Method)> _sharedTests =
         new(StringComparer.Ordinal)
         {
             ["OrganizationClientBrandingController.DeleteLogo"] =
@@ -51,7 +51,7 @@ internal static class FeatureTestCoverage
     public static bool HasTest(string module, string feature, string action)
     {
         string tests = Path.Combine(FeatureStructureTests.ModulesDirectory(), "..", "..", "tests");
-        if (SharedTests.TryGetValue(action, out (string Path, string Method) shared))
+        if (_sharedTests.TryGetValue(action, out (string Path, string Method) shared))
         {
             return ContainsTest(File.ReadAllText(Path.Combine(tests, shared.Path)), shared.Method);
         }

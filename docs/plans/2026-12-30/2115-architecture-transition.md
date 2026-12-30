@@ -133,22 +133,22 @@ Architecture · After A1, A2, A3, A4 · review S1
 
 API and contracts · After G1 · review S2 and S4
 
-- [ ] **C1.1** Check all 47 contract event declarations against active producers and consumers. Use a common list of public contract assemblies for AsyncAPI and convention tests. Compare with projects on disk separately. Keep enabled handler discovery independent. Do not activate dormant contracts.
-- [ ] **C1.2** Verify `ClientBrandingUpdatedEvent` reaches the static audit and instance display-name handlers. Check message source attribution, disabled consumers, saga steps and no duplicate handlers. Reconcile documentation for durable takeover versus live broadcast. Replay a stored v1 envelope.
+- [x] **C1.1** Check all 47 contract event declarations against active producers and consumers. Use a common list of public contract assemblies for AsyncAPI and convention tests. Compare with projects on disk separately. Keep enabled handler discovery independent. Do not activate dormant contracts.
+- [x] **C1.2** Verify `ClientBrandingUpdatedEvent` reaches the static audit and instance display-name handlers. Check message source attribution, disabled consumers, saga steps and no duplicate handlers. Reconcile documentation for durable takeover versus live broadcast. Replay a stored v1 envelope.
 
 ### B1 · Verify Inquiries and Notifications together
 
 Inquiries and Notifications · After C1 · 26 routes
 
-- [ ] **B1.1** Exercise all 7 inquiry and 19 notification operations. Cover empty and unauthorized comment lists, public submission, status changes, unread counts, preference changes, device registration, key rotation and delivery failures. Compare DTOs, list ordering, SQL calls and activity tags.
-- [ ] **B1.2** Prove state and delivery intent commit together. Check submission, status and comment fan-out of 3, 2 and 3 independent handlers. Simulate crash before flush, restart, redrive and duplicate input. Verify persistent in-app deduplication and record the external send retry window.
+- [x] **B1.1** Exercise all 7 inquiry and 19 notification operations. Cover empty and unauthorized comment lists, public submission, status changes, unread counts, preference changes, device registration, key rotation and delivery failures. Compare DTOs, list ordering, SQL calls and activity tags.
+- [x] **B1.2** Prove state and delivery intent commit together. Check submission, status and comment fan-out of 3, 2 and 3 independent handlers. Simulate crash before flush, restart, redrive and duplicate input. Verify persistent in-app deduplication and record the external send retry window.
 
 ### B2 · Verify Branding and Storage together
 
 Branding and Storage · After C1 · 23 routes
 
-- [ ] **B2.1** Exercise the 3 client-branding actions and all 20 Storage verb/path pairs. Include signed GET and PUT excluded from the SDK, upload completion, scanner rejection, tenant limits, file ownership, provider failures and invalid signature or expiry. Cover Identity’s separate organization branding fallback.
-- [ ] **B2.2** Run local and S3-compatible storage checks across restart. Reissue process-key local links. Verify the legacy retry-email and orphan-sweep job aliases, the shared upload command and settings precedence. Check optional modules disabled and enabled.
+- [x] **B2.1** Exercise the 3 client-branding actions and all 20 Storage verb/path pairs. Include signed GET and PUT excluded from the SDK, upload completion, scanner rejection, tenant limits, file ownership, provider failures and invalid signature or expiry. Cover Identity’s separate organization branding fallback.
+- [x] **B2.2** Run local and S3-compatible storage checks across restart. Reissue process-key local links. Verify the legacy retry-email and orphan-sweep job aliases, the shared upload command and settings precedence. Check optional modules disabled and enabled.
 
 **Exit** — All 49 migrated actions are covered by a feature test or a verified shared test. Illegal dependencies fail the guard suite. The API starts with supported module combinations and old events still dispatch.
 
@@ -332,6 +332,13 @@ Maintainers · After V1 · finish
 - **I0.1** · 287 of 288 original Identity integration cases passed. The first audit check expired before the first buffered handler finished compiling. Explicit Wolverine tracking then exposed a missing email in the fixture's nonexistent user. Persisting a synthetic member and waiting for the consumer passed all five affected cases, including a single audit row, actor and tenant. No production timing change. The original baseline remains ddb4f94b.
 - The unchanged integration harness exercises PKCE, consent, redirects, refresh reuse, logout and token revocation. Keep `sub`, `org_id`, `scope`, `api_key_id` and `auth_method`, the configured OpenIddict issuer and the root-path HTTP-only Lax application cookie. The test domain is host-only. The compatibility dump retains roles, scopes, client IDs, an active cookie, a key and queued jobs. Never put those credentials in the repository.
 - **Phase 1** · 7 tasks covered by the ddb4f94b baseline, tenant tests at 62641567, Valkey reproduction and corrected audit fixture. **Phase 2** · 9 tasks covered by the individual fix results above. The corrected stack at 02af958b includes test-only CI corrections. Retain all four fixes for the remaining migration. The full candidate needs its own integration run. Next finish the event catalog and consumer checks.
+
+### Discovery and behavior at 89501709 and c34b2d0c
+
+- **C1.1–2** · 16 architecture, 82 AsyncAPI and tagging, and 13 API cases passed. A temporary third contracts project failed the independent disk check. With Notifications on and off, the catalog matches the registered Wolverine consumers. Of 47 declarations, 34 have producers and consumers, nine have only a producer, four are declarations only. Reflection alone had overcounted two consumers. Leave the unregistered email-change methods inactive. A stored v1 branding event reached two independent queues, wrote one audit record and applied the current display name. Revert discovery with its fixtures to b8f00967 if needed.
+- **B1.1–2** · The 7 Inquiries and 19 Notifications actions have feature or shared test ownership. The focused runs above include permission failures, preference persistence, unread and device flows. Submission, status and comment retain 3/2/3 consumers. Restarting the original writer's database drained three incoming envelopes, ran the delayed jobs, and left zero dead letters. Repeating the same event ID still left one in-app row. A failed local SMTP attempt remains retryable. A provider can deliver twice if it accepts a send before acknowledgement fails. Do not promise exactly-once external delivery. The only added status query is the row-lock check described in A3. Recheck the combined host before the Identity switch.
+- **B2.1–2** · 107 Branding and 548 Storage tests passed in their respective runs. All 20 Storage requests have direct controller coverage, including signed GET and PUT. Completion failure, scan rejection, expiry, retry, uploader and tenant rules and settings precedence have explicit assertions. Three job compatibility cases passed. Three fresh processes against local files and a loopback TLS S3-compatible emulator read the prior bytes. Local process-key links required reissue, S3 links survived. The separate Identity branding tests are ready for I3. The final gate compares distinct versions.
+- **Phase 3** · 9 tasks covered by G1, C1, B1 and B2. Keep the feature, event and negative guards on. The corrected phase 2 head is 02af958b. The next operation is Scopes.List in the four-project Identity layout.
 
 ## Pattern for a single operation
 
