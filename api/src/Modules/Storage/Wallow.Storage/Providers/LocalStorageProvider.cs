@@ -107,12 +107,13 @@ public sealed class LocalStorageProvider(IOptions<StorageOptions> options, Local
 
     private string GetFilePath(string key)
     {
-
-        string normalizedKey = key.Replace('/', Path.DirectorySeparatorChar);
-        string filePath = Path.GetFullPath(Path.Combine(_options.BasePath, normalizedKey));
         string baseDirectory = Path.GetFullPath(_options.BasePath);
+        string root = Path.EndsInDirectorySeparator(baseDirectory)
+            ? baseDirectory
+            : baseDirectory + Path.DirectorySeparatorChar;
+        string filePath = Path.GetFullPath(key.Replace('/', Path.DirectorySeparatorChar), root);
 
-        if (!filePath.StartsWith(baseDirectory, StringComparison.Ordinal))
+        if (Path.IsPathRooted(key) || !filePath.StartsWith(root, StringComparison.Ordinal))
         {
             throw new InvalidOperationException($"Path traversal detected: key '{key}' resolves outside the storage base directory.");
         }
