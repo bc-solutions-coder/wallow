@@ -7,13 +7,11 @@ namespace Wallow.Architecture.Tests;
 
 public class ModuleIsolationTests
 {
-    private static readonly string[] _layers = ["Domain", "Application", "Infrastructure", "Api"];
-
     public static IEnumerable<object[]> GetModuleLayerCombinations()
     {
         foreach (string moduleName in TestConstants.AllModules)
         {
-            foreach (string layer in _layers)
+            foreach (string layer in ModuleLayout.Layers(moduleName))
             {
                 yield return [moduleName, layer];
             }
@@ -24,7 +22,7 @@ public class ModuleIsolationTests
     [MemberData(nameof(GetModuleLayerCombinations))]
     public void ModuleLayer_ShouldNotReference_AnyOtherModule(string sourceModule, string sourceLayer)
     {
-        Assembly sourceAssembly = GetModuleAssembly(sourceModule, sourceLayer);
+        Assembly sourceAssembly = ModuleLayout.Load(sourceModule, sourceLayer);
         Types types = Types.InAssembly(sourceAssembly);
 
         foreach (string targetModule in TestConstants.AllModules)
@@ -44,11 +42,5 @@ public class ModuleIsolationTests
                 $"Modules must communicate only via Shared.Contracts events. " +
                 $"Failing types: {string.Join(", ", result.FailingTypeNames ?? Array.Empty<string>())}");
         }
-    }
-
-    private static Assembly GetModuleAssembly(string moduleName, string layer)
-    {
-        string assemblyName = $"Wallow.{moduleName}.{layer}";
-        return Assembly.Load(assemblyName);
     }
 }

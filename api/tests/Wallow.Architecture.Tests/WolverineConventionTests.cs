@@ -20,7 +20,7 @@ public class WolverineConventionTests
     [MemberData(nameof(GetModuleNames))]
     public void Handlers_ShouldHave_HandleOrHandleAsyncMethod(string moduleName)
     {
-        Assembly applicationAssembly = Assembly.Load($"Wallow.{moduleName}.Application");
+        Assembly applicationAssembly = ModuleLayout.Load(moduleName, "Application");
 
         List<Type> handlerTypes = Types.InAssembly(applicationAssembly)
             .That()
@@ -51,7 +51,7 @@ public class WolverineConventionTests
     [MemberData(nameof(GetModuleNames))]
     public void DomainEvents_ShouldFollowPastTenseNaming(string moduleName)
     {
-        Assembly domainAssembly = Assembly.Load($"Wallow.{moduleName}.Domain");
+        Assembly domainAssembly = ModuleLayout.Load(moduleName, "Domain");
 
         List<Type> domainEventTypes = Types.InAssembly(domainAssembly)
             .That()

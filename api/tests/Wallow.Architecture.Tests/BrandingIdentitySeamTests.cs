@@ -15,7 +15,7 @@ public class BrandingIdentitySeamTests
     [InlineData("Api")]
     public void BrandingLayer_ShouldNotReference_OpenIddict(string layer)
     {
-        Assembly assembly = Assembly.Load($"Wallow.Branding.{layer}");
+        Assembly assembly = ModuleLayout.Load("Branding", layer);
 
         TestResult result = Types.InAssembly(assembly)
             .ShouldNot()

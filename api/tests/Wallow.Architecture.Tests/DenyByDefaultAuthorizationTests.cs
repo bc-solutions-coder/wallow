@@ -42,7 +42,7 @@ public class DenyByDefaultAuthorizationTests
 
         foreach (string moduleName in TestConstants.AllModules)
         {
-            Assembly apiAssembly = Assembly.Load($"Wallow.{moduleName}.Api");
+            Assembly apiAssembly = ModuleLayout.Load(moduleName, "Api");
 
             foreach (Type controller in apiAssembly.GetTypes().Where(type => typeof(ControllerBase).IsAssignableFrom(type) && !type.IsAbstract))
             {

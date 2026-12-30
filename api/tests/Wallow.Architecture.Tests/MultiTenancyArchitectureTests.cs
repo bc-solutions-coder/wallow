@@ -32,7 +32,7 @@ public class MultiTenancyArchitectureTests
     [MemberData(nameof(GetTenantAwareModuleNames))]
     public void TenantAwareEntities_ShouldFollowMultiTenancyConventions(string moduleName)
     {
-        Assembly domainAssembly = GetModuleAssembly(moduleName, "Domain");
+        Assembly domainAssembly = ModuleLayout.Load(moduleName, "Domain");
 
 
         List<Type> entities = Types.InAssembly(domainAssembly)
@@ -96,7 +96,7 @@ public class MultiTenancyArchitectureTests
     [MemberData(nameof(GetTenantAwareModuleNames))]
     public void DbContext_ShouldSupportMultiTenancy(string moduleName)
     {
-        Assembly infrastructureAssembly = GetModuleAssembly(moduleName, "Infrastructure");
+        Assembly infrastructureAssembly = ModuleLayout.Load(moduleName, "Infrastructure");
 
         List<Type> dbContexts = Types.InAssembly(infrastructureAssembly)
             .That()
@@ -134,7 +134,7 @@ public class MultiTenancyArchitectureTests
     public void Repositories_ShouldNotTakeTenantIdParameter(string moduleName)
     {
 
-        Assembly infrastructureAssembly = GetModuleAssembly(moduleName, "Infrastructure");
+        Assembly infrastructureAssembly = ModuleLayout.Load(moduleName, "Infrastructure");
 
         List<Type> repositories = Types.InAssembly(infrastructureAssembly)
             .That()
@@ -165,11 +165,5 @@ public class MultiTenancyArchitectureTests
                     $"Tenant filtering should be handled by DbContext query filters.");
             }
         }
-    }
-
-    private static Assembly GetModuleAssembly(string moduleName, string layer)
-    {
-        string assemblyName = $"Wallow.{moduleName}.{layer}";
-        return Assembly.Load(assemblyName);
     }
 }

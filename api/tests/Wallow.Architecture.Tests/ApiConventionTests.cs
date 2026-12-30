@@ -20,7 +20,7 @@ public class ApiConventionTests
     [MemberData(nameof(GetModuleNames))]
     public void ControllerConventions_ShouldBeFollowed(string moduleName)
     {
-        Assembly apiAssembly = GetModuleAssembly(moduleName, "Api");
+        Assembly apiAssembly = ModuleLayout.Load(moduleName, "Api");
 
         IEnumerable<Type> controllers = Types.InAssembly(apiAssembly)
             .That()
@@ -124,11 +124,5 @@ public class ApiConventionTests
         responseResult.IsSuccessful.Should().BeTrue(
             $"All response types in {moduleName} module should be in Contracts namespace. " +
             $"Failing types: {string.Join(", ", responseResult.FailingTypeNames ?? Array.Empty<string>())}");
-    }
-
-    private static Assembly GetModuleAssembly(string moduleName, string layer)
-    {
-        string assemblyName = $"Wallow.{moduleName}.{layer}";
-        return Assembly.Load(assemblyName);
     }
 }

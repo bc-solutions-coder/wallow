@@ -20,7 +20,7 @@ public class CleanArchitectureTests
     [MemberData(nameof(GetModuleNames))]
     public void DomainLayer_ShouldNotHaveForbiddenDependencies(string moduleName)
     {
-        Assembly domainAssembly = GetModuleAssembly(moduleName, "Domain");
+        Assembly domainAssembly = ModuleLayout.Load(moduleName, "Domain");
 
         string[] forbiddenDependencies =
         [
@@ -44,6 +44,7 @@ public class CleanArchitectureTests
             }
 
             TestResult result = Types.InAssembly(domainAssembly)
+                .That().ResideInNamespaceStartingWith($"Wallow.{moduleName}.Domain")
                 .ShouldNot()
                 .HaveDependencyOn(dependency)
                 .GetResult();
@@ -58,7 +59,7 @@ public class CleanArchitectureTests
     [MemberData(nameof(GetModuleNames))]
     public void ApplicationLayer_ShouldNotHaveForbiddenDependencies(string moduleName)
     {
-        Assembly applicationAssembly = GetModuleAssembly(moduleName, "Application");
+        Assembly applicationAssembly = ModuleLayout.Load(moduleName, "Application");
 
         List<string> forbiddenDependencies =
         [
@@ -70,6 +71,14 @@ public class CleanArchitectureTests
             "RabbitMQ.Client"
         ];
 
+        // Consolidated features can query their own context. Cross-module references
+        // remain forbidden, as do infrastructure dependencies in domain and HTTP types.
+        if (ModuleLayout.IsConsolidated(moduleName))
+        {
+            forbiddenDependencies.Remove($"Wallow.{moduleName}.Infrastructure");
+            forbiddenDependencies.Remove("Microsoft.EntityFrameworkCore");
+        }
+
         // Marten is allowed in event-sourced modules' Application layer
         if (!TestConstants.EventSourcedModules.Contains(moduleName))
         {
@@ -79,6 +88,7 @@ public class CleanArchitectureTests
         foreach (string dependency in forbiddenDependencies)
         {
             TestResult result = Types.InAssembly(applicationAssembly)
+                .That().ResideInNamespaceStartingWith($"Wallow.{moduleName}.Application")
                 .ShouldNot()
                 .HaveDependencyOn(dependency)
                 .GetResult();
@@ -93,9 +103,10 @@ public class CleanArchitectureTests
     [MemberData(nameof(GetModuleNames))]
     public void ApiLayer_ShouldNotDependOn_InfrastructureLayer(string moduleName)
     {
-        Assembly apiAssembly = GetModuleAssembly(moduleName, "Api");
+        Assembly apiAssembly = ModuleLayout.Load(moduleName, "Api");
 
         TestResult result = Types.InAssembly(apiAssembly)
+            .That().ResideInNamespaceStartingWith($"Wallow.{moduleName}.Api")
             .ShouldNot()
             .HaveDependencyOn($"Wallow.{moduleName}.Infrastructure")
             .GetResult();
@@ -109,7 +120,7 @@ public class CleanArchitectureTests
     [MemberData(nameof(GetModuleNames))]
     public void DomainEntities_ShouldBeSealed(string moduleName)
     {
-        Assembly domainAssembly = GetModuleAssembly(moduleName, "Domain");
+        Assembly domainAssembly = ModuleLayout.Load(moduleName, "Domain");
 
         TestResult result = Types.InAssembly(domainAssembly)
             .That()
@@ -139,7 +150,7 @@ public class CleanArchitectureTests
     [MemberData(nameof(GetModuleNames))]
     public void CommandsAndQueries_ShouldBeSealed(string moduleName)
     {
-        Assembly applicationAssembly = GetModuleAssembly(moduleName, "Application");
+        Assembly applicationAssembly = ModuleLayout.Load(moduleName, "Application");
 
         TestResult commandResult = Types.InAssembly(applicationAssembly)
             .That()
@@ -164,11 +175,5 @@ public class CleanArchitectureTests
         queryResult.IsSuccessful.Should().BeTrue(
             $"Queries in {moduleName} module should be sealed. " +
             $"Failing types: {string.Join(", ", queryResult.FailingTypeNames ?? Array.Empty<string>())}");
-    }
-
-    private static Assembly GetModuleAssembly(string moduleName, string layer)
-    {
-        string assemblyName = $"Wallow.{moduleName}.{layer}";
-        return Assembly.Load(assemblyName);
     }
 }
