@@ -56,6 +56,7 @@ def message_matches(text, name):
     token = re.escape(name)
     rules = {
         "contract": rf"\b(?:record(?: class)?|class|struct)\s+{token}\b",
+        "mapper": rf"public static {token} Map\(",
         "validator": rf"\bAbstractValidator\s*<\s*{token}\s*>",
         "handler": rf"^[ \t]*public\s+(?:static\s+)?(?:async\s+)?[\w<>,.? \t]+\s+"
         rf"(?:Handle(?:Async)?|Start)\s*\(\s*(?:\w+\.)*{token}\s+\w+",
@@ -85,7 +86,19 @@ def message(name, files):
     if not re.fullmatch(r"[A-Za-z_]\w*", name):
         raise ValueError("Use an unqualified C# message type.")
     found = defaultdict(list)
+    files = list(files)
+    # A typed mapper produces the public record. The command, rather than the
+    # mapper, hands that record to the transactional writer.
+    mappers = {
+        file.stem
+        for file, text in files
+        if file.name.endswith("Mapper.cs") and f"public static {name} Map(" in text
+    }
     for file, text in files:
+        if mappers and "EventWriter.CommitAsync(" in text and file.is_relative_to("api/src"):
+            for call in re.finditer(r"\b\w+EventWriter\.CommitAsync\([^;]+?\b(\w+Mapper)\.Map\(", text):
+                if call[1] in mappers:
+                    found["CommitAsync"].append(location(file, text, call.start()))
         if name not in text:
             continue
         ref = re.search(rf"\b{name}\b", text)

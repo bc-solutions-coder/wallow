@@ -1,3 +1,4 @@
+using Wallow.Shared.Contracts.Inquiries.Events;
 using System.Reflection;
 using NetArchTest.Rules;
 
@@ -104,7 +105,7 @@ public class WolverineConventionTests
     {
         Assembly contractsAssembly = Assembly.Load("Wallow.Shared.Contracts");
 
-        List<Type> integrationEventTypes = Types.InAssembly(contractsAssembly)
+        List<Type> integrationEventTypes = Types.InAssemblies([contractsAssembly, typeof(InquirySubmittedEvent).Assembly])
             .That()
             .HaveNameEndingWith("Event")
             .And()

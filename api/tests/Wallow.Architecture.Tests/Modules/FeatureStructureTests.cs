@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Routing;
 using Wallow.Inquiries.Api.Controllers;
 using Wallow.Notifications.Infrastructure.Modules;
 using Wallow.Shared.Contracts.Inquiries.Events;
+using Wallow.Shared.Infrastructure.AsyncApi;
 
 namespace Wallow.Architecture.Tests.Modules;
 
@@ -67,7 +68,12 @@ public sealed class FeatureStructureTests
     {
         message.Namespace.Should().Be("Wallow.Shared.Contracts.Inquiries.Events");
         message.Assembly.Should().NotBeSameAs(typeof(InquiriesController).Assembly);
-        Consumers(new NotificationsModule().HandlerAssemblies, message).Should().HaveCount(count).And.OnlyHaveUniqueItems();
+        IReadOnlyList<Assembly> handlers = new NotificationsModule().HandlerAssemblies;
+        Consumers(handlers, message).Should().HaveCount(count).And.OnlyHaveUniqueItems();
+        EventFlowInfo flow = new EventFlowDiscovery().Discover([message.Assembly, .. handlers])
+            .Single(item => item.EventType == message);
+        flow.SourceModule.Should().Be("Inquiries");
+        flow.Consumers.Should().HaveCount(count).And.OnlyContain(item => item.Module == "Notifications");
     }
 
     private static IEnumerable<Type> Consumers(IEnumerable<Assembly> assemblies, Type message) =>

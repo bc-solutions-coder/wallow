@@ -1,5 +1,6 @@
 using System.Reflection;
 using Wallow.Shared.Contracts;
+using Wallow.Shared.Contracts.Inquiries.Events;
 using Wallow.Shared.Infrastructure.AsyncApi;
 
 namespace Wallow.Api.Extensions;
@@ -18,8 +19,11 @@ internal static class AsyncApiEndpointExtensions
             return app;
         }
 
-        // Shared.Contracts supplies integration-event types even though it contains no handlers.
-        Assembly[] assemblies = [.. handlerAssemblies.Append(typeof(IIntegrationEvent).Assembly).Distinct()];
+        // Contract assemblies supply event types only. Wolverine discovers handlers from enabled runtimes.
+        Assembly[] assemblies = handlerAssemblies
+            .Append(typeof(IIntegrationEvent).Assembly)
+            .Append(typeof(InquirySubmittedEvent).Assembly)
+            .Distinct().ToArray();
 
         EventFlowDiscovery discovery = new();
         EventFlowInfo[] flows = discovery.Discover(assemblies).ToArray();

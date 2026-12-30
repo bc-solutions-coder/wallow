@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <!-- Reference Wallow.Api for WallowModules tests -->
+    <ProjectReference Include="..\..\src\Modules\Inquiries\Wallow.Inquiries.Contracts\Wallow.Inquiries.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Wallow.Api\Wallow.Api.csproj" />
   </ItemGroup>
 

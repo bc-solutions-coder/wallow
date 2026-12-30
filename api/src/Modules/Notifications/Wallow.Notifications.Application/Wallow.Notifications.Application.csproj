@@ -5,6 +5,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\Inquiries\Wallow.Inquiries.Contracts\Wallow.Inquiries.Contracts.csproj" />
     <ProjectReference Include="..\Wallow.Notifications.Domain\Wallow.Notifications.Domain.csproj" />
     <ProjectReference Include="..\..\..\Shared\Wallow.Shared.Kernel\Wallow.Shared.Kernel.csproj" />
     <ProjectReference Include="..\..\..\Shared\Wallow.Shared.Contracts\Wallow.Shared.Contracts.csproj" />

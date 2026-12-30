@@ -97,6 +97,7 @@
 
   <ItemGroup>
     <!-- Module Api projects -->
+    <ProjectReference Include="..\Modules\Inquiries\Wallow.Inquiries.Contracts\Wallow.Inquiries.Contracts.csproj" />
     <ProjectReference Include="..\Modules\Branding\Wallow.Branding.Api\Wallow.Branding.Api.csproj" />
     <ProjectReference Include="..\Modules\Notifications\Wallow.Notifications.Api\Wallow.Notifications.Api.csproj" />
     <ProjectReference Include="..\Modules\Identity\Wallow.Identity.Api\Wallow.Identity.Api.csproj" />

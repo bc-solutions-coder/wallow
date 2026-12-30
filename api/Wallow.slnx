@@ -33,6 +33,7 @@
     <Project Path="src/Modules/Identity/Wallow.Identity.Infrastructure/Wallow.Identity.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Inquiries/">
+    <Project Path="src/Modules/Inquiries/Wallow.Inquiries.Contracts/Wallow.Inquiries.Contracts.csproj" />
     <Project Path="src/Modules/Inquiries/Wallow.Inquiries/Wallow.Inquiries.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Notifications/">

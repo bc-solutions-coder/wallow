@@ -50,6 +50,16 @@ class NavigationTests(unittest.TestCase):
             "No source references", self.lookup("message", "UnsentExample", success=False)
         )
 
+    def test_inquiry_slice_and_transactional_publisher(self):
+        route = self.lookup("http", "inquiriesSubmitMutation")
+        self.assertIn("Features/SubmitInquiry/InquiriesController.SubmitInquiry.cs:", route)
+        event = self.lookup("message", "InquirySubmittedEvent")
+        self.assertIn("Wallow.Inquiries.Contracts/Events/InquirySubmittedEvent.cs:", event)
+        self.assertIn("InquirySubmittedMapper.cs:", event)
+        self.assertIn("CommitAsync", event)
+        self.assertIn("Features/SubmitInquiry/SubmitInquiryHandler.cs:", event)
+        self.assertNotIn("AddInquiryCommentHandler.cs:", event)
+
     def test_command_across_module_boundary(self):
         route = self.lookup("http", "POST", "/v1/storage/upload")
         self.assertIn("UploadFileCommand", route)
@@ -76,7 +86,7 @@ class NavigationTests(unittest.TestCase):
     def test_qualified_event_and_outbox_wrapper(self):
         self.assertRegex(
             self.lookup("message", "InquirySubmittedEvent"),
-            r"PublishAsync +.*InquirySubmittedDomainEventHandler\.cs:",
+            r"mapper +.*InquirySubmittedMapper\.cs:",
         )
         self.assertRegex(
             self.lookup("message", "ClientRegisteredEvent"),

@@ -1,149 +1,69 @@
-# Inquiries Module
+# Inquiries
 
-## Overview
+Start in [Features](Wallow.Inquiries/Features). Search for an operation by folder name or run
+`scripts/wallow-navigate.py http inquiriesSubmitMutation` from the repository root.
+Each folder holds one partial MVC action, a local request and a Wolverine handler.
+The controller root owns the route, authorization and shared response mapping.
+The C# namespaces stay stable across moves so existing clients and message routing keep working.
 
-The Inquiries module handles contact form submissions and inquiry management. Authenticated users submit inquiries with project details, and administrators review, respond to, and track them through a defined workflow. The module supports comments (internal and external), rate limiting via Valkey, and automatic submitter linking when a user later verifies their email.
+## Find an operation
 
-The module follows Clean Architecture with CQRS patterns, using Wolverine for command/query handling and domain event dispatching. All records are tenant-scoped.
+All paths are relative to `/v1/inquiries`. Authentication and the active tenant apply to every operation.
 
-## Key Features
+| Method and path | Feature | Access and behavior |
+|---|---|---|
+| POST / | [SubmitInquiry](Wallow.Inquiries/Features/SubmitInquiry) | InquiriesWrite. The server derives the submitter. Returns 200 with status New. |
+| GET / | [GetInquiries](Wallow.Inquiries/Features/GetInquiries) | InquiriesRead. Newest first. Unrecognized filter text leaves the list unfiltered. |
+| GET /submitted | [GetSubmittedInquiries](Wallow.Inquiries/Features/GetSubmittedInquiries) | Only the current submitter's rows. Service accounts get an empty array. |
+| GET /{id} | [GetInquiryById](Wallow.Inquiries/Features/GetInquiryById) | Reader or owner. Inaccessible and missing inquiries return 404. |
+| PATCH /{id}/status | [UpdateInquiryStatus](Wallow.Inquiries/Features/UpdateInquiryStatus) | InquiriesWrite. An illegal transition returns 422. |
+| GET /{id}/comments | [GetInquiryComments](Wallow.Inquiries/Features/GetInquiryComments) | Readers see all comments, oldest first. Owners see public comments. Others receive 404. |
+| POST /{id}/comments | [AddInquiryComment](Wallow.Inquiries/Features/AddInquiryComment) | InquiriesWrite and a parent in the current tenant. Returns 201 and a Location header. |
 
-- **Inquiry Submission**: Capture name, email, phone, company, project type, budget, timeline, and message
-- **Status Workflow**: Inquiries progress through New, Reviewed, Contacted, and Closed states
-- **Comments**: Internal (staff-only) and external comments on inquiries
-- **Submitter Linking**: Automatically links unassociated inquiries to user accounts when their email is verified (via `EmailVerifiedEvent`)
-- **Rate Limiting**: Valkey-backed rate limiting (5 requests per 15 minutes per key)
-- **Multi-tenancy**: Automatic tenant isolation via EF Core query filters
-- **Event-Driven**: Domain events bridged to integration events for cross-module communication
+## Change a rule or a query
 
-## Architecture
+[Inquiry.TransitionTo](Wallow.Inquiries/Domain/Entities/Inquiry.cs) owns the sequence
+New → Reviewed → Contacted → Closed. Repeated, skipped and backward transitions fail.
+The validator handles request shape. A handler that needs another operation's business rule calls the domain method.
 
-```
-src/Modules/Inquiries/
-+-- Wallow.Inquiries.Domain         # Entities, Enums, Domain Events, Strongly-Typed IDs
-+-- Wallow.Inquiries.Application    # Commands, Queries, Handlers, DTOs, Event Handlers
-+-- Wallow.Inquiries.Infrastructure # EF Core, Repositories, Valkey Rate Limiting
-+-- Wallow.Inquiries.Api            # Controllers, Request/Response Contracts
-```
+Use [GetInquiries](Wallow.Inquiries/Features/GetInquiries/GetInquiriesHandler.cs) for a read.
+The scoped context supplies tenant filters. Apply predicates before projection and keep reads untracked.
+Use [UpdateInquiryStatus](Wallow.Inquiries/Features/UpdateInquiryStatus/UpdateInquiryStatusHandler.cs)
+for a write. Load tracked state, call the domain method and map its fact once. Use an HTTP response
+type when the internal DTO includes private data such as a submitter IP address.
 
-**Database Schema**: `inquiries` (PostgreSQL)
+## Follow an event
 
-## Domain Entities
+[InquiryEventWriter](Wallow.Inquiries/Messaging/InquiryEventWriter.cs) enrolls the scoped context in
+the Wolverine outbox. It commits the row and outgoing work in one PostgreSQL transaction, then
+flushes delivery. The three command handlers opt out of automatic transaction middleware to avoid
+a second commit. Each mapper preserves the fact's event ID and occurrence time. The tenant travels
+in the Wolverine header and the comment fact also contains the tenant of its verified parent.
 
-### Inquiry (Aggregate Root)
+[Contracts/Events](Wallow.Inquiries.Contracts/Events) owns the three public records. They keep
+the v1 namespace `Wallow.Shared.Contracts.Inquiries.Events`. When Notifications is enabled,
+submission has three handlers, status changes have two and comments have three. These counts
+describe subscriptions. Individual channels can skip work, such as email for internal comments.
+The runtime does not promise catch-up for a subscriber disabled when a message was published.
 
-The primary entity representing a contact inquiry with project details.
+Run `scripts/wallow-navigate.py message InquiryCommentAddedEvent` to locate the mapper, publishing
+command and subscribers. The incoming [EmailVerifiedEvent handler](Wallow.Inquiries/EventHandlers/Identity/EmailVerifiedInquiryLinkHandler.cs)
+links only unclaimed rows for the verified address in a resolved tenant. It uses Wolverine's normal EF transaction.
 
-**State Machine**:
-```
-New --> Reviewed --> Contacted --> Closed
-```
+## Verify a change
 
-All transitions are sequential; no skipping or backward transitions.
+The module flag is `FeatureManagement:Modules.Inquiries`. The runtime reads `Inquiries:AdminEmail`
+and `Inquiries:AdminUserIds` for submission alerts. Wallow.MigrationService owns the `inquiries`
+schema and its migration history. The original EF snapshot and migrations live in [Migrations](Wallow.Inquiries/Migrations).
 
-### InquiryComment (Aggregate Root)
-
-Staff or external comments attached to an inquiry. Comments have an `IsInternal` flag to control visibility — internal comments are only visible to users with the `InquiriesRead` permission.
-
-## Enums
-
-| Enum | Values |
-|------|--------|
-| `InquiryStatus` | New, Reviewed, Contacted, Closed |
-| `ProjectType` | WebApplication, MobileApplication, ApiIntegration, Consulting, Other |
-| `BudgetRange` | Under5K, From5KTo15K, From15KTo50K, Over50K, NotSure |
-| `Timeline` | Asap, OneToThreeMonths, ThreeToSixMonths, SixPlusMonths, Flexible |
-
-## Commands
-
-| Command | Description |
-|---------|-------------|
-| `SubmitInquiryCommand` | Submit a new inquiry |
-| `UpdateInquiryStatusCommand` | Transition inquiry to a new status |
-| `AddInquiryCommentCommand` | Add a comment to an inquiry |
-
-## Queries
-
-| Query | Returns |
-|-------|---------|
-| `GetInquiriesQuery` | All inquiries, optionally filtered by status |
-| `GetInquiryByIdQuery` | Single inquiry by ID |
-| `GetSubmittedInquiriesQuery` | Inquiries submitted by the current user |
-| `GetInquiryCommentsQuery` | Comments for an inquiry (with internal visibility control) |
-
-## Domain Events
-
-| Event | Raised When |
-|-------|-------------|
-| `InquirySubmittedDomainEvent` | Inquiry created |
-| `InquiryStatusChangedDomainEvent` | Status transitions |
-| `InquiryCommentAddedDomainEvent` | Comment added |
-
-## Integration Events
-
-Published via Wolverine in-memory messaging for cross-module communication. Defined in `Wallow.Shared.Contracts.Inquiries.Events`.
-
-| Event | When |
-|-------|------|
-| `InquirySubmittedEvent` | Inquiry submitted (includes admin notification config) |
-| `InquiryStatusChangedEvent` | Status changed |
-| `InquiryCommentAddedEvent` | Comment added (includes submitter details for notifications) |
-
-### Consumed Events
-
-| Event | Handler | Purpose |
-|-------|---------|---------|
-| `EmailVerifiedEvent` | `EmailVerifiedInquiryLinkHandler` | Associates previously unlinked inquiries with a user when their email is verified |
-
-## API Endpoints
-
-All endpoints require authentication. Base path: `/v1/inquiries`
-
-| Method | Endpoint | Permission | Description |
-|--------|----------|------------|-------------|
-| `POST` | `/` | `InquiriesWrite` | Submit an inquiry |
-| `GET` | `/` | `InquiriesRead` | List all inquiries (optional `?status=` filter) |
-| `GET` | `/submitted` | Authenticated | Get current user's submitted inquiries |
-| `GET` | `/{id}` | `InquiriesRead` or submitter | Get inquiry by ID |
-| `PATCH` | `/{id}/status` | `InquiriesWrite` | Update inquiry status |
-| `POST` | `/{id}/comments` | `InquiriesWrite` | Add a comment |
-| `GET` | `/{id}/comments` | `InquiriesRead` or submitter | Get comments (internal comments hidden from submitters) |
-
-## Configuration
-
-The module uses the shared `DefaultConnection` connection string. Its schema is migrated inline only in the `Testing` environment; everywhere else `Wallow.MigrationService` applies migrations.
-
-Optional configuration in `appsettings.json`:
-
-| Key | Purpose | Default |
-|-----|---------|---------|
-| `Inquiries:AdminEmail` | Admin notification email | `admin@wallow.local` |
-| `Inquiries:AdminUserIds` | List of admin user GUIDs for notifications | `[]` |
-
-## Dependencies
-
-| Project | Purpose |
-|---------|---------|
-| `Wallow.Shared.Kernel` | Base entities, strongly-typed IDs, multi-tenancy, Result pattern |
-| `Wallow.Shared.Contracts` | Integration event definitions |
-| `Wallow.Shared.Infrastructure.Core` | Cross-cutting infrastructure — tenant-aware persistence, caching, messaging ([README](../../Shared/Wallow.Shared.Infrastructure.Core/README.md)) |
-
-## Testing
-
-```bash
+```sh
 ./scripts/run-tests.sh inquiries
+./scripts/run-tests.sh inquiries integration
+./scripts/run-tests.sh arch
+./scripts/run-tests.sh api integration
+scripts/wallow-navigate.py check
 ```
 
-## EF Core Migrations
-
-```bash
-dotnet ef migrations add MigrationName \
-    --project api/src/Modules/Inquiries/Wallow.Inquiries.Infrastructure \
-    --startup-project api/src/Wallow.Api \
-    --context InquiriesDbContext
-```
-
-## Related Documentation
-
-- [Backend development and testing](../../../README.md)
-- Integration event catalogue: [`Wallow.Shared.Contracts/README.md`](../../Shared/Wallow.Shared.Contracts/README.md)
+Integration tests use disposable PostgreSQL and Valkey containers. Test changes to a feature in its
+[matching test folder](../../../tests/Modules/Inquiries/Wallow.Inquiries.Tests/Features).
+The [HTTP tests](../../../tests/Wallow.Api.Tests/Integration/Inquiries) cover the complete request-to-delivery path.
