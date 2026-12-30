@@ -67,7 +67,7 @@ API and QA · Start here · start
 Identity and shared infrastructure · After R1 · tenant matrix
 
 - [x] **R2.1** Turn the tenant matrix below into parameterized tests. Reuse existing kernel, middleware, Identity, messaging and integration suites. Verify a request, job or message for tenant B cannot inherit tenant A after success, cancellation or failure.
-- [ ] **R2.2** Include an actual authenticated API request and two simultaneous sessions for one user. Preserve existing authorization and override rules. Classify unexpected exposure as a defect. Never record it as the new expected behavior.
+- [x] **R2.2** Include an actual authenticated API request and two simultaneous sessions for one user. Preserve existing authorization and override rules. Classify unexpected exposure as a defect. Never record it as the new expected behavior.
 
 ### I0 · Record Identity contracts and operational dependencies
 
@@ -88,9 +88,9 @@ Close the specific failure cases before reusing the examples in other modules. E
 
 Notifications and API · After R2, I0 · review P1 and P3
 
-- [ ] **A1.1** Reproduce a public staff reply to U in tenant A. Open A/U, B/U and A/V sessions. Cover the real comment handler, Redis subscriber and connection manager. Assert only A/U receives the payload, including after reconnect. Test an unsubscribed session and mismatched producer tenant.
-- [ ] **A1.2** Use the tenant channel plus the existing target-user filter for linked submitters. Check the published envelope and the delivered payload. Exercise real Redis with disposable data. Keep intentionally global events unchanged.
-- [ ] **A1.3** Record the internal-comment audience for read-only staff, submitters and a staff member who is also the submitter. Compare HTTP, SSE, in-app and email paths. Require an explicit policy decision before widening access.
+- [x] **A1.1** Reproduce a public staff reply to U in tenant A. Open A/U, B/U and A/V sessions. Cover the real comment handler, Redis subscriber and connection manager. Assert only A/U receives the payload, including after reconnect. Test an unsubscribed session and mismatched producer tenant.
+- [x] **A1.2** Use the tenant channel plus the existing target-user filter for linked submitters. Check the published envelope and the delivered payload. Exercise real Redis with disposable data. Keep intentionally global events unchanged.
+- [x] **A1.3** Record the internal-comment audience for read-only staff, submitters and a staff member who is also the submitter. Compare HTTP, SSE, in-app and email paths. Require an explicit policy decision before widening access.
 
 ### A2 · Honor notification preferences
 
@@ -301,6 +301,11 @@ Maintainers · After V1 · finish
 - **I0.2** · The two public contract assemblies contain 47 concrete event types. A scan of declared public static and instance methods matched 36 to at least one Handle, HandleAsync or Start method. This is a candidate list, not proof of delivery. Recheck active handlers, saga continuations and disabled modules at C1. The three pruning jobs serialize with the suffix `, Wallow.Identity.Infrastructure`. Keep that suffix after consolidation. The API compiles handlers dynamically, registers validators explicitly and builds errors from enabled modules. Preserve both Identity catalogs, the identity schema and all 15 migration IDs across six schemas.
 
 - **R1.3** · Replayed the ddb4f94b migration and seed services on disposable PostgreSQL 18 with Valkey 9. The admin login and ticket exchange succeeded. The compatibility fixture schedules each pruning job two days out and stops the writer after the inquiry, its event and its three destinations commit, before the flush. The dump contained three Incoming Wolverine envelopes and three Scheduled Hangfire jobs. Keep the synthetic key, session cookie and backup outside Git. Restore a fresh copy for each comparison.
+
+### Tenant delivery at 9a06b094
+
+- **R2.2, A1.1–3** · The authenticated Valkey run reproduced an overlapping heartbeat wait on the first payload, then a public comment arriving on B/U from A/U. Keep one pending timer and channel read, and select both tenant and user for the comment and the stored preview. The stream regression checks A/U, B/U, A/V, disconnect, unsubscribe and reconnect. A mismatched producer is rejected. Two real key tests passed at 62641567, including a forbidden scope and revocation.
+- A reader who is also the submitter retains the same internal HTTP and stream access as other authorized readers. Reader status alone cannot post. An ordinary submitter receives no internal content. No internal email or in-app preview. Nine delivery integration cases passed across A1 and A2, including the negative controls. See `InquiryHttpTests.Realtime.cs` and `InquiryHttpTests.Email.cs` in the API integration project. Keep e8982ac6 as the baseline, but disable affected delivery before any rollback to the known leak. Next verify stored mail preferences.
 
 ## Pattern for a single operation
 
