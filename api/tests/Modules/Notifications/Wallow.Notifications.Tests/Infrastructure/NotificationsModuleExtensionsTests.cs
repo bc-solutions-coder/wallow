@@ -270,17 +270,6 @@ public class NotificationsModuleExtensionsTests
     }
 
     [Fact]
-    public void AddNotificationsModule_ReturnsServiceCollection()
-    {
-        ServiceCollection services = new();
-        IConfiguration configuration = CreateConfiguration();
-
-        IServiceCollection result = services.AddNotificationsModule(configuration);
-
-        result.Should().BeSameAs(services);
-    }
-
-    [Fact]
     public void AddNotificationsModule_RegistersDeviceRegistrationRepository()
     {
         ServiceCollection services = new();

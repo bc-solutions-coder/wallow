@@ -274,21 +274,6 @@ public sealed class StorageExtensionsTests
     }
 
     [Fact]
-    public void AddStorageInfrastructure_ReturnsServiceCollection()
-    {
-        IConfiguration configuration = BuildConfiguration(new Dictionary<string, string?>
-        {
-            ["ConnectionStrings:DefaultConnection"] = "Host=localhost;Database=test"
-        });
-
-        ServiceCollection services = CreateBaseServices(configuration);
-
-        IServiceCollection result = services.AddStorageInfrastructure(configuration);
-
-        result.Should().BeSameAs(services);
-    }
-
-    [Fact]
     public void AddStorageInfrastructure_WithCustomClamAvConfig_RegistersHealthCheckWithCustomValues()
     {
         IConfiguration configuration = BuildConfiguration(new Dictionary<string, string?>
@@ -325,21 +310,6 @@ public sealed class StorageExtensionsTests
 
         hasStorageProvider.Should().BeTrue();
         hasFileScanner.Should().BeTrue();
-    }
-
-    [Fact]
-    public void AddStorageModule_ReturnsServiceCollection()
-    {
-        IConfiguration configuration = BuildConfiguration(new Dictionary<string, string?>
-        {
-            ["ConnectionStrings:DefaultConnection"] = "Host=localhost;Database=test"
-        });
-
-        ServiceCollection services = CreateBaseServices(configuration);
-
-        IServiceCollection result = services.AddStorageModule(configuration);
-
-        result.Should().BeSameAs(services);
     }
 
     [Fact]

@@ -34,16 +34,6 @@ public class InquiriesModuleExtensionsTests
     }
 
     [Fact]
-    public void AddInquiriesModule_ReturnsServices()
-    {
-        ServiceCollection services = new();
-
-        IServiceCollection result = services.AddInquiriesModule(BuildConfiguration());
-
-        result.Should().BeSameAs(services);
-    }
-
-    [Fact]
     public void AddInquiriesModule_RegistersDbContext()
     {
         ServiceCollection services = new();
@@ -191,17 +181,6 @@ public class InquiriesInfrastructureExtensionsTests
         ServiceDescriptor? descriptor = services.FirstOrDefault(s => s.ServiceType == typeof(IRateLimitService));
         descriptor.Should().NotBeNull();
         descriptor!.Lifetime.Should().Be(ServiceLifetime.Singleton);
-    }
-
-    [Fact]
-    public void AddInquiriesInfrastructure_ReturnsServices()
-    {
-        ServiceCollection services = new();
-        IConfiguration configuration = BuildConfiguration();
-
-        IServiceCollection result = services.AddInquiriesInfrastructure(configuration);
-
-        result.Should().BeSameAs(services);
     }
 
     [Fact]

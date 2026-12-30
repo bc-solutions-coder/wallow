@@ -327,35 +327,28 @@ echo "127.0.0.1 host.docker.internal" | sudo tee -a /etc/hosts
 
 ## CI
 
-Tests run in GitHub Actions via `.github/workflows/ci.yml`. The workflow triggers on
-**pull requests targeting `main` only** — there is no `push` trigger and no image-publishing
-job in this workflow.
+GitHub Actions runs `.github/workflows/ci.yml` for pull requests into `main`, pushes to
+`main`, scheduled runs and manual runs. The `changes` job uses `scripts/ci/validation.py`
+to select the documentation route only when every changed path is on its documentation
+allowlist. Both routes run policy, documentation and security checks. The full route
+runs the following test jobs even when only one language changed.
 
 | Job | Depends on | What it does |
 |-----|-----------|--------------|
-| `changes` | — | Classifies the PR's paths with `dorny/paths-filter` into three outputs — `code` (everything except `docs/**` and `**/*.md`), `dotnet` (`api/**`, `global.json`, `scripts/e2e.sh`, `ci.yml`) and `js` (`apps/**`, `packages/**`, the workspace manifests, `scripts/fork-smoke.sh`, `ci.yml`). Every gate below reads these. |
-| `build` | `changes` | Runs when `code` is true. Restores, builds `api/Wallow.slnx` in Release, and runs `dotnet format --verify-no-changes`. Caches the build output for the downstream jobs. |
-| `unit-tests` | `changes`, `build` | Runs when `dotnet` is true. `dotnet test --filter "Category!=Integration&Category!=E2E"` with `--settings api/tests/coverage.runsettings`. Uploads the `coverage-unit` artifact. |
-| `integration-tests` | `changes`, `build` | Runs when `dotnet` is true. `dotnet test --filter "Category=Integration"`. PostgreSQL comes from a GitHub Actions service container; Valkey is started with a `docker run` step and polled until it answers `PING`. Uploads the `coverage-integration` artifact. |
-| `cross-tenant-tests` | `changes`, `build` | Runs when `dotnet` is true. `dotnet test --filter "Category=CrossTenant"` against the same Postgres service container and `docker run` Valkey. This is the tenant-isolation gate; it does not upload coverage. |
-| `docker-images-app` | `build` | Publishes the API, migration, and seeder container images plus the `wallow-auth-react` / `wallow-web-react` Docker builds, for both `linux-x64` and `linux-arm64`, then caches them as a tarball. |
-| `docker-images-infra` | `build` | Builds the `garage` image via `docker compose -f docker/docker-compose.test.yml build garage` and the Postgres replica image, then caches them. |
-| `e2e-tests` | `docker-images-app`, `docker-images-infra` | Loads the cached images, installs Chromium, and runs `./scripts/e2e.sh` with `E2E_SKIP_IMAGE_BUILD=1`, `E2E_UP_SERVICE=wallow-auth`. That one script runs all three Playwright suites — wallow-auth, wallow-web, and the cross-app suite (both its first-party and external-origin specs) — against ports it allocates for this run (Wallow-joo0). Uploads the `playwright-report-wallow-auth` and `playwright-report-wallow-web` artifacts. |
-| `fork-smoke` | `changes` | Runs when `js` is true — it needs no .NET output, so it runs alongside the build rather than after it. Runs `./scripts/fork-smoke.sh` outside the checkout: packs `packages/sdk` and `packages/styles` and builds a scratch app against the tarballs, proving an out-of-workspace consumer can install them. |
-| `merge-coverage` | `unit-tests`, `integration-tests` | Merges the two coverage artifacts with ReportGenerator, enforces the coverage threshold, and uploads the `coverage-report` artifact. |
+| `build` | `changes` | Restores and builds `api/Wallow.slnx` in Release, checks formatting and archives the build output for downstream jobs. |
+| `unit-tests` | `changes`, `build` | Runs `dotnet test --filter "Category!=Integration&Category!=E2E"` with coverage. |
+| `integration-tests` | `changes`, `build` | Runs `dotnet test --filter "Category=Integration"` with PostgreSQL, Valkey and coverage. |
+| `cross-tenant-tests` | `changes`, `build` | Runs `dotnet test --filter "Category=CrossTenant"` with PostgreSQL and Valkey to check tenant isolation. |
+| `docker-images-app`, `docker-images-infra` | `changes`, `build` | Build and archive images for the end-to-end tests. |
+| `e2e-tests` | `changes`, both image jobs | Loads the images, tests deployment and runs `./scripts/e2e.sh` for the Auth, Web and cross-app Playwright suites. |
+| `js` | `changes` | Calls `.github/workflows/js.yml` for lint, formatting, builds, type checks, tests and packed package checks. |
+| `merge-coverage` | `changes`, `unit-tests`, `integration-tests` | Merges both suites' coverage reports and checks the threshold. |
 
-**Jobs skip when their inputs are untouched.** A docs-only PR fails the `code` filter, so `build`
-skips and `docker-images-*` / `e2e-tests` inherit that skip through `needs: build` — the whole
-pipeline stands down. A JS-only PR skips the three .NET test jobs (and `merge-coverage` with them,
-since its `always()` guard degrades to skipped when both producers skip) while `build`, the image
-jobs and `e2e-tests` still run, because e2e boots the full stack from this PR's images. An
-api-only PR skips `fork-smoke` alone. GitHub reports an `if:`-skipped job as passing, so required
-status checks keep working.
-
-**The frontend gate is a different workflow.** `.github/workflows/js.yml` has a single `build` job
-that runs `pnpm lint`, `lint:tests`, `lint:manifests`, `lint:deps`, `lint:env`, `format:check`,
-`turbo run build typecheck test`, and `check:exports` — the same set `pnpm check` runs locally.
-`ci.yml` does not run any frontend unit tests.
+For local frontend checks, run `pnpm check`. To exercise the same packed SDK types as
+the `Verify fork consumer` step in CI, also run `./scripts/fork-smoke.sh`. The script
+installs the tarballs outside the workspace, builds the consumer and runs TypeScript
+against the published declarations. The imports in `scripts/fork-smoke/src/sdk-types.ts`
+cover the browser and server entry points.
 
 Because `docker-images-app` prebuilds and caches the `:test` images, the `e2e-tests` job sets
 `E2E_SKIP_IMAGE_BUILD=1` and loads them instead of rebuilding. That knob suppresses **both** halves
@@ -367,16 +360,15 @@ its allocated port (classic default `:5051`) directly rather than booting a loca
 
 ### Coverage threshold
 
-`merge-coverage` extracts the merged `line-rate` from `Cobertura.xml` and fails the job — and
-the pipeline — if line coverage is below **90%**. If neither test job produced a coverage
-artifact, the job emits a warning and skips reporting rather than failing.
+`merge-coverage` requires coverage files from both the unit and integration suites.
+`scripts/ci/coverage_gate.py` fails the job if the merged Cobertura report is missing,
+its line coverage is invalid or the aggregate is below **90%**.
 
 ### Reading CI results
 
 - Test results appear in the GitHub Actions job logs.
-- On E2E failure, download the `playwright-report-wallow-auth` artifact for the HTML report,
-  traces, and screenshots (retained 5 days).
-- The merged coverage report is the `coverage-report` artifact (retained 30 days).
+- The `playwright-report-wallow-auth`, `playwright-report-wallow-web` and `coverage-report`
+  artifacts include the run ID and attempt number in their names. GitHub retains them for seven days.
 
 ## Best Practices
 

@@ -1,36 +1,15 @@
-/**
- * Verify value and type exports from the browser and server entrypoints and keep server-only
- * symbols out of the browser entry.
- */
-
-import { execFileSync } from "node:child_process";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-
+// Runtime exports are checked here. scripts/fork-smoke/src/sdk-types.ts checks the packed declarations.
 import { describe, expect, it } from "vitest";
 
 import * as browserEntry from "./index";
 import * as serverEntry from "./server/index";
 
-// Type-only imports from the public entry points. These are erased at runtime,
-// so a missing type export does not break these tests directly — it breaks the
-// `tsc --noEmit` test at the bottom of this file, which is the assertion that
-// actually pins the type surface.
-import type { CreateWallowSdkOptions, CsrfInterceptorClient, WallowSdk, WallowUser } from "./index";
 import type {
-  BffConfig,
-  BffHandlers,
-  BffSession,
-  BffUserResponse,
   CookieSessionStoreOptions,
-  ForwardRequest,
-  ForwardResult,
   RedisLike,
   SessionStore,
   ValkeySessionStoreOptions,
 } from "./server/index";
-
-const packageRoot: string = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 /** Value exports the browser entry must expose. */
 const BROWSER_VALUE_EXPORTS: readonly string[] = [
@@ -212,45 +191,4 @@ describe("server entry (./server subpath export)", () => {
     const error: Error = new serverEntry.RefreshFailedError();
     expect(error).toBeInstanceOf(Error);
   });
-});
-
-describe("public type surface", () => {
-  // Type-level pins. These compile-time references are what `tsc --noEmit`
-  // below validates; they have no runtime effect.
-  it("references every publicly required type", () => {
-    type _Types = [
-      CreateWallowSdkOptions,
-      CsrfInterceptorClient,
-      WallowSdk,
-      WallowUser,
-      BffConfig,
-      BffHandlers,
-      BffSession,
-      BffUserResponse,
-      CookieSessionStoreOptions,
-      ForwardRequest,
-      ForwardResult,
-      RedisLike,
-      SessionStore,
-      ValkeySessionStoreOptions,
-    ];
-    expect(true).toBe(true);
-  });
-
-  it("typechecks clean — every type above is exported from its entry point", () => {
-    let stdout: string = "";
-    let failed: boolean = false;
-    try {
-      execFileSync("npx", ["tsc", "--noEmit"], {
-        cwd: packageRoot,
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "pipe"],
-      });
-    } catch (error: unknown) {
-      failed = true;
-      const execError = error as { stdout?: string; stderr?: string };
-      stdout = `${execError.stdout ?? ""}${execError.stderr ?? ""}`;
-    }
-    expect(failed ? stdout : "").toBe("");
-  }, 120_000);
 });

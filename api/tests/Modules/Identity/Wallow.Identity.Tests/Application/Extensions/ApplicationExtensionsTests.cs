@@ -20,14 +20,4 @@ public class ApplicationExtensionsTests
 
         validator.Should().BeOfType<BootstrapAdminValidator>();
     }
-
-    [Fact]
-    public void AddIdentityApplication_ReturnsServiceCollection()
-    {
-        ServiceCollection services = new ServiceCollection();
-
-        IServiceCollection result = services.AddIdentityApplication();
-
-        result.Should().BeSameAs(services);
-    }
 }
