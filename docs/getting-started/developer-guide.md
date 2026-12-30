@@ -152,6 +152,9 @@ and `./scripts/docs-serve.sh`. Only one DocFX server can use port 5004 at a time
 Open Web and select **Get Started**. On a fresh, unmodified
 [development seed](https://github.com/bc-solutions-coder/wallow/blob/main/api/seed.json),
 use `admin@wallow.dev` and `Admin123!`. Confirm that Auth returns you to the dashboard.
+Sign out and check that you return to Web's public home page. If the issuer rejects
+the logout redirect, compare the entire URL with the seeded client, including
+the trailing slash.
 Use these public credentials only on an isolated local machine. The external
 [minimal app](https://github.com/bc-solutions-coder/wallow/blob/main/apps/minimal-app/README.md#run-it-against-the-local-stack)
 has its own registration and startup.
