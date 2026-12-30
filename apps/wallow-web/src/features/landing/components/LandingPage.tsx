@@ -92,7 +92,7 @@ function Hero() {
   const { repositoryUrl } = forkLinks();
 
   return (
-    <section className="text-center py-24 px-6">
+    <section className="text-center py-24 px-public">
       <img
         src={appIconUrl}
         alt={forkBranding.appName}
@@ -140,7 +140,7 @@ function Hero() {
  */
 function TechBadges() {
   return (
-    <section className="flex flex-wrap items-center justify-center gap-3 px-6 pb-20">
+    <section className="flex flex-wrap items-center justify-center gap-3 px-public pb-20">
       {techBadges.map((badge: string) => (
         <Text
           key={badge}
@@ -185,7 +185,11 @@ function FeatureCard(props: Feature) {
  */
 function FeaturesGrid() {
   return (
-    <section id="features" data-testid="home-features" className="max-w-6xl mx-auto px-6 pb-24">
+    <section
+      id="features"
+      data-testid="home-features"
+      className="max-w-6xl mx-auto px-public pb-24"
+    >
       <Text as="h2" variant="title" className="text-center mb-12">
         Everything you need to build
       </Text>
@@ -245,7 +249,7 @@ function StepsGrid() {
 /** The inverted quick-start band closing the page. */
 function StepsBand() {
   return (
-    <section className="bg-sidebar text-sidebar-foreground py-20 px-6">
+    <section className="bg-sidebar text-sidebar-foreground py-20 px-public">
       <div className="max-w-4xl mx-auto text-center">
         <Text as="h2" variant="title" color="onSidebar" className="mb-4">
           Get running in minutes

@@ -2,3 +2,23 @@
 @import "@bc-solutions-coder/ui/source.css";
 @import "@bc-solutions-coder/navigation/source.css";
 @source "./";
+
+/* Safari exposes the document behind its bars and during overscroll. */
+html:has(.public-layout) {
+  background-color: var(--background);
+  color-scheme: light;
+
+  &.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: inherit;
+  }
+}
+
+/* Keep full-width bands behind the notch in landscape, with their content inside it. */
+@utility px-public {
+  padding-left: calc(--spacing(6) + env(safe-area-inset-left));
+  padding-right: calc(--spacing(6) + env(safe-area-inset-right));
+}
