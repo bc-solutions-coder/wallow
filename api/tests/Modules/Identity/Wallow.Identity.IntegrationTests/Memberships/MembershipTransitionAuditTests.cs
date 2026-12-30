@@ -124,6 +124,8 @@ public class MembershipTransitionAuditTests(WallowApiFactory factory) : Identity
     private async Task RunTransitionAsync(Func<Task> transition)
     {
         await Factory.Services.TrackActivity()
+            // An earlier test can still be draining membership events on this shared host.
+            .IgnoreEnvelopesFromBeforeTheSession()
             .Timeout(TimeSpan.FromSeconds(60))
             .ExecuteAndWaitAsync(async Task (IMessageContext _) => await transition());
     }
