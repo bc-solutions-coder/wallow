@@ -154,6 +154,11 @@ def check_guides(root):
                 continue
             for link in re.findall(r"\]\(([^\s)]+)", line):
                 dest = repository_link(root, path, link)
+                # The docs job generates this include and tests its rendered contents.
+                # The policy job checks source links before any build has run.
+                if (dest == root / ".docfx/technology-stack.md" and
+                        re.fullmatch(r"\[!INCLUDE \[[^\]]*\]\([^)]+\)\]", line.strip())):
+                    continue
                 if dest and (not dest.is_relative_to(root) or not dest.exists()):
                     yield f"{name}:{n}: missing repository target {link}"
 
