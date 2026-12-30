@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Wallow.Notifications.Application.Channels.InApp.Delivery;
 using Wallow.Notifications.Domain.Enums;
 using Wallow.Shared.Contracts.Inquiries.Events;
+using Wallow.Shared.Kernel.MultiTenancy;
 
 namespace Wallow.Notifications.Application.EventHandlers;
 
@@ -9,10 +10,16 @@ public static partial class InquiryCommentAddedInAppHandler
 {
     public static async Task Handle(
         InquiryCommentAddedEvent message,
+        ITenantContext tenantContext,
         IInAppNotificationService delivery,
         ILogger logger,
         CancellationToken cancellationToken)
     {
+        if (!tenantContext.IsResolved || tenantContext.TenantId.Value != message.TenantId)
+        {
+            return;
+        }
+
         if (message.IsInternal)
         {
             LogSkippedInternal(logger, message.InquiryId, message.InquiryCommentId);

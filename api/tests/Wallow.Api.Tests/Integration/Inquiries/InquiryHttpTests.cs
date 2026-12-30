@@ -15,7 +15,7 @@ namespace Wallow.Api.Tests.Integration.Inquiries;
 
 [Collection(nameof(ApiIntegrationTestCollection))]
 [Trait("Category", "Integration")]
-public sealed class InquiryHttpTests(WallowApiFactory factory)
+public sealed partial class InquiryHttpTests(WallowApiFactory factory)
 {
     private const string Root = "/v1/inquiries";
 

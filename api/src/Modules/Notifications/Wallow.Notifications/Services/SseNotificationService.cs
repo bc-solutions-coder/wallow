@@ -1,11 +1,13 @@
 using Microsoft.Extensions.Logging;
 using Wallow.Notifications.Application.Channels.InApp.Interfaces;
 using Wallow.Shared.Contracts.Realtime;
+using Wallow.Shared.Kernel.MultiTenancy;
 
 namespace Wallow.Notifications.Infrastructure.Services;
 
 public sealed partial class SseNotificationService(
     ISseDispatcher dispatcher,
+    ITenantContext tenantContext,
     TimeProvider timeProvider,
     ILogger<SseNotificationService> logger) : INotificationService
 {
@@ -17,6 +19,11 @@ public sealed partial class SseNotificationService(
         string? actionUrl = null,
         CancellationToken cancellationToken = default)
     {
+        if (!tenantContext.IsResolved)
+        {
+            return;
+        }
+
         object payload = new
         {
             Title = title,
@@ -26,8 +33,11 @@ public sealed partial class SseNotificationService(
             CreatedAt = timeProvider.GetUtcNow().UtcDateTime
         };
 
-        RealtimeEnvelope envelope = RealtimeEnvelope.Create("Notifications", "NotificationCreated", payload);
-        await dispatcher.SendToUserAsync(userId.ToString(), envelope, cancellationToken);
+        RealtimeEnvelope envelope = RealtimeEnvelope.Create("Notifications", "NotificationCreated", payload) with
+        {
+            TargetUserId = userId.ToString()
+        };
+        await dispatcher.SendToTenantAsync(tenantContext.TenantId.Value, envelope, cancellationToken);
 
         LogSentToUser(logger, userId, title);
     }

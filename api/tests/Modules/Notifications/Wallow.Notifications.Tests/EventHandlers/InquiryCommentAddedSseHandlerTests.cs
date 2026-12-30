@@ -37,13 +37,15 @@ public class InquiryCommentAddedSseHandlerTests
         };
     }
 
-    [Fact]
-    public async Task TenantMismatchDoesNotDispatch()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TenantMismatchDoesNotDispatch(bool isInternal)
     {
         _tenantContext.IsResolved.Returns(true);
         _tenantContext.TenantId.Returns(TenantId.New());
 
-        await InquiryCommentAddedSseHandler.Handle(BuildEvent(isInternal: true), _tenantContext, _dispatcher);
+        await InquiryCommentAddedSseHandler.Handle(BuildEvent(isInternal), _tenantContext, _dispatcher);
 
         _dispatcher.ReceivedCalls().Should().BeEmpty();
     }
@@ -80,13 +82,15 @@ public class InquiryCommentAddedSseHandlerTests
 
         await InquiryCommentAddedSseHandler.Handle(@event, _tenantContext, _dispatcher);
 
-        await _dispatcher.Received(1).SendToUserAsync(
-            _submitterUserId.ToString(),
+        await _dispatcher.Received(1).SendToTenantAsync(
+            _tenantId,
             Arg.Is<RealtimeEnvelope>(e =>
                 e.Module == "Inquiries" &&
-                e.Type == "InquiryCommentAdded"),
+                e.Type == "InquiryCommentAdded" &&
+                e.TargetUserId == _submitterUserId.ToString() &&
+                ReferenceEquals(e.Payload, @event)),
             Arg.Any<CancellationToken>());
-        await _dispatcher.DidNotReceiveWithAnyArgs().SendToTenantAsync(default, default!, TestContext.Current.CancellationToken);
+        await _dispatcher.DidNotReceiveWithAnyArgs().SendToUserAsync(default!, default!, TestContext.Current.CancellationToken);
         await _dispatcher.DidNotReceiveWithAnyArgs().SendToTenantPermissionAsync(default, default!, default!, TestContext.Current.CancellationToken);
     }
 

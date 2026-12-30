@@ -37,7 +37,8 @@ public static class InquiryCommentAddedSseHandler
         }
         else if (message.SubmitterUserId.HasValue)
         {
-            await dispatcher.SendToUserAsync(message.SubmitterUserId.Value.ToString(), envelope);
+            await dispatcher.SendToTenantAsync(message.TenantId,
+                envelope with { TargetUserId = message.SubmitterUserId.Value.ToString() });
         }
     }
 }

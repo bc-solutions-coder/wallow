@@ -2,11 +2,14 @@ using Microsoft.Extensions.Logging;
 using NSubstitute.ExceptionExtensions;
 using Wallow.Notifications.Infrastructure.Services;
 using Wallow.Shared.Contracts.Realtime;
+using Wallow.Shared.Kernel.Identity;
+using Wallow.Shared.Kernel.MultiTenancy;
 
 namespace Wallow.Notifications.Tests.Infrastructure.Services;
 
 public class SseNotificationServiceTests
 {
+    private readonly ITenantContext _tenant = Substitute.For<ITenantContext>();
     private readonly ISseDispatcher _dispatcher = Substitute.For<ISseDispatcher>();
     private readonly TimeProvider _timeProvider = Substitute.For<TimeProvider>();
     private readonly SseNotificationService _sut;
@@ -14,9 +17,12 @@ public class SseNotificationServiceTests
 #pragma warning disable CA2000 // Test logger factory is not disposed.
     public SseNotificationServiceTests()
     {
+        _tenant.IsResolved.Returns(true);
+        _tenant.TenantId.Returns(TenantId.New());
         _timeProvider.GetUtcNow().Returns(new DateTimeOffset(2025, 6, 15, 12, 0, 0, TimeSpan.Zero));
         _sut = new SseNotificationService(
             _dispatcher,
+            _tenant,
             _timeProvider,
             LoggerFactory.Create(b => b.AddSimpleConsole().SetMinimumLevel(LogLevel.Trace))
                 .CreateLogger<SseNotificationService>());
@@ -30,9 +36,10 @@ public class SseNotificationServiceTests
 
         await _sut.SendToUserAsync(userId, "Test Title", "Test Message", "info", cancellationToken: TestContext.Current.CancellationToken);
 
-        await _dispatcher.Received(1).SendToUserAsync(
-            userId.ToString(),
+        await _dispatcher.Received(1).SendToTenantAsync(
+            _tenant.TenantId.Value,
             Arg.Is<RealtimeEnvelope>(e =>
+                e.TargetUserId == userId.ToString() &&
                 e.Module == "Notifications" &&
                 e.Type == "NotificationCreated"),
             Arg.Any<CancellationToken>());
@@ -43,7 +50,7 @@ public class SseNotificationServiceTests
     {
         Guid userId = Guid.NewGuid();
         _dispatcher
-            .SendToUserAsync(Arg.Any<string>(), Arg.Any<RealtimeEnvelope>(), Arg.Any<CancellationToken>())
+            .SendToTenantAsync(Arg.Any<Guid>(), Arg.Any<RealtimeEnvelope>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new InvalidOperationException("Connection lost"));
 
         Func<Task> act = () => _sut.SendToUserAsync(userId, "Title", "Message", "error");
@@ -61,8 +68,8 @@ public class SseNotificationServiceTests
 
         await _sut.SendToUserAsync(userId, "Title", "Message", "info", null, token);
 
-        await _dispatcher.Received(1).SendToUserAsync(
-            Arg.Any<string>(),
+        await _dispatcher.Received(1).SendToTenantAsync(
+            Arg.Any<Guid>(),
             Arg.Any<RealtimeEnvelope>(),
             token);
     }
@@ -74,9 +81,9 @@ public class SseNotificationServiceTests
 
         await _sut.SendToUserAsync(userId, "Title", "Message", "info", cancellationToken: TestContext.Current.CancellationToken);
 
-        await _dispatcher.Received(1).SendToUserAsync(
-            userId.ToString(),
-            Arg.Any<RealtimeEnvelope>(),
+        await _dispatcher.Received(1).SendToTenantAsync(
+            _tenant.TenantId.Value,
+            Arg.Is<RealtimeEnvelope>(e => e.TargetUserId == userId.ToString()),
             Arg.Any<CancellationToken>());
     }
 
@@ -85,8 +92,8 @@ public class SseNotificationServiceTests
     {
         Guid userId = Guid.NewGuid();
         RealtimeEnvelope? capturedEnvelope = null;
-        await _dispatcher.SendToUserAsync(
-            Arg.Any<string>(),
+        await _dispatcher.SendToTenantAsync(
+            Arg.Any<Guid>(),
             Arg.Do<RealtimeEnvelope>(e => capturedEnvelope = e),
             Arg.Any<CancellationToken>());
 
@@ -116,9 +123,9 @@ public class SseNotificationServiceTests
 
         await _sut.SendToUserAsync(userId, string.Empty, string.Empty, string.Empty, cancellationToken: TestContext.Current.CancellationToken);
 
-        await _dispatcher.Received(1).SendToUserAsync(
-            userId.ToString(),
-            Arg.Any<RealtimeEnvelope>(),
+        await _dispatcher.Received(1).SendToTenantAsync(
+            _tenant.TenantId.Value,
+            Arg.Is<RealtimeEnvelope>(e => e.TargetUserId == userId.ToString()),
             Arg.Any<CancellationToken>());
     }
 
@@ -126,7 +133,7 @@ public class SseNotificationServiceTests
     public async Task SendToUserAsync_LogsInformation()
     {
         FakeLogger<SseNotificationService> fakeLogger = new();
-        SseNotificationService sut = new(_dispatcher, _timeProvider, fakeLogger);
+        SseNotificationService sut = new(_dispatcher, _tenant, _timeProvider, fakeLogger);
         Guid userId = Guid.NewGuid();
 
         await sut.SendToUserAsync(userId, "Log Title", "Log Message", "info", cancellationToken: TestContext.Current.CancellationToken);
@@ -145,7 +152,7 @@ public class SseNotificationServiceTests
 
         await _sut.SendToUserAsync(userId, "Title", "Message", "info", cancellationToken: TestContext.Current.CancellationToken);
 
-        await _dispatcher.Received(1).SendToUserAsync(Arg.Any<string>(), Arg.Any<RealtimeEnvelope>(), TestContext.Current.CancellationToken);
+        await _dispatcher.Received(1).SendToTenantAsync(Arg.Any<Guid>(), Arg.Any<RealtimeEnvelope>(), TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -157,10 +164,20 @@ public class SseNotificationServiceTests
         await _sut.SendToUserAsync(userId1, "Title1", "Msg1", "info", cancellationToken: TestContext.Current.CancellationToken);
         await _sut.SendToUserAsync(userId2, "Title2", "Msg2", "warning", cancellationToken: TestContext.Current.CancellationToken);
 
-        await _dispatcher.Received(1).SendToUserAsync(
-            userId1.ToString(), Arg.Any<RealtimeEnvelope>(), Arg.Any<CancellationToken>());
-        await _dispatcher.Received(1).SendToUserAsync(
-            userId2.ToString(), Arg.Any<RealtimeEnvelope>(), Arg.Any<CancellationToken>());
+        await _dispatcher.Received(1).SendToTenantAsync(
+            _tenant.TenantId.Value, Arg.Is<RealtimeEnvelope>(e => e.TargetUserId == userId1.ToString()), Arg.Any<CancellationToken>());
+        await _dispatcher.Received(1).SendToTenantAsync(
+            _tenant.TenantId.Value, Arg.Is<RealtimeEnvelope>(e => e.TargetUserId == userId2.ToString()), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task UnresolvedTenantDoesNotBroadcastToOtherSessions()
+    {
+        _tenant.IsResolved.Returns(false);
+
+        await _sut.SendToUserAsync(Guid.NewGuid(), "Title", "Message", "info", cancellationToken: TestContext.Current.CancellationToken);
+
+        _dispatcher.ReceivedCalls().Should().BeEmpty();
     }
 
     private sealed class FakeLogEntry
