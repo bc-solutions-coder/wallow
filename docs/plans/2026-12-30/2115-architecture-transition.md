@@ -60,7 +60,7 @@ API and QA · Start here · start
 
 - [x] **R1.1** Record the accepted SHA of #443 or its successor, module flags, test data and previous compatible build. Reuse the CI run only for matching code. Check the registry, API controller map and two Identity handler assemblies.
 - [x] **R1.2** Capture MVC verbs, routes, policies, errors, SDK symbols, event type names and enabled handlers. The reviewed snapshot has 156 SDK operations and 10 extra verb/path pairs. Compare with live MVC metadata and keep OpenIddict, health, realtime and gateway probes separate.
-- [ ] **R1.3** Take a disposable populated database snapshot. Save the EF migration IDs, pending durable messages, delayed jobs, client and key fixtures with synthetic data. Repeat a read, a write and a login with the previous client.
+- [x] **R1.3** Take a disposable populated database snapshot. Save the EF migration IDs, pending durable messages, delayed jobs, client and key fixtures with synthetic data. Repeat a read, a write and a login with the previous client.
 
 ### R2 · Freeze tenant behavior at public boundaries
 
@@ -299,6 +299,8 @@ Maintainers · After V1 · finish
 - The real MVC descriptor collection yielded 166 distinct method/path pairs. Compare sorted verb, unexpanded MVC template, controller and CLR method, policy, roles, schemes and anonymous metadata. The SDK owns 156. The others are seven connect requests, one isolated-organization development action and two signed local file methods. Keep discovery, gateway, health and event streams outside that count. Use the checked-in v1 spec, TypeScript SDK, query exports and error catalogs from this commit for comparison.
 - **R2.1** · The tenant filters passed 30 kernel, 33 infrastructure and 445 Identity cases on the baseline. Three additional job cases cover success, failure and cancellation, including a subsequent unscoped message and a different tenant (36 infrastructure tests). The key test uses production tenant registration because the test host fallback masks the ambient tenant in a new handler scope.
 - **I0.2** · The two public contract assemblies contain 47 concrete event types. A scan of declared public static and instance methods matched 36 to at least one Handle, HandleAsync or Start method. This is a candidate list, not proof of delivery. Recheck active handlers, saga continuations and disabled modules at C1. The three pruning jobs serialize with the suffix `, Wallow.Identity.Infrastructure`. Keep that suffix after consolidation. The API compiles handlers dynamically, registers validators explicitly and builds errors from enabled modules. Preserve both Identity catalogs, the identity schema and all 15 migration IDs across six schemas.
+
+- **R1.3** · Replayed the ddb4f94b migration and seed services on disposable PostgreSQL 18 with Valkey 9. The admin login and ticket exchange succeeded. The compatibility fixture schedules each pruning job two days out and stops the writer after the inquiry, its event and its three destinations commit, before the flush. The dump contained three Incoming Wolverine envelopes and three Scheduled Hangfire jobs. Keep the synthetic key, session cookie and backup outside Git. Restore a fresh copy for each comparison.
 
 ## Pattern for a single operation
 
