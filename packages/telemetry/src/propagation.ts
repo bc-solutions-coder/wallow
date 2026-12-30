@@ -1,3 +1,51 @@
+import { context, SpanKind, SpanStatusCode, type Tracer } from "@opentelemetry/api";
+import { W3CTraceContextPropagator } from "@opentelemetry/core";
+import { httpMethod } from "./privacy.js";
+
+const propagator = new W3CTraceContextPropagator();
+const CLIENT_ERROR = 400;
+function attempt(request: Request, ownedOrigins: ReadonlySet<string>, tracer?: Tracer) {
+  request.headers.delete("baggage");
+  request.headers.delete("traceparent");
+  request.headers.delete("tracestate");
+  if (!tracer) {
+    return fetch(request, { redirect: "manual" });
+  }
+  const url = new URL(request.url);
+  const method = httpMethod(request.method);
+  const attributes = {
+    "http.request.method": method,
+    "url.scheme": url.protocol === "https:" ? "https" : "http",
+  };
+  return tracer.startActiveSpan(method, { kind: SpanKind.CLIENT, attributes }, async (span) => {
+    try {
+      if (ownedOrigins.has(url.origin)) {
+        propagator.inject(context.active(), request.headers, {
+          set(headers: Headers, key, value) {
+            if (key === "traceparent") {
+              headers.set(key, value);
+            }
+          },
+        });
+      }
+      const response = await fetch(request, { redirect: "manual" });
+      span.setAttribute("http.response.status_code", response.status);
+      if (response.status >= CLIENT_ERROR) {
+        span.setStatus({ code: SpanStatusCode.ERROR });
+        span.setAttribute("error.type", String(response.status));
+      }
+      return response;
+    } catch (error) {
+      if (!request.signal.aborted) {
+        span.setStatus({ code: SpanStatusCode.ERROR });
+        span.setAttribute("error.type", "NetworkError");
+      }
+      throw error;
+    } finally {
+      span.end();
+    }
+  });
+}
 const SEE_OTHER = 303;
 const MOVED = 301;
 const FOUND = 302;
@@ -12,18 +60,12 @@ const REDIRECT_STATUSES = new Set([MOVED, FOUND, SEE_OTHER, TEMPORARY, PERMANENT
 export async function fetchWithContext(
   request: Request,
   ownedOrigins: ReadonlySet<string>,
-  traceparent: string | undefined,
+  tracer: Tracer | undefined,
   remaining = MAX_REDIRECTS,
   replayBody?: string | URLSearchParams | Blob,
 ): Promise<Response> {
   const originalRedirect = request.redirect;
-  request.headers.delete("baggage");
-  request.headers.delete("traceparent");
-  request.headers.delete("tracestate");
-  if (traceparent !== undefined && ownedOrigins.has(new URL(request.url).origin)) {
-    request.headers.set("traceparent", traceparent);
-  }
-  const response = await fetch(request, { redirect: "manual" });
+  const response = await attempt(request, ownedOrigins, tracer);
   const location = response.headers.get("location");
   if (
     !REDIRECT_STATUSES.has(response.status) ||
@@ -65,7 +107,7 @@ export async function fetchWithContext(
   return fetchWithContext(
     new Request(target, init),
     ownedOrigins,
-    traceparent,
+    tracer,
     remaining - ONE_HOP,
     becomesGet ? undefined : replayBody,
   );

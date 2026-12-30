@@ -41,6 +41,9 @@ Inquiries publishes a shared event. Notifications turns its fields into an email
 and calls its delivery service. Each module owns its persistence. See
 [messaging](../architecture/messaging.md) for cross-module contracts.
 
+To see the event in a running app, [trace your first inquiry](observability.md)
+using local Grafana or your existing collector.
+
 ## Make a first change
 
 Read the [query tests](https://github.com/bc-solutions-coder/wallow/blob/main/api/tests/Modules/Notifications/Wallow.Notifications.Tests/Features/GetUserNotifications/GetUserNotificationsHandlerTests.cs)

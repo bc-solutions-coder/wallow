@@ -1,20 +1,6 @@
 # Frontend Logging
 
-Wallow's React apps log through **`@bc-solutions-coder/logger`** (`packages/logger`), never
-through `console`. The package is both ends of one path: a browser core that buffers, filters and
-posts batches to a same-origin route, and the app-server ingest handler that guards, stamps and
-forwards them to an OpenTelemetry collector.
-
-The transport is **browser → app server → OTLP**. The page never talks to a collector and never
-holds a collector credential — what it holds is a same-origin path. That is the same shape as the
-[BFF pattern](../integrations/bff-pattern.md) for API calls, and for the same reason: a secret the
-browser does not have is a secret the browser cannot leak.
-
-```
-page  ──POST /bff/logs (wallow-web)──▶  app server  ──OTLP/HTTP──▶  collector
-      ──POST /logs     (wallow-auth)──▶      │
-                                             └── no OTEL_EXPORTER_OTLP_ENDPOINT? ──▶ stdout JSON
-```
+Both apps expose a single page logger. A registered host with a configured public origin selects the same-origin Faro relay. Other deployments use the local browser queue and log ingest route described below. The server chooses one path at render time. The browser never receives an ingestion credential.
 
 ## Recording an event from a page
 
@@ -23,7 +9,7 @@ Each app owns one logger, a module singleton at `src/shared/lib/log.ts`:
 ```ts
 import { log } from "@shared/lib/log";
 
-log.info("form.submitted", { form: "signup" });
+log.info("form.submitted", { outcome: "accepted" });
 log.error("bff.logout.failed", {}, error);
 ```
 
@@ -35,7 +21,9 @@ batch rather than racing two buffers to the same route.
 Nothing here throws into the page and nothing returns a value you must handle. A page's behaviour
 never changes because telemetry is down.
 
-### Events are named, not prose
+Use the [signal catalog](telemetry-contract.md#signal-catalog-v1) to choose fields. A valid client event can still lose attributes at the server privacy filter. Use one owner for each event. The API records the successful inquiry, so the page should not count it again.
+
+### Event names
 
 `event` is a **name**: dotted, lowercase, low-cardinality, groupable.
 
@@ -61,65 +49,15 @@ This is a floor, not a classifier. Do not put anything you would not want in a c
 
 ## What reaches the collector
 
-The browser sends `{ ts, level, event, attrs, correlationId?, error? }`. The server discards
-nothing but adds everything a page could otherwise assert about itself:
-
-| Field                     | Where it comes from                                                   |
-| ------------------------- | --------------------------------------------------------------------- |
-| `ts`                      | Server receipt time                                                   |
-| `clientTs`                | What the browser claimed, kept for clock-skew analysis                |
-| `service`                 | The handler's own configuration — **never** the payload               |
-| `clientIp`                | The host's `clientAddress` callback — **never** an inbound header     |
-| `correlationId`           | The event's, or the request's `x-request-id`                          |
-| `userId`, `tenantId`      | The app's `context` callback, read from the session                   |
-
-`service`, `userId` and `tenantId` are stamped server-side on purpose: a record that names its own
-service or its own user is a record any page can forge. The validator rebuilds each accepted event
-field by field rather than spreading the wire object, so a payload carrying an extra `service` key
-cannot smuggle it into a record.
-
-`clientIp` is the same argument one step further out. It comes from the `clientAddress` callback
-the app supplies — both apps answer with `request.ip`, the peer address off the connection — and
-the handler reads no inbound header for it. A header would arrive with the payload's validation
-bypassed and would let a caller both forge the field and, since the same value keys the rate
-limit, mint a fresh bucket per request.
-
-Correlation uses the same `x-request-id` header the SDK's proxy writes, so a browser record and
-the API records for the same request join on it. See
-[Request Correlation](../operations/request-correlation.md).
+The browser sends a named event to the selected local endpoint. The legacy ingest handler uses the peer IP for rate limits and the server session for authorization. The app adapter forwards only severity, event name and a browser source indicator. Caller text, IPs, cookies and arbitrary attributes never become trusted server context.
 
 ## Server-side logging
 
-App-server code (route handlers, server-only modules) uses `createServerLogger` from the
-`./server` entry rather than the browser core. `wallow-web` holds one at
-`src/app/lib/log.server.ts`:
-
-```ts
-import { serverLog } from "./log.server";
-
-serverLog.info("bff.session_store.selected", { store: "redis", stateless: false });
-serverLog.error("bff.redis.error", {}, error);
-```
-
-Same record shape, same event-naming rule, same redaction — it just writes straight to the sink
-instead of buffering.
+Use the current host logger. For example, in a Web server module call `serverLog.info("bff.session_store.selected", { stateless: true })`. The provider associates an active span automatically. The safe console sink remains available when export is disabled.
 
 ## Configuration
 
-One environment variable, and it is the standard OpenTelemetry one:
-
-| Variable                      | Effect                                                          |
-| ----------------------------- | --------------------------------------------------------------- |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | Where records are POSTed as OTLP/HTTP JSON — the collector's **HTTP** port, 4318. |
-| _(unset)_                     | Records are written to stdout as JSON lines — what `docker logs` shows. |
-
-The port matters and the variable name hides it. The .NET API exports over OTLP/**gRPC** and reads
-the same variable pointed at **4317**; this package has no gRPC transport at all. Given 4317 the
-POST simply fails, and because a valid batch answers `204` regardless of collector health, nothing
-in the app surfaces the loss.
-
-There is no Wallow-specific logging variable to set, and no allowlist to configure: the ingest
-route derives the origin it accepts from the request it was handed (see below).
+See [Telemetry for a fork](telemetry-contract.md) for environment variables and registered browser setup. The web relay is `/bff/telemetry`. Auth serves `/telemetry` under its configured base path. The following sections describe the local fallback.
 
 ## The ingest route
 
@@ -192,29 +130,4 @@ Everything rendered or served by an app goes through the logger.
 
 ## How this fits the platform's observability
 
-The [Observability Guide](../operations/observability.md) documents the .NET API's three signals —
-structured logs, metrics and traces, all exported over OTLP/gRPC to the same collector. This page is
-the other half of that picture, and the two halves are **not** symmetric:
-
-| | Backend (`Wallow.Api`) | Frontend (React apps) |
-| --- | --- | --- |
-| Logs | Serilog → OTLP | `@bc-solutions-coder/logger` → app server → OTLP |
-| Metrics | OpenTelemetry instruments | None — the browser emits no metrics |
-| Traces | OpenTelemetry activities, sampled by `OpenTelemetry:TraceSamplingRatio` | None — the browser starts no spans |
-| Transport | OTLP/**gRPC**, port 4317 | OTLP/**HTTP**, port 4318 |
-| Credential | Held by the API process | Held by the app server; **never** by the page |
-
-So "frontend observability" in Wallow means **logs only**, joined to the backend's three signals by
-the shared `correlationId` (the `x-request-id` the SDK's proxy writes). Both ends land in the same
-collector and the same Grafana stack, so a browser record and the API records for the same request
-sit in one query — which is the whole reason the correlation ID is stamped rather than generated
-independently at each end.
-
-Two practical consequences:
-
-- **The endpoint variable is shared but the port is not.** `OTEL_EXPORTER_OTLP_ENDPOINT` is read by
-  both the API and the app servers; the API wants `:4317` and the app servers want `:4318`. In a
-  deployment where the two run as separate processes this is fine. Where they share an environment,
-  the app server's value has to be set per process — see the Configuration table above.
-- **There is nothing to instrument in the page.** If you want a frontend signal that is not a log
-  record, it does not exist yet; add the log event and derive the metric in the collector.
+The API and Node servers use OTLP/HTTP protobuf by default. See [Observability](../operations/observability.md) for queries and [Request Correlation](../operations/request-correlation.md) for request IDs.

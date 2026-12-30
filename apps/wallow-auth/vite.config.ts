@@ -90,7 +90,7 @@ export default defineConfig({
       },
     }),
     react(),
-    nitro({ baseURL: VITE_BASE }),
+    nitro({ baseURL: VITE_BASE, plugins: ["./server/plugins/telemetry.ts"] }),
     ...wallowStyles(),
   ],
 });

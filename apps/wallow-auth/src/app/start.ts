@@ -1,4 +1,4 @@
-import { withBasePath } from "@bc-solutions-coder/env/base-path";
+import { stripBasePath, withBasePath } from "@bc-solutions-coder/env/base-path";
 import { resolveInternalOrigin } from "@bc-solutions-coder/env/internal-origin";
 import { createWallowSdk, type WallowSdk } from "@bc-solutions-coder/sdk";
 import {
@@ -41,6 +41,8 @@ import { resolveWebAppUrl } from "@shared/lib/web-app-url";
 let requestOriginFor: ((request: PeerRequest) => string) | undefined;
 
 const sdkMiddleware = createMiddleware().server(async ({ next, request }) => {
+  const { telemetry, routeTemplate } = await import("@shared/lib/telemetry.server");
+  const route = routeTemplate(stripBasePath(new URL(request.url).pathname, BASE_PATH));
   requestOriginFor ??= createRequestOriginResolver(process.env);
   // The browser-facing base URL: this app proxies `/v1/**` under its own base
   // path, so the origin serving the page plus that prefix is where the API is
@@ -54,6 +56,7 @@ const sdkMiddleware = createMiddleware().server(async ({ next, request }) => {
   const requestOrigin: string = requestOriginFor(request);
 
   const sdk: WallowSdk = createWallowSdk({
+    fetch: telemetry.fetch,
     baseUrl: withBasePath(requestOrigin, BASE_PATH),
     // No `requestOrigin` argument: both compose stacks publish this app on a
     // different host port than the one the container binds
@@ -79,7 +82,11 @@ const sdkMiddleware = createMiddleware().server(async ({ next, request }) => {
   // same crossing: resolved here, stated in the document by `__root.tsx`.
   const webAppUrl: string | undefined = resolveWebAppUrl(process.env);
 
-  const result = await next({ context: { sdk, forkLinks, webAppUrl } });
+  const result = await telemetry.run(request, route, () =>
+    Promise.resolve(
+      next({ context: { sdk, forkLinks, webAppUrl, browserTelemetry: telemetry.browserEnabled } }),
+    ),
+  );
 
   // Every response this host sends — a rendered screen, a proxied `/connect/**`
   // page, a not-found — refuses to be framed. Stamped here, on the one path all

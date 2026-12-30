@@ -2,7 +2,7 @@
   "name": "@bc-solutions-coder/logger",
   "version": "0.0.0",
   "private": true,
-  "description": "Wallow shared structured logging: a browser core that buffers and posts, and the app-server ingest handler that guards, stamps and forwards to OTLP",
+  "description": "Wallow shared structured logging: a browser core that buffers and posts, and the app-server ingest handler that validates, stamps and forwards to a host sink",
   "files": [
     "dist"
   ],

@@ -1,3 +1,4 @@
+using System.Diagnostics.Metrics;
 using Microsoft.Extensions.Caching.Distributed;
 using NSubstitute;
 using Wallow.Shared.Infrastructure.Core.Cache;
@@ -13,6 +14,36 @@ public class InstrumentedDistributedCacheTests
     {
         _inner = Substitute.For<IDistributedCache>();
         _sut = new InstrumentedDistributedCache(_inner);
+    }
+
+    [Fact]
+    public void HitAndMissCategoriesAreBoundedForArbitraryKeys()
+    {
+        using MeterListener listener = new();
+        HashSet<string> categories = [];
+        listener.InstrumentPublished = (instrument, owner) =>
+        {
+            if (instrument.Name is "wallow.cache.hits_total" or "wallow.cache.misses_total")
+            {
+                owner.EnableMeasurementEvents(instrument);
+            }
+        };
+        listener.SetMeasurementEventCallback<long>((_, _, tags, _) =>
+        {
+            foreach ((string key, object? value) in tags)
+            {
+                if (key == "cache_key_prefix") { categories.Add((string)value!); }
+            }
+        });
+        listener.Start();
+        _inner.Get("apikey:PRIVATE").Returns([1]);
+        _sut.Get("apikey:PRIVATE");
+        for (int index = 0; index < 1000; index++)
+        {
+            _sut.Get($"PRIVATE-{index}:value");
+            _sut.Get($"PRIVATE-{index}");
+        }
+        categories.Should().BeEquivalentTo("apikey", "other");
     }
 
     [Fact]

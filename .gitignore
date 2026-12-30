@@ -43,6 +43,9 @@ Thumbs.db
 # Logs
 *.log
 logs/
+# Published OTLP schemas have a package named logs.
+!/tests/observability/otlp/opentelemetry/proto/logs/
+!/tests/observability/otlp/opentelemetry/proto/collector/logs/
 
 # Test results
 TestResults/
@@ -139,3 +142,6 @@ docker/seed.local.json
 docker/.wallow/
 docker/.env.production.new
 wallow-deploy.tar.gz
+
+# Local collector credentials
+/docker/otlp-secrets/

@@ -124,3 +124,17 @@ Publication inputs are retained for 30 days. After expiry, the workflow cannot r
 Before enabling package publication in a fork, update the package scope in the catalog, workspace manifests, Release Please configuration and lockfile. Publishable manifests must use `repository.type: git`, `repository.url: https://github.com/OWNER/REPOSITORY.git`, and `https://npm.pkg.github.com` as their registry. Preserve the catalog component IDs and package basenames. Grant Actions access to existing destination packages and configure the main-only environments.
 
 Forks may leave publishing disabled while using PR validation. Main remote caching is separately enabled with `ENABLE_MAIN_CACHE=true` and the production secrets listed above.
+
+## Telemetry release evidence
+
+Full CI uses the existing required jobs. The JS job exercises both built servers, serial browser suites and the same packed candidate used by the export and fork checks. The unit job runs the .NET contracts, freshness tests, dashboard queries and the bundled release matrix. The Linux E2E job checks installation and same-tag mode changes with the validated images. A skipped registered inquiry test needs its own seeded verification. See [observability validation](observability-validation.md).
+
+Before promoting a telemetry release, record the commit, candidate digest, Node and SDK versions, workload, service names, sanitized queries, sample trace ID, delivered counts, losses and outstanding limits. Link the successful CI run and the latest disposable **Observability proofs** runs. Verify default and filtered dashboards, the disabled baseline and at least one fresh read after each outage. Record live peer mappings, identity-provider access, disk quotas and aged retention separately. An unmeasured result stays unknown.
+
+The telemetry component has independent tags such as `telemetry-v0.2.0`. Publication remains in the existing release workflow. Only after a matching release exists, use **Actions → Observability proofs → Run workflow** with its exact numeric version, or run the command below with read access to the package in GitHub Packages. Configure npm authentication outside the repository. Do not set `CI_PACKAGE_DIR` for a registry check.
+
+```sh
+./scripts/check-telemetry-artifact.sh --version 0.2.0
+```
+
+This example does not establish registry availability. The manual check downloads that exact release. A missing version, access failure or mismatched manifest fails the check. For [issue 254](https://github.com/bc-solutions-coder/wallow/issues/254) also repeat both registered consumer commands with the same `--version` on a disposable project and record the registry result separately. The scheduled and PR jobs use the local candidate without package-read credentials.

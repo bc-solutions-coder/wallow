@@ -10,6 +10,49 @@ otelcol.receiver.otlp "gateway" {
     auth = otelcol.auth.bearer.gateway.handler
   }
   output {
+    logs = [otelcol.processor.memory_limiter.bounded.input]
+    traces = [otelcol.processor.memory_limiter.bounded.input]
+    metrics = [otelcol.processor.memory_limiter.bounded.input]
+  }
+}
+
+otelcol.processor.memory_limiter "bounded" {
+  check_interval = "1s"
+  limit = "850MiB"
+  spike_limit = "150MiB"
+  output {
+    logs = [otelcol.processor.transform.untrusted.input]
+    traces = [otelcol.processor.transform.untrusted.input]
+    metrics = [otelcol.processor.transform.untrusted.input]
+  }
+}
+
+// Delete every copy of reserved attributes before reading authenticated HTTP metadata.
+// Upsert alone only replaces the first copy if a producer sends duplicate OTLP keys.
+otelcol.processor.transform "untrusted" {
+  error_mode = "propagate"
+  log_statements {
+    context = "log"
+    statements = [
+      `keep_keys(resource.attributes, ["service.instance.id"])`,
+      `delete_matching_keys(attributes, "(?i)^(__trusted_|wallow.(registration|application).id$|service.(name|namespace|version)$|deployment.environment(.name)?$)")`,
+    ]
+  }
+  trace_statements {
+    context = "span"
+    statements = [
+      `keep_keys(resource.attributes, ["service.instance.id"])`,
+      `delete_matching_keys(attributes, "(?i)^(__trusted_|wallow.(registration|application).id$|service.(name|namespace|version)$|deployment.environment(.name)?$)")`,
+    ]
+  }
+  metric_statements {
+    context = "datapoint"
+    statements = [
+      `keep_keys(resource.attributes, ["service.instance.id"])`,
+      `delete_matching_keys(attributes, "(?i)^(__trusted_|wallow.(registration|application).id$|service.(name|namespace|version)$|deployment.environment(.name)?$)")`,
+    ]
+  }
+  output {
     logs = [otelcol.processor.attributes.trusted.input]
     traces = [otelcol.processor.attributes.trusted.input]
     metrics = [otelcol.processor.attributes.trusted.input]
@@ -19,16 +62,8 @@ otelcol.receiver.otlp "gateway" {
 otelcol.processor.attributes "trusted" {
   action {
     key = "__trusted_registration"
-    action = "delete"
-  }
-  action {
-    key = "__trusted_registration"
     action = "upsert"
     from_context = "metadata.x-wallow-registration"
-  }
-  action {
-    key = "__trusted_application"
-    action = "delete"
   }
   action {
     key = "__trusted_application"
@@ -37,25 +72,13 @@ otelcol.processor.attributes "trusted" {
   }
   action {
     key = "__trusted_service"
-    action = "delete"
-  }
-  action {
-    key = "__trusted_service"
     action = "upsert"
     from_context = "metadata.x-wallow-service"
   }
   action {
     key = "__trusted_environment"
-    action = "delete"
-  }
-  action {
-    key = "__trusted_environment"
     action = "upsert"
     from_context = "metadata.x-wallow-environment"
-  }
-  action {
-    key = "__trusted_release"
-    action = "delete"
   }
   action {
     key = "__trusted_release"
@@ -92,26 +115,16 @@ otelcol.processor.transform "identity" {
   log_statements {
     context = "log"
     statements = [
+      `set(body, "redacted") where not IsString(body) or not IsMatch(body, "^[A-Za-z][A-Za-z0-9_.-]{0,127}$")`,
       `set(resource.attributes["wallow.registration_id"], attributes["__trusted_registration"])`,
       `set(resource.attributes["wallow.application_id"], attributes["__trusted_application"])`,
       `set(resource.attributes["service.name"], attributes["__trusted_service"])`,
       `set(resource.attributes["deployment.environment.name"], attributes["__trusted_environment"])`,
       `set(resource.attributes["service.version"], attributes["__trusted_release"])`,
       `set(resource.attributes["service.namespace"], attributes["__trusted_application"])`,
-      `delete_key(attributes, "wallow.registration_id")`,
-      `delete_key(attributes, "wallow.application_id")`,
-      `delete_key(attributes, "service.name")`,
-      `delete_key(attributes, "service.namespace")`,
-      `delete_key(attributes, "service.version")`,
-      `delete_key(attributes, "deployment.environment")`,
-      `delete_key(attributes, "deployment.environment.name")`,
-      `delete_key(attributes, "service_name")`,
-      `delete_key(attributes, "service_namespace")`,
-      `delete_key(attributes, "service_version")`,
-      `delete_key(attributes, "deployment_environment_name")`,
-      `delete_key(attributes, "wallow_application_id")`,
-      `delete_key(attributes, "wallow_registration_id")`,
-      `delete_matching_keys(resource.attributes, "^__trusted_")`,
+      `delete_key(resource.attributes, "service.instance.id") where resource.attributes["service.instance.id"] != nil and not IsMatch(resource.attributes["service.instance.id"], "^[A-Za-z0-9_-]{1,128}$")`,
+      `delete_matching_keys(attributes, "(?i)^(authorization|cookie|password|credential|token|secret|baggage|user_agent|client.address|network.peer|url|http.request.header|http.response.header|http.target|http.url|db.statement|db.query|exception.message|exception.stacktrace|enduser|host|process.command|process.executable)")`,
+      `truncate_all(attributes, 1024)`,
       `delete_key(attributes, "__trusted_registration")`,
       `delete_key(attributes, "__trusted_application")`,
       `delete_key(attributes, "__trusted_service")`,
@@ -122,26 +135,17 @@ otelcol.processor.transform "identity" {
   trace_statements {
     context = "span"
     statements = [
+      `set(status.message, "")`,
+      `set(name, "operation") where IsMatch(name, "[?@]")`,
       `set(resource.attributes["wallow.registration_id"], attributes["__trusted_registration"])`,
       `set(resource.attributes["wallow.application_id"], attributes["__trusted_application"])`,
       `set(resource.attributes["service.name"], attributes["__trusted_service"])`,
       `set(resource.attributes["deployment.environment.name"], attributes["__trusted_environment"])`,
       `set(resource.attributes["service.version"], attributes["__trusted_release"])`,
       `set(resource.attributes["service.namespace"], attributes["__trusted_application"])`,
-      `delete_key(attributes, "wallow.registration_id")`,
-      `delete_key(attributes, "wallow.application_id")`,
-      `delete_key(attributes, "service.name")`,
-      `delete_key(attributes, "service.namespace")`,
-      `delete_key(attributes, "service.version")`,
-      `delete_key(attributes, "deployment.environment")`,
-      `delete_key(attributes, "deployment.environment.name")`,
-      `delete_key(attributes, "service_name")`,
-      `delete_key(attributes, "service_namespace")`,
-      `delete_key(attributes, "service_version")`,
-      `delete_key(attributes, "deployment_environment_name")`,
-      `delete_key(attributes, "wallow_application_id")`,
-      `delete_key(attributes, "wallow_registration_id")`,
-      `delete_matching_keys(resource.attributes, "^__trusted_")`,
+      `delete_key(resource.attributes, "service.instance.id") where resource.attributes["service.instance.id"] != nil and not IsMatch(resource.attributes["service.instance.id"], "^[A-Za-z0-9_-]{1,128}$")`,
+      `delete_matching_keys(attributes, "(?i)^(authorization|cookie|password|credential|token|secret|baggage|user_agent|client.address|network.peer|url|http.request.header|http.response.header|http.target|http.url|db.statement|db.query|exception.message|exception.stacktrace|enduser|host|process.command|process.executable)")`,
+      `truncate_all(attributes, 1024)`,
       `delete_key(attributes, "__trusted_registration")`,
       `delete_key(attributes, "__trusted_application")`,
       `delete_key(attributes, "__trusted_service")`,
@@ -152,26 +156,16 @@ otelcol.processor.transform "identity" {
   metric_statements {
     context = "datapoint"
     statements = [
+      `delete_matching_keys(attributes, "(?i)^(user|tenant|organization|session|request.id|trace|span|instance|service.instance|http.request.id|client.ip|client.address|job$)")`,
       `set(resource.attributes["wallow.registration_id"], attributes["__trusted_registration"])`,
       `set(resource.attributes["wallow.application_id"], attributes["__trusted_application"])`,
       `set(resource.attributes["service.name"], attributes["__trusted_service"])`,
       `set(resource.attributes["deployment.environment.name"], attributes["__trusted_environment"])`,
       `set(resource.attributes["service.version"], attributes["__trusted_release"])`,
       `set(resource.attributes["service.namespace"], attributes["__trusted_application"])`,
-      `delete_key(attributes, "wallow.registration_id")`,
-      `delete_key(attributes, "wallow.application_id")`,
-      `delete_key(attributes, "service.name")`,
-      `delete_key(attributes, "service.namespace")`,
-      `delete_key(attributes, "service.version")`,
-      `delete_key(attributes, "deployment.environment")`,
-      `delete_key(attributes, "deployment.environment.name")`,
-      `delete_key(attributes, "service_name")`,
-      `delete_key(attributes, "service_namespace")`,
-      `delete_key(attributes, "service_version")`,
-      `delete_key(attributes, "deployment_environment_name")`,
-      `delete_key(attributes, "wallow_application_id")`,
-      `delete_key(attributes, "wallow_registration_id")`,
-      `delete_matching_keys(resource.attributes, "^__trusted_")`,
+      `delete_key(resource.attributes, "service.instance.id") where resource.attributes["service.instance.id"] != nil and not IsMatch(resource.attributes["service.instance.id"], "^[A-Za-z0-9_-]{1,128}$")`,
+      `delete_matching_keys(attributes, "(?i)^(authorization|cookie|password|credential|token|secret|baggage|user_agent|client.address|network.peer|url|http.request.header|http.response.header|http.target|http.url|db.statement|db.query|exception.message|exception.stacktrace|enduser|host|process.command|process.executable)")`,
+      `truncate_all(attributes, 1024)`,
       `delete_key(attributes, "__trusted_registration")`,
       `delete_key(attributes, "__trusted_application")`,
       `delete_key(attributes, "__trusted_service")`,
@@ -179,17 +173,13 @@ otelcol.processor.transform "identity" {
       `delete_key(attributes, "__trusted_release")`,
     ]
   }
-  output {
-    logs = [otelcol.processor.memory_limiter.bounded.input]
-    traces = [otelcol.processor.memory_limiter.bounded.input]
-    metrics = [otelcol.processor.memory_limiter.bounded.input]
+  trace_statements {
+    context = "spanevent"
+    statements = [
+      `delete_matching_keys(attributes, "(?i)(password|cookie|authorization|credential|secret|token|message|query|stacktrace|statement|url|address)")`,
+      `truncate_all(attributes, 1024)`,
+    ]
   }
-}
-
-otelcol.processor.memory_limiter "bounded" {
-  check_interval = "1s"
-  limit = "850MiB"
-  spike_limit = "150MiB"
   output {
     logs = [otelcol.exporter.otlphttp.loki.input]
     traces = [otelcol.exporter.otlphttp.tempo.input]
@@ -272,9 +262,21 @@ faro.receiver "gateway" {
     include_metadata = true
   }
   output {
-    logs = [loki.write.faro.receiver]
-    traces = [otelcol.processor.attributes.trusted.input]
+    logs = [loki.process.faro.receiver]
+    traces = [otelcol.processor.memory_limiter.bounded.input]
   }
+}
+
+// Native Faro logs bypass the OTLP processor chain. Never promote session/context fields.
+loki.process "faro" {
+  stage.label_keep {
+    values = ["app_name", "app_namespace", "app_environment", "app_version", "kind", "level", "service_name"]
+  }
+  stage.replace {
+    expression = `(?i)(?:context_|event_data_)?(?:authorization|cookie|password|secret|credential|token|query|url|email)=("[^"]*"|[^ ]+)`
+    replace = "[redacted]"
+  }
+  forward_to = [loki.write.faro.receiver]
 }
 
 loki.write "faro" {

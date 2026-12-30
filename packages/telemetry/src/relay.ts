@@ -34,6 +34,8 @@ export interface TelemetrySession {
 }
 export interface BrowserRelayOptions extends TelemetryOptions {
   origin: string;
+  /** Use the host's trusted proxy policy to resolve the public request origin. */
+  resolveOrigin?: (request: Request) => string;
   /** Resolve a validated server session. Never read identity from telemetry payloads or untrusted headers. */
   resolveSession: (request: Request) => Promise<TelemetrySession | undefined>;
 }
@@ -85,13 +87,20 @@ async function body(request: Request): Promise<string | undefined> {
 /** Build once per application process. The browser never receives the ingestion credential. */
 export function createBrowserRelay(options: BrowserRelayOptions) {
   const config = readTelemetryConfig(options);
+  if (!config.relay) {
+    throw new Error("Browser relay requires registered telemetry");
+  }
+  const target = config.relay;
   const origin = new URL(options.origin).origin;
+  if (origin === "null") {
+    throw new Error("Invalid relay origin");
+  }
   let concurrent = START;
   let tokens = BURST;
   let updated = Date.now();
   const stats = { accepted: START, rejected: START, dropped: START, failed: START };
   function hmac(value: string): string {
-    return createHmac("sha256", config.credential)
+    return createHmac("sha256", target.credential)
       .update(`wallow.telemetry.context:${value}`)
       .digest("base64url");
   }
@@ -128,9 +137,17 @@ export function createBrowserRelay(options: BrowserRelayOptions) {
     return new Response(null, { status });
   }
   async function handle(request: Request): Promise<Response> {
+    let requestOrigin: string;
+    try {
+      requestOrigin = options.resolveOrigin
+        ? options.resolveOrigin(request)
+        : new URL(request.url).origin;
+    } catch {
+      return reject(HTTP.forbidden);
+    }
     const suppliedOrigin = request.headers.get("origin");
     if (
-      new URL(request.url).origin !== origin ||
+      requestOrigin !== origin ||
       (request.method === "POST"
         ? suppliedOrigin !== origin
         : suppliedOrigin !== null && suppliedOrigin !== origin)
@@ -172,7 +189,10 @@ export function createBrowserRelay(options: BrowserRelayOptions) {
       if (request.headers.has("content-encoding")) {
         return reject(HTTP.media);
       }
-      if (!request.headers.get("content-type")?.startsWith("application/json")) {
+      if (
+        request.headers.get("content-type")?.split(";")[START]?.trim().toLowerCase() !==
+        "application/json"
+      ) {
         return reject(HTTP.media);
       }
       if (Number(request.headers.get("content-length")) > BROWSER_LIMITS.batchBytes) {
@@ -235,13 +255,11 @@ export function createBrowserRelay(options: BrowserRelayOptions) {
         return reject(HTTP.large);
       }
       try {
-        const forwarded = await fetch(new URL("/faro", config.destination), {
+        const forwarded = await fetch(target.url, {
           method: "POST",
           headers: {
             "content-type": "application/json",
-            authorization: `Bearer ${config.credential}`,
-            "x-wallow-environment": config.environment,
-            "x-wallow-release": config.release,
+            ...target.headers,
           },
           body: wire,
           signal: AbortSignal.timeout(BROWSER_LIMITS.flushMs),

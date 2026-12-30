@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 
 import { ApiFailure, ClientErrorCode, ErrorCode } from "@bc-solutions-coder/api-errors";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, test, vi } from "vitest";
 
 import { isValidRequestId, MAX_REQUEST_ID_LENGTH, REQUEST_ID_HEADER } from "../request-id";
 import { toFailure } from "../runtime-config";
@@ -2525,4 +2525,31 @@ describe("createApiProxy request-id correlation", () => {
     const body: Record<string, unknown> = await problemBodyOf(res);
     expect(body["requestId"]).toBe("rejected-path-req-1");
   });
+});
+
+test("keeps the injected transport on a replay with the original request id and body", async () => {
+  const session = makeSession();
+  const transport = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(new Response(null, { status: 429, headers: { "retry-after": "0" } }))
+    .mockResolvedValueOnce(new Response("ok"));
+  const request = makeForwardRequest({
+    fetch: transport,
+    method: "POST",
+    body: "payload",
+    headers: new Headers({ "x-request-id": "wallow-test" }),
+  });
+  const result = await forwardWithResilience(
+    request,
+    makeConfig("https://example.com"),
+    makeFakeStore(session).store,
+    session,
+    "ref",
+  );
+  expect(result.response.status).toBe(200);
+  expect(transport).toHaveBeenCalledTimes(2);
+  for (const [, init] of transport.mock.calls) {
+    expect(init).toMatchObject({ body: "payload", redirect: "manual" });
+    expect(new Headers(init?.headers).get("x-request-id")).toBe("wallow-test");
+  }
 });

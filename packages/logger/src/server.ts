@@ -8,6 +8,7 @@ import {
   DEFAULT_INGEST_LIMITS,
   DEFAULT_REDACT_KEYS,
   isAtLeast,
+  isValidEventName,
   parseLogBatch,
   redactAttrs,
   REQUEST_ID_HEADER,
@@ -17,7 +18,6 @@ import {
   type LogEvent,
   type LogLevel,
 } from "./log-event";
-import { emitOtlp, type OtlpEmitResult, type ServerLogRecord } from "./otlp";
 import {
   createRateLimiter,
   DEFAULT_RATE_LIMIT,
@@ -38,14 +38,56 @@ export {
   type LogEventError,
   type LogLevel,
 } from "./log-event";
-export {
-  emitOtlp,
-  otlpLogsUrl,
-  toOtlpLogsPayload,
-  type OtlpEmitResult,
-  type OtlpLogsPayload,
-  type ServerLogRecord,
-} from "./otlp";
+/**
+ * A record as the SERVER holds it: the browser's event plus everything only the
+ * server may assert.
+ *
+ * The split matters. `ts` is the server's receipt time and `clientTs` is what the
+ * page claimed, because a clock the user controls cannot be allowed to order a
+ * shared log stream. `service`, `clientIp`, `userId` and `tenantId` are stamped
+ * here and never read off the wire — a record that names its own service or user
+ * is one any page can forge.
+ */
+export interface ServerLogRecord {
+  /** Server receipt time, ISO 8601. */
+  ts: string;
+  /** What the browser claimed, preserved for clock-skew analysis. */
+  clientTs: string;
+  /**
+   * Severity encoded in the OTLP record.
+   */
+  level: LogLevel;
+  /**
+   * Stable event name used as the OTLP body and event.name attribute.
+   */
+  event: string;
+  /**
+   * Application attributes; dedicated server fields win on reserved-name collisions.
+   */
+  attrs: Record<string, unknown>;
+  /** Stamped by the handler from its own configuration. */
+  service: string;
+  /**
+   * Correlation identifier from the event or request-header fallback.
+   */
+  correlationId?: string;
+  /**
+   * Client address resolved by the trusted host callback.
+   */
+  clientIp?: string;
+  /**
+   * User identifier supplied by server context.
+   */
+  userId?: string;
+  /**
+   * Tenant identifier supplied by server context.
+   */
+  tenantId?: string;
+  /**
+   * Diagnostic error fields mapped to OTLP exception attributes.
+   */
+  error?: LogEvent["error"];
+}
 export {
   createRateLimiter,
   DEFAULT_RATE_LIMIT,
@@ -81,8 +123,6 @@ export interface LogIngestOptions {
    * host own trust policy.
    */
   allowedOrigins: readonly string[] | ((request: Request) => readonly string[]);
-  /** Collector base URL, e.g. `http://localhost:4318`. Omitted: no OTLP emit. */
-  otlpEndpoint?: string;
   /** Payload caps. Default {@link DEFAULT_INGEST_LIMITS}. */
   limits?: IngestLimits;
   /** Per-IP window. Default {@link DEFAULT_RATE_LIMIT}. */
@@ -102,12 +142,10 @@ export interface LogIngestOptions {
   authorize?: (request: Request, batch: LogBatch) => boolean | Promise<boolean>;
   /** Session-derived fields stamped onto every record of this request. */
   context?: (request: Request) => LogRequestContext | Promise<LogRequestContext>;
-  /** Override the destination. Default: OTLP when `otlpEndpoint` is set, else `console`. */
+  /** Supply the host's telemetry sink. Defaults to the console. */
   sink?: LogSink;
   /** Clock seam. Default `Date.now`. */
   now?: () => number;
-  /** `fetch` seam for the OTLP emit. */
-  fetch?: typeof fetch;
 }
 
 /** The bound handler an app's route calls. */
@@ -163,7 +201,8 @@ function peerAddress(
 function consoleSink(records: ServerLogRecord[]): void {
   for (const record of records) {
     // One JSON object per line: what a container's stdout collector expects.
-    console.log(JSON.stringify(record));
+    const { ts, service, event, level } = record;
+    console.log(JSON.stringify({ ts, service, event, level }));
   }
 }
 
@@ -211,24 +250,7 @@ export function createLogIngestHandler(options: LogIngestOptions): LogIngestHand
   const redact: readonly string[] = options.redact ?? DEFAULT_REDACT_KEYS;
   const now: () => number = options.now ?? Date.now;
   const limiter: RateLimiter = createRateLimiter(options.rateLimit ?? DEFAULT_RATE_LIMIT);
-  const sink: LogSink =
-    options.sink ??
-    (async (records: ServerLogRecord[]): Promise<void> => {
-      if (options.otlpEndpoint === undefined) {
-        consoleSink(records);
-        return;
-      }
-      const result: OtlpEmitResult = await emitOtlp(
-        options.otlpEndpoint,
-        records,
-        now(),
-        options.fetch ?? fetch,
-      );
-      if (!result.ok) {
-        // The collector is the thing that is down; the console is what is left.
-        console.warn(`${options.service}: OTLP log emit failed`, result.status, result.error);
-      }
-    });
+  const sink: LogSink = options.sink ?? consoleSink;
 
   return async (request: Request): Promise<Response> => {
     if (request.method !== "POST") {
@@ -290,10 +312,10 @@ export function createLogIngestHandler(options: LogIngestOptions): LogIngestHand
 
     try {
       await sink(records);
-    } catch (error: unknown) {
+    } catch {
       // Deliberately not surfaced: the batch was valid and accepted, and a
       // failing collector is not the page's problem.
-      console.warn(`${options.service}: log sink failed`, error);
+      console.warn(`${options.service}: log sink failed`);
     }
 
     return new Response(null, { status: STATUS_NO_CONTENT });
@@ -306,8 +328,6 @@ export interface ServerLoggerOptions {
   service: string;
   /** Lowest level recorded. Default `"info"`. */
   level?: LogLevel;
-  /** Collector base URL. Omitted: console only. */
-  otlpEndpoint?: string;
   /** Attributes stamped on every record. */
   attrs?: Record<string, unknown>;
   /** Attribute keys scrubbed before a record leaves. */
@@ -324,8 +344,6 @@ export interface ServerLoggerOptions {
   console?: boolean;
   /** Clock seam. Default `Date.now`. */
   now?: () => number;
-  /** `fetch` seam for the OTLP emit. */
-  fetch?: typeof fetch;
 }
 
 /** The logger an app's server code holds. Fire-and-forget: nothing here awaits. */
@@ -371,7 +389,7 @@ function toRecordError(error: unknown): ServerLogRecord["error"] {
 
 /**
  * Create a direct server logger with level filtering and attribute redaction. Writes to the
- * console by default and optionally invokes a custom sink or OTLP exporter. Child loggers overlay
+ * console by default and optionally invokes a custom sink. Child loggers overlay
  * base attributes.
  *
  * Delivery is not awaited. Rejected sink promises are logged, but a synchronous custom sink,
@@ -383,28 +401,16 @@ export function createServerLogger(options: ServerLoggerOptions): ServerLogger {
   const now: () => number = options.now ?? Date.now;
   const toConsole: boolean = options.console ?? true;
 
-  const sink: LogSink =
-    options.sink ??
-    (async (records: ServerLogRecord[]): Promise<void> => {
-      if (options.otlpEndpoint === undefined) {
-        return;
-      }
-      const result: OtlpEmitResult = await emitOtlp(
-        options.otlpEndpoint,
-        records,
-        now(),
-        options.fetch ?? fetch,
-      );
-      if (!result.ok) {
-        console.warn(`${options.service}: OTLP log emit failed`, result.status, result.error);
-      }
-    });
+  const sink = options.sink;
 
   const bind = (baseAttrs: Record<string, unknown>): ServerLogger => {
     const at =
       (level: LogLevel) =>
       (event: string, attrs?: Record<string, unknown>, thrown?: unknown): void => {
-        if (!isAtLeast(level, minimum)) {
+        if (
+          !isAtLeast(level, minimum) ||
+          !isValidEventName(event, DEFAULT_INGEST_LIMITS.maxEventNameLength)
+        ) {
           return;
         }
 
@@ -424,8 +430,8 @@ export function createServerLogger(options: ServerLoggerOptions): ServerLogger {
           consoleSink([record]);
         }
 
-        void Promise.resolve(sink([record])).catch((error: unknown): void => {
-          console.warn(`${options.service}: log sink failed`, error);
+        void Promise.resolve(sink?.([record])).catch((): void => {
+          console.warn(`${options.service}: log sink failed`);
         });
       };
 

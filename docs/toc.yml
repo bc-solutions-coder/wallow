@@ -6,6 +6,8 @@
       href: getting-started/developer-guide.md
     - name: Onboarding
       href: getting-started/onboarding.md
+    - name: Trace your first inquiry
+      href: getting-started/observability.md
     - name: Fork Guide
       href: getting-started/fork-guide.md
     - name: Configuration
@@ -56,6 +58,8 @@
       href: development/forms.md
     - name: Logging
       href: development/logging.md
+    - name: Telemetry contract and signal catalog
+      href: development/telemetry-contract.md
 - name: Operations
   items:
     - name: CI and publication
@@ -68,6 +72,8 @@
       href: operations/key-rotation.md
     - name: Observability
       href: operations/observability.md
+    - name: Observability validation and recovery
+      href: operations/observability-validation.md
     - name: Request Correlation
       href: operations/request-correlation.md
     - name: Audit Events

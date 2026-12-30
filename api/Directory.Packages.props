@@ -28,12 +28,9 @@
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.22.0" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.EntityFrameworkCore" Version="1.22.0-beta.1" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.22.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Process" Version="1.22.0-rc.1" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.22.0" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.StackExchangeRedis" Version="1.22.0-beta.1" />
-    <PackageVersion Include="Serilog.Sinks.OpenTelemetry" Version="4.3.1" />
     <!-- Background Jobs (Hangfire) -->
     <PackageVersion Include="Hangfire.Core" Version="1.8.25" />
     <PackageVersion Include="Hangfire.AspNetCore" Version="1.8.25" />
@@ -152,5 +149,12 @@
     <PackageVersion Include="SQLitePCLRaw.lib.e_sqlite3" Version="2.1.14" />
     <!-- GHSA-5crp-9r3c-p9vr: Newtonsoft.Json 13.0.1 contains the fix; current dependencies require 13.0.4. -->
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
+  </ItemGroup>
+
+  <!-- Generate the upstream OTLP types only where the wire protocol is inspected. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Wallow.Api.Tests' Or '$(MSBuildProjectName)' == 'Wallow.Benchmarks' Or '$(MSBuildProjectName)' == 'Wallow.TelemetryGateway' Or '$(MSBuildProjectName)' == 'Wallow.ServiceDefaults'">
+    <PackageVersion Include="Google.Api.CommonProtos" Version="2.17.0" Condition="'$(MSBuildProjectName)' == 'Wallow.TelemetryGateway'" />
+    <PackageVersion Include="Google.Protobuf" Version="3.37.1" />
+    <PackageVersion Include="Grpc.Tools" Version="2.86.0" />
   </ItemGroup>
 </Project>

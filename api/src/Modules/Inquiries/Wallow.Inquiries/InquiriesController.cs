@@ -55,8 +55,8 @@ public partial class InquiriesController(IMessageBus bus, ITenantContext tenantC
         dto.IsInternal,
         dto.CreatedAt.UtcDateTime);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Inquiry {InquiryId} created by user {SubmitterId} under tenant {TenantId}")]
-    private partial void LogInquiryCreated(Guid inquiryId, string? submitterId, Guid tenantId);
+    [LoggerMessage(EventName = "inquiry.submitted", Level = LogLevel.Information, Message = "Inquiry submitted")]
+    private partial void LogInquiryCreated();
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Fetching inquiry {InquiryId} for user {UserId} under tenant {TenantId}")]
     private partial void LogFetchingInquiry(Guid inquiryId, string? userId, Guid tenantId);

@@ -25,6 +25,8 @@ export const WALLOW_BFF_MOUNT: string = "/bff";
 
 /** Options for {@link createWallowBffServer}. */
 export interface WallowBffServerOptions {
+  /** Optional transport for each API attempt. OIDC discovery and token exchange stay separate. */
+  fetch?: typeof globalThis.fetch | undefined;
   /** Environment source for the config load and store selection. Defaults to `process.env`. */
   env?: NodeJS.ProcessEnv;
   /** A prebuilt config. When omitted it is loaded from {@link WallowBffServerOptions.env}. */
@@ -256,7 +258,7 @@ export function createWallowBffServer(options: WallowBffServerOptions = {}): Wal
   warnWhenBackchannelUnsupported(config, store, onWarning);
   warnWhenNamespaceShared(config, store, onWarning);
   const trusted: TrustedProxies = resolveTrustedProxies(options.trustedProxies, env);
-  const proxy: ApiProxyHandler = createApiProxy(config, store, trusted);
+  const proxy: ApiProxyHandler = createApiProxy(config, store, trusted, options.fetch);
 
   // Dispatch is by PATH only. Method policy belongs to the handlers: a bare
   // `GET /bff/logout` must reach the logout handler so it can answer 405 with

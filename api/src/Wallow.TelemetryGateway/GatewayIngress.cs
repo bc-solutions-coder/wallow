@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
@@ -10,6 +11,7 @@ namespace Wallow.TelemetryGateway;
 
 public static class GatewayIngress
 {
+    private const int MaxBody = 1024 * 1024;
     private static readonly JsonSerializerOptions _faroJson = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     public static WebApplication Create(string databasePath, Uri collector, TimeProvider clock, Uri? faroCollector = null, string? collectorSecret = null, GatewayHealth? health = null)
@@ -18,7 +20,7 @@ public static class GatewayIngress
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.WebHost.ConfigureKestrel(options =>
         {
-            options.Limits.MaxRequestBodySize = 1024 * 1024;
+            options.Limits.MaxRequestBodySize = MaxBody;
             options.Limits.MaxConcurrentConnections = 64;
             options.Limits.RequestHeadersTimeout = TimeSpan.FromSeconds(10);
         });
@@ -28,12 +30,18 @@ public static class GatewayIngress
         {
             client.BaseAddress = collector;
             client.Timeout = TimeSpan.FromSeconds(5);
-            client.MaxResponseContentBufferSize = 64 * 1024;
+        }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+        {
+            AllowAutoRedirect = false,
+            UseCookies = false,
+            UseProxy = false,
+            ActivityHeadersPropagator = null,
         });
         WebApplication app = builder.Build();
         health?.Observe(app);
         foreach (string route in new[] { "/v1/logs", "/v1/traces", "/v1/metrics", "/faro" })
         {
+            string signal = route == "/faro" ? "faro" : route[4..];
             app.MapPost(route, async (HttpContext context, RegistryDb db, IHttpClientFactory clients, PartitionedRateLimiter<Guid> limits) =>
             {
                 string authorization = context.Request.Headers.Authorization.ToString();
@@ -76,7 +84,7 @@ public static class GatewayIngress
                 if (!allowance.IsAcquired)
                 {
                     context.Response.Headers.RetryAfter = "1";
-                    return Results.StatusCode(StatusCodes.Status429TooManyRequests);
+                    return CollectorAcknowledgement.Failure(context, mediaType, signal, StatusCodes.Status429TooManyRequests);
                 }
 
                 using CancellationTokenSource budget = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
@@ -88,12 +96,12 @@ public static class GatewayIngress
                 }
                 catch (BadHttpRequestException error)
                 {
-                    return Results.StatusCode(error.StatusCode);
+                    return CollectorAcknowledgement.Failure(context, mediaType, signal, error.StatusCode);
                 }
 
                 catch (OperationCanceledException) when (!context.RequestAborted.IsCancellationRequested)
                 {
-                    return Results.StatusCode(StatusCodes.Status408RequestTimeout);
+                    return CollectorAcknowledgement.Failure(context, mediaType, signal, StatusCodes.Status408RequestTimeout);
                 }
 
                 string release = context.Request.Headers["X-Wallow-Release"].ToString();
@@ -141,6 +149,11 @@ public static class GatewayIngress
                     }
                 }
 
+                if (payload.Length > MaxBody)
+                {
+                    return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
+                }
+
                 Uri destination = route == "/faro" ? faroCollector ?? new Uri(collector, "/collect") : new Uri(collector, route);
                 using HttpRequestMessage forwarded = new(HttpMethod.Post, destination);
                 forwarded.Content = new ReadOnlyMemoryContent(payload);
@@ -163,25 +176,27 @@ public static class GatewayIngress
                 forwarded.Headers.Add("X-Wallow-Release", release);
                 forwarded.Headers.Add("X-Wallow-Environment", environment);
                 using HttpClient client = clients.CreateClient("collector");
+                long started = Stopwatch.GetTimestamp();
+                int downstreamStatus = 0;
+                health?.RecordForward(signal, payload.Length);
                 try
                 {
-                    using HttpResponseMessage response = await client.SendAsync(forwarded, budget.Token).ConfigureAwait(false);
-                    if (!response.IsSuccessStatusCode || response.StatusCode == System.Net.HttpStatusCode.NoContent)
-                    {
-                        return Results.StatusCode((int)response.StatusCode);
-                    }
-
-                    byte[] acknowledgement = await response.Content.ReadAsByteArrayAsync(budget.Token).ConfigureAwait(false);
-                    context.Response.StatusCode = (int)response.StatusCode;
-                    return Results.Bytes(acknowledgement, response.Content.Headers.ContentType?.ToString());
+                    using HttpResponseMessage response = await client.SendAsync(forwarded, HttpCompletionOption.ResponseHeadersRead, budget.Token).ConfigureAwait(false);
+                    downstreamStatus = (int)response.StatusCode;
+                    return await CollectorAcknowledgement.ForwardAsync(context, response, signal, mediaType, health, clock, budget.Token)
+                        .ConfigureAwait(false);
                 }
                 catch (HttpRequestException)
                 {
-                    return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+                    return CollectorAcknowledgement.Failure(context, mediaType, signal, StatusCodes.Status503ServiceUnavailable);
                 }
                 catch (OperationCanceledException) when (!context.RequestAborted.IsCancellationRequested)
                 {
-                    return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+                    return CollectorAcknowledgement.Failure(context, mediaType, signal, StatusCodes.Status503ServiceUnavailable);
+                }
+                finally
+                {
+                    health?.RecordCollector(signal, downstreamStatus, Stopwatch.GetElapsedTime(started));
                 }
             });
         }

@@ -1,8 +1,10 @@
+using System.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Wallow.Inquiries.Api.Contracts;
 using Wallow.Inquiries.Application.Commands.SubmitInquiry;
 using Wallow.Inquiries.Application.DTOs;
+using Wallow.Inquiries.Application.Telemetry;
 using Wallow.Shared.Api.Extensions;
 using Wallow.Shared.Kernel.Identity.Authorization;
 using Wallow.Shared.Kernel.Results;
@@ -39,13 +41,23 @@ public partial class InquiriesController
             request.Timeline,
             request.Message);
 
-        Result<InquiryDto> result = await bus.InvokeAsync<Result<InquiryDto>>(command, cancellationToken);
-
-        if (result.IsSuccess)
+        using Activity? activity = InquiryTelemetry.ActivitySource.StartActivity("inquiry.submit");
+        InquirySubmissionOutcome outcome = InquirySubmissionOutcome.Failed;
+        try
         {
-            LogInquiryCreated(result.Value.Id, submitterId, tenantContext.TenantId.Value);
+            Result<InquiryDto> result = await bus.InvokeAsync<Result<InquiryDto>>(command, cancellationToken);
+            outcome = result.IsSuccess ? InquirySubmissionOutcome.Accepted : InquirySubmissionOutcome.Rejected;
+            if (result.IsSuccess) { LogInquiryCreated(); }
+            return result.Map(ToInquiryResponse).ToActionResult();
         }
-
-        return result.Map(ToInquiryResponse).ToActionResult();
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            outcome = InquirySubmissionOutcome.Cancelled;
+            throw;
+        }
+        finally
+        {
+            InquiryTelemetry.Complete(activity, outcome);
+        }
     }
 }

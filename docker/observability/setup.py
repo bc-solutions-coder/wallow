@@ -7,6 +7,7 @@ import re
 import secrets
 import subprocess
 import sys
+import uuid
 
 ROOT = Path(__file__).resolve().parent
 
@@ -22,15 +23,30 @@ def write_private(target, lines):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project", default="wallow-observability")
+    parser.add_argument("--provision-freshness", action="store_true",
+                        help="Register only the private synthetic probe after the gateway is running")
     args = parser.parse_args()
     os.umask(0o077)
     env = ROOT / ".env"
+    if args.provision_freshness and not (env.exists() and (ROOT / "gateway.local").exists()):
+        raise SystemExit("Run setup and start ingestion before provisioning freshness")
     if not env.exists():
         with env.open("x") as stream:
             stream.write("OBSERVABILITY_DATA_DIR=/srv/observability\n")
             stream.write(f"GARAGE_RPC_SECRET={secrets.token_hex(32)}\n")
     compose = ["docker", "compose", "--project-name", args.project,
                "--env-file", str(env), "-f", str(ROOT / "compose.yml")]
+
+    probe = ROOT / "freshness.local"
+    if not probe.exists():
+        write_private(probe, [f"PROBE_REGISTRATION={uuid.uuid4()}",
+                              f"PROBE_CREDENTIAL={uuid.uuid4().hex}.{secrets.token_urlsafe(32)}"])
+    if args.provision_freshness:
+        # Never pass the management secret to a long-running probe or put it on the command line.
+        subprocess.run(compose + ["run", "--rm", "--no-deps", "-T", "--env-from-file",
+                                  str(ROOT / "gateway.local"), "freshness", "--provision"],
+                       cwd=ROOT, check=True)
+        return
 
     def garage(*arguments, optional=False):
         result = subprocess.run(compose + ["exec", "-T", "garage", "/garage", *arguments],

@@ -46,6 +46,19 @@ public sealed class AppHostEnvironmentWiringTests : IClassFixture<AppHostFixture
         return result.EnvironmentVariables.ToDictionary();
     }
 
+    [Theory]
+    [InlineData(AuthResourceName)]
+    [InlineData(WebResourceName)]
+    public async Task JavaScriptHosts_UseTheDevelopmentHttpCollector(string resourceName)
+    {
+        Dictionary<string, string> env = await GetEnvironmentAsync(resourceName);
+        env["OTEL_EXPORTER_OTLP_ENDPOINT"].Should().Be("http://localhost:4318");
+        env["OTEL_EXPORTER_OTLP_PROTOCOL"].Should().Be("http/protobuf");
+        env["OTEL_SERVICE_NAME"].Should().Be(resourceName);
+        env["OTEL_RESOURCE_ATTRIBUTES"].Should().Contain("deployment.environment.name=development");
+        env["OTEL_TRACES_SAMPLER_ARG"].Should().Be("1");
+    }
+
     [Fact]
     public async Task WallowWeb_SetsAllRequiredBffEnvironmentVariables()
     {

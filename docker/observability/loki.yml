@@ -47,4 +47,4 @@ distributor:
       - service.namespace
       - deployment.environment.name
       - service.version
-      - wallow.application_id
+      # wallow.application_id duplicates service.namespace. Keep it in structured metadata.

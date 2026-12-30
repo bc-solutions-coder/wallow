@@ -417,19 +417,21 @@ describe("answering the page", () => {
     expect(warn).toHaveBeenCalled();
   });
 
-  it("emits OTLP when a collector is configured", async () => {
-    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 200 }));
+  it("keeps browser fields and diagnostic text out of console fallback", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
     const handler = createLogIngestHandler({
       service: "wallow-web",
       allowedOrigins: [ORIGIN],
-      otlpEndpoint: "http://collector:4318",
       now: () => NOW_MS,
-      fetch: fetchImpl,
     });
-
-    await handler(request({ events: [event()] }));
-
-    expect(fetchImpl).toHaveBeenCalledWith("http://collector:4318/v1/logs", expect.anything());
+    await handler(request({ events: [{ ...event(), attrs: { context: "PRIVATE" } }] }));
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(log.mock.calls[0]?.[0] as string)).toEqual({
+      service: "wallow-web",
+      ts: new Date(NOW_MS).toISOString(),
+      event: event().event,
+      level: event().level,
+    });
   });
 });
 

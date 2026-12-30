@@ -22,8 +22,8 @@ const HEX_BASE = 16;
 const HEX_WIDTH = 2;
 const CLIENT_SPAN = 3;
 const ERROR_STATUS = 2;
-const OK_STATUS = 1;
-const SERVER_ERROR = 500;
+const UNSET_STATUS = 0;
+const CLIENT_ERROR = 400;
 const identifier = /^[A-Za-z][A-Za-z0-9_.-]{0,127}$/u;
 export interface BrowserTelemetryOptions {
   relayPath: string;
@@ -75,7 +75,13 @@ class RelayTransport extends BaseTransport {
 /** Explicit browser initialization. Call resetContext after login, logout, or organization selection. */
 export function initializeBrowserTelemetry(options: BrowserTelemetryOptions): BrowserTelemetry {
   const relay = new URL(options.relayPath, location.href);
-  if (relay.origin !== location.origin || relay.search !== "" || relay.hash !== "") {
+  if (
+    relay.username ||
+    relay.password ||
+    relay.origin !== location.origin ||
+    relay.search !== "" ||
+    relay.hash !== ""
+  ) {
     throw new Error("Telemetry relay must be a same-origin path");
   }
   if (activeSink !== undefined) {
@@ -131,12 +137,26 @@ export function initializeBrowserTelemetry(options: BrowserTelemetryOptions): Br
       if (disposed || !identifier.test(event)) {
         return;
       }
+      const fields = { ...extra, ...attrs };
+      // Reject unbounded source fields before forwarding them to Faro.
+      let characters = START;
+      for (const value of Object.values(fields).slice(START, BROWSER_LIMITS.attributes)) {
+        if (typeof value === "string") {
+          characters += value.length;
+        }
+        if (characters > BROWSER_LIMITS.eventBytes) {
+          queue.drop();
+          return;
+        }
+      }
       faro.api.pushLog([event], {
         level,
-        context: attributes({ ...extra, ...attrs }),
+        context: attributes(fields),
         skipDedupe: true,
       });
-      if (error !== undefined) {
+      // The query handler passes an ApiFailure to warn after presenting it to the user.
+      // Keep the warning as a log without turning it into a Faro crash.
+      if (level === LogLevel.ERROR && error !== undefined) {
         captureException(error);
       }
     }
@@ -184,9 +204,13 @@ export function initializeBrowserTelemetry(options: BrowserTelemetryOptions): Br
     request.headers.delete("baggage");
     request.headers.delete("tracestate");
     request.headers.delete("traceparent");
+    const target = new URL(request.url);
+    if (disposed || (target.origin === relay.origin && target.pathname === relay.pathname)) {
+      return nativeFetch(request);
+    }
     const traceId = id(TRACE_BYTES);
     const spanId = id(SPAN_BYTES);
-    const owned = ownedOrigins.has(new URL(request.url).origin) && request.url !== relay.href;
+    const owned = ownedOrigins.has(target.origin);
     if (owned && request.redirect === "error") {
       request.headers.set("traceparent", `00-${traceId}-${spanId}-01`);
     }
@@ -195,8 +219,8 @@ export function initializeBrowserTelemetry(options: BrowserTelemetryOptions): Br
     let failed = false;
     try {
       const response = await nativeFetch(request);
-      failed = response.status >= SERVER_ERROR;
-      if (!disposed && failed && epoch === queue.epoch()) {
+      failed = response.status >= CLIENT_ERROR;
+      if (!disposed && owned && failed && epoch === queue.epoch()) {
         faro.api.pushLog(["browser.request.failed"], {
           level: LogLevel.ERROR,
           spanContext: { traceId, spanId },
@@ -204,8 +228,8 @@ export function initializeBrowserTelemetry(options: BrowserTelemetryOptions): Br
       }
       return response;
     } catch (error) {
-      failed = true;
-      if (epoch === queue.epoch()) {
+      failed = !request.signal.aborted;
+      if (owned && failed && epoch === queue.epoch()) {
         captureException(error);
       } else if (error !== null && typeof error === "object") {
         captured.add(error);
@@ -237,7 +261,7 @@ export function initializeBrowserTelemetry(options: BrowserTelemetryOptions): Br
                       droppedAttributesCount: START,
                       droppedEventsCount: START,
                       droppedLinksCount: START,
-                      status: { code: failed ? ERROR_STATUS : OK_STATUS },
+                      status: { code: failed ? ERROR_STATUS : UNSET_STATUS },
                     },
                   ],
                 },

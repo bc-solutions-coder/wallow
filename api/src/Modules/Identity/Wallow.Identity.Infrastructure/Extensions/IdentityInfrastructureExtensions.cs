@@ -423,7 +423,12 @@ public static class IdentityInfrastructureExtensions
                 client.Timeout = TimeSpan.FromSeconds(5);
                 client.MaxResponseContentBufferSize = 64 * 1024;
             })
-            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                AllowAutoRedirect = false,
+                UseCookies = false,
+                ActivityHeadersPropagator = System.Diagnostics.DistributedContextPropagator.CreateNoOutputPropagator(),
+            });
         services.AddHostedService<TelemetryReconciliationService>();
         services.AddScoped<ITestSupportService, TestSupportService>();
         services.AddScoped<IAuthorizeContextService, AuthorizeContextService>();

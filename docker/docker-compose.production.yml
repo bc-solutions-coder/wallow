@@ -10,7 +10,8 @@
 # direct (default) enables Caddy on :80/:443 using caddy/Caddyfile.production.
 # external uses neither edge profile. Point a host proxy at the loopback ports.
 # pangolin uses Newt and three subdomains. Allow only one tunnel per site.
-# WALLOW_OBSERVABILITY=true adds the observability profile to any mode.
+# OBSERVABILITY_MODE selects the disabled, bundled or centralized Compose
+# override independently of WALLOW_EDGE. Keep COMPOSE_FILE in .env.production.
 #
 # Two topologies are supported:
 #
@@ -214,55 +215,6 @@ services:
         max-file: "5"
 
   # ============================================
-  # OBSERVABILITY (optional — use --profile observability)
-  # ============================================
-  alloy:
-    image: grafana/alloy:v1.23.0
-    container_name: ${COMPOSE_PROJECT_NAME:-wallow}-alloy
-    volumes:
-      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:12345/ready || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - wallow
-    restart: unless-stopped
-    profiles: ["observability"]
-    logging:
-      driver: json-file
-      options:
-        max-size: "50m"
-        max-file: "5"
-
-  grafana-lgtm:
-    image: grafana/otel-lgtm:0.44.0
-    container_name: ${COMPOSE_PROJECT_NAME:-wallow}-grafana-lgtm
-    ports:
-      - "127.0.0.1:3001:3000"
-    environment:
-      # Profiles are selected after interpolation. The installer checks this
-      # value when observability is enabled. Raw Compose accepts a placeholder.
-      - GF_SECURITY_ADMIN_PASSWORD=${GF_ADMIN_PASSWORD:-CHANGE_ME_GF_ADMIN_PASSWORD}
-    depends_on:
-      - alloy
-    healthcheck:
-      test: ["CMD", "test", "-f", "/tmp/ready"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - wallow
-    restart: unless-stopped
-    profiles: ["observability"]
-    logging:
-      driver: json-file
-      options:
-        max-size: "50m"
-        max-file: "5"
-
-  # ============================================
   # WALLOW MIGRATIONS
   # ============================================
   wallow-migrations:
@@ -436,13 +388,6 @@ services:
       OpenIddict__Issuer: ${AUTH_PUBLIC_URL:-https://wallow.dev/auth}
       AuthUrl: ${AUTH_PUBLIC_URL:-https://wallow.dev/auth}
       Authentication__CookieDomain: ${COOKIE_DOMAIN:-wallow.dev}
-      # The endpoint is always configured. Only the observability profile
-      # starts Alloy on the Docker network.
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4317
-      OTEL_SERVICE_NAME: wallow-api
-      # The ratio controls new roots under the standard parent-based sampler.
-      # Check docs/operations/observability.md for the independent exporter.
-      OpenTelemetry__TraceSamplingRatio: ${OTEL_TRACE_SAMPLING_RATIO:-0.1}
       # Identity / JWT. Fails closed: an empty signing key is not a broken deployment
       # that refuses to start, it is a working one issuing tokens anybody can forge.
       Identity__SigningKey: ${IDENTITY_SIGNING_KEY:?IDENTITY_SIGNING_KEY is required (generate with `openssl rand -hex 48`)}
@@ -513,12 +458,6 @@ services:
       # (container-to-container). The app is a pure reverse proxy — no session,
       # no Redis; it reads only PORT and HOST (the Nitro server bundle) plus this.
       WALLOW_API_INTERNAL_URL: http://wallow-api:8080
-      # OpenTelemetry — see wallow-web below for why this is 4318 and not 4317.
-      # Without it the /logs route still accepts batches and answers 204, but the
-      # records go to this container's stdout instead of the collector. There is no
-      # OTEL_SERVICE_NAME beside it on purpose: the ingest handler stamps the record's
-      # service itself (log-ingest.server.ts), so the env var would name nothing.
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
       # Whose X-Forwarded-For this app believes. `private` = every unroutable
       # range, which is the right answer here: Caddy reaches these containers over
       # a bridge network whose subnet the runtime assigns, so the value names the
@@ -659,13 +598,6 @@ services:
       OIDC_SCOPES: ${BFF_OIDC_SCOPES:-}
       # Server-side sessions in Valkey so logout truly revokes tokens
       REDIS_URL: "redis://:${VALKEY_PASSWORD}@valkey:6379"
-      # OpenTelemetry — 4318, not 4317. @bc-solutions-coder/logger POSTs OTLP/JSON
-      # over HTTP and has no gRPC transport; 4317 is Alloy's gRPC receiver and the
-      # POST just fails there, silently (a valid batch answers 204 either way).
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
-      # No OTEL_SERVICE_NAME: see wallow-auth above. Nothing in the Node path reads
-      # it — the ingest handler stamps the record's service from its own constant —
-      # so naming one here would only read as if it were load-bearing.
       # See the wallow-auth service above — same trusted-proxy list, same reason.
       WALLOW_TRUSTED_PROXIES: ${WALLOW_TRUSTED_PROXIES:-private}
       # See the wallow-auth service above — same two optional links.
@@ -813,10 +745,9 @@ services:
     restart: unless-stopped
     environment:
       # All three come from the site's config in the Pangolin dashboard.
-      # They cannot fail closed (`:?`) — the service is profile-gated and
-      # interpolation runs before profiles apply, the same Compose limitation
-      # documented on GF_ADMIN_PASSWORD above. Unset, newt exits and restarts;
-      # it cannot come up insecure.
+      # Compose interpolates this file before applying profiles. Requiring
+      # these values here would also block deployments without Pangolin.
+      # If they are missing, newt exits and restarts without opening a tunnel.
       PANGOLIN_ENDPOINT: ${PANGOLIN_ENDPOINT:-}
       NEWT_ID: ${NEWT_ID:-}
       NEWT_SECRET: ${NEWT_SECRET:-}

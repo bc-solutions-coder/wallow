@@ -9,6 +9,17 @@ const QUERY_BUDGET_MS = 90_000;
 const POLL_MS = 1000;
 const SETTLE_MS = 250;
 const IDLE_MS = 5500;
+
+async function inspectQuery(request) {
+  const response = await request.response();
+  assert.ok(response?.ok(), `Grafana query failed with ${response?.status()}`);
+  const data = await response.json();
+  for (const result of Object.values(data.results)) {
+    assert.ok(!result.error, result.error);
+  }
+  return request.postData() ?? "";
+}
+
 const origin = process.env.PUBLIC_ORIGIN;
 const browser = await chromium.launch({ headless: true });
 try {
@@ -120,10 +131,7 @@ try {
     ) {
       return proof;
     }
-    assert.ok(
-      Date.now() < deadline,
-      `Stored browser signals incomplete: ${JSON.stringify({ trace: proof.trace, apiLogs: proof.apiLogs, serverTrace: proof.serverTrace })}`,
-    );
+    assert.ok(Date.now() < deadline, "Stored browser signals incomplete");
     await delay(POLL_MS);
     return readProof();
   };
@@ -172,30 +180,41 @@ try {
   assert.equal(correlated.status, OK);
   assert.ok(JSON.stringify(await correlated.json()).includes("exception.unexpected"));
   const grafana = await browser.newPage();
-  const queryErrors = [];
-  grafana.on("response", async (response) => {
-    if (response.url().includes("/api/ds/query")) {
-      if (!response.ok()) {
-        queryErrors.push(response.status());
-      } else {
-        const data = await response.json();
-        for (const result of Object.values(data.results ?? {})) {
-          if (result.error) {
-            queryErrors.push(result.error);
-          }
+  grafana.setDefaultTimeout(QUERY_BUDGET_MS);
+  const checkDashboard = async (suffix) => {
+    const checks = [];
+    const record = (request) => {
+      if (request.url().includes("/api/ds/query")) {
+        // Grafana cancels superseded requests as panels scroll into view.
+        // Read each completed response before navigating to another dashboard.
+        checks.push(inspectQuery(request).catch((error) => error));
+      }
+    };
+    grafana.on("requestfinished", record);
+    try {
+      await grafana.goto(`${grafanaOrigin}/d/wallow-applications${suffix}`);
+      const serverLogs = grafana.getByText("Server logs and trace links", { exact: true });
+      await serverLogs.scrollIntoViewIfNeeded();
+      await grafana.getByText("exception.unexpected", { exact: true }).first().waitFor();
+      await grafana
+        .getByText("Browser largest contentful paint", { exact: true })
+        .scrollIntoViewIfNeeded();
+      await delay(GRAFANA_SETTLE_MS);
+      const queries = await Promise.all(checks);
+      for (const result of queries) {
+        if (result instanceof Error) {
+          throw result;
         }
       }
+      assert.ok(queries.some((body) => body.includes("service_namespace")));
+      assert.ok(queries.some((body) => body.includes("app_namespace")));
+    } finally {
+      grafana.off("requestfinished", record);
     }
-  });
-  await grafana.goto(
-    `${grafanaOrigin}/d/wallow-applications?var-application=${proof.apiApplication}&from=now-1h&to=now`,
-  );
-  await grafana.getByText("Server logs and trace links", { exact: true }).waitFor();
-  await grafana.getByText("Server logs and trace links", { exact: true }).scrollIntoViewIfNeeded();
-  await grafana.getByText("exception.unexpected", { exact: true }).first().waitFor();
-  await delay(GRAFANA_SETTLE_MS);
-  assert.deepEqual(queryErrors, []);
-  await grafana.screenshot({ path: "/tmp/wallow-251-grafana.png", fullPage: true });
+  };
+  // The first visit must exercise Grafana's saved All values, before any URL filter.
+  await checkDashboard("");
+  await checkDashboard(`?var-application=${proof.apiApplication}&from=now-1h&to=now`);
   const panes = {
     proof: {
       datasource: "tempo",
@@ -214,9 +233,7 @@ try {
     `${grafanaOrigin}/explore?schemaVersion=1&panes=${encodeURIComponent(JSON.stringify(panes))}&orgId=1`,
   );
   await delay(GRAFANA_SETTLE_MS);
-  await grafana.screenshot({ path: "/tmp/wallow-251-trace-debug.png", fullPage: true });
   await grafana.getByText("browser.request", { exact: true }).first().waitFor();
-  await grafana.screenshot({ path: "/tmp/wallow-251-trace.png", fullPage: true });
   process.stdout.write(
     `${JSON.stringify({ registration: proof.registration, traceId: proof.traceId, packed: true, browser: true, correlated: true, apiApplication: proof.apiApplication, privateSourceContext: true, grafana: true, dotnet: true, serverOnly: true, sanitized: true, redirects: true, syntheticSessionTransitions: true, registrationCheckbox: true, idleRelayExcluded: true, relay: proof.relay })}\n`,
   );

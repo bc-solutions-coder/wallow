@@ -1,3 +1,4 @@
+using System.Diagnostics.Metrics;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Wallow.Shared.Contracts.Inquiries.Events;
@@ -25,6 +26,24 @@ public sealed class DeadLetterObservabilityTests(WallowApiFactory factory)
     [Fact]
     public async Task RetryExhaustion_LandsInTheDlq_AndDegradesTheHealthEndpoint()
     {
+        long failedAttempts = 0;
+        using MeterListener measurements = new();
+        measurements.InstrumentPublished = (instrument, listener) =>
+        {
+            if (instrument.Name.EndsWith(".messaging.messages_total", StringComparison.Ordinal))
+            {
+                listener.EnableMeasurementEvents(instrument);
+            }
+        };
+        measurements.SetMeasurementEventCallback<long>((_, count, tags, _) =>
+        {
+            if (tags.ToArray().Any(t => t.Key == "message_type" && Equals(t.Value, nameof(InquiryStatusChangedEvent)))
+                && tags.ToArray().Any(t => t.Key == "status" && Equals(t.Value, "failure")))
+            {
+                Interlocked.Add(ref failedAttempts, count);
+            }
+        });
+        measurements.Start();
         ITrackedSession session = await factory.Services.TrackActivity()
             .DoNotAssertOnExceptionsDetected()
             .Timeout(_trackingTimeout)
@@ -37,11 +56,14 @@ public sealed class DeadLetterObservabilityTests(WallowApiFactory factory)
                 SubmitterEmail = PoisonedRecipient
             }, null);
 
-        session.MovedToErrorQueue.RecordsInOrder()
+        // Wolverine records MovedToErrorQueue as the terminal event for this path.
+        // Its attempt number includes the initial delivery and all immediate retries.
+        EnvelopeRecord deadLetter = session.MovedToErrorQueue.RecordsInOrder()
             .Where(record => record.Message is InquiryStatusChangedEvent)
-            .Should().NotBeEmpty(
-                "retry exhaustion must terminate in the MovedToErrorQueue runtime event — the " +
-                "one that increments the dead-letter counter and writes the Error log");
+            .Should().ContainSingle("exhaustion should move exactly one poisoned delivery to the error queue").Which;
+        deadLetter.AttemptNumber.Should().BeGreaterThan(1);
+        Interlocked.Read(ref failedAttempts).Should().Be(deadLetter.AttemptNumber,
+            "each failed delivery must be measured exactly once");
 
         IMessageStore messageStore = factory.Services.GetRequiredService<IMessageStore>();
         int depth = await WaitForDeadLetterDepthAsync(messageStore);

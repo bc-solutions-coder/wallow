@@ -36,7 +36,7 @@ For a **new** deployment run `./wallow init app.example.org` with your own host.
 This generates private `docker/.env.production` and a domain-specific
 `docker/seed.local.json`. It refuses to overwrite existing files. Set the SMTP
 provider, credentials, TLS settings and sender. Choose a unique, stable
-`COMPOSE_PROJECT_NAME` and configure routing below. Compose accepts nonempty
+`COMPOSE_PROJECT_NAME` and configure routing and the [observability mode](#choose-an-observability-mode) below. Compose accepts nonempty
 placeholder strings for required fields. The installer checks for remaining
 `CHANGE_ME` settings, with `VERSION` supplied on the command line.
 
@@ -81,9 +81,55 @@ Check the cookie domain, seed callbacks and trusted peers against the
 [reverse proxy guide](reverse-proxy.md). Changing the prefix selects the other
 prebuilt auth image.
 
-Set `WALLOW_OBSERVABILITY=true` with a private `GF_ADMIN_PASSWORD` to add
-Alloy and LGTM. See [observability](observability.md) for destinations
-and alternatives.
+### Choose an observability mode
+
+For local development see [Trace your first inquiry](../getting-started/observability.md). For release sign-off record the [telemetry checks](ci-publication.md#telemetry-release-evidence).
+
+Keep the three selector lines together in `docker/.env.production`. Set the mode before the derived file list. Both the CLI and native Compose use the same app images. The ingress profile is independent.
+
+```dotenv
+OBSERVABILITY_MODE=disabled
+COMPOSE_PATH_SEPARATOR=:
+COMPOSE_FILE=docker-compose.production.yml:compose.${OBSERVABILITY_MODE}.yml
+```
+
+| Mode | Services and required values |
+|---|---|
+| `centralized` | Use an existing collector when available. Set `OTEL_EXPORTER_OTLP_ENDPOINT=https://collector.example.org:4318`. Supply authentication and tenant headers per service. No bundled stack starts. |
+| `bundled` | Alloy and Grafana LGTM run on the private network. The installer requires a private `GF_ADMIN_PASSWORD`. The generator creates one for you. Sign in as `admin` on `127.0.0.1:3001`, or use the configured `GRAFANA_PORT`. Anonymous dashboard access is disabled. |
+| `disabled` | The default. No exporters or bundled services. Console logging continues. |
+
+When upgrading, remove `WALLOW_OBSERVABILITY` and its old profile. Map true to bundled and false to disabled. Copy the new selector lines and telemetry options from the example. Keep the old environment and release files protected for rollback. Run `./wallow check VERSION` from the deployment root. With raw Compose, use the following from `docker/` after setting the release, domain and secrets. Use `pangolin` for a tunnel or omit the profile for external ingress.
+
+```sh
+docker compose --env-file .env.production --profile direct config --quiet
+docker compose --env-file .env.production --profile direct up -d --no-build
+```
+
+Passing only `-f docker-compose.production.yml` bypasses the selector. Do not print rendered configuration into shared logs. Shell variables can override the env file with raw Compose.
+
+For a private central receiver, put separate header maps in `docker/otlp-secrets/` or outside the checkout. Set `API_OTLP_HEADERS_FILE`, `AUTH_OTLP_HEADERS_FILE` and `WEB_OTLP_HEADERS_FILE` to paths relative to `docker/` or absolute host paths. Give just the matching container UID read access. Each map is mounted read-only at `/run/secrets/otlp-headers.json`. An unset path mounts an empty map. Example file content is `{"Authorization":"Bearer <token>","X-Scope-OrgID":"<tenant>"}`. Bind the token to that destination and use a trusted CA. Use a private upstream collector for conversion if a vendor does not ingest OTLP/HTTP protobuf. A central Wallow gateway needs a separate registration, bearer, `X-Wallow-Environment` and `X-Wallow-Release` for each service. For a registered browser relay use the complete registered host configuration without a direct override on that host.
+
+For a logs-only destination set `OTEL_LOGS_EXPORTER=otlp`, `OTEL_TRACES_EXPORTER=none` and `OTEL_METRICS_EXPORTER=none` in centralized mode. Infrastructure container log collection is separate. If enabled externally, select only infrastructure services and redact sensitive fields. Do not also tail application events sent via OTLP.
+
+#### Change the destination at the same release
+
+Validate the next receiver with a synthetic request. Save the old environment, release and Compose files. Edit the mode and run preflight. Start the bundled pair first if selected. Apply only the three app services with healthy dependencies. A restart may interrupt requests.
+
+```sh
+# From docker/, only when switching into bundled
+docker compose --env-file .env.production up -d --wait --no-deps grafana-lgtm alloy
+# All modes
+docker compose --env-file .env.production up -d --wait --no-deps --no-build wallow-api wallow-auth wallow-web
+```
+
+Query a new synthetic request at the selected destination. Confirm the previous receiver gets no new requests after queues drain. When leaving bundled, stop only the old pair in the same project using the previous override and its password.
+
+```sh
+docker compose --env-file .env.production -f docker-compose.production.yml -f compose.bundled.yml stop alloy grafana-lgtm
+```
+
+Restore the previous settings and repeat the apply and probe to reverse the change. Avoid orphan removal and volume deletion. History stays at its original destination. Bundled LGTM is for evaluation. Recreation can discard its data and local UI changes. Use the independent storage project for persistent central operation.
 
 ## 3. First Boot Sequence
 

@@ -6,5 +6,5 @@ export default mergeConfig(
     configUrl: import.meta.url,
     entries: { index: "src/index.ts", server: "src/server.ts" },
   }),
-  { build: { sourcemap: false, rolldownOptions: { external: /^node:/u } } },
+  { build: { sourcemap: false, rolldownOptions: { external: /^(?:node:|@opentelemetry\/)/u } } },
 );

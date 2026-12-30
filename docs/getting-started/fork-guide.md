@@ -4,6 +4,9 @@ How to fork Wallow, configure modules, add new functionality, and stay in sync w
 
 ---
 
+[Trace your first inquiry](observability.md) to check a renamed fork with local Grafana
+or connect directly to your existing collector. See the [signal catalog](../development/telemetry-contract.md#signal-catalog-v1) before extending a module.
+
 ## Overview
 
 Wallow is designed as a base platform that teams fork and extend. Each fork becomes an independent product while retaining the ability to pull improvements from the upstream Wallow repository.
@@ -44,7 +47,8 @@ The simplest fork strategy is to **keep all `Wallow.*` namespaces unchanged** an
 1. Set your product name, icon, tagline, landing page and theme in
    [branding.json](https://github.com/bc-solutions-coder/wallow/blob/main/packages/styles/branding.json).
    See [branding settings](configuration.md#branding) for the available keys.
-2. Set the SMTP sender and OpenTelemetry service name in `api/src/Wallow.Api/appsettings.json`.
+2. Set the SMTP sender in `api/src/Wallow.Api/appsettings.json`.
+   Set a distinct `OTEL_SERVICE_NAME` in each server's environment.
    Keep connection secrets in local overrides or deployment settings.
 3. Customize the bootstrap organization, roles and development administrator in `api/seed.json`.
 4. Decide how to handle [upstream changes to configuration](#merge-driver-setup) in each clone.
@@ -153,7 +157,7 @@ Should return nothing.
 | `docker/.env` | `COMPOSE_PROJECT_NAME` |
 | `docker/docker-compose.yml` | Network name, container prefixes |
 | `docker/docker-compose.production.yml` | Image names (`ghcr.io/<org>/<image>`), container names |
-| `api/src/Wallow.Api/appsettings.json` | `OpenTelemetry:ServiceName`, `Smtp:DefaultFromName` |
+| `api/src/Wallow.Api/appsettings.json` | `Smtp:DefaultFromName`, `Logging:NamespacePrefix` |
 | `packages/styles/branding.json` | `appName`, `tagline`, `appIcon` |
 | `api/Directory.Build.props`, `api/Directory.Packages.props` | Any hardcoded product name or assembly prefix |
 | `.github/workflows/*.yml` | Database names, connection strings, deploy paths, image names |
@@ -200,7 +204,7 @@ These components reference `"Wallow"` as a string literal and will **fail silent
 | Component | File | What breaks |
 |-----------|------|-------------|
 | **ModuleEnricher** | `api/src/Wallow.Api/Logging/ModuleEnricher.cs` | Log enrichment stops tagging module names |
-| **OpenTelemetry ServiceName** | `api/src/Wallow.Api/appsettings*.json` → `OpenTelemetry:ServiceName` | Traces/metrics report wrong service name |
+| **OpenTelemetry service** | `OTEL_SERVICE_NAME` in each server environment | Traces/metrics report wrong service name |
 | **Diagnostics ActivitySource** | `api/src/Shared/Wallow.Shared.Kernel/Diagnostics.cs` | Custom traces stop appearing (`new ActivitySource("Wallow")`) |
 | **SMTP DefaultFromName** | `api/src/Wallow.Api/appsettings.json` → `Smtp:DefaultFromName` | Emails show "Wallow" as sender |
 | **branding.json** | `packages/styles/branding.json` → `appName` | React app titles and auth screens show "Wallow" |
@@ -350,7 +354,7 @@ Its **database schema is still migrated**, though: `Wallow.MigrationService` del
 
 ### Module-specific configuration
 
-Each module reads its own configuration section from `appsettings.json`. See the [Configuration Guide](configuration.md) for the sections a fork is most likely to change (`Smtp`, `Storage`, `OpenTelemetry`, etc.); `appsettings.json` itself remains the complete list.
+Each module reads its own configuration section from `appsettings.json`. See the [Configuration Guide](configuration.md) for the sections a fork is most likely to change (`Smtp`, `Storage`, `Logging`, etc.); `appsettings.json` itself remains the complete list.
 
 ### Environment-specific overrides
 
@@ -569,7 +573,7 @@ git push origin feat/my-feature
 
 - [ ] Fork created and cloned
 - [ ] `packages/styles/branding.json` customized with your product identity
-- [ ] SMTP and OpenTelemetry settings configured, connection secrets supplied externally
+- [ ] SMTP configured, distinct `OTEL_SERVICE_NAME` per server, connection secrets supplied externally
 - [ ] `api/seed.json` configured with your bootstrap organization and admin
 - [ ] [Merge driver behavior](#merge-driver-setup) reviewed for this clone
 - [ ] `dotnet build api/Wallow.slnx` succeeds

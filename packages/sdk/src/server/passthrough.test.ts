@@ -2,7 +2,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { type AddressInfo } from "node:net";
 
 import { ClientErrorCode, ErrorCode } from "@bc-solutions-coder/api-errors";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, test, vi } from "vitest";
 
 import { REQUEST_ID_HEADER } from "../request-id";
 
@@ -580,4 +580,34 @@ describe("createApiPassthrough — API target resolution", () => {
 
     expect(fromEnv.apiInternalUrl).toBe("http://wallow-api:8080");
   });
+});
+
+test("discards caller propagation before handing the request to a host transport", async () => {
+  const transport = vi
+    .fn<typeof fetch>()
+    .mockResolvedValue(new Response(null, { status: 302, headers: { location: "/login" } }));
+  const handler = createApiPassthrough({
+    apiInternalUrl: "https://api.example.org",
+    fetch: transport,
+  });
+  const response = await handler.handle(
+    new Request("https://auth.example.org/v1/test", {
+      headers: {
+        traceparent: "untrusted",
+        baggage: "private=1",
+        tracestate: "vendor=forged",
+        cookie: "example=1",
+      },
+    }),
+  );
+  expect(response.status).toBe(302);
+  expect(transport).toHaveBeenCalledWith(
+    "https://api.example.org/v1/test",
+    expect.objectContaining({ redirect: "manual" }),
+  );
+  const headers = new Headers(transport.mock.calls[0]?.[1]?.headers);
+  expect(headers.get("cookie")).toBe("example=1");
+  for (const field of ["traceparent", "tracestate", "baggage"]) {
+    expect(headers.has(field)).toBe(false);
+  }
 });
