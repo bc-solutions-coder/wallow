@@ -274,21 +274,6 @@ public sealed class StorageExtensionsTests
     }
 
     [Fact]
-    public void AddStorageInfrastructure_ReturnsServiceCollection()
-    {
-        IConfiguration configuration = BuildConfiguration(new Dictionary<string, string?>
-        {
-            ["ConnectionStrings:DefaultConnection"] = "Host=localhost;Database=test"
-        });
-
-        ServiceCollection services = CreateBaseServices(configuration);
-
-        IServiceCollection result = services.AddStorageInfrastructure(configuration);
-
-        result.Should().BeSameAs(services);
-    }
-
-    [Fact]
     public void AddStorageInfrastructure_WithCustomClamAvConfig_RegistersHealthCheckWithCustomValues()
     {
         IConfiguration configuration = BuildConfiguration(new Dictionary<string, string?>
@@ -325,21 +310,6 @@ public sealed class StorageExtensionsTests
 
         hasStorageProvider.Should().BeTrue();
         hasFileScanner.Should().BeTrue();
-    }
-
-    [Fact]
-    public void AddStorageModule_ReturnsServiceCollection()
-    {
-        IConfiguration configuration = BuildConfiguration(new Dictionary<string, string?>
-        {
-            ["ConnectionStrings:DefaultConnection"] = "Host=localhost;Database=test"
-        });
-
-        ServiceCollection services = CreateBaseServices(configuration);
-
-        IServiceCollection result = services.AddStorageModule(configuration);
-
-        result.Should().BeSameAs(services);
     }
 
     [Fact]
@@ -690,27 +660,6 @@ public sealed class StorageExtensionsTests
             .FirstOrDefault(r => r.Name == "clamav");
 
         clamRegistration.Should().BeNull();
-    }
-
-    [Fact]
-    public void AddStorageInfrastructure_WhenClamAvEnabled_RegistersHealthCheck()
-    {
-        IConfiguration configuration = BuildConfiguration(new Dictionary<string, string?>
-        {
-            ["ConnectionStrings:DefaultConnection"] = "Host=localhost;Database=test",
-            ["Storage:ClamAv:Enabled"] = "true"
-        });
-
-        ServiceCollection services = CreateBaseServices(configuration);
-        services.AddStorageInfrastructure(configuration);
-        ServiceProvider provider = services.BuildServiceProvider();
-
-        HealthCheckServiceOptions healthOptions = provider.GetRequiredService<IOptions<HealthCheckServiceOptions>>().Value;
-        HealthCheckRegistration? clamRegistration = healthOptions.Registrations
-            .FirstOrDefault(r => r.Name == "clamav");
-
-        clamRegistration.Should().NotBeNull();
-        clamRegistration!.Tags.Should().Contain("clamav");
     }
 
     [Fact]

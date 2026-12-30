@@ -291,96 +291,32 @@ modelBuilder.HasDefaultSchema(NotificationsModule.Schema);
 
 ### Connection String Configuration
 
-**appsettings.Development.json:**
-```json
-{
-  "ConnectionStrings": {
-    "DefaultConnection": "Host=localhost;Port=5432;Database=wallow;Username=wallow;Password=wallow;SSL Mode=Disable",
-    "Redis": "localhost:6379,password=WallowValkey123!,abortConnect=false"
-  }
-}
-```
+See [connection strings](../getting-started/configuration.md#connection-strings)
+for the API settings. Leave the optional read replica empty in development to
+route reads to the same database as writes.
 
 ### EF Core Migrations
 
-Create migrations per module:
-
-```bash
-# Create a new migration
-dotnet ef migrations add MigrationName \
-    --project api/src/Modules/Notifications/Wallow.Notifications.Infrastructure \
-    --startup-project api/src/Wallow.Api \
-    --context NotificationsDbContext
-
-# Apply migrations
-dotnet ef database update \
-    --project api/src/Modules/Notifications/Wallow.Notifications.Infrastructure \
-    --startup-project api/src/Wallow.Api \
-    --context NotificationsDbContext
-```
-
-Migrations do **not** run when the API starts, and modules have no startup hook to migrate from —
-the per-module `Initialize{Module}ModuleAsync` methods were all no-ops and have been deleted.
-
-Migrations are applied by the separate `Wallow.MigrationService` worker
-(`api/src/Wallow.MigrationService/`), which migrates every module DbContext and then exits.
-Under Aspire (`pnpm backend`) it runs as the `wallow-migrations` resource and both the seeder
-and the API wait for it to complete; in Docker it is the `wallow-migrations` service that app
-services depend on with `condition: service_completed_successfully`.
-
-The single exception is the **`Testing`** environment, where
-`InitializeWallowModulesAsync` in `api/src/Wallow.Api/WallowModules.cs` migrates inline
-because the test factory spins up a fresh Postgres container and the migration service is not
-available:
-
-```csharp
-if (app.Environment.IsEnvironment("Testing"))
-{
-    await RunTestMigrationsAsync(app.Services, enabledModules);
-}
-```
-
-`enabledModules` is the exact set `AddWallowModules` registered, so the inline path migrates each
-enabled module's `DbContextTypes` plus the two host-owned auditing contexts — a new module needs no
-line added here.
-
-See [Database Migrations](database-migrations.md) for the full picture.
+Use [database migrations](database-migrations.md) to create and apply changes.
+The normal API host expects the schema to be ready. Aspire runs the worker before
+seeding. Manual Compose users run it themselves. Only the `Testing` environment
+migrates inline for Testcontainers.
 
 ## Local Development Setup
 
-### Docker Infrastructure
-
-Start required services:
-
-```bash
-pnpm backend:infra          # = cd docker && docker compose up -d
-```
-
-`docker/docker-compose.yml` defines eight services. Seven start by default:
-
-- **PostgreSQL 18** on port 5432
-- **Valkey** (Redis-compatible) on port 6379
-- **GarageHQ** (S3-compatible) on port 3900, admin API on 3903
-- **Mailpit** on ports 1025 (SMTP) / 8025 (web UI)
-- **Grafana LGTM** on port 3001
-- **Grafana Alloy** (OTLP collector) on 4317 (gRPC) / 4318 (HTTP)
-- **Docs site** (the built DocFX site behind nginx) on port 5004
-
-The eighth, **ClamAV** on port 3310, sits behind the `clamav` Compose profile — start it with
-`cd docker && docker compose --profile clamav up -d`.
+Choose a [local setup](../getting-started/developer-guide.md#getting-started).
+For Aspire, look up the PostgreSQL endpoint and credentials in the dashboard.
+For manual Compose, use the local values from `docker/.env`.
 
 ### Database Access
 
+In manual Compose, open psql using the container's configured user and database.
+
 ```bash
-# Connect via psql
-docker exec -it wallow-postgres psql -U wallow -d wallow
-
-# List schemas
-\dn
-
-# List tables in a schema
-\dt notifications.*
+docker compose -f docker/docker-compose.yml exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 ```
+
+At the psql prompt, use `\dn` to list schemas or `\dt notifications.*` to list tables in a schema.
 
 ## Best Practices
 
@@ -459,19 +395,7 @@ api/src/Modules/{Module}/
 
 ### Common Commands
 
-```bash
-# Run tests
-./scripts/run-tests.sh
-
-# Create migration
-dotnet ef migrations add MigrationName \
-    --project api/src/Modules/{Module}/Wallow.{Module}.Infrastructure \
-    --startup-project api/src/Wallow.Api \
-    --context {Module}DbContext
-
-# Start database
-cd docker && docker compose up -d postgres
-
-# View logs
-docker logs -f wallow-postgres
-```
+- [Start local services and prepare the database](../getting-started/developer-guide.md#getting-started)
+- [Create and apply migrations](database-migrations.md)
+- [Inspect PostgreSQL and Valkey](../operations/troubleshooting.md#1-infrastructure-issues)
+- [Select a test suite](testing.md#test-tiers)

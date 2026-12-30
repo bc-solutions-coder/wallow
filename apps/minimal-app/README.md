@@ -39,11 +39,9 @@ acceptance suite, `apps/wallow-web/e2e-cross-app/external-origin-login.spec.ts`.
 
 ## Run it against the local stack
 
-All commands from the repo root. Node 24 (`.nvmrc`), pnpm via `packageManager`.
+1. Follow [local setup](../../docs/getting-started/developer-guide.md#getting-started)
+   to run Web, Auth and the API. Verify sign-in before adding the external app.
 
-1. **Start the backend** — `pnpm backend` (Aspire; the API — which is also the
-   OIDC issuer — on `http://localhost:5001` per the README's Local Services
-   table).
 2. **Register a client**: in wallow-web, under your organization's Clients,
    register a client with redirect URI `http://localhost:3010/bff/callback` and
    post-logout redirect URI `http://localhost:3010/`. Copy the one-time reveal's
@@ -53,10 +51,11 @@ All commands from the repo root. Node 24 (`.nvmrc`), pnpm via `packageManager`.
    `COOKIE_SECURE=false` (plain-http localhost only). Optionally register a
    service account too and fill the `OIDC_SERVICE_*` trio to enable
    `POST /contact`.
+   For a single-process demo, omit `REDIS_URL` or set it to the authenticated
+   Valkey endpoint for your [local mode](../../docs/getting-started/developer-guide.md#local-services).
 4. **Boot it**:
 
    ```bash
-   pnpm install
    pnpm --filter @bc-solutions-coder/example-minimal-app dev   # http://localhost:3010
    ```
 

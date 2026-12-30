@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using AwesomeAssertions;
@@ -56,9 +57,23 @@ public sealed class AppHostEnvironmentWiringTests : IClassFixture<AppHostFixture
             .Be($"{ApiBinding}/.well-known/openid-configuration");
         env.Should().ContainKey("OIDC_CLIENT_ID").WhoseValue.Should().Be("wallow-web-client");
         env.Should().ContainKey("OIDC_CLIENT_SECRET").WhoseValue.Should().Be("wallow-web-secret");
-        env.Should().ContainKey("OIDC_REDIRECT_URI").WhoseValue.Should().Be("http://localhost:3000/bff/callback");
-        env.Should().ContainKey("OIDC_POST_LOGOUT_REDIRECT_URI").WhoseValue.Should().Be("http://localhost:3000");
         env.Should().ContainKey("BFF_API_BASE_URL").WhoseValue.Should().Be(ApiBinding);
+    }
+
+    [Fact]
+    public async Task WallowWeb_RedirectsMatchSeededClientExactly()
+    {
+        Dictionary<string, string> env = await GetEnvironmentAsync(WebResourceName);
+        string path = Path.Combine(_fixture.Builder.AppHostDirectory, "..", "..", "seed.json");
+        string json = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
+        using JsonDocument seed = JsonDocument.Parse(json);
+        JsonElement client = seed.RootElement.GetProperty("clients").EnumerateArray()
+            .Single(entry => entry.GetProperty("clientId").GetString() == env["OIDC_CLIENT_ID"]);
+
+        client.GetProperty("redirectUris").EnumerateArray().Select(uri => uri.GetString())
+            .Should().Contain(env["OIDC_REDIRECT_URI"]);
+        client.GetProperty("postLogoutRedirectUris").EnumerateArray().Select(uri => uri.GetString())
+            .Should().Contain(env["OIDC_POST_LOGOUT_REDIRECT_URI"]);
     }
 
     [Fact]

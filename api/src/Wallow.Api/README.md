@@ -75,42 +75,10 @@ Hangfire handles scheduled and recurring background jobs. The API provides a das
 
 ## Getting Started
 
-### Prerequisites
-- .NET 11 SDK
-- Node 24 + pnpm (the repo-root scripts below are pnpm scripts)
-- Docker and Docker Compose (for infrastructure)
+Follow the [developer guide](../../../docs/getting-started/developer-guide.md#getting-started)
+to start the stack, or [run the API separately](../../../docs/getting-started/developer-guide.md#manual-compose)
+after migrations and seeding. See [local services](../../../docs/getting-started/developer-guide.md#local-services)
+for addresses and [backend checks](../../AGENTS.md#checks) for tests.
 
-### 1. Run everything via the Aspire host
-
-`Wallow.AppHost` (`api/src/Wallow.AppHost/Program.cs`) is the documented entrypoint — it
-orchestrates the API, the frontends, the migration and seeder services, and the infrastructure
-containers:
-
-```bash
-pnpm backend
-```
-
-### 2. Or: infrastructure and the API separately
-
-```bash
-pnpm backend:infra          # docker compose up -d; pnpm backend:infra:down to stop
-dotnet run --project api/src/Wallow.Api
-```
-
-`docker/docker-compose.yml` defines eight services: `postgres`, `valkey` (Redis-compatible),
-`garage` (S3), `mailpit`, `clamav`, `alloy`, `grafana-lgtm` (Grafana on host port 3001), and
-`docs` (the DocFX site on host port 5004).
-
-The API starts on **http://localhost:5001** with:
-- **API Documentation**: http://localhost:5001/scalar (dev only)
-- **Health Checks**: `/health`, `/health/ready`, `/health/live`, `/health/startup`
-- **Background Jobs**: http://localhost:5001/hangfire
-- **Real-time Hub**: ws://localhost:5001/hubs/realtime
-- **SSE**: http://localhost:5001/events
-
-### 3. Run Tests
-
-```bash
-./scripts/run-tests.sh
-./scripts/run-tests.sh api
-```
+The host exposes health checks at `/health`, `/health/ready`, `/health/live` and
+`/health/startup`, the real-time hub at `/hubs/realtime` and server-sent events at `/events`.

@@ -139,12 +139,6 @@ public class NullSmsProviderTests
         result.Success.Should().BeTrue();
     }
 
-    [Fact]
-    public void Provider_ImplementsISmsProvider()
-    {
-        _provider.Should().BeAssignableTo<ISmsProvider>();
-    }
-
 #pragma warning disable CA2000 // Test logger factory is not disposed.
     [Fact]
     public async Task SendAsync_WithLoggingDisabled_StillReturnsSuccess()

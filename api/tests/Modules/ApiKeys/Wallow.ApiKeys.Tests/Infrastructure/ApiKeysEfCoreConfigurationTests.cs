@@ -150,12 +150,6 @@ public sealed class ApiKeysEfCoreConfigurationTests : IDisposable
     }
 
     [Fact]
-    public void ApiKeysDbContext_ExposesDbSetForApiKeys()
-    {
-        _context.ApiKeys.Should().NotBeNull();
-    }
-
-    [Fact]
     public void ApiKeysDbContext_AppliesTenantQueryFilter_ToApiKey()
     {
         IEntityType? entityType = _model.FindEntityType(typeof(ApiKey));

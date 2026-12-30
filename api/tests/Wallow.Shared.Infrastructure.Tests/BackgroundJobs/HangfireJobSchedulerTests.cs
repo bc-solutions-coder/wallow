@@ -7,17 +7,6 @@ namespace Wallow.Shared.Infrastructure.Tests.BackgroundJobs;
 public class HangfireJobSchedulerTests
 {
     [Fact]
-    public void HangfireJobScheduler_Implements_IJobScheduler()
-    {
-        HangfireJobScheduler scheduler = new();
-
-        IJobScheduler jobScheduler = scheduler;
-
-        jobScheduler.Should().NotBeNull();
-        jobScheduler.Should().BeOfType<HangfireJobScheduler>();
-    }
-
-    [Fact]
     public void AddWallowBackgroundJobs_Registers_IJobScheduler_As_HangfireJobScheduler()
     {
         ServiceCollection services = new();

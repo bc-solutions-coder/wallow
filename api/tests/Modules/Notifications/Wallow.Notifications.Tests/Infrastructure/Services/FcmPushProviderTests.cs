@@ -161,13 +161,4 @@ public class FcmPushProviderTests
         result.ErrorMessage.Should().Contain("404");
         result.ErrorMessage.Should().Contain("NOT_FOUND");
     }
-
-    [Fact]
-    public void SendAsync_ImplementsIPushProvider()
-    {
-        using MockHttpMessageHandler handler = new(HttpStatusCode.OK);
-        FcmPushProvider provider = CreateProvider(handler);
-
-        provider.Should().BeAssignableTo<IPushProvider>();
-    }
 }

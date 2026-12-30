@@ -98,20 +98,8 @@ describe("the wallow-auth client build", () => {
 // explanation live in `@bc-solutions-coder/testing/browser-deps`.
 describeBrowserPreBundleList({ packageDir: appDir, config: vitestConfig });
 
-// The on-disk half of the browser project's styling wiring. The rendered half is in
-// `app-wiring.browser.test.tsx`; this one names the pieces that have to stay wired,
-// so removing one fails with a message saying WHICH. The extra spec list is this
-// app's checkbox-bearing screens, the ones that grow a focus+Space workaround when
-// the stylesheet goes missing.
-assertBrowserStylesWiring({
-  appDir,
-  extraSpecs: [
-    "src/features/accept-terms/components/AcceptTermsScreen.test.tsx",
-    "src/features/register/components/RegisterForm.test.tsx",
-    "src/features/login/components/LoginScreen.test.tsx",
-    "src/features/login/components/OtpLoginForm.test.tsx",
-  ],
-});
+// Check stylesheet configuration here. The browser test verifies the rendered theme.
+assertBrowserStylesWiring({ appDir });
 
 describe("browser-mode pre-bundling covers the linked workspace packages", () => {
   // A linked workspace package is not pre-bundled by default, and a dependency

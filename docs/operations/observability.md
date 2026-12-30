@@ -398,34 +398,16 @@ that activity sources produce non-null spans), under both the default and a conf
 
 ### Starting the Observability Stack
 
-The Grafana LGTM container provides a complete observability backend:
-
-```bash
-cd docker
-docker compose up -d grafana-lgtm
-```
-
-This starts the Grafana LGTM container. The full observability stack also requires the Alloy collector (`alloy` service), which starts automatically as a dependency.
-
-- **Grafana** on http://localhost:3001 (password from `GF_ADMIN_PASSWORD` in `docker/.env`)
-- **OTLP gRPC receiver** on port 4317 (via Alloy)
-- **OTLP HTTP receiver** on port 4318 (via Alloy)
-- **Loki** for logs
-- **Tempo** for traces
-- **Prometheus** for metrics
-
-### Configuration for Local Development
-
-OpenTelemetry is already enabled in `appsettings.Development.json` with endpoints pointing to `localhost:4317` (gRPC) and `localhost:4318` (HTTP). No additional configuration is needed.
+Use the [developer guide](../getting-started/developer-guide.md#optional-telemetry)
+to start Alloy and Grafana for your local mode. Check [local services](../getting-started/developer-guide.md#local-services)
+for the receivers and sign-in details. The Node log exporter sends HTTP requests
+to Alloy. For the API, check the active OTLP environment settings before assuming
+it exports traces to the same collector.
 
 ### Accessing Grafana
 
-1. Open http://localhost:3001
-2. Login with the password from `docker/.env` (`GF_ADMIN_PASSWORD`)
-3. Navigate to **Explore** to query data sources:
-   - **Loki** - Log queries using LogQL
-   - **Tempo** - Trace searches by trace ID or service
-   - **Prometheus** - Metric queries using PromQL
+Open **Explore** in Grafana. Select Loki for logs, Tempo for traces or Prometheus
+for metrics.
 
 ### Pre-configured Dashboards
 

@@ -21,166 +21,51 @@ This guide helps you diagnose and resolve common issues when developing with Wal
 
 ### Docker Containers Not Starting
 
-#### Symptom
-```
-docker compose up -d
-# Containers exit immediately or show "Restarting" status
-```
+First identify your [local mode](../getting-started/developer-guide.md#getting-started).
+For Aspire, open the dashboard link printed by AppHost. Check the first failing
+resource and its logs, including the exit codes for migrations and seeding.
+Compose commands only inspect the Compose project.
 
-#### Diagnosis
+For manual Compose, run the following from the repository root.
+
 ```bash
-# Check container status
-cd docker && docker compose ps
-
-# View logs for specific container
-docker compose logs postgres
-docker compose logs valkey
-```
-
-#### Common Causes and Solutions
-
-**Port already in use:**
-```
-Error: bind: address already in use
-```
-```bash
-# Find process using the port (e.g., 5432)
-lsof -i :5432
-
-# Kill the process or stop the conflicting service
-kill -9 <PID>
-
-# Or change the port in docker-compose.yml
-```
-
-**Volume permission issues:**
-```bash
-# Reset volumes (WARNING: deletes all data)
-cd docker && docker compose down -v
-docker compose up -d
-```
-
-**Out of disk space:**
-```bash
-# Check Docker disk usage
+docker compose -f docker/docker-compose.yml ps -a
+docker compose -f docker/docker-compose.yml logs --tail 60 postgres valkey garage
 docker system df
-
-# Clean up unused resources
-docker system prune -a --volumes
 ```
 
-**Environment file missing:**
-```bash
-# Create .env file from example
-cp docker/.env.example docker/.env
-```
+- **Port in use.** Check the [service matrix](../getting-started/developer-guide.md#local-services)
+  and [stop the other stack](../getting-started/developer-guide.md#stop-or-switch).
+  For example, `lsof -i :1025` identifies the SMTP listener on systems with `lsof`.
+- **Missing variables.** Follow [manual Compose](../getting-started/developer-guide.md#manual-compose)
+  to check `docker/.env`. The Grafana password is required at Compose configuration time.
+- **Volume permissions or disk space.** Inspect the failing service's logs and
+  the space used by Docker. Preserve data you need before changing storage.
 
 ### PostgreSQL Connection Failures
 
-#### Symptom
-```
-Npgsql.NpgsqlException: Failed to connect to 127.0.0.1:5432
-  ---> System.Net.Sockets.SocketException: Connection refused
-```
+For Compose, check whether the database accepts connections from inside the container.
 
-#### Diagnosis
 ```bash
-# Check if PostgreSQL container is running
-docker compose ps postgres
-
-# Test connectivity
-docker exec wallow-postgres pg_isready -U wallow
-
-# Check logs
-docker compose logs postgres
+docker compose -f docker/docker-compose.yml exec postgres sh -c 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 ```
 
-#### Solutions
-
-**Container not running:**
-```bash
-cd docker && docker compose up -d postgres
-```
-
-**Wrong connection string:**
-Check `appsettings.Development.json` or environment variables:
-```json
-{
-  "ConnectionStrings": {
-    "DefaultConnection": "Host=localhost;Port=5432;Database=wallow;Username=wallow;Password=wallow"
-  }
-}
-```
-
-**Database not initialized:**
-```bash
-# Recreate with init scripts
-cd docker && docker compose down -v
-docker compose up -d postgres
-```
-
-**PostgreSQL not accepting connections:**
-```
-FATAL: no pg_hba.conf entry for host
-```
-Check that the database user has proper permissions. Module schemas are **not** created by the API
-on startup — `Wallow.MigrationService` applies them, and the API only migrates inline in the
-`Testing` environment, where Testcontainers hands it an empty database. Under Aspire
-(`pnpm backend`), in the e2e stack and in production, the migration service runs to completion
-first and everything else waits on it.
+If it is ready, compare the host, database and credentials in the worker and API
+environment with the values used to initialize the database. Editing `POSTGRES_PASSWORD`
+doesn't change the password in an existing database. If only queries fail, check
+`ConnectionStrings__ReadReplicaConnection`. Leave it empty to read from the primary.
 
 ### Valkey/Redis Connection Problems
 
-#### Symptom
-```
-StackExchange.Redis.RedisConnectionException: It was not possible to connect to the redis server(s)
-```
+For Compose, check for a `PONG` response with the container's configured credentials.
 
-#### Diagnosis
 ```bash
-# Check Valkey container
-docker compose ps valkey
-
-# Test connectivity
-docker exec wallow-valkey valkey-cli ping
-# Should return: PONG
-
-# Check logs
-docker compose logs valkey
+docker compose -f docker/docker-compose.yml exec valkey valkey-cli ping
 ```
 
-#### Solutions
-
-**Container not running:**
-```bash
-cd docker && docker compose up -d valkey
-```
-
-**Wrong connection string:** the dev stack's Valkey requires a password, so a bare `localhost:6379`
-authenticates as nobody and the connection is refused. `appsettings.Development.json` ships the
-working value:
-```json
-{
-  "ConnectionStrings": {
-    "Redis": "localhost:6379,password=WallowValkey123!,abortConnect=false"
-  }
-}
-```
-
-**Memory limit exceeded:**
-```bash
-# Check memory usage
-docker exec wallow-valkey valkey-cli info memory
-
-# Clear cache if needed
-docker exec wallow-valkey valkey-cli FLUSHALL
-```
-
-**TLS/SSL configuration issues:**
-For production with TLS:
-```
-"Redis": "localhost:6379,ssl=true,abortConnect=false"
-```
+Check `ConnectionStrings__Redis` for the API and `REDIS_URL` for Web against the
+same Valkey instance. See [manual setup](../getting-started/developer-guide.md#manual-compose)
+for the different formats. Aspire supplies both automatically.
 
 ### API Returns 503 for Everything (First-Run Setup Mode)
 
@@ -382,16 +267,11 @@ dotnet ef database update \
   --context IdentityDbContext
 ```
 
-**Migration history mismatch:**
-```bash
-# Reset database (WARNING: deletes all data)
-cd docker && docker compose down -v
-docker compose up -d postgres
-
-# Reapply every module's migrations. The API does NOT do this on startup —
-# starting it against the empty database just fails differently.
-dotnet run --project api/src/Wallow.MigrationService
-```
+**Migration history mismatch.** Check the database and migration history against
+[the migration guide](../development/database-migrations.md). If you need a fresh
+local database, use a separate disposable Compose project and follow
+[manual setup](../getting-started/developer-guide.md#manual-compose).
+Stop the first project to release its ports.
 
 **Conflicting migration:**
 ```
@@ -1025,10 +905,8 @@ docker exec wallow-valkey valkey-cli ping
 docker logs wallow-api --tail=100 -f
 ```
 
-**Reset everything:**
-```bash
-cd docker && docker compose down -v && docker compose up -d
-```
+See [stop or switch](../getting-started/developer-guide.md#stop-or-switch) to stop
+local services without deleting your Compose volumes.
 
 ---
 

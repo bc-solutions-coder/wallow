@@ -15,7 +15,7 @@ to `main` are expected.*
 [![CI](https://github.com/bc-solutions-coder/wallow/actions/workflows/ci.yml/badge.svg)](https://github.com/bc-solutions-coder/wallow/actions/workflows/ci.yml)
 [![.NET](https://img.shields.io/badge/.NET-11.0-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![License](https://img.shields.io/badge/license-Apache_2.0-green.svg)](LICENSE)
+[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 </div>
 
@@ -36,12 +36,9 @@ One repo, two toolchains:
 - **`apps/` + `packages/`** are a pnpm workspace: a TypeScript SDK for same-origin OIDC (the
   BFF pattern), a shared component catalog, and three TanStack Start frontends.
 
-Forks stay mergeable. `.gitattributes` merge drivers protect fork-owned config when you pull
-upstream improvements, and rebranding is a single file, `packages/styles/branding.json`. No
-source changes needed.
-
-New here? Start with the [fork guide](docs/getting-started/fork-guide.md) or the
-[developer guide](docs/getting-started/developer-guide.md).
+Customize the [branding settings](packages/styles/branding.json) for your fork.
+Review [merge driver behavior](docs/getting-started/fork-guide.md#merge-driver-setup)
+when syncing configuration with upstream.
 
 ## Repository layout
 
@@ -56,23 +53,13 @@ New here? Start with the [fork guide](docs/getting-started/fork-guide.md) or the
 
 ## Quick start
 
-You need the [.NET 11 SDK](https://dotnet.microsoft.com/download),
-[Docker](https://www.docker.com/get-started), and [Node 24](https://nodejs.org/) with pnpm
-(versions pinned in `.nvmrc` and `package.json`).
+Follow the [developer guide](docs/getting-started/developer-guide.md#getting-started)
+to install dependencies and start Wallow with Aspire. It launches the API and both
+React apps in one command. If you want to run processes individually, choose
+[manual Compose](docs/getting-started/developer-guide.md#manual-compose) instead.
 
-```bash
-pnpm install                              # workspace dependencies
-pnpm backend:infra                        # Postgres, Valkey, GarageHQ, Mailpit, Grafana
-pnpm backend                              # Aspire AppHost: API + both React apps + migration + seeder
-```
-
-That's the whole stack. To run pieces individually:
-
-```bash
-dotnet run --project api/src/Wallow.Api                       # API   → http://localhost:5001
-pnpm --filter @bc-solutions-coder/wallow-web dev              # Web   → http://localhost:3000
-pnpm --filter @bc-solutions-coder/wallow-auth dev             # Auth  → http://localhost:3002
-```
+See [local services](docs/getting-started/developer-guide.md#local-services) for ports,
+the development account and how to check your first sign-in.
 
 ## Testing and quality gates
 
@@ -87,22 +74,6 @@ Backend detail (tiers, coverage, the integration category) is in
 [`api/README.md`](api/README.md); the full picture is in the
 [testing guide](docs/development/testing.md).
 
-## Local services
-
-| Service | URL |
-|---------|-----|
-| API | http://localhost:5001 |
-| API docs (Scalar) | http://localhost:5001/scalar/v1 |
-| Web (TanStack) | http://localhost:3000 |
-| Auth (TanStack) | http://localhost:3002 |
-| Minimal app | http://localhost:3010 |
-| Docs | http://localhost:5004 |
-| Mailpit | http://localhost:8025 |
-| GarageHQ (S3) | http://localhost:3900 |
-| Grafana | http://localhost:3001 |
-
-See [configuration](docs/getting-started/configuration.md) for credentials and the
-[developer guide](docs/getting-started/developer-guide.md) for local services.
 
 ## Documentation
 
@@ -127,4 +98,4 @@ See [configuration](docs/getting-started/configuration.md) for credentials and t
 
 ## License
 
-[Apache 2.0](LICENSE)
+[MIT License](LICENSE)

@@ -188,11 +188,10 @@ issuer on the API's published port. The Web container reads discovery at
 
 ## Run locally
 
-After `pnpm install`, use `pnpm backend` from the repository root. Aspire starts
-Web on port 3000, Auth on 3002 and the API on 5001. It sets the public issuer
-to `http://localhost:3002` and fetches discovery directly from the API. For
-manual startup, see the [AppHost settings](../../api/src/Wallow.AppHost/Program.cs).
-Keep `COOKIE_SECURE=false` limited to local HTTP development.
+Follow the [developer guide](../../docs/getting-started/developer-guide.md#getting-started)
+to run Web and Auth with Aspire. For an API you started separately, use the
+[manual frontend settings](../../docs/getting-started/developer-guide.md#start-the-frontends).
+See [frontend setup](../../docs/development/frontend-setup.md#running-locally) for the production build.
 
 ## E2E
 
