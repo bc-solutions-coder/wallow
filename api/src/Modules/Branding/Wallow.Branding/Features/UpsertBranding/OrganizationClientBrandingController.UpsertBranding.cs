@@ -98,8 +98,15 @@ public partial class OrganizationClientBrandingController
         string? logoStorageKey = null;
         if (logo is not null)
         {
-            string safeFileName = $"{Guid.NewGuid():N}{Path.GetExtension(Path.GetFileName(logo.FileName))}";
-            logoStorageKey = $"client-logos/{clientId}/{safeFileName}";
+            // Derive storage paths from the owned application and validated image format.
+            string extension = logo.ContentType switch
+            {
+                "image/png" => ".png",
+                "image/jpeg" => ".jpg",
+                "image/webp" => ".webp",
+                _ => throw new InvalidOperationException("Unsupported logo format.")
+            };
+            logoStorageKey = $"client-logos/{Uri.EscapeDataString(client.ClientId)}/{Guid.NewGuid():N}{extension}";
         }
 
         ClientBranding? existing = await repository.GetByClientIdAsync(clientId, ct);

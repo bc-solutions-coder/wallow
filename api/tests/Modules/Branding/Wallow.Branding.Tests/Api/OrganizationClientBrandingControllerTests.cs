@@ -429,14 +429,16 @@ public sealed class OrganizationClientBrandingControllerTests
         await _storageProvider.DidNotReceive().DeleteAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
-    [Fact]
-    public async Task UpsertBranding_WithANewLogo_ReplacesTheStoredObject()
+    [Theory]
+    [InlineData("logo.png")]
+    [InlineData("image.untrusted")]
+    public async Task UpsertBranding_WithANewLogo_ReplacesTheStoredObject(string fileName)
     {
         ClientBranding existing = ClientBranding.Create(ClientId, "Old Name", logoStorageKey: "client-logos/acme-portal/old.png");
         _repository.GetByClientIdAsync(ClientId, Arg.Any<CancellationToken>()).Returns(existing);
         _repository.SaveChangesAndPublishAsync(Arg.Any<IIntegrationEvent>(), Arg.Any<CancellationToken>())
             .Returns(existing.LogoStorageKey);
-        FormFile logo = FormFile(PngBytes(), "logo.png", "image/png");
+        FormFile logo = FormFile(PngBytes(), fileName, "image/png");
 
         await _sut.UpsertBranding(_orgId, ClientId, Request(), logo, CancellationToken.None);
 
@@ -446,7 +448,7 @@ public sealed class OrganizationClientBrandingControllerTests
             Arg.Is<string>(k => k.StartsWith("client-logos/acme-portal/", StringComparison.Ordinal)),
             "image/png",
             Arg.Any<CancellationToken>());
-        existing.LogoStorageKey.Should().StartWith("client-logos/acme-portal/").And.NotBe("client-logos/acme-portal/old.png");
+        existing.LogoStorageKey.Should().StartWith("client-logos/acme-portal/").And.EndWith(".png").And.NotBe("client-logos/acme-portal/old.png");
     }
 
 

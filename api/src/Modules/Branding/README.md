@@ -82,6 +82,9 @@ serializes logo changes by client ID so the writer can identify the key it actua
 Uploads and deletions run outside that lock. After commit, Branding evicts the cache entry
 before deleting the displaced object. Deleting a logo clears the stored key first.
 
+Logo keys use the registered application ID and the extension of the validated image format.
+The name submitted by the browser does not determine any part of the storage path.
+
 If the commit acknowledgement is lost, Branding waits for any pending logo transaction
 and reads the current key from the primary database. If that check also fails, both objects
 stay in storage. Unused keys get two bounded delete attempts. Persistent failures are logged
