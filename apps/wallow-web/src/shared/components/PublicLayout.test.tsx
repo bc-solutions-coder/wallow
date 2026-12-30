@@ -35,7 +35,7 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
 /**
  * The public chrome wraps its children in a navbar (home/logo link to "/",
  * Features/Docs/GitHub links, a "Get Started" CTA into the BFF login) and a
- * footer (Apache 2.0 notice, GitHub + Docs links), so the marketing page is reachable
+ * footer (MIT license notice, GitHub + Docs links), so the marketing page is reachable
  * and navigable. Testids take the `public-` page prefix.
  */
 describe("PublicLayout", () => {
@@ -71,10 +71,10 @@ describe("PublicLayout", () => {
     await expect.element(cta).toHaveAttribute("href", getStartedHref);
   });
 
-  it("renders a footer with the Apache 2.0 license notice and GitHub/Docs links", async () => {
+  it("renders a footer with the MIT license notice and GitHub/Docs links", async () => {
     await render(<PublicLayout />);
     const footer = page.getByTestId("public-footer");
-    await expect.element(footer).toMatchTextContent("Apache 2.0 Licensed");
+    await expect.element(footer).toMatchTextContent("MIT License");
     await expect.element(page.getByTestId("public-footer-github")).toBeInTheDocument();
     await expect.element(page.getByTestId("public-footer-docs")).toBeInTheDocument();
   });

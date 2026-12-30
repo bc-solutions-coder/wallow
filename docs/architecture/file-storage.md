@@ -97,14 +97,9 @@ Virus scanning is optional and disabled by default. When enabled, uploaded files
 }
 ```
 
-To run ClamAV locally, start it with the `clamav` Docker Compose profile:
-
-```bash
-cd docker && docker compose --profile clamav up -d
-```
-
-This one stays a raw Compose command. `pnpm backend:infra` brings up the default infrastructure
-services only — there is no pnpm wrapper that passes the `clamav` profile.
+Aspire starts ClamAV locally. With manual Compose, enable the
+[optional profile](../getting-started/developer-guide.md#manual-compose).
+The API's scanner setting is independent of the container.
 
 When ClamAV is enabled, a health check is registered that verifies TCP connectivity to the ClamAV daemon. The scanning logic lives in `api/src/Modules/Storage/Wallow.Storage.Infrastructure/Scanning/ClamAvFileScanner.cs`, with `NoOpFileScanner` as the fallback at `api/src/Modules/Storage/Wallow.Storage.Infrastructure/Scanning/NoOpFileScanner.cs`.
 

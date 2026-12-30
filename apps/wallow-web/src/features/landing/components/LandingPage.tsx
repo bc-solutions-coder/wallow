@@ -20,9 +20,8 @@ interface Step {
   command: string;
 }
 
-const dotnetVersion = ".NET 11";
 const techBadges: readonly string[] = [
-  dotnetVersion,
+  ".NET 11",
   "React",
   "PostgreSQL",
   "Wolverine",
@@ -64,9 +63,8 @@ const features: readonly Feature[] = [
 ];
 
 const steps: readonly Step[] = [
-  { title: "Install dependencies", command: "pnpm install" },
-  { title: "Start infrastructure", command: "pnpm backend:infra" },
-  { title: "Run the stack", command: "pnpm backend" },
+  { title: "Install dependencies", command: "pnpm install --frozen-lockfile" },
+  { title: "Start with Aspire", command: "pnpm backend" },
 ];
 
 /**
@@ -218,10 +216,9 @@ function QuickStartStep(props: { position: number; title: string; command: strin
   );
 }
 
-/** The three steps, laid out in a row. */
 function StepsGrid() {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
       {steps.map((step: Step, index: number) => (
         <QuickStartStep
           key={step.title}
@@ -234,18 +231,31 @@ function StepsGrid() {
   );
 }
 
+function SetupInstructions() {
+  const { docsUrl } = forkLinks();
+  const base = docsUrl.endsWith("/") ? docsUrl : `${docsUrl}/`;
+  const guide = new URL("getting-started/developer-guide.html", base).href;
+
+  return (
+    <Text as="p" color="onSidebar" className="mb-12">
+      Check the prerequisites in the{" "}
+      <a className="underline underline-offset-4" href={guide}>
+        developer guide
+      </a>
+      , then run these commands from the repository root.
+    </Text>
+  );
+}
+
 /** The inverted quick-start band closing the page. */
 function StepsBand() {
   return (
     <section className="bg-sidebar text-sidebar-foreground py-20 px-public">
       <div className="max-w-4xl mx-auto text-center">
         <Text as="h2" variant="title" color="onSidebar" className="mb-4">
-          Get running in minutes
+          Run {forkBranding.appName} locally
         </Text>
-        <Text as="p" color="onSidebar" className="mb-12">
-          Install the {dotnetVersion} SDK, Docker, Node 24 and pnpm. Run these commands from the
-          root of your cloned repository.
-        </Text>
+        <SetupInstructions />
         <StepsGrid />
       </div>
     </section>

@@ -73,19 +73,11 @@ only UIs.
 
 ## Running
 
-From the repository root, run `pnpm backend` to start the API and both React apps
-through Aspire. Aspire runs migrations and seeding before the API.
-
-To run the API separately, start the infrastructure and prepare the local database first.
-
-```bash
-pnpm backend:infra
-dotnet run --project api/src/Wallow.MigrationService
-dotnet run --project api/src/Wallow.SeederService   # reads api/seed.json by default
-dotnet run --project api/src/Wallow.Api             # http://localhost:5001
-```
-
+Use the [developer guide](../docs/getting-started/developer-guide.md#getting-started)
+for Aspire or [manual Compose](../docs/getting-started/developer-guide.md#manual-compose)
+to debug the API separately. Both paths prepare the database before starting the API.
 Only the `Testing` environment applies migrations inside the API.
+
 See [database migrations](../docs/development/database-migrations.md) and
 [backend checks](AGENTS.md#checks).
 

@@ -83,33 +83,31 @@ The five specs share `playwright.cross-app.config.ts` and require an external st
   reaches. `bff-example` exists only in `docker/docker-compose.test.yml`, so this spec needs the
   containerised stack specifically; Aspire has no equivalent service.
 
-Supply that stack one of two ways:
+For the complete suite, use the [disposable runner](#one-command-backend-dependent-runner).
+For just the login journey, start [Wallow locally](../getting-started/developer-guide.md#getting-started)
+with the default development seed. In a separate terminal, run the following.
 
 ```bash
-# Against a test stack on the default ports. The runner sets these URLs automatically.
-E2E_BASE_URL=http://localhost:5053 pnpm --filter ./apps/wallow-web test:e2e:cross-app
-
-# Against the Aspire AppHost (wallow-web on :3000, the config's default) — login-journey only
-pnpm backend
 pnpm --filter ./apps/wallow-web test:e2e:cross-app login-journey.spec.ts
 ```
 
-The dashboard journeys need the seeded admin from `api/seed.json`. Use the disposable runner below for the complete suite.
+If you already have a disposable test stack, point `E2E_BASE_URL` at its Web origin
+when running `test:e2e:cross-app`. The runner supplies this value automatically.
 
 ## Running
 
 ```bash
-pnpm --filter ./apps/wallow-auth test:e2e     # full suite (boots its own dev server)
+pnpm --filter ./apps/wallow-auth test:e2e     # needs a fresh test backend without an admin
 pnpm --filter ./apps/wallow-web test:e2e      # wallow-web suite (port 3000)
 
 # A single spec, or filter by title
-pnpm --filter ./apps/wallow-auth exec playwright test routes.spec.ts
+pnpm --filter ./apps/wallow-auth exec playwright test routes.spec.ts --no-deps
 pnpm --filter ./apps/wallow-auth exec playwright test -g "password login"
 ```
 
-Playwright's `webServer` starts the app with `pnpm dev` and reuses an already-running dev
-server, so you do not need to start the app yourself for the reachability gate. Backend-
-dependent specs additionally need the API — either `pnpm backend` or the runner below.
+Playwright's `webServer` starts or reuses the app for the reachability gate.
+For Auth's independent route checks, `--no-deps` skips the first-run project.
+Use the runner below for tests that create the first administrator.
 
 ### One-command backend-dependent runner
 
@@ -215,11 +213,10 @@ added to runtime services. Leave both `E2E_BUILD_PROXY_*` variables unset for di
 
 ### Driving the backend manually
 
-```bash
-pnpm backend:infra                                   # docker compose up -d (infra only)
-dotnet run --project api/src/Wallow.Api              # port 5001
-dotnet run --project api/src/Wallow.SeederService    # needs ConnectionStrings__DefaultConnection standalone
-```
+Use the [manual Compose procedure](../getting-started/developer-guide.md#manual-compose)
+to prepare the database and start the API. The standard seed creates an administrator.
+For the first-run setup journey, use the disposable E2E runner above so the test starts
+without an administrator.
 
 ## Configuration
 

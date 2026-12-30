@@ -87,7 +87,7 @@ builder.AddJavaScriptApp("wallow-web", wallowWebDir, "dev")
     .WithEnvironment("OIDC_CLIENT_ID", "wallow-web-client")
     .WithEnvironment("OIDC_CLIENT_SECRET", "wallow-web-secret")
     .WithEnvironment("OIDC_REDIRECT_URI", "http://localhost:3000/bff/callback")
-    .WithEnvironment("OIDC_POST_LOGOUT_REDIRECT_URI", "http://localhost:3000")
+    .WithEnvironment("OIDC_POST_LOGOUT_REDIRECT_URI", "http://localhost:3000/")
     .WithEnvironment("BFF_API_BASE_URL", apiEndpoint)
     .WithEnvironment("COOKIE_PASSWORD", "wallow-web-dev-cookie-seal-password-min-32-chars")
     // Local HTTP development requires cookies without the Secure flag.
