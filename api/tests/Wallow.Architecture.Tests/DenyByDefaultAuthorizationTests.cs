@@ -17,7 +17,7 @@ public class DenyByDefaultAuthorizationTests
         "src",
         "Modules",
         "Identity",
-        "Wallow.Identity.Infrastructure",
+        ModuleLayout.Load("Identity", "Infrastructure").GetName().Name!,
         "Extensions",
         "IdentityInfrastructureExtensions.cs");
 

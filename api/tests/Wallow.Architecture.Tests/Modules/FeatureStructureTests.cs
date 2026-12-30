@@ -70,16 +70,19 @@ public sealed class FeatureStructureTests
     [Fact]
     public void EveryConsolidatedControllerActionBelongsToOneFeature()
     {
-        foreach (string module in TestConstants.AllModules.Where(ModuleLayout.IsConsolidated))
+        foreach (string module in TestConstants.AllModules)
         {
-            Assembly runtime = ModuleLayout.Load(module, "Runtime");
-            string root = Path.Combine(ModulesDirectory(), module, $"Wallow.{module}", "Features");
+            Assembly runtime = ModuleLayout.Load(module, "Api");
+            string root = Path.Combine(ModulesDirectory(), module, runtime.GetName().Name!, "Features");
             foreach (Type controller in runtime.GetTypes().Where(type => type.IsSubclassOf(typeof(ControllerBase))))
             {
                 string[] sources = Directory.GetFiles(root, $"{controller.Name}.*.cs", SearchOption.AllDirectories);
                 MethodInfo[] actions = controller.GetMethods().Where(method => method.IsDefined(typeof(HttpMethodAttribute))).ToArray();
                 string[] operations = sources.Select(path => ReadAction(path, controller.Name)).ToArray();
-                operations.Should().BeEquivalentTo(actions.Select(action => action.Name), controller.FullName);
+                string[] expected = actions
+                    .Where(action => module != "Identity" || IdentityAdapterTests.IsOrdinary(controller, action))
+                    .Select(action => action.Name).ToArray();
+                operations.Should().BeEquivalentTo(expected, controller.FullName);
 
                 foreach ((string source, string action) in sources.Zip(operations))
                 {
