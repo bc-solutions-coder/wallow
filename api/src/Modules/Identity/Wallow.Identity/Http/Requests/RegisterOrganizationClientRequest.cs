@@ -25,20 +25,3 @@ public record RegisterOrganizationClientRequest(
 public record RegisterOrganizationClientBranding(
     string? DisplayName = null,
     string? Tagline = null);
-
-/// <summary>
-/// Replaces application URIs, back-channel settings, and scopes. Null RefreshTokenLifetime
-/// preserves the current lifetime; a value in seconds applies to future tokens.
-/// </summary>
-public record UpdateOrganizationClientRequest(
-    IReadOnlyList<string> RedirectUris,
-    IReadOnlyList<string> PostLogoutRedirectUris,
-    IReadOnlyList<string> Scopes,
-    string? BackchannelLogoutUri = null,
-    bool BackchannelLogoutSessionRequired = false,
-    int? RefreshTokenLifetime = null);
-
-/// <summary>
-/// Rotates the secret. RevokeActiveTokens also requests revocation of issued client tokens.
-/// </summary>
-public record RotateOrganizationClientSecretRequest(bool RevokeActiveTokens = false);

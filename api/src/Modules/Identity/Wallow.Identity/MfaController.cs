@@ -84,7 +84,4 @@ public sealed partial class MfaController(
     private partial void LogEnrollmentTokenValidationFailed(string reason);
 }
 
-public sealed record MfaConfirmRequest(string Secret, string Code);
-public sealed record MfaDisableRequest(string Password);
-public sealed record MfaRegenerateBackupCodesRequest(string Password);
 public sealed record EnrollmentTokenPayload(string UserId, string Email);
