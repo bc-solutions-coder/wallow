@@ -50,6 +50,41 @@ backend changes and report findings without editing files. The roles inherit
 session permissions. Use a read-only session when you need enforced read-only access.
 Other clients can use the same [task guides](.agents/skills/) and repository instructions.
 
+## Documentation review before pushing
+
+Review the outgoing changes against the guides people will use. Check affected commands,
+defaults, examples and links. Commit corrections alongside the implementation. For a
+behavior-preserving change, record why the current instructions still apply.
+
+The normal `pnpm install` configures Husky through the workspace prepare script.
+If your checkout uses the existing `.githooks` path, it runs the same check with Node 24.
+Check the active path with `git config --get core.hooksPath`. If it is unset after
+installing dependencies, run `pnpm exec husky` and verify it reports `.husky/_`
+when you check again. Preserve any custom hook manager and chain the same pre-push
+command with Git's arguments and standard input. Use the [review skill](.agents/skills/docs-review/SKILL.md) in any client.
+
+1. Run `git push --dry-run` with the destination you intend to push to. The first attempt
+   stops for an unreviewed implementation change. Read the printed diff and suggested
+   guides. Search for the changed names in other relevant guides too.
+2. After committing any fixes, repeat the dry run. Copy the full base and tip IDs from
+   its output. Run **one** of the following from the repository root, replacing the IDs,
+   explanation and paths with your own. List every guide you checked.
+
+   ```sh
+   node scripts/docs-review.mjs record BASE TIP updated "Documented the new setup command" CONTRIBUTING.md
+   node scripts/docs-review.mjs record BASE TIP unchanged "Internal rename leaves the documented options unchanged" api/README.md
+   ```
+
+3. Retry the push. A new tip or destination base needs a new review. Each branch is
+   checked independently. For a new branch, the hook uses the merge base with the
+   remote default branch, falling back to main, master or the empty tree.
+
+The record stays in the local Git directory. The hook checks committed guide paths and
+requires a changed guide for `updated`. The reviewer verifies the facts. Markdown-only
+updates outside skills, tags and branch deletions skip this check. Local hooks cannot
+enforce reviews in clients that disable or bypass them. Test both hook entry points
+with `node --test scripts/docs-review.test.mjs`.
+
 ## How to Contribute
 
 ### Reporting Bugs

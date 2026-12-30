@@ -31,13 +31,21 @@ and [workspace scripts](package.json) for current facts. Plans, release notes an
 - Use [Conventional Commits](docs/operations/versioning.md) when committing. Share
   work, change issue state and publish artifacts only within the requested scope.
 
+## Before pushing
+
+Use the [documentation review skill](.agents/skills/docs-review/SKILL.md) for implementation
+changes. Check the guides for each affected area against the actual diff, update stale claims
+and verify changed examples. Follow the [pre-push procedure](CONTRIBUTING.md#documentation-review-before-pushing)
+for the exact commits being sent. Include the reviewed paths and outcome in your summary.
+Perform the same review in clients without Git hooks.
+
 ## Agent workflows
 
 [Issue tracking](docs/agents/issue-tracker.md), [triage labels](docs/agents/triage-labels.md)
 and [domain terminology](docs/agents/domain.md) apply across clients. Wayfinder maps
 are planning work. Follow the human approval rule in the tracker guide before implementation.
 
-[Shared skills](.agents/skills/) are optional task guides. Codex also discovers
+See [shared skills](.agents/skills/) for task guides. Codex also discovers
 [project agents](.codex/agents/). Other tools can follow the same scoped guides directly.
 When working as a team, assign distinct areas, reconcile findings against the code and
 release each teammate after the last handoff where the client supports it.

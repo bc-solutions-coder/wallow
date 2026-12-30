@@ -132,7 +132,7 @@ The cache server is pinned to version 2.12.0 by digest. In that version,
 signature metadata. It is not the client's signing key. The server never verifies or creates
 the HMAC; keeping the actual key off the server prevents it from signing altered entries.
 Repeat the signed-hit, tampering and cold-build acceptance checks before changing server
-versions. See [the cache deployment configuration](../../docker/turbo-cache/docker-compose.yml).
+versions. See [the cache deployment configuration](https://github.com/bc-solutions-coder/wallow/blob/main/docker/turbo-cache/docker-compose.yml).
 
 Use `TURBO_CACHE=local:rw pnpm exec turbo run <task>` to explicitly select local caching.
 `pnpm exec turbo run <task> --force` re-executes the task and updates the selected caches.

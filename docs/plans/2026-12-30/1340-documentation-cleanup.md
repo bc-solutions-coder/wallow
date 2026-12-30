@@ -28,6 +28,16 @@ the affected recommendations and retain their original source links in #433.
   automated tests. Check a read-only review and each specialist's remit before
   relying on automatic delegation. Record any unavailable client checks on #433.
 
+### Documentation review before push
+
+Provide one [shared review skill](../../../.agents/skills/docs-review/SKILL.md) and a
+[local pre-push check](../../../scripts/docs-review.mjs) for Husky and the existing
+Git hooks path. The skill is part of this repository. The dependency lock covers only
+third-party skills. Require guide paths at the outgoing tip and an explanation of the
+update or why the guides remain accurate. Verify branch creation, later pushes,
+changed tips, unrelated worktree edits, multiple refs, tags and deletions using
+disposable local repositories. Keep the rendered site checks in batch F.
+
 ## Original scope
 
 The audit covered 232 Markdown files, 79 supporting files and 18 files with embedded guidance.
