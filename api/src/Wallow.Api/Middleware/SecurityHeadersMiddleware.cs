@@ -62,7 +62,8 @@ internal sealed class SecurityHeadersMiddleware(RequestDelegate next, IWebHostEn
                    "script-src 'self' 'unsafe-inline'; " +
                    "style-src 'self' 'unsafe-inline'";
 
-            if (path.Equals("/connect/logout") && context.Features.Get<LogoutFrameSources>() is { } frames)
+            if ((path.Equals("/connect/logout") || path.Equals("/connect/logout/"))
+                && context.Features.Get<LogoutFrameSources>() is { } frames)
             {
                 // Only the notification page may frame the clients from this session.
                 // Never copy a query parameter or a complete notification URL into CSP.
