@@ -87,8 +87,7 @@ def message(name, files):
         raise ValueError("Use an unqualified C# message type.")
     found = defaultdict(list)
     files = list(files)
-    # A typed mapper produces the public record. The command, rather than the
-    # mapper, hands that record to the transactional writer.
+    # A typed mapper produces the record that a command passes to the transactional writer.
     mappers = {
         file.stem
         for file, text in files
@@ -116,6 +115,9 @@ def message(name, files):
     for role in sorted(found):
         for link in found[role]:
             print(f"  {role:14} {link}")
+    publishers = {"PublishAsync", "CommitAndPublishAsync", "SaveChangesAndPublishAsync", "CommitAsync"}
+    if name.endswith("Event") and not publishers.intersection(found):
+        print("  Publication unverified. No matching publisher found in the source.")
     if not found["handler"]:
         print("  No matching first-parameter handler found. Check indirect dispatch and aliases.")
 

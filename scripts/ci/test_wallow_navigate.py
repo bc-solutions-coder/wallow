@@ -57,8 +57,13 @@ class NavigationTests(unittest.TestCase):
         self.assertIn("Wallow.Inquiries.Contracts/Events/InquirySubmittedEvent.cs:", event)
         self.assertIn("InquirySubmittedMapper.cs:", event)
         self.assertIn("CommitAsync", event)
+        self.assertNotIn("Publication unverified", event)
         self.assertIn("Features/SubmitInquiry/SubmitInquiryHandler.cs:", event)
         self.assertNotIn("AddInquiryCommentHandler.cs:", event)
+
+    def test_declaration_alone_does_not_establish_publication(self):
+        event = self.lookup("message", "NotificationCreatedEvent")
+        self.assertIn("Publication unverified", event)
 
     def test_command_across_module_boundary(self):
         route = self.lookup("http", "POST", "/v1/storage/upload")
