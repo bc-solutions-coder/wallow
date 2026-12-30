@@ -23,8 +23,7 @@ public sealed class IdentityAdapterTests
         };
 
     internal static bool IsOrdinary(Type controller, MethodInfo action) =>
-        !_adapters.ContainsKey($"{controller.Name}.{action.Name}") &&
-        !LegacyIdentityActions.Remaining.Contains($"{controller.Name}.{action.Name}");
+        !_adapters.ContainsKey($"{controller.Name}.{action.Name}");
 
     [Fact]
     public void OnlyTheNamedProtocolAndDevelopmentMethodsKeepAdapterRoutes()

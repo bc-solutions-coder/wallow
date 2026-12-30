@@ -88,6 +88,8 @@ internal static class FeatureTestCoverage
                 ("Modules/Identity/Wallow.Identity.IntegrationTests/OAuth2/ConnectedApplicationTests.cs", "List_NamesTheConsentedApplicationWithItsScopes"),
             ["MeAuthorizationsController.WithdrawConsent"] =
                 ("Modules/Identity/Wallow.Identity.IntegrationTests/OAuth2/ConnectedApplicationTests.cs", "Withdraw_KillsRefreshAndBearerAccess_AndEmptiesTheList"),
+            ["AuthorizeContextController.Get"] =
+                ("Modules/Identity/Wallow.Identity.IntegrationTests/OAuth2/AuthorizeContextTests.cs", "BoundClient_DescribesClientOrganizationAndScopes"),
         };
 
     public static bool HasTest(string module, string feature, string action)
