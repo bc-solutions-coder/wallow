@@ -3,6 +3,7 @@ using Hangfire;
 using Hangfire.Storage;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Wallow.Identity.Api.Contracts.Responses;
 using Wallow.Tests.Common.Bases;
 using Wallow.Tests.Common.Factories;
 using Wallow.Tests.Common.Helpers;
@@ -10,8 +11,7 @@ using Wallow.Tests.Common.Helpers;
 namespace Wallow.Api.Tests.Integration;
 
 /// <summary>
-/// Checks module-gated API-key middleware and Notifications job registration.
-/// UseSetting supplies flags before module registration reads them.
+/// Checks Identity API-key middleware and Notifications job registration.
 /// </summary>
 [Collection(nameof(ApiIntegrationTestCollection))]
 [Trait("Category", "Integration")]
@@ -25,37 +25,46 @@ public sealed class ModuleGatedPipelineTests(WallowApiFactory factory)
 
     private const string BogusApiKey = "wallow_not-a-real-key";
 
-    [Fact]
-    public async Task ApiKeyMiddleware_IsNotInThePipeline_WhenTheApiKeysModuleIsDisabled()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Identity_RejectsInvalidApiKeyEvenWithBearerCredentials(bool withBearer)
     {
-        // ApiKeys is disabled in the default configuration.
-        using HttpClient client = CreateAdminClient(Factory);
+        using HttpClient client = withBearer ? CreateAdminClient(Factory) : Factory.CreateClient();
         client.DefaultRequestHeaders.Add("X-Api-Key", BogusApiKey);
 
-        HttpResponseMessage response = await client.GetAsync(StorageConfigPath, TestContext.Current.CancellationToken);
+        using HttpResponseMessage response = await client.GetAsync(StorageConfigPath, TestContext.Current.CancellationToken);
 
-        response.StatusCode.Should().Be(
-            HttpStatusCode.OK,
-            "with ApiKeys off, ApiKeyAuthenticationMiddleware must not be registered, so an X-Api-Key " +
-            "header is never validated and the request falls through to JWT authentication");
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     [Fact]
-    public async Task ApiKeyMiddleware_IsInThePipeline_WhenTheApiKeysModuleIsEnabled()
+    public async Task Identity_IssuesAndRevokesAKeyAcrossIndependentRequests()
     {
-        // With ApiKeys enabled, the factory service rejects this key.
-        using WebApplicationFactory<Program> apiKeysEnabled = Factory.WithWebHostBuilder(builder =>
-            builder.UseSetting("FeatureManagement:Modules.ApiKeys", "true"));
+        const string path = "/identity/auth/keys";
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using HttpClient owner = CreateAdminClient(Factory);
+        using HttpResponseMessage created = await owner.PostAsJsonAsync(path, new { name = "Pipeline test" }, ct);
+        created.StatusCode.Should().Be(HttpStatusCode.Created);
+        ApiKeyCreatedResponse key = (await created.Content.ReadFromJsonAsync<ApiKeyCreatedResponse>(ct))!;
 
-        using HttpClient client = CreateAdminClient(apiKeysEnabled);
-        client.DefaultRequestHeaders.Add("X-Api-Key", BogusApiKey);
+        using HttpClient consumer = Factory.CreateClient();
+        consumer.DefaultRequestHeaders.Add("X-Api-Key", key.ApiKey);
+        using HttpResponseMessage accepted = await consumer.GetAsync(StorageConfigPath, ct);
+        accepted.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        HttpResponseMessage response = await client.GetAsync(StorageConfigPath, TestContext.Current.CancellationToken);
+        using HttpRequestMessage mixed = new(HttpMethod.Get, StorageConfigPath);
+        mixed.Headers.Add("X-Api-Key", key.ApiKey);
+        using HttpResponseMessage ambiguous = await owner.SendAsync(mixed, ct);
+        ambiguous.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
-        response.StatusCode.Should().Be(
-            HttpStatusCode.Unauthorized,
-            "with ApiKeys on, ApiKeyAuthenticationMiddleware must be registered and must reject a key " +
-            "its IApiKeyService says is invalid");
+        List<ApiKeyResponse>? listed = await owner.GetFromJsonAsync<List<ApiKeyResponse>>(path, ct);
+        listed.Should().ContainSingle(item => item.KeyId == key.KeyId).Which.LastUsedAt.Should().NotBeNull();
+
+        using HttpResponseMessage deleted = await owner.DeleteAsync($"{path}/{key.KeyId}", ct);
+        deleted.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using HttpResponseMessage denied = await consumer.GetAsync(StorageConfigPath, ct);
+        denied.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     [Fact]

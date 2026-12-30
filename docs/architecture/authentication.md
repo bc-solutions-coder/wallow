@@ -1,16 +1,36 @@
 # Authentication
 
-Wallow uses a **sign-in ticket** pattern to bridge the React auth app (`apps/wallow-auth`) with the API's cookie authentication system. The auth UI verifies credentials through a JSON API call, but landing the user in an authenticated session needs a top-level browser navigation. Instead of trying to set the cookie on that background call, the API issues an encrypted, short-lived ticket that the browser exchanges for a real auth cookie via a full-page GET.
+Wallow Auth exchanges a short-lived sign-in ticket for the API’s Identity
+cookie. This cookie lets Wallow resume authorization and recognize the user
+across sign-ins. Each relying party later creates its own
+[BFF session](../integrations/bff-pattern.md#session-management).
 
----
+## API keys
+
+For requests to the API, send the key in `X-Api-Key`. Keep it secret. Use a
+single credential per request. A nonblank key combined with an `Authorization`
+header or an already authenticated principal returns 401. Absent or blank keys
+leave the existing principal unchanged.
+
+After ASP.NET authentication and before normal tenant resolution,
+[Identity middleware](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Identity/Wallow.Identity.Infrastructure/Authorization/ApiKeyAuthenticationMiddleware.cs)
+looks up the key by its unique hash in PostgreSQL. It checks revocation and expiry
+again when recording `last_used_at`. A valid key sets the user and organization
+from the stored record. Only the key's granted scopes supply permissions.
+Invalid, expired and revoked keys return 401.
+
+The [management endpoints](../getting-started/configuration.md#api-keys)
+require an organization and `ApiKeyManage`. Store the plaintext secret at
+creation. Later reads return the prefix and metadata only.
 
 ## Why Tickets Exist
 
-The auth app is a client-side React application. It authenticates by calling the login API over the app's same-origin proxy with `fetch`/XHR, which returns JSON (containing the ticket) — not an auth cookie.
-
-Completing sign-in requires two things that a background `fetch` cannot do: set an `HttpOnly` cookie the browser will actually send on subsequent requests, and resume the paused OIDC authorization at `returnUrl`. Both need a real top-level navigation. The sign-in ticket lets the app hand off from its fetch-based login to a direct browser GET on the API's `exchange-ticket` endpoint, which sets the cookie and redirects into `returnUrl`.
-
----
+Auth submits credentials through its same-origin proxy with `fetch`. The API
+returns a ticket in JSON on successful sign-in. A browser can accept an
+`HttpOnly` cookie on a same-origin fetch, but following redirects inside fetch
+leaves the current page in place. Auth navigates the browser to
+`exchange-ticket` so the API can issue the cookie and return the browser
+to the pending authorization request.
 
 ## Ticket Lifecycle
 
@@ -33,87 +53,32 @@ Navigate browser to:
 
 ### Creation
 
-`CreateSignInTicket` runs in `AccountController` after credentials are successfully verified:
-
-```csharp
-private const string TicketPurpose = "SignInTicket";
-private static readonly TimeSpan _ticketLifetime = TimeSpan.FromSeconds(60);
-
-private string CreateSignInTicket(string email, bool rememberMe)
-{
-    ITimeLimitedDataProtector protector = dataProtectionProvider
-        .CreateProtector(TicketPurpose)
-        .ToTimeLimitedDataProtector();
-
-    SignInTicketPayload payload = new(email, rememberMe, Guid.NewGuid());
-    string json = JsonSerializer.Serialize(payload);
-    return protector.Protect(json, _ticketLifetime);
-}
-
-private sealed record SignInTicketPayload(string Email, bool RememberMe, Guid Jti);
-```
-
-- **`Jti`** (JWT ID): a `Guid.NewGuid()` unique identifier embedded in every ticket. Used as the Valkey key for single-use enforcement.
-- **TTL**: 60 seconds. After this window the data protector refuses to decrypt the token.
-- **Purpose**: `"SignInTicket"` — ASP.NET Core Data Protection uses the purpose string as part of the encryption key derivation. A ticket encrypted for `"SignInTicket"` cannot be decrypted by any other protector purpose (e.g., `"ExternalLogin"`).
+`AccountController.CreateSignInTicket` serializes the email, remember-me flag
+and a new GUID (`Jti`) into `SignInTicketPayload`. Treat the resulting ticket
+and the URL containing it as credentials. Keep them out of logs.
 
 ### Data Protection
 
-ASP.NET Core's `ITimeLimitedDataProtector` wraps the standard `IDataProtector` with an expiry timestamp embedded in the ciphertext. The protector:
-
-1. Encrypts the JSON payload using AES-256-CBC with HMACSHA256 authentication.
-2. Encodes the expiry as part of the protected payload.
-3. Rejects decryption attempts after the expiry has passed (throws `CryptographicException`).
-
-The encryption keys are managed by the Data Protection system (stored in the configured key ring — typically a shared volume or Valkey in production). All API instances share the same key ring, so any instance can validate a ticket issued by another.
+ASP.NET Core Data Protection protects the payload for 60 seconds with the
+`SignInTicket` purpose and `ITimeLimitedDataProtector`. API instances share
+the `DataProtection-Keys` key ring in Redis/Valkey, configured in
+`IdentityInfrastructureExtensions.cs`.
 
 ### Exchange and Single-Use Enforcement
 
-`ExchangeTicket` in `AccountController` handles the browser's direct GET request:
+`AccountController.ExchangeTicket` validates the ticket before reserving
+`ticket:used:{jti}` with an atomic set-if-absent in Valkey. The reservation
+lasts 90 seconds, longer than the ticket. After the reservation succeeds, the
+API finds the account, signs in with the requested persistence and redirects
+to a local route or an allowed absolute origin. It falls back to `AuthUrl`.
 
-```csharp
-[HttpGet("exchange-ticket")]
-[AllowAnonymous]
-public async Task<IActionResult> ExchangeTicket(
-    [FromQuery] string ticket,
-    [FromQuery] string? returnUrl,
-    [FromQuery] string? clientId = null)
-{
-    SignInTicketPayload? payload = ValidateSignInTicket(ticket);
-    if (payload is null)
-    {
-        return BadRequest(new { succeeded = false, error = "invalid_or_expired_ticket" });
-    }
+| Condition | HTTP status | Problem Details `code` |
+|-----------|-------------|------------------------|
+| Invalid or expired ticket, or account no longer found | 401 | `Auth.TicketInvalid` |
+| Valid ticket whose ID is already reserved | 401 | `Auth.TicketAlreadyUsed` |
 
-    // Replay prevention: each ticket can only be exchanged once
-    IDatabase redisDb = redis.GetDatabase();
-    bool wasSet = await redisDb.StringSetAsync(
-        $"ticket:used:{payload.Jti}", "1", TimeSpan.FromSeconds(90), false, When.NotExists);
-    if (!wasSet)
-    {
-        return Unauthorized(new { succeeded = false, error = "ticket_already_used" });
-    }
-
-    WallowUser? user = await signInManager.UserManager.FindByEmailAsync(payload.Email);
-    if (user is null)
-    {
-        return BadRequest(new { succeeded = false, error = "invalid_or_expired_ticket" });
-    }
-
-    await signInManager.SignInAsync(user, isPersistent: payload.RememberMe);
-    // ... redirect
-}
-```
-
-The Valkey `SET NX EX` call is atomic:
-
-- `NX` (Not eXists): only sets the key if it does not already exist.
-- `EX 90` (expiry): the key auto-expires after 90 seconds, slightly longer than the ticket TTL, to cover clock skew between the issuance time and exchange time.
-- If `wasSet` is `false`, the key was already present — the ticket has already been used. The request is rejected as a replay.
-
-This guarantees that even if an attacker intercepts the ticket URL (e.g., from browser history or a proxy log), replaying it returns `401 ticket_already_used`.
-
----
+These codes come from `IdentityErrors.cs`. Start a new sign-in after either
+failure. An expired ticket fails validation before the replay check.
 
 ## When Tickets Are Issued
 
@@ -129,13 +94,8 @@ the controller's `v{version:apiVersion}/identity/auth` route, so `POST /login` i
 | Magic link verified | `GET /passwordless/magic-link/verify` | Returns `{ succeeded, email, signInTicket }` |
 | OTP verified | `POST /passwordless/otp/verify` | Returns `{ succeeded, email, signInTicket }` |
 
-Passwordless flows go through the same ticket exchange as password login — the response shape is
-identical, and the auth app navigates to `exchange-ticket` exactly as it does after a password login.
-
-Tickets are **not** issued for external OAuth provider logins: that callback is already a direct
-browser GET, so the API sets the cookie immediately and no hand-off is needed.
-
----
+Passwordless verification uses the same exchange as password login. External
+provider callbacks use a separate [browser redirect flow](../integrations/external-auth.md).
 
 ## Client-Side Exchange (React)
 
@@ -161,22 +121,8 @@ The fourth argument is optional. Passing it scopes the endpoint's `returnUrl` al
 client; a nullish or blank value omits the query parameter. `MfaChallengeForm.tsx` passes its
 `scopedClientId` here for exactly that reason.
 
-Assigning `location.href` (rather than a client-side router navigation) is required so the browser actually sends the GET to `exchange-ticket` and receives the `Set-Cookie` response header. Because the endpoint is reached through the auth app's same-origin proxy, the cookie is set on the correct origin. The MFA challenge screen performs the same exchange after a TOTP or backup-code verification.
-
----
-
-## Security Properties
-
-| Property | Mechanism |
-|----------|-----------|
-| Confidentiality | AES-256-CBC encryption via Data Protection |
-| Integrity | HMACSHA256 authentication tag |
-| Expiry | 60-second TTL enforced by `ITimeLimitedDataProtector` |
-| Single-use | Valkey SET NX — atomic, guaranteed at most one exchange |
-| Purpose isolation | `"SignInTicket"` purpose string prevents cross-purpose decryption |
-| Replay TTL headroom | Valkey key expires at 90s (>60s ticket TTL) to handle clock skew |
-
----
+The browser follows the redirect through Auth’s same-origin proxy. The MFA
+challenge screen uses the same exchange after verification.
 
 ## Organization context
 
@@ -195,7 +141,7 @@ the transaction ends at the RP's `redirect_uri` with `error=access_denied` and
 not_a_member`; a pending outcome still records the membership request. Only an unverified email
 stays on the auth host, because that is the user's to fix, not the RP's.
 
-Every sign-in links its tokens to an OpenIddict authorization that records the organization
+Each organization-scoped sign-in links its tokens to an OpenIddict authorization that records the organization
 (`org_id` in the authorization's properties): a permanent consent authorization for a
 third-party client, an ad-hoc one for a first-party sign-in with an organization. Revoking a
 membership therefore revokes the tokens that named that organization — whichever client issued

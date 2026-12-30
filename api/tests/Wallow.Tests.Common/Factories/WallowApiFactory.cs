@@ -19,7 +19,6 @@ using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Data;
 using Wallow.Identity.Infrastructure.Persistence;
-using Wallow.Shared.Contracts.ApiKeys;
 using Wallow.Shared.Contracts.Identity;
 using Wallow.Shared.Kernel.Identity;
 using Wallow.Shared.Kernel.MultiTenancy;
@@ -229,7 +228,6 @@ public class WallowApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             });
 
             services.AddSingleton<IUserManagementService, FakeUserManagementService>();
-            services.AddSingleton<IApiKeyService>(new FakeApiKeyService());
 
             // Keep user search independent of database contents.
             services.AddSingleton<IUserQueryService, FakeUserQueryService>();
@@ -319,34 +317,5 @@ public class WallowApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         }
 
         public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-    }
-
-    private sealed class FakeApiKeyService : IApiKeyService
-    {
-        public Task<ApiKeyCreateResult> CreateApiKeyAsync(string name, Guid userId, Guid tenantId,
-            IEnumerable<string>? scopes = null, DateTimeOffset? expiresAt = null, CancellationToken ct = default)
-        {
-            return Task.FromResult(new ApiKeyCreateResult(true, Guid.NewGuid().ToString(), "wallow_test_key", "wallow_t", null));
-        }
-
-        public Task<ApiKeyValidationResult> ValidateApiKeyAsync(string apiKey, CancellationToken ct = default)
-        {
-            return Task.FromResult(new ApiKeyValidationResult(false, null, null, null, null, "Fake service"));
-        }
-
-        public Task<IReadOnlyList<ApiKeyMetadata>> ListApiKeysAsync(Guid userId, Guid tenantId, CancellationToken ct = default)
-        {
-            return Task.FromResult<IReadOnlyList<ApiKeyMetadata>>(Array.Empty<ApiKeyMetadata>());
-        }
-
-        public Task<int> GetApiKeyCountAsync(Guid userId, CancellationToken ct = default)
-        {
-            return Task.FromResult(0);
-        }
-
-        public Task<bool> RevokeApiKeyAsync(string keyId, Guid userId, CancellationToken ct = default)
-        {
-            return Task.FromResult(false);
-        }
     }
 }

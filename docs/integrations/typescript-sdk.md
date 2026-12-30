@@ -86,37 +86,16 @@ only a sealed session identifier in an HttpOnly cookie. The development cookie s
 instead seals the token set into the cookie, unreadable by browser JavaScript. The
 BFF exchanges authorization codes and attaches bearer tokens to upstream API calls.
 
-```mermaid
-sequenceDiagram
-    participant Browser
-    participant BFF as Your BFF<br/>(@bc-solutions-coder/sdk/server)
-    participant Auth as Wallow Auth
-    participant API as Wallow API
-
-    Browser->>BFF: GET /bff/login
-    BFF->>Browser: 302 -> Auth /connect/authorize (PKCE)
-    Browser->>Auth: Authenticate + consent
-    Auth->>Browser: 302 -> /bff/callback?code=...
-    Browser->>BFF: GET /bff/callback?code=...
-    BFF->>API: POST /connect/token (code + verifier + secret)
-    API->>BFF: { access_token, refresh_token, id_token }
-    BFF->>Browser: Set-Cookie: __Host-wallow_bff=<sealed>; 302 -> /
-    Browser->>BFF: GET /api/v1/... (Cookie: __Host-wallow_bff)
-    BFF->>BFF: Silent refresh if near expiry
-    BFF->>API: GET /v1/... (Authorization: Bearer <token>)
-    API->>BFF: 200 OK
-    BFF->>Browser: 200 OK
-```
-
----
+See the [authorization flow diagram](bff-pattern.md#architecture) and
+[origin settings](bff-pattern.md#the-issuer-and-origin-contract). The public
+issuer may be Auth or the API. The BFF reaches the token endpoint through
+discovery and the application API through its configured upstream.
 
 ## Quickstart: from registration to first sign-in
 
-The whole path is: register the client, install the SDK, paste the one-time reveal,
-mount two routes. Each step links to the deeper section it summarises, and
-**`apps/minimal-app` in the repository is the runnable form of exactly this
-walk-through** — a TanStack Start app on its own origin consuming Wallow through the
-published SDK alone.
+Register a client, install the SDK, configure the server and mount two
+routes. `apps/minimal-app` demonstrates the flow with the workspace SDK.
+For a project outside Wallow, follow [Connect an external app](external-app.md).
 
 ### 1. Register your application
 
@@ -136,8 +115,11 @@ the SDK requires it. The org registration form supports back-channel logout, not
 front-channel logout registration. Users also need membership or enrollment in the
 application's organization, which defaults to invite-only.
 
-Keep `offline_access` among the requested scopes — without it no refresh token is
-issued and the session dies with its first access token.
+Request `offline_access` to let the BFF refresh tokens. Without it, the
+proxy ends the session when a refresh becomes necessary. The current-user
+operation needs authentication only. For the organization and directory
+queries above an `app-` client needs `organizations.read` and `users.read`.
+See [permission mapping](../architecture/authorization.md#service-account-permissions).
 
 Registration ends in a **one-time reveal**: the client id, the client secret (shown
 once, never retrievable again), and a ready-to-paste env block. Copy the block before
@@ -160,18 +142,18 @@ optional locally, required in production (step 5).
 
 ### 3. Paste the reveal
 
-The reveal's env block is exactly the required set `loadBffConfigFromEnv()` reads —
-paste it into your server's environment (a local `.env`, your deploy platform's
-secret store) verbatim:
+Start with the reveal block and confirm each URL for your environment.
+This example requests the scopes for both sample operations above.
+Keep these values in your server environment or secret store.
 
 ```ini
-OIDC_ISSUER=https://your-wallow.example.com
+OIDC_ISSUER=https://your-wallow.example.com/auth
 OIDC_CLIENT_ID=app-your-org-your-app
 OIDC_CLIENT_SECRET=<shown once>
 OIDC_REDIRECT_URI=https://app.example.com/bff/callback
 OIDC_POST_LOGOUT_REDIRECT_URI=https://app.example.com/
-OIDC_SCOPES=openid profile email offline_access users.read
-BFF_API_BASE_URL=https://your-wallow.example.com
+OIDC_SCOPES=openid profile email offline_access organizations.read users.read
+BFF_API_BASE_URL=https://your-wallow.example.com/api
 COOKIE_PASSWORD=<generated for you>
 ```
 
@@ -182,7 +164,7 @@ Four things to know about the block, with the full reference in
   characters. To change it later without logging every user out, don't replace it —
   **rotate at deploy time** with the keyed `COOKIE_PASSWORDS` form
   ([rotation guide](bff-pattern.md#rotating-the-cookie-password)).
-- **`OIDC_ISSUER` is the browser-facing issuer origin.** If your server reaches the
+- **`OIDC_ISSUER` includes the public issuer’s path prefix.** If your server reaches the
   identity server under a different hostname than browsers do (split-horizon DNS,
   a container network), add `OIDC_METADATA_URL` for the server side; redirects stay
   pinned to the public issuer.
@@ -205,12 +187,12 @@ for you.
 
 ### 5. Production: give sessions a server to live in
 
-Set `REDIS_URL` and sessions move into Valkey/Redis. This is **mandatory in
-production**, not tuning: replicas must share sessions, and
-[back-channel logout](#receiving-back-channel-logout) and cookie-password rotation
-can only revoke sessions the server holds — sealed-cookie sessions are a
-single-process development convenience nothing can revoke. Run the store with
-authentication and TLS (`rediss://user:password@host`).
+Use `REDIS_URL` with an authenticated Valkey/Redis deployment in production.
+The preset defaults to sealed-cookie sessions if you omit it, even in production.
+Valkey provides shared refresh locks and supports deleting individual sessions
+on [back-channel logout](#receiving-back-channel-logout). Retiring a cookie
+password invalidates all seals made with that key, regardless of store.
+See [choosing a session store](bff-pattern.md#choosing-a-session-store).
 
 ### 6. Service-account calls (optional)
 
@@ -279,31 +261,24 @@ nothing in the package imports it.
 
 ## Keeping the SDK in step with the API
 
-`packages/sdk/openapi/v1.json` and `packages/sdk/src/generated/**` are build
-artefacts of the backend contract, and CI keeps them honest without anyone having
-to remember to regenerate them. `packages/api-errors/src/generated/**` (the
-`ErrorCode` catalogue) is generated from the same snapshot, and `pnpm check:generated`
-inside `pnpm check` fails when either generated directory no longer matches it.
+Full CI compares the API's build-time OpenAPI document with
+`packages/sdk/openapi/v1.json`. If the snapshot drifts, the `openapi` job fails,
+uploads a patch for the snapshot and prints regeneration commands. The author
+updates the snapshot and generated files in the same change.
 
-Both halves read the contract the same way — from the document
-`Wallow.Api` emits at build time, via the shared
-`.github/actions/openapi-document` composite action, so they can never disagree
-about what changed:
+To refresh the contract with a running local API on port 5001, run from the repository root.
 
-- **On a pull request**, `openapi-drift.yml` fails if the committed snapshot no
-  longer matches the contract, and prints the commands to refresh it.
-- **On `main`**, `openapi-autoregen.yml` regenerates the snapshot, the typed
-  client and the `api-errors` catalogue and opens a pull request titled
-  `feat(sdk): regenerate OpenAPI snapshot and generated output`. Merging that PR
-  feeds release-please, which bumps `@bc-solutions-coder/sdk` (and
-  `@bc-solutions-coder/api-errors` when its catalogue moved) and lets you cut an
-  `sdk-v*` tag as below.
+```bash
+WALLOW_OPENAPI_URL=http://localhost:5001/openapi/v1.json pnpm --filter @bc-solutions-coder/sdk exec tsx scripts/generate.ts
+pnpm --filter @bc-solutions-coder/api-errors generate
+```
 
-The automated PR is byte-identical to what a manual refresh against a running API
-produces, so accepting it never fights with a developer regenerating locally. Check
-its commit type before merging: it is `feat(sdk):` by default, and a contract change
-that removed or renamed an operation should be squashed as `feat(sdk)!:` instead so
-the SDK takes a major bump.
+Review the snapshot and both generated trees in `packages/sdk/src/generated` and
+`packages/api-errors/src/generated`. Once staged, run `pnpm check:generated` to
+rebuild both trees from the snapshot and check for unstaged or untracked output.
+This second check needs no live API. See the
+[CI job](https://github.com/bc-solutions-coder/wallow/blob/main/.github/workflows/ci.yml)
+and [generation script](https://github.com/bc-solutions-coder/wallow/blob/main/scripts/check-generated.sh).
 
 ### No runtime payload validation — a deliberate decision
 
@@ -343,36 +318,10 @@ trips on both:
 
 ## Publishing the SDK
 
-The SDK is versioned and released **independently of the platform**. It does not
-piggyback on the release-please `vX.Y.Z` releases (the platform version, e.g.
-`v3.2.1`) — pushing a platform tag or cutting a platform release does **not**
-publish the SDK.
-
-Independently is not manually, though. release-please owns the SDK's version number too, as its
-own manifest component: merging the SDK's Release PR is what bumps `packages/sdk/package.json` and
-creates the `sdk-vX.Y.Z` tag that then triggers the publish below. See
-[a published package's two release stages](../operations/versioning.md#a-published-package-releases-in-two-stages).
-
-Set `SDK_VERSION` to the version selected by release-please. Publish that SDK version
-in one of two ways:
-
-- **Push an `sdk-v<version>` tag** — the `package-publish` workflow reads the
-  package (`sdk`) and the version off the tag and publishes that version:
-
-  ```bash
-  git tag "sdk-v${SDK_VERSION}"
-  git push origin "sdk-v${SDK_VERSION}"
-  ```
-
-- **Run the `package-publish` workflow manually** from the Actions tab (or via
-  `gh workflow run package-publish.yml -f package=sdk -f version="$SDK_VERSION"`),
-  providing the package and the version (no leading `v`).
-
-Either path installs, tests, and builds the package, syncs its `package.json` to the
-requested version, and publishes to GitHub Packages. The SDK version is chosen
-independently and has no relationship to the platform `vX.Y.Z` release-please
-versions. `@bc-solutions-coder/api-errors` publishes the same way under
-`api-errors-v<version>` tags.
+The SDK and API errors have separate [component versions](../operations/versioning.md#version-flow).
+Verify the SDK release, the successful package job in **Publish** and availability of the
+SDK's API errors dependency before installing the new version. Maintainers should use
+[CI and publication](../operations/ci-publication.md) for the validated artifacts and retry procedure.
 
 ---
 
@@ -473,12 +422,11 @@ import { createApiPassthrough } from "@bc-solutions-coder/sdk/server/passthrough
 const passthrough = createApiPassthrough(); // prefixes default to /v1/**, /connect/**, /.well-known/**
 ```
 
-`/.well-known/**` is required, not optional: an OIDC client whose authority points at
-this origin resolves discovery at `${origin}/.well-known/openid-configuration` and
-then fetches signing keys from the `jwks_uri` that document advertises — which is this
-origin too. Omitting the prefix 404s discovery and breaks login with no useful error.
+Expose `/.well-known/**` if clients discover Wallow through the passthrough.
+The discovered `jwks_uri` must also be reachable. See [the issuer and
+origin contract](bff-pattern.md#the-issuer-and-origin-contract).
 
-The upstream comes from the `internalApiUrl` option, else `WALLOW_API_INTERNAL_URL`,
+The upstream comes from the `apiInternalUrl` option, else `WALLOW_API_INTERNAL_URL`,
 else `http://localhost:5001`. Pass the host runtime's request straight through to
 `handle()` — the passthrough reads the peer address from `request.ip` (srvx exposes it;
 a WHATWG `Request` has no socket) and stamps the resolved caller onto the upstream
@@ -489,24 +437,19 @@ consumer (`src/shared/lib/api-passthrough.server.ts` plus three splat routes).
 
 ### The `/api` proxy and silent refresh
 
-`createApiProxy(config)` reads the sealed session cookie on each request. Before
-forwarding, it checks whether the access token is within a short skew window of
-expiry and, if so, **silently refreshes** it using the stored refresh token and
-re-seals the cookie — the browser sees only a normal API response. It then
-strips the `/api` prefix and forwards the request to `apiBaseUrl` with the
-`Authorization: Bearer <access_token>` header attached.
+`createApiProxy` checks the session and, on mutations, its CSRF token.
+It strips the `/api` prefix and attaches the session bearer on the way to
+`apiBaseUrl`. Without a readable session, supported routes return
+`401 Bff.SessionMissing`. The app decides when to offer login.
 
-Requests that arrive without a valid session receive a `401`, which the
-`getCurrentUser()` helper interprets as "unauthenticated".
-
-A refresh the identity server **refuses** is terminal: the grant behind the
-session was revoked — a logout on another application, a deactivated account —
-or the refresh token was already spent. The proxy answers it by ending the
-session exactly as a logout would: it destroys the store record, clears the
-session cookie and its CSRF companion, and returns `401` problem details with
-code `Bff.SessionRefreshFailed`. Leaving the session in place would replay the
-same doomed refresh on every request; tearing it down turns the refusal into a
-clean re-login at the next navigation.
+The proxy refreshes within 30 seconds of expiry and can replay once after
+an upstream authentication failure if a refresh token is available.
+It persists rotated tokens and updates the browser’s session reference.
+A missing required refresh token or failed discovery or token exchange during
+refresh triggers teardown. The proxy destroys the store record where supported,
+clears the session and CSRF cookies and returns `401 Bff.SessionRefreshFailed`.
+A store or lock fault during the freshness check can return the same error
+while keeping the session. See `packages/sdk/src/server/proxy.ts`.
 
 ### Receiving back-channel logout
 
@@ -535,8 +478,8 @@ Two deployment facts make the registration actually work:
   the session store to revoke the sessions it names: by `sid` when the token
   carries one, else every session of the `sub`. `ValkeySessionStore` indexes both
   at write time and destroys the records on the spot, then best-effort revokes
-  each destroyed session's refresh token upstream (RFC 7009), so the token family
-  dies with the session. `CookieSessionStore` exposes neither revocation method —
+  each destroyed session’s refresh token upstream when discovery advertises a
+  revocation endpoint. `CookieSessionStore` exposes neither revocation method —
   the session lives sealed in the browser's cookie, out of the server's reach — so
   under cookie sessions logout tokens are accepted but revoke nothing.
   `createWallowBffServer()` warns at boot (via `console.warn`, or the `onWarning`
@@ -614,7 +557,8 @@ any required key is missing or empty):
 | `COOKIE_PASSWORD`               | Yes\*    | Secret (32+ chars) used to seal/unseal the session and transaction cookies. Not required when `COOKIE_PASSWORDS` is set                                                                                                                                                                                                     |
 | `COOKIE_PASSWORDS`              | No       | Keyed form of `COOKIE_PASSWORD` for rotation without logging everyone out: a JSON object of key ID to secret, e.g. `{"v2":"...","default":"..."}`. The first key seals, every key unseals, and it takes precedence over `COOKIE_PASSWORD`. See [Rotating the Cookie Password](bff-pattern.md#rotating-the-cookie-password)  |
 | `OIDC_SCOPES`                   | No       | Space-separated scopes. Defaults to `openid profile email offline_access`                                                                                                                                                                                                                                                   |
-| `COOKIE_NAME`                   | No       | Session cookie name. Defaults to **`__Host-wallow_bff`** — the `__Host-` prefix is applied whenever the cookie is `Secure` and `COOKIE_HOST_PREFIX` is not `false`, which is the default on both counts. Plain `wallow_bff` only when one of those is off                                                                    |
+| `BFF_APP_ID` | No | Give each app sharing a cookie host or Valkey deployment a distinct ID using letters, digits, underscores or hyphens. It suffixes the default cookie name and namespaces Valkey session keys and indexes. |
+| `COOKIE_NAME` | No | Explicit session cookie name. Overrides the default `__Host-wallow_bff` plus optional `_<BFF_APP_ID>` suffix. The prefix is omitted if `COOKIE_SECURE` or `COOKIE_HOST_PREFIX` is false. |
 | `COOKIE_HOST_PREFIX`            | No       | Whether the default session-cookie name carries the `__Host-` prefix, which binds the cookie to the exact host that set it. Fails secure: only the literal `false` opts out, and it relaxes the **name** only, never the `Secure` flag. Defaults to `true`                                                                    |
 | `OIDC_METADATA_URL`             | No       | Server-side discovery URL, for split-horizon DNS where the issuer is reachable under different hostnames from the browser and the server. The backchannel uses its `token_endpoint`; browser-facing redirects stay pinned to the public `OIDC_ISSUER` origin. Defaults to `${OIDC_ISSUER}/.well-known/openid-configuration` |
 | `SESSION_TTL_SECONDS`           | No       | Lifetime of the session cookie, written as its `Max-Age`, so a stale browser cookie cannot outlive the session it references. Must be a positive whole number — a malformed value throws at startup rather than silently falling back. Defaults to `86400` (24 hours)                                                       |
@@ -695,19 +639,16 @@ already run. Three ways to get one:
 
 ## CSRF protection
 
-The `/api` proxy **rejects every state-changing request that does not present a
-valid CSRF token**, answering `403` with the code `Bff.CsrfInvalid`. This is the
-first thing to reach for when a `POST`, `PUT`, `PATCH`, or `DELETE` through the
-tunnel comes back as `403`. The gate names those four methods explicitly, so
-everything else — `GET`, `HEAD`, `OPTIONS`, and `TRACE` — passes ungated. The
-client-side `isSafeMethod` helper is narrower, covering only the three RFC 9110
-safe methods; `TRACE` is ungated by the server without being "safe" by that
-definition.
+For an authenticated session the `/api` proxy checks `POST`, `PUT`,
+`PATCH` and `DELETE`. A missing or incorrect header returns
+`403 Bff.CsrfInvalid` before refresh or forwarding. A missing session returns
+`401 Bff.SessionMissing` first. `POST /bff/logout` has its own
+[absent-session behavior](bff-pattern.md#bff-initiated-logout).
 
 The SDK uses a synchronizer token with a double-submit companion cookie:
 
 1. On successful login, `/bff/callback` mints a token, stores it inside the
-   sealed session, and writes it to a cookie named `<COOKIE_NAME>-csrf`
+   BFF session, and writes it to a cookie named `<COOKIE_NAME>-csrf`
    (default `__Host-wallow_bff-csrf`, since the companion inherits whatever the
    session cookie's name resolved to, `__Host-` prefix included). That cookie is
    deliberately **not** `HttpOnly`,
@@ -857,7 +798,7 @@ the following, each retried at most once:
 
 | Upstream response                                     | What the proxy does                                                           |
 | ----------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `401`, or a `3xx` redirecting to the API's login page | Forces a token refresh under the store's refresh lock and replays the request |
+| `401`, or a `3xx` redirecting to the API's login page | With a refresh token, refreshes under the store lock and replays the request |
 | `429`                                                 | Waits for `Retry-After`, bounded by `MAX_RETRY_AFTER_MS` (5s), then replays   |
 | No response within `FORWARD_TIMEOUT_MS` (30s)         | Returns `504` with code `Transport.Timeout`                                   |
 | Transport failure                                     | Returns `503` with code `Transport.NetworkError`                              |
@@ -881,12 +822,8 @@ message stays in the redacted log record, never in a body.
 | The upstream could not be reached                                              | `503`  | `Transport.NetworkError`   |
 | No response within `FORWARD_TIMEOUT_MS` (30s; proxy only)                      | `504`  | `Transport.Timeout`        |
 
-A refresh that fails — the proactive one before the forward, or the forced one
-after a reactive `401` — destroys the store record, clears the session cookies,
-and answers `401` with code `Bff.SessionRefreshFailed` (see
-[the `/api` proxy and silent refresh](#the-api-proxy-and-silent-refresh)).
-
----
+See [the `/api` proxy and silent refresh](#the-api-proxy-and-silent-refresh)
+for the difference between a terminal refresh failure and a store fault.
 
 ## Browser API
 
@@ -914,44 +851,37 @@ await logout();
 - `createWallowSdk({ baseUrl })` — builds a request-scoped instance owning its
   own generated client, cookie, and interceptor list. `baseUrl` is REQUIRED and
   has no default: the browser passes the same-origin relative BFF path (`/api`),
-  while an SSR render passes an absolute origin Node's `fetch` can parse. Pass
-  the full origin (`https://app.example.com/api`) when the app is not served
-  from the BFF's origin. Bind a generated operation to the instance with the
+  while an SSR render passes an absolute URL Node’s `fetch` can parse,
+  such as `https://app.example.com/api`. Bind a generated operation to the instance with the
   standard `{ client }` call option.
-- `getCurrentUser({ client })` — resolves the signed-in user through the `/api`
-  proxy, or `null` on a `401`. Any other failure throws the error it arrived
-  as, so an outage can never masquerade as a signed-out user. In a TanStack
-  app, prefer `@bc-solutions-coder/auth`'s `currentUserQuery`, which caches
-  this read behind TanStack Query.
+- `getCurrentUser({ client })` calls `usersGetCurrentUser` through the proxy.
+  It returns the API’s `CurrentUserResponse` or `null` on a `401` or empty
+  successful response. Other failures propagate. This differs from reading
+  cached claims from `/bff/user`.
 - `loginRedirect(returnTo = "/", hints?)` — returns `{ href, reloadDocument }`
   pointing at `/bff/login` with an encoded `returnTo`. It never touches
   `location`, so it is SSR-safe: render the `href` as a plain document link, or
   throw it from a `beforeLoad` via the router's `redirect()` (`requireAuth()`
   wraps that guard pattern). There is deliberately no imperative `login()` — a
   helper that assigned to `location` turned gated SSR loads into HTTP 500s.
-  `hints.organization` (an organization id) is forwarded to the IdP as the
+  For first-party clients, `hints.organization` (an organization ID) is forwarded to the IdP as the
   `organization` authorize parameter: a signed-in user follows that link to
   switch organization context — the re-authorize is silent against the SSO
   cookie and the new session is scoped to that organization. Wallow-web's
   *My organizations* renders one such link per membership; that page is the
   organization picker.
-- `logout(options?)` — returns `Promise<void>`. `/bff/logout` is state-changing
-  and answers `405 + Allow: POST` to a bare `GET`, so this cannot be a plain
-  navigation: it issues `POST /bff/logout` with `credentials: "include"` and an
-  `x-csrf-token` header, then navigates the browser to the IdP end-session URL
-  the handler answers in its JSON body (`{ logoutUrl }`) — that hop ends the
-  SSO session and fans out front-/back-channel logout to the other relying
-  parties. The token is resolved most-specific
-  first — an explicit `options.csrfToken`, then the token learned from
-  `/bff/user`, then the readable double-submit cookie. The promise **rejects**
-  when the BFF refuses (`Logout failed: the BFF answered <status>`), leaving the
-  browser where it is, so handle it rather than firing and forgetting. The
-  browser-context guard throws synchronously.
+- `logout(options?)` runs in the browser. It sends `POST /bff/logout`
+  with credentials and uses `options.csrfToken` or reads the current CSRF
+  cookie. It does not cache tokens from `/bff/user`. With a live session
+  and a valid header, the BFF returns a JSON `logoutUrl` and the helper
+  navigates there to end SSO. Without a session the handler clears cookies,
+  returns `204` and the helper goes to `/`. A failed request rejects the
+  promise. A direct GET returns `405` with `Allow: POST`.
+  See [the logout contract](bff-pattern.md#bff-initiated-logout).
 
-The user shape is `WallowUser`: always `sub`, optionally `email`/`name`, plus
-any additional claims. `GET /bff/user` returns it directly (with the session's
-`csrfToken` alongside — see [CSRF protection](#csrf-protection)) for code that
-wants the raw endpoint rather than a typed operation.
+`GET /bff/user` reads the BFF’s session snapshot (`WallowUser` claims and
+`csrfToken`) with `Cache-Control: no-store`, or returns `401` without a
+session. See [claims and scopes](bff-pattern.md#claims-and-scopes).
 
 > [!IMPORTANT]
 > **There is no module-global client and no configure step.** A singleton is
@@ -1012,7 +942,8 @@ gap for invalidation:
 - `queriesForOperation(key)` — matches every cached query for the operation that key belongs
   to, whatever arguments it was called with.
 - `queriesWithTag(tag)` — matches every query carrying an OpenAPI tag, for the broader sweep
-  after a write that touches a whole domain.
+  after a write that touches a whole domain. API key operations use the `Identity` tag.
+  To invalidate just the key list, use `queriesForOperation(apiKeysListApiKeysQueryKey())` instead.
 
 Invalidation lives at the CALL SITE, in the component's own `onSuccess`, rather than baked
 into a shared factory — which is what lets one screen sweep narrowly by operation and another
@@ -1107,7 +1038,7 @@ To bypass the environment (tests, a multi-tenant worker) pass `config` directly:
 const service = createServiceClient({
   config: {
     issuer: "https://auth.example.com",
-    clientId: "svc-your-org-contact-form",
+    clientId: "sa-your-org-contact-form",
     clientSecret: process.env.OIDC_SERVICE_CLIENT_SECRET!,
     scopes: ["inquiries.write"],
     apiBaseUrl: "https://api.example.com",
@@ -1197,11 +1128,14 @@ server environment. Use the public sample credentials only for local testing.
 
 ```ini
 OIDC_ISSUER=http://localhost:3002
+OIDC_METADATA_URL=http://localhost:5001/.well-known/openid-configuration
 OIDC_CLIENT_ID=bff-example-client
 OIDC_CLIENT_SECRET=bff-example-secret
 OIDC_REDIRECT_URI=http://localhost:3003/bff/callback
 OIDC_POST_LOGOUT_REDIRECT_URI=http://localhost:3003/
+OIDC_SCOPES=openid profile email offline_access roles inquiries.read inquiries.write notifications.read notifications.write
 BFF_API_BASE_URL=http://localhost:5001
+BFF_APP_ID=example
 COOKIE_PASSWORD=dev-only-change-me-to-a-long-random-string
 COOKIE_SECURE=false
 ```
@@ -1226,7 +1160,7 @@ same client with a per-run port instead (`./scripts/e2e.sh`, Wallow-joo0).
   session identifier. The development cookie store instead contains encrypted tokens
   and does not support server-side session revocation.
 - **Same-origin by design.** Serve the browser app and the BFF (`/bff/*` and
-  `/api/**`) from the same origin. The session cookie is scoped to that origin,
+  `/api/**`) from the same origin. Cookies are scoped to the host across ports,
   and every instance `createWallowSdk()` builds sends it with
   `credentials: "include"`.
 - **Confidential client.** Unlike a public SPA using PKCE alone, the BFF is a
@@ -1240,12 +1174,10 @@ same client with a per-run port instead (`./scripts/e2e.sh`, Wallow-joo0).
   state-changing request must present a session-bound token in `x-csrf-token`,
   compared in constant time before anything is forwarded. See
   [CSRF protection](#csrf-protection).
-- **Bounded cookie lifetime.** The session cookie's `Max-Age` is pinned to
-  `SESSION_TTL_SECONDS`, so a stale browser cookie cannot outlive the session it
-  references, and cookies are `Secure` unless `COOKIE_SECURE=false` is set
-  explicitly for local HTTP.
-
----
+- **Bounded cookie lifetime.** The cookie’s `Max-Age` follows
+  `SESSION_TTL_SECONDS`. A revoked record can disappear before its cookie
+  expires. Refresh can write a new seal. See
+  [session revocation](bff-pattern.md#why-the-cookie-store-cannot-revoke-a-session).
 
 ## Troubleshooting
 
@@ -1256,7 +1188,7 @@ same client with a per-run port instead (`./scripts/e2e.sh`, Wallow-joo0).
 | `invalid_client` on callback                            | `OIDC_CLIENT_ID`/`OIDC_CLIENT_SECRET` mismatch         | Confirm they match the registered (or seeded) confidential client                                                                       |
 | `redirect_uri` mismatch                                 | `OIDC_REDIRECT_URI` does not match the registered URI  | Register `http://localhost:3000/bff/callback` (or your value) and keep them identical                                                   |
 | `401` from `/api/**` after login                        | Session missing or refresh token unavailable           | Ensure `offline_access` is in the requested scopes so a refresh token is issued                                                         |
-| `403` with code `Bff.CsrfInvalid` on POST/PUT/PATCH/DELETE | The `x-csrf-token` header is missing or stale       | Echo the `wallow_bff-csrf` cookie (or `/bff/user`'s `csrfToken`) in the `x-csrf-token` header — see [CSRF protection](#csrf-protection) |
+| `403` with code `Bff.CsrfInvalid` on POST/PUT/PATCH/DELETE | The `x-csrf-token` header is missing or stale       | Echo the `<COOKIE_NAME>-csrf` cookie (or `/bff/user`'s `csrfToken`) in the `x-csrf-token` header — see [CSRF protection](#csrf-protection) |
 | Session cookie not set over plain HTTP locally          | Cookies carry `Secure` by default                      | Set `COOKIE_SECURE=false` in local development only                                                                                     |
 | `npm install` `401 Unauthorized`                        | GitHub Packages token missing or lacks `read:packages` | Add the `@bc-solutions-coder:registry` line to the project `.npmrc` and set the token with `npm config set` (see [Installation](#installation)) |
 

@@ -1,39 +1,18 @@
 #!/usr/bin/env bash
-# Documentation-completeness check for Compose environment variables.
+# Check documentation coverage for the Compose/example pairs below.
 #
-# Every ${VAR} a docker/*.yml file interpolates must appear in that file's
-# paired .env.example. Commented out counts — an example file's commented lines
-# are documentation, and several are deliberately commented (see below).
+# Each interpolated variable name needs a matching NAME= or commented
+# # NAME= line in the paired example. This covers optional settings as well
+# as required ones. For example, production Compose supplies the one seeded
+# client's ClientSecrets__wallow-web-client from required OIDC_CLIENT_SECRET.
+# The Web service references the same variable. WALLOW_TRUSTED_PROXIES is
+# optional and its commented assignment still documents the default.
 #
-# The assertion is COMPLETENESS, not REQUIREDNESS, and the difference is the
-# whole design. Compose's interpolation grammar distinguishes required (${V})
-# from defaulted (${V:-d}, ${V-d}) from erroring (${V:?e}, ${V?e}), but this
-# check reads only the NAME — everything up to `:`, `-`, `?` or `}` — and never
-# decides whether a variable must be set. Two reasons that is the right call:
-#
-#   * Defaulted variables are still knobs. All five GARAGE_* settings in
-#     docker-compose.yml carry `:-` defaults, so Compose never warns about them,
-#     yet a fork retuning object storage has no way to learn they exist except by
-#     reading the compose file. A requiredness check is silent on exactly the
-#     drift that actually happened here.
-#
-#   * Bare ${VAR} is not always drift. docker-compose.production.yml passes the
-#     four seeded client secrets as bare ${VAR} ON PURPOSE, with a comment saying
-#     so: an unset secret must abort the seeder rather than register a public
-#     client. Three of them are documented as COMMENTED lines under "Additional
-#     clients (optional)" in .env.production.example, which is correct — you
-#     uncomment the ones whose seed indices you use. A requiredness check would
-#     flag that fail-closed design forever.
-#
-# Only one direction is checked. The reverse — an example entry no compose file
-# reads — is not drift here: .env.example also documents variables consumed by
-# application code (COOKIE_PASSWORD, the OIDC_* set) rather than by Compose
-# interpolation, so sweeping that way would report every one of them.
-#
-# Docker is never invoked. `docker compose config` would resolve interpolation
-# for us, but it reports only what Compose considers unset, which is the
-# requiredness question above — and it would put a daemon-less CI runner between
-# this check and a green build for no gain.
+# This static check considers names only. It skips full-line comments and
+# allows additional example entries for the installer and other consumers.
+# It cannot verify values, requiredness, credential validity or service
+# behavior. Use disposable inputs for Compose validation and ./wallow check
+# with an exact version for production preflight.
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

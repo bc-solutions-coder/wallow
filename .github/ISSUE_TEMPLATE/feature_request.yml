@@ -14,10 +14,10 @@ body:
       description: Which module does this relate to?
       options:
         - Identity
-        - Storage
-        - Communications
-        - Billing
+        - Branding
         - Notifications
+        - Storage
+        - Inquiries
         - Shared / Infrastructure
         - New Module
         - Not module-specific

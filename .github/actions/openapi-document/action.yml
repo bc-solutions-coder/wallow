@@ -3,7 +3,7 @@ description: >-
   Emits the API's OpenAPI document at build time and reports whether the committed
   packages/sdk snapshot has drifted from it.
 
-# Used by openapi-drift.yml to compare the backend contract with the committed
+# Used by the openapi job in ci.yml to compare the backend contract with the committed
 # SDK snapshot without repository-write credentials.
 #
 # The document is emitted by Microsoft.Extensions.ApiDescription.Server

@@ -3,12 +3,10 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using StackExchange.Redis;
 using Wallow.Api.Services;
-using Wallow.ApiKeys.Application.Interfaces;
-using Wallow.ApiKeys.Domain.Entities;
-using Wallow.ApiKeys.Infrastructure.Services;
 using Wallow.Branding.Application.Interfaces;
+using Wallow.Identity.Application.Interfaces;
+using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.IntegrationTests.OAuth2;
 using Wallow.Identity.IntegrationTests.OrganizationClients;
 using Wallow.Shared.Contracts.Realtime;
@@ -136,58 +134,49 @@ public class OrganizationDeletionTests(WallowApiFactory factory) : OrganizationC
     }
 
     [Fact]
-    public async Task Delete_WithApiKeysEnabled_RevokesTheTenantsKeysAndDropsTheirCache()
+    public async Task Delete_RevokesOnlyTheDeletedOrganizationsKeysAndPreservesTheRows()
     {
+        CancellationToken ct = TestContext.Current.CancellationToken;
         Guid orgId = await OrganizationOwnedBySomeoneElseAsync("Deletion ApiKeys Org");
         (Guid adminId, _) = await EnrollAndActAsync(orgId, "admin");
+        Guid otherOrg = Guid.NewGuid();
+        ApiKey target = await AddTenantKeyAsync(orgId, adminId, ct);
+        ApiKey other = await AddTenantKeyAsync(otherOrg, adminId, ct);
 
-        // Enable the ApiKeys module on a derived host to exercise its deletion-event handler.
-        using WebApplicationFactory<Program> withApiKeys = Factory.WithWebHostBuilder(builder =>
-            builder.UseSetting("FeatureManagement:Modules.ApiKeys", "true"));
+        using HttpClient actingClient = ActingClient(Factory, adminId, "admin", orgId);
+        using HttpResponseMessage deleted = await DeleteOrganizationAsync(actingClient, orgId, "Deletion ApiKeys Org");
+        deleted.StatusCode.Should().Be(HttpStatusCode.NoContent, await deleted.Content.ReadAsStringAsync(ct));
 
-        string hashedKey = $"itest-hash-{Guid.NewGuid():N}";
-        string cachedKeyId;
-        IRedisDatabase redis = withApiKeys.Services.GetRequiredService<IRedisDatabase>();
-        using (IServiceScope scope = withApiKeys.Services.CreateScope())
-        {
-            IApiKeyRepository keys = scope.ServiceProvider.GetRequiredService<IApiKeyRepository>();
-            keys.UseTenant(orgId);
-            ApiKey key = ApiKey.Create(
-                TenantId.Create(orgId), adminId.ToString(), hashedKey, "Cascade Key",
-                ["organizations.read"], expiresAt: null, adminId, TimeProvider.System);
-            await keys.AddAsync(key, CancellationToken.None);
-            // Use the domain ID for the ID cache and user-key index.
-            cachedKeyId = key.Id.Value.ToString();
-        }
+        await WaitForAsync(async () => (await ReadKeyAsync(target, ct))?.IsRevoked == true);
+        ApiKey? retained = await ReadKeyAsync(target, ct);
+        retained.Should().NotBeNull("the revoked row is kept for audit");
+        retained!.IsRevoked.Should().BeTrue();
+        retained.OwnerId.Should().Be(adminId);
+        retained.UpdatedBy.Should().Be(adminId);
 
-        string cachedJson = $$"""{"KeyId":"{{cachedKeyId}}","UserId":"{{adminId}}"}""";
-        await redis.StringSetAsync($"apikey:{hashedKey}", cachedJson, null, false, When.Always, CommandFlags.None);
-        await redis.StringSetAsync($"apikey:id:{cachedKeyId}", cachedJson, null, false, When.Always, CommandFlags.None);
-        await redis.SetAddAsync($"apikeys:user:{adminId}", cachedKeyId);
-
-        using HttpClient actingClient = ActingClient(withApiKeys, adminId, "admin", orgId);
-        HttpResponseMessage deleted = await DeleteOrganizationAsync(actingClient, orgId, "Deletion ApiKeys Org");
-        deleted.StatusCode.Should().Be(HttpStatusCode.NoContent, await deleted.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-
-        // Wait for the event handler to revoke the persisted key.
-        await WaitForAsync(async () => (await TenantKeysAsync(withApiKeys, orgId)).All(k => k.IsRevoked));
-        (await TenantKeysAsync(withApiKeys, orgId)).Should()
-            .NotBeEmpty("the revoked rows remain as the audit trail")
-            .And.OnlyContain(k => k.IsRevoked, "every key in the tenant is revoked");
-
-        (await redis.StringGetAsync($"apikey:{hashedKey}")).IsNullOrEmpty
-            .Should().BeTrue("the validation-path cache entry is gone");
-        (await redis.StringGetAsync($"apikey:id:{cachedKeyId}")).IsNullOrEmpty
-            .Should().BeTrue("the id-lookup cache entry is gone");
-        (await redis.SetLengthAsync($"apikeys:user:{adminId}")).Should().Be(0, "the owner's key set is emptied");
+        ApiKey? unaffected = await ReadKeyAsync(other, ct);
+        unaffected.Should().NotBeNull();
+        unaffected!.IsRevoked.Should().BeFalse();
     }
 
-    private static async Task<List<ApiKey>> TenantKeysAsync(WebApplicationFactory<Program> host, Guid orgId)
+    private async Task<ApiKey> AddTenantKeyAsync(Guid orgId, Guid ownerId, CancellationToken ct)
     {
-        using IServiceScope scope = host.Services.CreateScope();
+        using IServiceScope scope = Factory.Services.CreateScope();
         IApiKeyRepository keys = scope.ServiceProvider.GetRequiredService<IApiKeyRepository>();
         keys.UseTenant(orgId);
-        return await keys.ListByTenantAsync(orgId, CancellationToken.None);
+        ApiKey key = ApiKey.Create(
+            TenantId.Create(orgId), ownerId, Guid.NewGuid().ToString("N"), "Cascade Key",
+            ["organizations.read"], expiresAt: null, ownerId, TimeProvider.System);
+        await keys.AddAsync(key, ct);
+        return key;
+    }
+
+    private async Task<ApiKey?> ReadKeyAsync(ApiKey key, CancellationToken ct)
+    {
+        using IServiceScope scope = Factory.Services.CreateScope();
+        IApiKeyRepository keys = scope.ServiceProvider.GetRequiredService<IApiKeyRepository>();
+        keys.UseTenant(key.TenantId.Value);
+        return await keys.GetByIdAsync(key.Id, ct);
     }
 
     /// <summary>

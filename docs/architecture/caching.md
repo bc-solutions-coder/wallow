@@ -4,14 +4,12 @@ This guide covers caching patterns in Wallow using Valkey (a Redis-compatible ke
 
 ## Overview
 
-Wallow uses **Valkey** as its distributed caching and real-time infrastructure layer.
-
-| Use Case | Description |
-|----------|-------------|
-| **Distributed Cache** | `IDistributedCache` for cross-instance data sharing |
-| **SignalR Backplane** | WebSocket message distribution across server instances |
-| **Presence Tracking** | Real-time user online status and page context |
-| **API Key Storage** | Service account authentication tokens |
+Valkey supports distributed caching, SignalR, SSE delivery and presence.
+It also holds state such as the ASP.NET Data Protection key ring and BFF
+sessions in production. Keep Valkey in the [deployment backup](../operations/deployment.md#confirm-the-target-and-take-a-backup).
+Flushing a shared instance can invalidate sessions. Identity stores and
+validates [API keys in PostgreSQL](../development/database-development.md#api-key-storage)
+without consulting Valkey.
 
 ## Configuration
 
@@ -32,103 +30,44 @@ Common connection options:
 | `ssl` | Enable TLS | `true` |
 | `allowAdmin` | Enable admin commands (tests only) | `true` |
 
-### Local persistence
+### Persistence and availability
 
-The [local Compose service](https://github.com/bc-solutions-coder/wallow/blob/main/docker/docker-compose.yml)
-uses append-only persistence, password authentication and `allkeys-lru` eviction at
-`VALKEY_MAXMEMORY`. See [local services](../getting-started/developer-guide.md#local-services)
-for endpoint discovery in each mode.
+Both [local](https://github.com/bc-solutions-coder/wallow/blob/main/docker/docker-compose.yml)
+and [production](https://github.com/bc-solutions-coder/wallow/blob/main/docker/docker-compose.production.yml)
+Compose enable append-only persistence and require a password. Local Compose
+uses `allkeys-lru` at `VALKEY_MAXMEMORY`. Production uses `volatile-lru` at
+256 MB. If memory is exhausted and there are no eligible expiring keys,
+writes can fail. Monitor errors and memory pressure in addition to hit rate.
 
-### Registration
+## Distributed caching and SignalR
 
-In `Program.cs`, the `IConnectionMultiplexer` is registered as a singleton with deferred connection. The distributed cache (`IDistributedCache`) is then layered on top, wrapped with `InstrumentedDistributedCache` (`api/src/Shared/Wallow.Shared.Infrastructure.Core/Cache/InstrumentedDistributedCache.cs`) for cache hit/miss metrics.
+[API startup](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.Api/Program.cs)
+registers one `IConnectionMultiplexer` for the API, its `IDistributedCache`
+and the SignalR backplane. `InstrumentedDistributedCache` counts hits and
+misses on the cache abstraction. Direct Valkey calls bypass those metrics.
+The backplane uses pub/sub with `SignalR:RedisPrefix` (default `Wallow`).
+Use distinct deployments or namespaces where isolation is needed.
 
-## Distributed Caching
+A cache miss is a successful lookup with no value. An outage is a failed
+operation. Decide how each caller handles both cases and test them separately.
+When adding a tenant-specific cache, scope keys by tenant and resource,
+choose an expiry and invalidate the appropriate entries on writes.
 
-### IDistributedCache
+## Presence tracking
 
-For standard caching scenarios, inject `IDistributedCache`. Wallow registers it via `AddStackExchangeRedisCache`, reusing the singleton `IConnectionMultiplexer`.
+[RedisPresenceService](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.Api/Services/RedisPresenceService.cs)
+uses tenant-specific hashes and sets plus two connection lookups.
 
-### Cache Key Patterns
+| Key | Use | Expiry on write |
+| --- | --- | --- |
+| `presence:{tenantId}:conn2user` | Map connection to user | No TTL set by tracking. Disconnect removes the field. |
+| `presence:{tenantId}:user:{userId}` | User connections | 30 minutes |
+| `presence:{tenantId}:page:{pageContext}` | Page viewers | 30 minutes |
+| `presence:conn:tenant:{connectionId}` | Find the tenant at disconnect | 30 minutes |
+| `presence:connpage:{connectionId}` | Current page | 30 minutes |
 
-| Pattern | Example | Use Case |
-|---------|---------|----------|
-| `{domain}:{identifier}` | `apikey:{hash}` | Simple lookups |
-| `{domain}:{tenant}:{identifier}` | `presence:{tenantId}:conn2user` | Tenant-scoped data |
-| `{domain}:{scope}:{key}` | `presence:{tenantId}:user:user-id-123` | Hierarchical data |
-
-### TTL Strategies
-
-| Strategy | Use Case | Example |
-|----------|----------|---------|
-| **Absolute Expiration** | Data that becomes stale | Feature flags (5 min) |
-| **Sliding Expiration** | Session-like data | User preferences (30 min) |
-| **No Expiration + Manual Invalidation** | Rarely changing data | Configuration |
-| **Safety-Net Expiration** | Data cleaned up on an event, with TTL as backstop | Presence keys (30 min) |
-
-Use `DistributedCacheEntryOptions` to set `AbsoluteExpirationRelativeToNow`, `SlidingExpiration`, or both (sliding with an absolute cap).
-
-## Caching Patterns
-
-### Cache-Aside
-
-The most common pattern: check cache first, fall back to the data source on a miss, then populate cache.
-
-### Direct Valkey Access
-
-For counters and complex data structures, inject `IConnectionMultiplexer` directly. This approach is useful for high-performance increment operations, quota checks, and presence tracking.
-
-### Batched Operations
-
-Use `IDatabase.CreateBatch()` for related operations that should be sent to Valkey in a single round-trip. The presence tracking service uses batching extensively.
-
-### Cache Invalidation
-
-Three strategies are used:
-
-- **Event-driven invalidation**: Wolverine handlers invalidate cache entries when domain events fire.
-- **Time-based expiration**: Entries expire naturally via TTL.
-- **Write-through invalidation**: Cache is cleared immediately after a database write.
-
-### Tenant-Scoped Caching
-
-Always include tenant ID in cache keys for multi-tenant data to prevent cross-tenant data leaks.
-
-## SignalR Backplane
-
-Valkey serves as the SignalR backplane for horizontal scaling. The channel prefix is configurable via `SignalR:RedisPrefix` (defaults to `Wallow`). The backplane reuses the singleton `IConnectionMultiplexer`.
-
-When multiple API instances run behind a load balancer, the backplane ensures WebSocket messages reach all connected clients regardless of which instance they are connected to, using Valkey pub/sub channels.
-
-## Presence Tracking
-
-The `RedisPresenceService` (`api/src/Wallow.Api/Services/RedisPresenceService.cs`) tracks online users and their current page context. All presence keys are tenant-scoped.
-
-### Key Structure
-
-The full presence key table — patterns, Valkey types, and purposes — lives in
-[Realtime](realtime.md#presence-service), which owns the presence feature.
-
-All presence keys use a 30-minute TTL as a safety net against orphaned entries.
-
-## API Key Storage
-
-The `RedisApiKeyService` (`api/src/Modules/ApiKeys/Wallow.ApiKeys.Infrastructure/Services/RedisApiKeyService.cs`) stores service account API keys in Valkey for fast validation. API keys are hashed before storage; the raw key is never persisted.
-
-### Key Structure
-
-| Key Pattern | Content | Expiry |
-|-------------|---------|--------|
-| `apikey:{hash}` | Full API key metadata | Optional (key expiration) |
-| `apikey:id:{keyId}` | Same metadata by ID | Same as above |
-| `apikeys:user:{userId}` | Set of keyIds | None |
-
-## Best Practices
-
-1. **Use colons as separators**: `domain:scope:identifier`
-2. **Include tenant ID** for multi-tenant data: `tenant:{tenantId}:resource:{id}`
-3. **Stagger expiration** with jitter to prevent synchronized cache stampedes
-4. **Handle cache failures gracefully**: cache should enhance performance, not be a hard dependency. Fall back to the database when Valkey is unavailable.
+The timeouts are per key. Missing disconnect cleanup can leave stale hash
+entries. Presence is unsuitable as authorization evidence.
 
 ## Health Checks
 

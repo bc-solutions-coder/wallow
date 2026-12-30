@@ -11,13 +11,15 @@ A team's downstream copy of this repository, rebranded and extended. Wallow itse
 upstream base, never a deployed product.
 
 **Module**:
-One of the six vertical backend slices (Identity, Storage, Notifications,
-Inquiries, ApiKeys, Branding). A module owns its data outright and talks to other modules only
-through integration events.
+A vertical slice in the [registry](api/src/Wallow.Modules.Registry/WallowModuleRegistry.cs).
+Identity owns authentication, including API keys. Branding, Notifications, Storage
+and Inquiries are optional modules. Each module owns its persistence. Share service
+interfaces, commands and integration events through
+[Shared.Contracts](api/src/Shared/Wallow.Shared.Contracts/).
 
 **Integration event**:
-A past-tense fact one module publishes for other modules to react to — the only way modules
-communicate. A module-internal domain event is not an integration event.
+A past-tense fact one module publishes for other modules to react to.
+A domain event stays inside the module. Use a service contract for an immediate answer.
 
 **BFF**:
 The server topology that owns the user's OIDC session and attaches tokens on the way to the

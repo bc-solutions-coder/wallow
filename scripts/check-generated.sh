@@ -5,7 +5,7 @@
 # Two packages generate from packages/sdk/openapi/v1.json: the SDK (its typed
 # client, under packages/sdk/src/generated) and api-errors (the ErrorCode
 # catalogue, under packages/api-errors/src/generated). The snapshot is kept in
-# step with the API by openapi-drift.yml; this check is the other half — that
+# step with the API by the openapi job in ci.yml; this check is the other half — that
 # the committed outputs are what the snapshot and each generator config
 # produce, so neither can go stale when the snapshot or a config moves.
 #

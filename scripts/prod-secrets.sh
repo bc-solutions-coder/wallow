@@ -6,8 +6,8 @@
 # BOOTSTRAP ONLY — this writes a new file and REFUSES to touch an existing one.
 # There is deliberately no rotate mode. Rotating a live deployment's secrets is
 # not a text substitution: POSTGRES_PASSWORD has to change in the database in the
-# same breath as the file, GARAGE_ACCESS_KEY reimports a key inside the cluster
-# volume, and BFF_COOKIE_PASSWORD has an overlap protocol of its own
+# same operation as the file, a GARAGE_ACCESS_KEY mismatch for an existing
+# key name stops Garage, and BFF_COOKIE_PASSWORD has an overlap protocol
 # (BFF_COOKIE_PASSWORDS, documented in the example file). A script that rewrote
 # those in place would look like it had rotated them while leaving the running
 # stack unable to authenticate to itself.
@@ -118,7 +118,9 @@ echo "STILL YOURS TO SET — the example file's values describe wallow.dev, not 
 echo "  API_PUBLIC_URL / AUTH_PUBLIC_URL / WEB_PUBLIC_URL / COOKIE_DOMAIN"
 echo "  VERSION, SMTP_HOST / SMTP_FROM_ADDRESS, SEED_FILE_HOST_PATH"
 echo
-echo "Then bring the stack up from docker/, with ONE edge profile — 'direct'"
-echo "(Caddy on :80/:443) or 'pangolin' (newt tunnel, needs the PANGOLIN_* /"
-echo "NEWT_* values in .env.production):"
-echo "  docker compose --env-file .env.production --profile direct up -d --no-build"
+echo "Choose WALLOW_EDGE=direct (Caddy), external (host proxy), or pangolin"
+echo "(Newt tunnel, requires PANGOLIN_* and NEWT_* settings)."
+echo "Select OBSERVABILITY_MODE=disabled, bundled or centralized separately."
+echo "For a new installation with docker/.env.production and matching seed URLs,"
+echo "run ./wallow check VERSION then ./wallow install VERSION from the deployment root."
+echo "See docs/operations/deployment.md for routing, backups and upgrades."

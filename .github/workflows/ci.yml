@@ -560,6 +560,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Install workflow and documentation parser
+        run: python3 -m pip install --disable-pip-version-check PyYAML==6.0.3
+      - name: Check current guides, navigation and issue templates
+        run: python3 scripts/ci/docs_check.py
       - name: Test current CI contracts
         run: python3 -m unittest discover -s scripts/ci -p 'test_*.py'
       - name: Download verified actionlint
@@ -573,8 +577,6 @@ jobs:
           tar -xzf actionlint.tar.gz actionlint
       - name: Run actionlint
         run: '"$RUNNER_TEMP/actionlint/actionlint" -color -config-file "$GITHUB_WORKSPACE/.github/actionlint.yaml"'
-      - name: Install workflow policy parser
-        run: python3 -m pip install --disable-pip-version-check PyYAML==6.0.3
       - name: Enforce immutable action references
         run: python3 "$GITHUB_WORKSPACE/scripts/ci/action_policy.py"
       - name: Validate publication catalog
@@ -617,6 +619,8 @@ jobs:
           dotnet restore api/Wallow.slnx
           dotnet tool restore
           dotnet docfx docfx.json
+      - name: Check rendered guide links and fragments
+        run: python3 scripts/ci/docs_check.py --site
       - name: Test rendered theme contrast
         run: pnpm --filter @bc-solutions-coder/testing test:docfx
       - name: Archive validated site

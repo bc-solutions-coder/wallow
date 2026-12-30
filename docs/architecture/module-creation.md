@@ -1,9 +1,9 @@
 # Module Creation Guide
 
-Choose a reference module with similar behavior. Inquiries illustrates commands and queries.
-Identity delegates account management to ASP.NET Core Identity. Branding and ApiKeys use
-services directly and can still handle integration events. The checklist below follows the
-command and query pattern.
+This walkthrough follows a new tenant-scoped module with commands, queries and
+persistence. Compare Inquiries for that pattern, Storage for an instance command
+handler, or Branding for direct service calls. Identity uses ASP.NET Core Identity
+and owns API keys, including their routes and the `identity.api_keys` table.
 
 ---
 
@@ -12,14 +12,14 @@ command and query pattern.
 Before creating a new module:
 
 - Understand Clean Architecture layers (Domain, Application, Infrastructure, Api)
-- Review the Inquiries module (`api/src/Modules/Inquiries/`) as a reference implementation — but read
-  the handler-shape rule in [Step 4](#step-4-create-application-layer) first: Inquiries' command
-  handlers are static, which is the older of the two shapes in the tree
-- Decide on your module name (PascalCase, singular noun)
+- Review a comparable feature under `api/src/Modules/` and its tests under `api/tests/Modules/`.
+- Choose a PascalCase module name and a lowercase PostgreSQL schema name.
 - Identify primary entities and their relationships
 - Determine if the module needs database persistence (EF Core) or is stateless
 
-> **Current modules:** Identity, Storage, Notifications, Inquiries, ApiKeys, Branding. New modules should complement these existing capabilities.
+The [registry](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.Modules.Registry/WallowModuleRegistry.cs)
+lists Identity, Branding, Notifications, Storage and Inquiries. Check whether an existing module
+already owns the new capability before adding another project group.
 
 ---
 
@@ -33,7 +33,7 @@ Before creating a new module:
 | 4 | Create Application layer (commands, queries, handlers, interfaces) |
 | 5 | Create Infrastructure layer (DbContext, repositories, DI extensions) |
 | 6 | Create API layer (controllers, request/response contracts) |
-| 7 | Implement `IWallowModule` and add it to `WallowModuleRegistry.All` |
+| 7 | Implement `IWallowModule`, update project references, the registry and the API controller map |
 | 8 | Add feature flag to `appsettings.json` |
 | 9 | Create database migration |
 | 10 | Add tests |
@@ -53,12 +53,12 @@ dotnet new classlib -n Wallow.{Module}.Application -o api/src/Modules/{Module}/W
 dotnet new classlib -n Wallow.{Module}.Infrastructure -o api/src/Modules/{Module}/Wallow.{Module}.Infrastructure
 dotnet new classlib -n Wallow.{Module}.Api -o api/src/Modules/{Module}/Wallow.{Module}.Api
 
-dotnet sln api/Wallow.slnx add api/src/Modules/{Module}/**/*.csproj
+dotnet sln api/Wallow.slnx add api/src/Modules/{Module}/*/*.csproj
 ```
 
-There is no solution file at the repository root — `api/Wallow.slnx` is the only one, so the path is
-required. `**` also needs recursive globbing enabled in your shell (`shopt -s globstar` in bash; zsh
-expands it by default). If the glob does not expand, add the four `.csproj` files individually.
+Run from the repository root after replacing `{Module}` with the module name.
+Add the four new projects to `api/Wallow.slnx`. The directory layout below
+is a starting point for a module like Inquiries.
 
 **Directory structure:**
 
@@ -98,9 +98,9 @@ api/src/Modules/{Module}/
 
 ## Step 2: Configure Project References
 
-Each layer has strict dependency rules.
+Start with these project references for a new module. Compare the corresponding Inquiries projects for the full build configuration.
 
-**Domain** references only `Shared.Kernel` (no other dependencies):
+**Domain** depends on `Shared.Kernel`.
 
 ```xml
 <ItemGroup>
@@ -123,9 +123,7 @@ Each layer has strict dependency rules.
 </ItemGroup>
 ```
 
-`WolverineFx` is required here, not optional: the command handler in Step 4 and the domain-event
-bridge later in that step both inject `IMessageBus`, and `Wallow.Shared.Contracts` carries no package
-references of its own, so Wolverine cannot arrive transitively.
+Include `WolverineFx` for the `IMessageBus` used by the domain event bridge in Step 4.
 
 **Infrastructure** references Domain, Application, and `Shared.Infrastructure`:
 
@@ -148,10 +146,9 @@ references of its own, so Wolverine cannot arrive transitively.
 </ItemGroup>
 ```
 
-The last two are genuinely optional, unlike the Application layer's `WolverineFx`. `Wallow.Storage.Infrastructure`
-carries neither and `Wallow.Identity.Infrastructure` carries only `StackExchange.Redis`.
+Include direct references to `StackExchange.Redis` and `WolverineFx` only when the Infrastructure project uses them.
 
-**Api** references Application and `Shared.Api` — never its own Infrastructure:
+**Api** should reference Application and `Shared.Api`.
 
 ```xml
 <ItemGroup>
@@ -163,15 +160,10 @@ carries neither and `Wallow.Identity.Infrastructure` carries only `StackExchange
 </ItemGroup>
 ```
 
-`Wallow.Shared.Api` is required: `ToActionResult()`, which Step 6 uses on every controller action, is
-defined there and nowhere else.
-
-Module registration is handled by the module's `IWallowModule` implementation and the Infrastructure extensions it calls — both live in the Infrastructure layer — so the Api layer never needs to reference Infrastructure directly.
-
-> **Exception in the tree:** `Wallow.Identity.Api` does reference `Wallow.Identity.Infrastructure`,
-> because its controllers reach ASP.NET Core Identity services that Infrastructure hosts. It is the
-> only module that does, and new modules should not copy it. Some module Api projects also take
-> additional *shared* projects — ApiKeys takes `Shared.Contracts` and `Shared.Kernel` — which the rule above does not forbid.
+`Wallow.Shared.Api` supplies the `ToActionResult()` extension. Register services in
+Infrastructure through the module's `IWallowModule` implementation. Keep the new Api
+project independent of its own Infrastructure. `Wallow.Identity.Api` has an existing
+Infrastructure reference for its Identity-specific services.
 
 ---
 
@@ -179,7 +171,7 @@ Module registration is handled by the module's `IWallowModule` implementation an
 
 ### Strongly-Typed ID
 
-Every entity needs a strongly-typed ID that implements `IStronglyTypedId<T>`:
+Use a strongly typed ID implementing `IStronglyTypedId<T>` for the new aggregate.
 
 ```csharp
 // Identity/{Entity}Id.cs
@@ -201,7 +193,7 @@ Aggregate roots extend `AggregateRoot<TId>` and implement `ITenantScoped` for mu
 Key conventions:
 - Private parameterless constructor for EF Core
 - `Create()` static factory method that validates input and raises a domain event
-- Call `SetCreated(userId)` and `SetUpdated(userId)` for audit fields
+- Pass a timestamp from `TimeProvider` to `SetCreated(timeProvider.GetUtcNow())` and `SetUpdated(timeProvider.GetUtcNow())`. Both accept an optional user ID as the second argument.
 - Throw `BusinessRuleException` for domain rule violations
 
 ### Domain Event
@@ -221,24 +213,23 @@ public sealed record {Entity}CreatedDomainEvent(Guid {Entity}Id, string Name) : 
 
 ## Step 4: Create Application Layer
 
-### Handler shape — the folder decides
+### Handler shape
 
-Wolverine accepts two handler shapes and the tree uses both. The boundary is the **folder**, not the
-message kind:
+Prefer a public sealed class with a primary constructor for new commands and queries
+when it fits the surrounding code. Both static and instance handlers are in use.
+Wolverine discovers handlers in [registered assemblies](messaging.md#handlers).
+Folder names organize the code and do not determine discovery.
 
-| Folder | Shape | Dependencies arrive via |
-|--------|-------|------------------------|
-| `Commands/`, `Queries/` | `public sealed class …Handler(…)` — instance class, primary constructor | constructor parameters |
-| `EventHandlers/` (and Identity's `Handlers/`) | `public static class …Handler` | `Handle`/`HandleAsync` method parameters |
-
-Use the primary-constructor shape for new `Commands/` and `Queries/` handlers. Three command handlers
-depart from it and are static: Inquiries' three (`SubmitInquiryHandler`, `AddInquiryCommentHandler`,
-`UpdateInquiryStatusHandler`). Copy Inquiries' *structure* but not its command-handler shape. Its
-four `Queries/` handlers are instance classes and do follow the rule.
+| Example | Shape | Dependencies |
+|---------|-------|--------------|
+| Storage `Commands/UploadFile/UploadFileHandler` | Instance | Constructor |
+| Inquiries `Commands/SubmitInquiry/SubmitInquiryHandler` | Static | Method parameters |
+| Inquiries `EventHandlers/EmailVerifiedInquiryLinkHandler` | Static | Method parameters |
+| Branding Infrastructure `Handlers/ClientRegisteredHandler` | Instance | Constructor |
 
 ### Command and Handler
 
-Commands are plain records. Handlers use the primary constructor pattern with Wolverine:
+The example uses a record and an instance handler.
 
 ```csharp
 // Commands/Create{Entity}/Create{Entity}Command.cs
@@ -249,25 +240,27 @@ public sealed record Create{Entity}Command(string Name);
 // Commands/Create{Entity}/Create{Entity}Handler.cs
 public sealed class Create{Entity}Handler(
     I{Entity}Repository repository,
-    IMessageBus messageBus)
+    TimeProvider timeProvider)
 {
     public async Task<Result<{Entity}Dto>> Handle(
         Create{Entity}Command command,
         CancellationToken cancellationToken)
     {
-        // Validate, create entity, persist, return DTO
+        {Entity} entity = {Entity}.Create(command.Name, timeProvider);
+        await repository.AddAsync(entity, cancellationToken);
+        await repository.SaveChangesAsync(cancellationToken);
+        return Result.Success(entity.ToDto());
     }
 }
 ```
 
-Wolverine discovers handlers in exactly the assemblies each module declares through
-`IWallowModule.HandlerAssemblies` (Step 7). Because that list always names both the module's
-`.Application` and its `.Infrastructure` assembly, a new handler in either project needs no
-registration of its own.
-
 ### Query and Handler
 
-Use the same pattern for queries. Use EF Core repositories for simple lookups; for projections and reporting reads, take `IReadDbContext<T>` and query it `NoTracking`. EF Core is the only data-access technology here — see [Database Development](../development/database-development.md).
+Start with the repository for the owning module. For example, `GetInquiriesHandler`
+uses `IInquiryRepository`, whose implementation queries the ordinary `InquiriesDbContext`.
+A no-tracking query stays on that connection. The separate `IReadDbContext<T>` factory
+can select a [read replica](../development/database-development.md#read-replicas).
+Before using it, verify tenant initialization and acceptable replication lag.
 
 ### Repository Interface
 
@@ -278,7 +271,7 @@ Define repository contracts in the Application layer:
 public interface I{Entity}Repository
 {
     Task<{Entity}?> GetByIdAsync({Entity}Id id, CancellationToken cancellationToken = default);
-    void Add({Entity} entity);
+    Task AddAsync({Entity} entity, CancellationToken cancellationToken = default);
     Task SaveChangesAsync(CancellationToken cancellationToken = default);
 }
 ```
@@ -365,7 +358,7 @@ owns the multi-tenancy machinery: `ApplyTenantQueryFilters` walks the model and 
 tracks the current tenant through `SetTenant`/`CurrentTenantId`. You call it; you do not reimplement
 it. `NoTracking` is the repo-wide default — mutations attach explicitly.
 
-All five non-Identity modules extend this base class. Identity is the exception only because it must
+All four optional modules extend this base class. Identity is the exception only because it must
 extend `AspNetIdentityDbContext`, so it implements `ITenantAwareContext` directly instead.
 
 See `InquiriesDbContext` for the reference implementation this snippet is drawn from.
@@ -376,17 +369,32 @@ EF Core entity configurations follow these conventions:
 - Table names: lowercase, plural (e.g., `invoices`)
 - Column names: snake_case (e.g., `created_at`, `tenant_id`)
 - Primary key: use `StronglyTypedIdConverter<TId>()` with `ValueGeneratedNever()`
-- TenantId: convert with `id => id.Value, value => TenantId.Create(value)`
+- Map `TenantId` with `StronglyTypedIdConverter<TenantId>` as Inquiries does
 - Always add an index on `tenant_id`
 - Always call `builder.Ignore(e => e.DomainEvents)`
 
 ### Repository Implementation
 
-Repositories implement the Application layer interfaces using the module's DbContext.
+Keep contracts in Application and implementations in Infrastructure. Inquiries places
+`IInquiryRepository` under `Application/Interfaces/` and `InquiryRepository` under
+`Infrastructure/Persistence/Repositories/`. Identity places `ApiKeyRepository` under
+`Infrastructure/Repositories/`. Follow the owning module's layout.
+
+### Enum storage
+
+Check the EF configuration and migration snapshot before changing an enum.
+`InvitationConfiguration` maps Identity invitation status to a string of at most
+50 characters. Inquiries stores `Inquiry.Status` as an integer in
+`InquiriesDbContextModelSnapshot`. For new string mappings, specify a length.
+For numeric mappings, keep persisted values stable. Plan a data migration before
+renaming stored strings or changing the representation.
 
 ### Design-Time Factory
 
-Required for `dotnet ef migrations` to work. Create `{Module}DbContextFactory` implementing `IDesignTimeDbContextFactory<{Module}DbContext>` with a placeholder connection string and a `DesignTimeTenantContext` mock. See `InquiriesDbContextFactory` for reference.
+Follow [InquiriesDbContextFactory](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Inquiries/Wallow.Inquiries.Infrastructure/Persistence/InquiriesDbContextFactory.cs)
+to implement `IDesignTimeDbContextFactory<{Module}DbContext>`. Configure Npgsql and
+the migration history schema, then construct the context from the resulting options.
+Keep credentials out of source control.
 
 ### Infrastructure Extensions
 
@@ -419,21 +427,12 @@ services.AddTenantAwareScopedContext<{Module}DbContext>();
 services.AddReadDbContext<{Module}DbContext>(configuration);
 ```
 
-**Never register the context with `AddDbContext`.** The registration is deliberately split in two:
-the pooled factory owns the options, and `AddTenantAwareScopedContext<T>`
-(`api/src/Shared/Wallow.Shared.Infrastructure.Core/Extensions/TenantAwareDbContextExtensions.cs`)
-adds the scoped registration that pulls an instance out of that factory and calls `SetTenant` on it
-with the current `ITenantContext` tenant, falling back to `AmbientTenant.Current` for scopes that
-have not resolved one yet (Wolverine handlers). That call is the **only** place `SetTenant` is
-invoked. A context resolved from a plain `AddDbContext` registration is therefore never primed, so
-`ApplyTenantQueryFilters` runs against an unset tenant and the isolation it looks like it provides
-is not there. `AddReadDbContext<T>` registers the read side: a singleton `ReadDbContextFactory<T>` over
-`ReadReplicaConnection` (falling back to `DefaultConnection`), plus the scoped
-`IReadDbContext<T>` resolved from it.
-
-Identity is the exception again: because `IdentityDbContext` implements `ITenantAwareContext`
-directly rather than extending `TenantAwareDbContext<T>`, it cannot use the generic helper and
-inlines the same factory-plus-`SetTenant` scoped registration by hand.
+Use the pooled factory with `AddTenantAwareScopedContext<T>` for
+`TenantAwareDbContext<T>`. On each checkout the helper calls `SetTenant` with the
+resolved `ITenantContext` or the `AmbientTenant.Current` fallback. A plain
+`AddDbContext` registration skips this step. Identity implements `ITenantAwareContext`
+directly and binds the tenant in its own scoped factory. The separate
+`AddReadDbContext<T>` registration does not redirect ordinary queries.
 
 Define the module's error catalog at `Wallow.{Module}.Domain/Errors/{Module}Errors.cs`
 following [catalog ownership](../development/api-development.md#catalog-ownership).
@@ -455,13 +454,8 @@ public static IServiceCollection Add{Module}Module(
 }
 ```
 
-**There is no startup hook, and nothing here migrates.** The per-module
-`Initialize{Module}ModuleAsync` pattern is gone — all seven implementations were no-ops, and the
-host deleted them rather than keep a hook nobody used. Migrations run through
-`Wallow.MigrationService`, a separate project the Aspire AppHost runs before the API starts. The only
-in-process migration path is `RunTestMigrationsAsync` in `api/src/Wallow.Api/WallowModules.cs`, it
-runs only when the environment is `Testing`, and it derives the contexts it migrates from each
-enabled module's `DbContextTypes` — so a new module needs no line there either.
+Keep migration work out of service registration. See [Step 9](#step-9-create-database-migration)
+for the migration worker and Testing host.
 
 ---
 
@@ -469,12 +463,10 @@ enabled module's `DbContextTypes` — so a new module needs no line there either
 
 ### Controller
 
-Controllers use Wolverine's `IMessageBus` to dispatch commands and queries. Follow these conventions:
-- Route: `[Route("v{version:apiVersion}/{modulename}/{entities}")]` (all lowercase). API versioning is
-  applied through the URL segment, so the live path is `/v1/{modulename}/{entities}`. Do **not** add
-  an `api/` prefix — no controller in the repo has one, and a documented `/api/…` path 404s. An
-  `/api` prefix appears only when a reverse proxy adds it via the opt-in PathBase
-  (`api/src/Wallow.Api/Program.cs`).
+For this module, use Wolverine's `IMessageBus` to dispatch commands and queries.
+- Use a URL version segment, such as `[Route("v{version:apiVersion}/inquiries")]`.
+  The direct route is `/v1/inquiries`. Include a deployment prefix only when configured
+  through `PathBase` or an upstream proxy.
 - Annotate with `[Authorize]`, `[Tags("{Entities}")]`, `[Produces("application/json")]`
 - Map Application DTOs to API-layer response records in the controller
 - Use `Result<T>` from `Wallow.Shared.Kernel.Results` and convert with `.ToActionResult()`
@@ -487,9 +479,8 @@ Define sealed records in the `Contracts/` folder. Keep them separate from Applic
 
 ## Step 7: Implement IWallowModule and Add It to the Registry
 
-A module describes itself to the hosts through one class. There is no per-module code in either
-host: `Wallow.Api` and `Wallow.MigrationService` both read the same registry and ask each module what
-it owns.
+The API and migration worker read the same registry. The API also needs the
+controller assembly map so it can remove disabled modules' endpoints.
 
 1. Create `Modules/{Module}Module.cs` in the Infrastructure layer, implementing
    `Wallow.Shared.Infrastructure.Modules.IWallowModule`:
@@ -526,7 +517,12 @@ public sealed class {Module}Module : IWallowModule
 }
 ```
 
-2. Add one entry to `WallowModuleRegistry.All` in
+2. Add a `ProjectReference` to the new Infrastructure project in
+   `api/src/Wallow.Modules.Registry/Wallow.Modules.Registry.csproj`. In
+   `api/src/Wallow.Api/Wallow.Api.csproj`, reference the module's Api and
+   Infrastructure projects. Use the Inquiries entries as templates.
+
+3. Add one entry to `WallowModuleRegistry.All` in
    `api/src/Wallow.Modules.Registry/WallowModuleRegistry.cs`:
 
 ```csharp
@@ -538,9 +534,8 @@ public static IReadOnlyList<IWallowModule> All { get; } =
 ];
 ```
 
-That is the whole registration. `Wallow.Api` filters this list against its
-`FeatureManagement:Modules.*` configuration and registers what survives;
-`Wallow.MigrationService` takes it unfiltered.
+`Wallow.Api` filters the registry using `FeatureManagement:Modules.*`.
+`Wallow.MigrationService` reads the full list.
 
 > **Declare both assemblies in `HandlerAssemblies`, always** — even when one currently holds no
 > handlers. An empty assembly costs nothing (Wolverine simply finds none), whereas omitting one means
@@ -551,11 +546,14 @@ That is the whole registration. `Wallow.Api` filters this list against its
 > is always registered, and migrates first. Identity is the only core module — set `IsCore => false`
 > for anything you add.
 
-3. The `.Api` assembly is named separately. `Wallow.Api` keeps a `_moduleApiAssemblies` table in
+4. The `.Api` assembly is named separately. `Wallow.Api` keeps a `_moduleApiAssemblies` table in
    `WallowModules.cs` mapping each module name to one of its own controller types, so that a disabled
-   module's `ApplicationPart` can be removed and its routes disappear. The host **refuses to start**
-   when that table and the registry disagree, so adding a module without adding its row is a loud
-   startup failure, not a silent one.
+   module's `ApplicationPart` can be removed and its routes disappear. The host
+   checks the map against the registry at startup.
+
+5. Update the module choices in both issue forms under `.github/ISSUE_TEMPLATE/`.
+   Run `python3 scripts/ci/docs_check.py` with PyYAML installed to check the forms
+   against the registry.
 
 ---
 
@@ -614,23 +612,22 @@ in `api/src/Wallow.MigrationService/Program.cs`, because it belongs to no module
 
 ## Step 10: Add Tests
 
-Create a test project at `api/tests/Modules/{Module}/Wallow.{Module}.Tests/`. Use NSubstitute for mocking and AwesomeAssertions for assertions.
+Add `api/tests/Modules/{Module}/Wallow.{Module}.Tests/` to `api/Wallow.slnx`.
+Follow the [testing guide](../development/testing.md#what-to-assert) to cover
+the module's behavior, error responses, and tenant boundaries.
 
-Then add a `case` arm for the module to `resolve_filter()` in `scripts/run-tests.sh`:
+Add the lowercase shorthand to `resolve_filter()` and the help text in
+`scripts/run-tests.sh`. Follow the `inquiries` branch. The script also accepts
+an existing project path and exits with code 2 for an unknown target.
 
-```bash
-{module})       echo "$REPO_ROOT/api/tests/Modules/{Module}/Wallow.{Module}.Tests" ;;
-```
-
-The `case` is a hardcoded lookup with a default arm that passes the argument straight to `dotnet test`
-as a path, so without this step `./scripts/run-tests.sh {module}` fails to resolve the project rather
-than running your tests. Once the arm exists, run:
+After restoring the solution, check the fast suites, module boundaries and
+handler compilation. The last command requires Docker.
 
 ```bash
 ./scripts/run-tests.sh {module}
+./scripts/run-tests.sh arch
+./scripts/run-tests.sh api integration
 ```
-
-where `{module}` is the lowercase module name.
 
 ---
 
@@ -666,19 +663,20 @@ public static class SomeExternalEventHandler
 }
 ```
 
-Modules must never reference each other directly. All cross-module communication goes through `Shared.Contracts` events and Wolverine's in-memory message bus.
+Keep project references between modules out of the build. For a result needed now,
+depend on an interface from `Wallow.Shared.Contracts`, as Branding does for
+`IStorageProvider`. Publish an [integration event](messaging.md#integration-events)
+for independent reactions. Keep persistence private to its owning module.
 
 ---
 
 ## Shared Infrastructure
 
-These cross-cutting capabilities in the Shared layer are available to all modules:
-
-All of these live under `api/src/Shared/`.
+The following projects live under `api/src/Shared/` and use the `Wallow.` prefix.
 
 | Capability | Location | Description |
 |------------|----------|-------------|
-| Auditing | `Shared.Infrastructure.Core/Auditing/` | EF Core `SaveChangesInterceptor` for entity change audits |
+| Auditing | `Shared.Infrastructure.Core/Auditing/` | Explicit authentication and account-lifecycle events recorded via `IAuthAuditService` |
 | Caching | `Shared.Infrastructure.Core/Cache/` | Cache abstractions over Valkey (the `Redis` names in config keys and .NET APIs are Valkey's Redis-compatible protocol) |
 | Messaging | `Shared.Infrastructure.Core/Messaging/` | Wolverine middleware and message conventions |
 | Persistence | `Shared.Infrastructure.Core/Persistence/` | Shared EF Core conventions, interceptors, and migration helpers |
@@ -695,7 +693,7 @@ All of these live under `api/src/Shared/`.
 
 | Mistake | Correct Approach |
 |---------|------------------|
-| Direct cross-module references | Use `Shared.Contracts` events only |
+| Direct cross-module references | Use shared contracts for service calls or integration events |
 | Api referencing its own Infrastructure | Api references Application and `Shared.Api`; DI wiring is in Infrastructure. Identity is the one existing exception — do not copy it |
 | Module extensions in Api layer | Put `{Module}ModuleExtensions.cs` in `Infrastructure/Extensions/` |
 | PascalCase column names | Always use `.HasColumnName("snake_case")` |
@@ -703,10 +701,10 @@ All of these live under `api/src/Shared/`.
 | Hand-rolling tenant query filters | Extend `TenantAwareDbContext<TContext>` and call `ApplyTenantQueryFilters(modelBuilder)` |
 | Migrating from module startup code | List the context in `IWallowModule.DbContextTypes`; both migration hosts read it from there |
 | Missing TenantId index | Always index the `tenant_id` column |
-| Domain events not bridged | Create handlers that translate domain events to integration events |
+| Publishing domain entities | Bridge only facts needed by other modules to integration events with portable payloads |
 | Forgetting the registry | Add the module to `WallowModuleRegistry.All` — nothing else discovers it |
 | Omitting an assembly from `HandlerAssemblies` | Always declare both `.Application` and `.Infrastructure`, even when one holds no handlers today |
-| Missing design-time factory | Required for `dotnet ef migrations` commands |
+| Missing design-time factory | Implement `IDesignTimeDbContextFactory<T>` so the EF tools can create this module’s context directly |
 | Missing feature flag | Add `Modules.{Module}` to `appsettings.json` `FeatureManagement` |
 
 ---
@@ -721,16 +719,16 @@ All of these live under `api/src/Shared/`.
 - [ ] Domain events raised in entity methods
 - [ ] DbContext extends `TenantAwareDbContext<TContext>`, sets a lowercase schema, and calls `ApplyTenantQueryFilters`
 - [ ] Entity configurations use `StronglyTypedIdConverter<T>` and snake_case columns
-- [ ] Enum properties pair `.HasConversion<string>()` with an explicit `.HasMaxLength(…)` — never persisted as ints
+- [ ] [Enum storage](#enum-storage) is explicit and compatible with existing data
 - [ ] TenantId column is indexed
 - [ ] DomainEvents property is ignored in entity configurations
 - [ ] Repository implements interface from Application layer
-- [ ] `Commands/` and `Queries/` handlers use the primary constructor pattern; `EventHandlers/` are static
+- [ ] New handlers follow the feature’s conventions and pass handler compilation tests
 - [ ] [Handlers never call other handlers](messaging.md#handler-isolation). Shared operations live in application services.
 - [ ] Every Infrastructure type a handler can inject is `public` — `ServiceLocationPolicy.NotAllowed` turns a non-public concrete type into a codegen failure on the first message
-- [ ] Controllers are `partial` (required to host `[LoggerMessage]` and source-generated regex)
+- [ ] Use `partial` for controllers hosting `[LoggerMessage]` or source-generated regex methods
 - [ ] Logging goes through `[LoggerMessage]`, not interpolated logger calls
-- [ ] No `var` — every declaration writes its explicit type (`TreatWarningsAsErrors` makes this a build error)
+- [ ] Use explicit local types where available, as configured in `api/.editorconfig`
 - [ ] `dotnet format` run over the solution
 - [ ] Application extensions register validators
 - [ ] Module extensions in Infrastructure layer
@@ -743,10 +741,6 @@ All of these live under `api/src/Shared/`.
 - [ ] No direct cross-module references
 
 ---
-
-*Reference implementation: the Inquiries module (`api/src/Modules/Inquiries/`) — with the
-command-handler caveat noted in [Step 4](#handler-shape--the-folder-decides). Current modules:
-Identity, Storage, Notifications, Inquiries, ApiKeys, Branding.*
 
 ## Related Documentation
 

@@ -41,8 +41,8 @@ Hangfire handles scheduled and recurring background jobs. The API provides a das
 9. CORS
 10. Health Checks             /health, /health/ready, /health/live, /health/startup
 11. Rate Limiting             (non-dev/testing only)
-12. ApiKeyAuthentication      X-Api-Key header check
-13. Authentication            OpenIddict JWT validation
+12. Authentication            Configured ASP.NET authentication scheme
+13. ApiKeyAuthentication      X-Api-Key validation and mixed credential rejection
 14. TenantResolution          org_id claim -> ITenantContext
 15. TenantBaggage             Activity tag + W3C Baggage propagation
 16. ScimAuthentication        Bearer token for /scim/v2/* endpoints

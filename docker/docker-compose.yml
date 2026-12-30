@@ -1,5 +1,7 @@
 # docker-compose.yml
-# Base infrastructure services - used by all environments
+# Standalone development infrastructure and local docs. Do not run alongside
+# Aspire on the same ports. The docs site binds to 127.0.0.1:5004.
+# Production and E2E have separate Compose files.
 
 services:
   # ============================================

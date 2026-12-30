@@ -1,13 +1,17 @@
 # =============================================================================
 # Wallow Production Stack
 # =============================================================================
-# Fully self-contained — runs locally or on a server with the same command.
-# The `caddy` service below is a REFERENCE ingress: it owns :80/:443 and is the
-# only externally reachable service. The three app containers publish their ports
-# on 127.0.0.1 only, so they stay available for local debugging (curl, a tunnel)
-# without being exposed to the network. Swap Caddy for your own ingress by
-# removing the service and re-pointing those loopback ports — see the header of
-# caddy/Caddyfile.example for the contract any replacement must honour.
+# Run ./wallow init DOMAIN from the deployment root for a fresh install.
+# Set SMTP, WALLOW_EDGE and routing in docker/.env.production, then run
+# ./wallow check VERSION and ./wallow install VERSION with an exact tag.
+# For upgrades and backups see docs/operations/deployment.md.
+#
+# All modes publish the app ports on loopback. Keep direct access private.
+# direct (default) enables Caddy on :80/:443 using caddy/Caddyfile.production.
+# external uses neither edge profile. Point a host proxy at the loopback ports.
+# pangolin uses Newt and three subdomains. Allow only one tunnel per site.
+# OBSERVABILITY_MODE selects the disabled, bundled or centralized Compose
+# override independently of WALLOW_EDGE. Keep COMPOSE_FILE in .env.production.
 #
 # Two topologies are supported:
 #
@@ -26,31 +30,13 @@
 #   auth.wallow.dev/* -> wallow-auth:8080  (Node app serves at root)
 #   wallow.dev/*      -> wallow-web:8080
 #   Also align API_PUBLIC_URL / AUTH_PUBLIC_URL (and COOKIE_DOMAIN) to the subdomains,
-#   and use the commented subdomain site blocks at the bottom of the Caddyfile.
-#   The pangolin profile ALWAYS uses this topology — its blueprint labels
-#   declare three host-based resources (PANGOLIN_RESOURCE_DOMAIN,
-#   PANGOLIN_API_DOMAIN, PANGOLIN_AUTH_DOMAIN), because the pulled images
-#   serve at their roots and a tunnel deployment is rarely able to `--build`.
+#   and for direct mode set CADDYFILE_HOST_PATH to your custom routing file
+#   (see caddy/Caddyfile.example). For pangolin, set PANGOLIN_RESOURCE_DOMAIN,
+#   PANGOLIN_API_DOMAIN and PANGOLIN_AUTH_DOMAIN to match the public URLs.
 #
 # EVERY ingress, Caddy or not, must forward X-Forwarded-Proto. The API builds its
 # absolute OIDC URLs (authorize, end_session, discovery) from it.
 #
-# Usage — pick exactly ONE edge profile (`direct` or `pangolin`); without a
-# profile a host reverse proxy can use the loopback ports:
-#   cd docker
-#   cp .env.production.example .env.production    # edit credentials
-#
-# Direct mode (Caddy owns :80/:443 on this host, provisions TLS itself):
-#   docker compose -f docker-compose.production.yml --env-file .env.production \
-#     --profile direct up -d --no-build
-#
-# Tunnel mode (no open ports; a Pangolin instance terminates TLS and reaches
-# the apps through the newt client — see the newt service below):
-#   docker compose -f docker-compose.production.yml --env-file .env.production \
-#     --profile pangolin up -d --no-build
-#
-# Select compose.<mode>.yml through OBSERVABILITY_MODE in .env.production.
-#   (profiles stack; repeat the flag)
 # =============================================================================
 
 configs:
@@ -446,8 +432,7 @@ services:
     container_name: ${COMPOSE_PROJECT_NAME:-wallow}-auth
     restart: unless-stopped
     # Pangolin blueprint labels — see the wallow-api service. Own resource on
-    # its own host: with AUTH_BASE_PATH= (empty) the pulled root-built image is
-    # exactly right and tunnel mode never needs `up -d --no-build`. Set
+    # its own host. AUTH_BASE_PATH= (empty) selects the root auth image. Set
     # AUTH_PUBLIC_URL=https://<PANGOLIN_AUTH_DOMAIN> to match.
     labels:
       pangolin.public-resources.wallow-auth.name: Wallow Auth
@@ -655,9 +640,8 @@ services:
   # The externally reachable service in DIRECT mode. Terminates TLS and does
   # the path routing the three app services above assume (/api and /auth
   # prefixes KEPT, everything else to wallow-web). Routing lives in
-  # caddy/Caddyfile.example; copy it to caddy/Caddyfile and point
-  # CADDYFILE_HOST_PATH at your edited copy rather than editing the committed
-  # example.
+  # caddy/Caddyfile.production. For custom routing, adapt caddy/Caddyfile.example
+  # and point CADDYFILE_HOST_PATH at the edited copy.
   #
   # Profile-gated so a `--profile pangolin` deployment does not also bind this
   # host's :80/:443 — pick ONE edge per deployment. Running your own ingress
@@ -742,7 +726,7 @@ services:
   #
   # In this mode Pangolin routes by HOST (api./auth./apex — the subdomain
   # topology above), so the caddy service stays down (it is behind --profile
-  # direct) and no host ports are bound at all — newt only dials out.
+  # direct) and the three app loopback bindings remain. Newt dials out.
   # Pangolin's proxy sends X-Forwarded-Proto: https straight to the apps;
   # WALLOW_TRUSTED_PROXIES=private on the Node apps already covers newt's
   # bridge address, so no trusted-proxy changes are needed.

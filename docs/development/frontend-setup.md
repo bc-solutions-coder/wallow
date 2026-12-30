@@ -103,11 +103,10 @@ Add `logger` and `utils` as soon as the app records an event or reaches for a sh
 helper, `forms` when it renders its first form, `auth` when it has a signed-in user, and
 `navigation` when it grows a shell.
 
-The Start runtime itself (`@tanstack/react-start`, `@tanstack/react-router`,
-`@tanstack/react-router-ssr-query`) is pinned **exactly**, with no `^`, in every
-app — these packages move together and a floating range silently mixes
-incompatible plugin/runtime versions. `nitro` and `@vitejs/plugin-react` are
-`devDependencies`; copy the versions from `apps/wallow-auth/package.json`.
+Use the `start` catalog from `pnpm-workspace.yaml` for TanStack Start, Router
+and the SSR query integration when used. Use the `react` catalog for shared
+React dependencies. Copy the plugin development dependencies from
+`apps/wallow-auth/package.json`.
 
 ### 2. CSS entry (`src/styles.css`)
 
@@ -292,31 +291,15 @@ lifts into the router context.
 
 ### 6. What the app still owns
 
-The shared packages leave exactly the app-specific surface to the app:
+The app owns its routes, router, request middleware, Vite configuration and
+container build. Web and Auth use `src/app/routes/` and `src/app/start.ts`.
+Web mounts the BFF from `src/app/lib/`. Auth keeps its proxy and log handlers in
+`src/shared/lib/` and forwards the original request to the SDK.
 
-- **Router, routes, and route components** — file-based routing under `src/routes/`
-  (`src/app/routes/` once an app is zoned),
-  composing `@bc-solutions-coder/ui` components (`import { Button, Card, Dialog } from "@bc-solutions-coder/ui";`).
-  The app writes screens, not primitives: dialogs, menus, selects, and form controls all come from the
-  shared catalog rather than hand-rolled markup. See [Component Library](component-library.md).
-- **Server routes and hosting** — which prefixes it serves and which SDK preset sits
-  behind them (`src/routes/**` and the module behind them; `src/app/routes/**` +
-  `src/app/lib/` once an app is zoned), plus its own `vite.config.ts`,
-  `Dockerfile`, and `PORT` default. A same-origin reverse proxy like wallow-auth's
-  `createApiPassthrough`, or a BFF token tunnel like wallow-web's
-  `createWallowBffServer` — the presets are shared, the mounting is per-app.
-- **Backend-facing slices** — its own `src/features/**`, each with an `api.ts` that
-  re-exports the SDK's `./query` layer (the generated `{op}Options()` / `{op}Mutation()`
-  factories) so routes and components import data access from `./api` and never reach into
-  the SDK directly — and the request middleware in `src/start.ts` that mints one
-  `createWallowSdk()` instance per request for the router to lift into route context. See
-  [Frontend State: TanStack Query vs. Zustand](frontend-state.md) for the query/Zustand
-  boundary and the three-step pattern for adding a new query.
-
-Branding, theme tokens, the component library, the auth client, and the test
-harness all stay in the shared packages — no source changes needed to rebrand,
-and nothing cross-cutting is duplicated into the app. Hosting is the deliberate
-exception: it belongs to TanStack Start and the app's own config.
+Use the existing catalog to compose screens. For features that call the backend,
+keep the operations used by the feature in its `api.ts`. Web uses generated query
+and mutation helpers. Auth also uses SDK operations for sign-in flows. See the
+[frontend state guide](frontend-state.md) for query keys and invalidation.
 
 ## Component Library
 
@@ -327,14 +310,11 @@ import { Button, Card, Dialog } from "@bc-solutions-coder/ui";
 import { buttonRecipe } from "@bc-solutions-coder/ui/button";
 ```
 
-**[Component Library](component-library.md) is the reference** — the catalog itself, both import
-styles, multi-part namespaces, the `surface` axis, theming, and the steps for adding a component.
-It is the only page that states the catalog's size; this one deliberately does not repeat it.
-
-One app-level rule belongs here rather than there: copy — headings and body text alike — goes
-through the catalog's `Text` primitive (or `PageHeader` for a page title, `MutedText` for secondary
-copy) rather than a raw `p`/`span`/`h1`–`h6`, so the type scale is decided in one place. In
-`apps/wallow-web` an app-local oxlint rule enforces it; the other apps follow it by convention.
+The [component guide](component-library.md) covers subpaths, composition and
+theming. Use `Text`, `PageHeader` and `MutedText` for typography. Both Web and
+Auth restrict raw elements in their local oxlint configurations. Their allowed
+elements and heading overrides differ. The minimal app uses native elements
+without the private catalog.
 
 ## Forms
 
@@ -352,23 +332,16 @@ both do, `minimal-app` does not:
 </AppForm>
 ```
 
-One `useAppForm` call holds the zod schema, the generated `{operation}Mutation({ client })` and the
-success work; the shell owns the `<form>` element, the pending state and the RFC 7807 error split,
-and every `data-testid` is derived from `testIdPrefix`. See [Forms](forms.md).
+`useAppForm` accepts a schema and a generated mutation or custom submit callback.
+The hook tracks pending state and splits rejected submissions into field and
+banner errors. The shell supplies the form element and default test ID prefix.
+See [Forms](forms.md).
 
 ## Testing
 
-Frontend specs run under **Vitest 5 browser mode**: any component/DOM test executes in real
-headless Chromium via the Vitest `playwright` provider (`@vitest/browser-playwright` +
-`vitest-browser-react`) — **jsdom, happy-dom, and jest are not used**. `pnpm test` is the same
-command as before but now drives a real browser for component specs; each app's `vitest.config.ts`
-splits a `node` project (pure-logic `*.test.ts`) from a `browser` project (`*.test.tsx`).
-`packages/ui` adds a third `storybook` project that runs every component story as a test case, and
-neither app may mock `@bc-solutions-coder/ui` — see [Component Library](component-library.md#how-it-is-tested).
-
-End-to-end tests are per-app `@playwright/test` suites (`apps/wallow-auth/e2e/`,
-`apps/wallow-web/e2e/`), run with `pnpm --filter ./apps/<app> test:e2e` or the one-command
-`./scripts/e2e.sh` runner. See [frontend tests](testing.md#frontend-tests) and [E2E testing](testing-e2e.md).
+Follow [frontend tests](testing.md#frontend-tests) for Vitest project selection,
+stylesheet setup and shared helpers. The [Playwright guide](testing-e2e.md)
+covers the two app suites and the cross-app journeys against a disposable stack.
 
 ## Running Locally
 

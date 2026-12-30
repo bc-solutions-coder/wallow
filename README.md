@@ -30,7 +30,7 @@ modules and screens.
 
 One repo, two toolchains:
 
-- **`api/`** is a .NET 11 modular monolith. Each of the [six modules](api/src/Wallow.Modules.Registry/WallowModuleRegistry.cs)
+- **`api/`** is a .NET 11 modular monolith. Each of the [registered modules](api/src/Wallow.Modules.Registry/WallowModuleRegistry.cs)
   owns its PostgreSQL schema. Modules use shared contracts for events and service calls.
   The React apps provide the UI. See [the backend guide](api/README.md).
 - **`apps/` + `packages/`** are a pnpm workspace: a TypeScript SDK for same-origin OIDC (the

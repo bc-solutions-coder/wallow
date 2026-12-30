@@ -265,7 +265,9 @@ Wallow is a modular monolith. Each module owns its schema. Modules use shared co
 [Wolverine messages](../architecture/messaging.md) and service calls. For example, Branding
 calls the storage provider to obtain a logo URL.
 
-**Modules:** Identity, Branding, Storage, Notifications, Inquiries, ApiKeys
+Identity is required. Branding, Storage, Notifications and Inquiries are
+[optional](configuration.md#module-flags). Identity owns [API keys](configuration.md#api-keys)
+and stores them in `identity.api_keys` through `IdentityDbContext`.
 
 **Shared libraries:**
 - `Wallow.Shared.Contracts` -- Cross-module events, service interfaces and DTOs
@@ -284,7 +286,7 @@ Cross-cutting capabilities that were previously separate modules now live in `Wa
 
 ### Auditing (`Shared.Infrastructure.Core/Auditing/`)
 
-Authentication and account-lifecycle events are recorded as append-only rows in a dedicated `auth_audit` schema via `AuthAuditDbContext`. Wolverine event handlers translate domain events (logins, lockouts, membership transitions, client lifecycle changes) into `AuthAuditRecord`s through `IAuthAuditService`; the catalogue of event types lives in [Audit events](../operations/audit-events.md). There is no automatic entity-change interceptor — a change worth auditing raises an explicit event.
+Authentication and account-lifecycle events are recorded as append-only rows in a dedicated `auth_audit` schema via `AuthAuditDbContext`. Wolverine event handlers translate integration events (logins, lockouts, membership transitions, client lifecycle changes) into `AuthAuditRecord`s through `IAuthAuditService`; the catalogue of event types lives in [Audit events](../operations/audit-events.md). There is no automatic entity-change interceptor — a change worth auditing raises an explicit event.
 
 **Registration:** `services.AddAuthAuditing(configuration)` registers the `AuthAuditDbContext` factory and `IAuthAuditService`.
 
@@ -302,10 +304,12 @@ The solution file is `api/Wallow.slnx`; everything below is relative to the repo
 
 ```
 api/src/
-  Wallow.Api/                        # Host -- wires all modules together
+  Wallow.Api/                        # Host and controller assembly map
+  Wallow.Modules.Registry/           # Shared list for API registration and migrations
   Wallow.AppHost/                    # .NET Aspire host (orchestrates API, infra, React apps)
   Wallow.MigrationService/           # Applies module migrations (used outside Development)
   Wallow.SeederService/              # Seeds tenants, roles, and the bootstrap admin
+  Wallow.TelemetryGateway/           # Telemetry ingestion gateway
   Wallow.ServiceDefaults/            # Shared Aspire service defaults (telemetry, health, resilience)
   Modules/
     Identity/
@@ -313,7 +317,6 @@ api/src/
       Wallow.Identity.Application/
       Wallow.Identity.Infrastructure/
       Wallow.Identity.Api/
-    ApiKeys/
     Branding/
     Inquiries/
     Notifications/
@@ -332,6 +335,9 @@ api/tests/
   Wallow.Api.Tests/
   Wallow.AppHost.Tests/
   Wallow.Architecture.Tests/
+  Wallow.MigrationService.Tests/
+  Wallow.SeederService.Tests/
+  Wallow.TelemetryGateway.Tests/
   Wallow.Shared.Kernel.Tests/
   Wallow.Shared.Infrastructure.Tests/
   Wallow.Tests.Common/               # Shared test utilities, fixtures, factories
@@ -341,181 +347,27 @@ api/tests/
       Wallow.{Module}.Tests/         # One test project per module, with per-layer subfolders
 ```
 
-Each module has a **single** `Wallow.{Module}.Tests` project rather than one project per layer; domain, application, and infrastructure tests live in subfolders inside it. Identity additionally has `Wallow.Identity.IntegrationTests` — the only project dedicated entirely to integration tests, but not the only place they live. Integration tests are selected by the `[Trait("Category", "Integration")]` marker, which appears across multiple assemblies, so `./scripts/run-tests.sh integration` runs the whole solution rather than one project.
+Each module has a `Wallow.{Module}.Tests` project. Identity also has
+`Wallow.Identity.IntegrationTests`. The integration category spans several projects,
+so `./scripts/run-tests.sh integration` selects tests across the solution.
 
 ---
 
 ## Module Architecture
 
-Every module follows Clean Architecture with four layers:
+Start with the [module creation guide](../architecture/module-creation.md) for project
+references, persistence, handler discovery and registration. The API and migration
+hosts share `WallowModuleRegistry.All`. Only the API filters optional modules and
+maintains a controller assembly map.
 
-```
-Domain         -> Entities, Value Objects, Domain Events. Zero dependencies.
-Application    -> Commands, Queries, Handlers, DTOs, Interfaces. Depends on Domain.
-Infrastructure -> EF Core, Consumers, external services. Implements Application interfaces.
-Api            -> Controllers, request/response contracts. Depends on Application.
-```
-
-### Dependency Rules
-
-- **Domain** references nothing.
-- **Application** references Domain only.
-- **Infrastructure** references Application and Domain.
-- **Api** references Application only.
-- Modules never reference each other directly. Cross-module communication goes through `Shared.Contracts` events.
-- **Api** never references **Infrastructure** directly. It consumes Application interfaces.
-
----
-
-## Adding a New Module
-
-Use [module creation](../architecture/module-creation.md) for the project layout,
-registration, controller map, feature flag, migrations and tests. The API loads
-enabled modules. The migration worker uses the full registry, even for disabled modules.
-
-## Cross-Module Communication
-
-Modules communicate through integration events published over Wolverine (in-memory bus). Events are defined in `Shared.Contracts`.
-
-### Defining an Event
-
-In `api/src/Shared/Wallow.Shared.Contracts/Inquiries/Events/`:
-
-```csharp
-public record SubmissionCreatedEvent(Guid SubmissionId, Guid UserId, DateTime OccurredAt);
-```
-
-Events are facts. Name them in past tense. They are not commands.
-
-### Publishing
-
-From any handler:
-
-```csharp
-await bus.PublishAsync(new SubmissionCreatedEvent(submission.Id, submission.UserId, DateTime.UtcNow));
-```
-
-### Consuming
-
-In the consuming module's Infrastructure layer, create a handler. Wolverine discovers it by convention:
-
-```csharp
-public static class SubmissionCreatedEventHandler
-{
-    public static async Task HandleAsync(
-        SubmissionCreatedEvent @event,
-        IEmailService emailService,
-        CancellationToken ct)
-    {
-        // React to the event
-    }
-}
-```
-
----
-
-## Commands and Queries
-
-Wolverine acts as the CQRS mediator. No marker interfaces required.
-
-### Command (Write)
-
-`Application/Commands/CreateSubmission/CreateSubmissionCommand.cs`:
-```csharp
-public record CreateSubmissionCommand(Guid UserId, string Subject, string Body);
-```
-
-`Application/Commands/CreateSubmission/CreateSubmissionHandler.cs`:
-```csharp
-public static class CreateSubmissionHandler
-{
-    public static async Task<Result<SubmissionDto>> HandleAsync(
-        CreateSubmissionCommand command,
-        ISubmissionRepository repository,
-        CancellationToken ct)
-    {
-        // ...
-    }
-}
-```
-
-### Query (Read)
-
-Same pattern in `Application/Queries/`. For read-heavy queries, inject `IReadDbContext<{Module}DbContext>` and project straight to the DTO.
-
-### Validation
-
-FluentValidation validators are auto-discovered by Wolverine middleware:
-
-```csharp
-public class CreateSubmissionCommandValidator : AbstractValidator<CreateSubmissionCommand>
-{
-    public CreateSubmissionCommandValidator()
-    {
-        RuleFor(x => x.UserId).NotEmpty();
-        RuleFor(x => x.Subject).NotEmpty();
-    }
-}
-```
-
-### Controller
-
-```csharp
-[HttpPost]
-public async Task<IActionResult> CreateSubmission([FromBody] CreateSubmissionRequest request)
-{
-    var result = await _bus.InvokeAsync<Result<SubmissionDto>>(
-        new CreateSubmissionCommand(request.UserId, request.Subject, request.Body));
-    return result.ToActionResult();
-}
-```
-
----
-
-## Multi-Tenancy
-
-Tenant isolation is enforced at three layers.
-
-### 1. Middleware
-
-`TenantResolutionMiddleware` (in `Identity.Infrastructure/MultiTenancy/`) reads the `org_id` claim from the JWT and populates `ITenantContext` for the request scope.
-
-### 2. Entity Marking
-
-Domain entities that are tenant-scoped implement `ITenantScoped` from `Shared.Kernel`:
-
-```csharp
-public interface ITenantScoped
-{
-    TenantId TenantId { get; set; }
-}
-```
-
-### 3. Query Filters
-
-EF Core global query filters are applied by the `TenantAwareDbContext<T>` base class, not per entity. A module's `OnModelCreating` calls the inherited helper once:
-
-```csharp
-ApplyTenantQueryFilters(modelBuilder);
-```
-
-`HasQueryFilter` appears in exactly two files in `api/src` — `TenantAwareDbContext.cs` and Identity's `IdentityDbContext.cs` — and a module should never add a third. This scopes all queries to the current tenant automatically. To bypass (admin scenarios), use `.IgnoreQueryFilters()`.
-
-### 4. Save Interceptor
-
-`TenantSaveChangesInterceptor` automatically stamps `TenantId` on new entities and prevents modification of `TenantId` on updates.
-
-### Raw SQL
-
-Query filters only apply to LINQ over the DbContext. Any raw SQL you write must filter by tenant explicitly:
-
-```sql
-WHERE tenant_id = @TenantId
-```
-
-Pass `_tenantContext.TenantId.Value` as the parameter.
-
----
+- For a new endpoint, follow the [Inquiries example](../development/api-development.md).
+  Its controller sends commands and queries to Wolverine. Other controllers call a
+  service directly, including Identity's key management endpoints.
+- For a cross-module dependency, use a [shared service contract or integration event](../architecture/messaging.md).
+  Keep each module's entities and database context private.
+- For tenant-scoped work, check [authorization and tenant resolution](../architecture/authorization.md#multi-tenancy-authorization)
+  and the [database boundaries](../development/database-development.md#tenant-and-transaction-boundaries).
+  Review raw SQL and explicit filter bypasses separately.
 
 ## Database
 
@@ -530,112 +382,17 @@ environment runs migrations inside the API.
 
 ### Write vs. Read Strategy
 
-- **Writes**: EF Core through repositories.
-- **Reads**: EF Core as well, through the `NoTracking` read context registered by `AddReadDbContext<T>()`, which routes to the read replica when `ReadReplicaConnection` is configured.
-
----
-
-## Naming Conventions
-
-| Item | Convention | Example |
-|------|------------|---------|
-| Projects | `Wallow.{Module}.{Layer}` | `Wallow.Inquiries.Domain` |
-| Commands | Verb + Noun + Command | `CreateSubmissionCommand` |
-| Queries | Get + Noun + Query | `GetSubmissionByIdQuery` |
-| Handlers | Command/Query name + Handler | `CreateSubmissionHandler` |
-| Events | Noun + PastTense + Event | `SubmissionCreatedEvent` |
-| DTOs | Noun + Dto | `SubmissionDto` |
-| Requests | Verb + Noun + Request | `CreateSubmissionRequest` |
-| Responses | Noun + Response | `SubmissionResponse` |
-| DB Schemas | snake_case module name | `inquiries`, `identity` |
-
-One class per file. File name matches class name. Commands and queries get their own folder:
-
-```
-Commands/
-  CreateSubmission/
-    CreateSubmissionCommand.cs
-    CreateSubmissionHandler.cs
-```
-
----
-
-## Request Flow
-
-```
-HTTP Request
-  -> Controller (Api)
-  -> Command/Query (Application)
-  -> Wolverine IMessageBus
-  -> Handler (Application)
-  -> Repository (Infrastructure, via interface)
-  -> DTO (Application)
-  -> Response (Api)
-  -> HTTP Response
-```
-
-Validation runs automatically before handlers via Wolverine's FluentValidation middleware.
-
----
+Module repositories normally use their module's EF Core context for reads and writes.
+No-tracking queries still use that context's connection. Only the explicit
+[`IReadDbContext<T>` registration](../development/database-development.md#read-replicas)
+selects `ReadReplicaConnection` when configured.
 
 ## Testing
 
-### Test Infrastructure
-
-Wallow uses **xUnit** as the test framework, **AwesomeAssertions** for readable assertions, and **Testcontainers** for integration tests that need real infrastructure (PostgreSQL, Valkey).
-
-Shared test utilities live in `api/tests/Wallow.Tests.Common/`, including:
-- `WallowApiFactory` -- `WebApplicationFactory` configured with Testcontainers
-- `DatabaseFixture`, `RedisFixture` -- reusable xUnit fixtures
-- `Builders/`, `Fakes/`, `Helpers/` -- test data builders and utilities
-
-### Unit Tests
-
-Test handlers in isolation. Mock repositories and services:
-
-```csharp
-[Fact]
-public async Task Should_create_submission()
-{
-    // Arrange
-    var repo = Substitute.For<ISubmissionRepository>();
-    var command = new CreateSubmissionCommand(userId, "Help needed", "I cannot log in.");
-
-    // Act
-    var result = await CreateSubmissionHandler.HandleAsync(command, repo, CancellationToken.None);
-
-    // Assert
-    result.IsSuccess.Should().BeTrue();
-    await repo.Received(1).SaveChangesAsync();
-}
-```
-
-### Integration Tests
-
-Use `WallowApiFactory` with Testcontainers:
-
-```csharp
-public class InquiriesControllerTests : IClassFixture<WallowApiFactory>
-{
-    private readonly HttpClient _client;
-
-    public InquiriesControllerTests(WallowApiFactory factory)
-    {
-        _client = factory.CreateClient();
-    }
-
-    [Fact]
-    public async Task Submit_returns_200()
-    {
-        HttpResponseMessage response = await _client.PostAsJsonAsync("/v1/inquiries", request);
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-    }
-}
-```
-
-### Architecture Tests
-
-`Wallow.Architecture.Tests` validates structural rules (e.g., modules do not reference each other, dependency direction is correct). These run as part of the standard test suite.
+Use the [testing guide](../development/testing.md) to select fast suites, architecture
+checks and Docker-backed integration tests. `./scripts/run-tests.sh identity` includes
+the API key tests in `Wallow.Identity.Tests`. Use `./scripts/run-tests.sh api integration`
+to check that Wolverine can compile the discovered handlers.
 
 ---
 
@@ -646,9 +403,9 @@ public class InquiriesControllerTests : IClassFixture<WallowApiFactory>
 | Framework | .NET 11 |
 | Database | PostgreSQL 18 |
 | ORM | EF Core |
-| CQRS & Messaging | Wolverine (mediator + in-memory bus) |
+| CQRS & Messaging | Wolverine with local queues and PostgreSQL message storage |
 | Logging | Serilog |
-| Real-time | SignalR |
+| Real-time | SignalR and server-sent events |
 | Validation | FluentValidation |
 | Identity / Auth | ASP.NET Core Identity + OpenIddict |
 | Caching | Valkey (Redis-compatible) |

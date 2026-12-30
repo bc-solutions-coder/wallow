@@ -2,7 +2,15 @@
 
 Start with [Trace your first inquiry](../getting-started/observability.md) and the [versioned signal catalog](../development/telemetry-contract.md#signal-catalog-v1). For an installation, choose a [Docker mode](deployment.md#choose-an-observability-mode). For a fork, start with the [server and browser contract](../development/telemetry-contract.md).
 
-## Overview
+## Choose the destination
+
+| Destination | Setup |
+| --- | --- |
+| Development | [Start the local collector](#local-development) alongside Aspire, or use the standalone servers to see all three in Grafana. |
+| Existing OTLP endpoint | Choose [centralized mode](deployment.md#choose-an-observability-mode) with your collector's URL and credentials. |
+| Grafana beside one installation | Choose bundled mode for evaluation. Grafana binds to loopback. |
+| Private shared storage and registered applications | Provision the [independent stack](#independent-stack). |
+| Console logging only | Leave the packaged deployment in disabled mode. |
 
 The API and both Node hosts send logs, traces and metrics via the OpenTelemetry SDKs. With a bundled receiver, Alloy forwards to Loki, Tempo and Prometheus inside LGTM. An existing collector can receive the same signals directly. Registered integrations send through the authenticated gateway and can enable browser telemetry via a same-origin relay.
 
@@ -51,43 +59,26 @@ Use W3C trace context for trusted internal hops. ServiceDefaults filters inbound
 
 Use [the inquiry module example](../development/telemetry-contract.md#extend-the-inquiry-example). A source created by a module under the configured prefix is already subscribed. A missing activity is normal for an unsampled operation. Keep measuring attempts even when the activity is absent.
 
-### Wolverine Runtime Metrics
+## Metrics
 
-Wolverine records its built-in messaging instruments on a meter named `Wolverine:{ServiceName}`,
-where `ServiceName` defaults to the application assembly name — `Wolverine:Wallow.Api` here.
-`ConfigureOpenTelemetry` registers it with the wildcard pattern `Wolverine:*`, so a fork that
-renames the API assembly keeps the export without touching ServiceDefaults. The instruments worth
-alerting on:
+### Wolverine runtime metrics
 
-- `wolverine-dead-letter-queue` — counter incremented each time an envelope is moved to the
-  dead-letter queue, tagged with `message.type` and `message.destination`. Any non-zero rate means
-  handlers are exhausting their retries and work is being dropped.
-- `wolverine-inbox-count` / `wolverine-outbox-count` / `wolverine-scheduled-count` — gauges over
-  the durable inbox, outbox, and scheduled-message tables.
+The standard metrics provider subscribes to `Wolverine:*` for the runtime
+meter, including `wolverine-dead-letter-queue`. A rising counter identifies
+new dead letters. Compare the rate with current depth to distinguish a
+new failure from an old backlog.
 
-### Dead-Letter Queue Observability
+### Dead-letter queue observability
 
-A dead-lettered envelope is work the API accepted (usually behind an HTTP 200) and then silently
-dropped after retry exhaustion. Three signals cover it, all riding the standard pipeline:
-
-1. **Depth gauge and health check** — `WolverineDeadLetterQueueHealthCheck`
-   (`api/src/Wallow.Api/HealthChecks/WolverineDeadLetterQueueHealthCheck.cs`) counts the
-   `wolverine.wolverine_dead_letters` table via Wolverine's `IMessageStore` and reports
-   **Degraded** on `/health` (check name `wolverine-dlq`) while the queue is non-empty, recording
-   the count on `wallow.messaging.dead_letter_queue.depth` each evaluation. The check is
-   deliberately not tagged `ready`: a poison message must degrade `/health`, not fail
-   `/health/ready` and restart-loop the container. Through `HealthCheckMetricsPublisher` it also
-   surfaces as `wallow.healthcheck.status{check_name="wolverine-dlq"}`.
-2. **Rate counter** — the `wolverine-dead-letter-queue` counter above fires at the moment of each
-   dead-letter, tagged with the message type.
-3. **Error log** — Wolverine logs `Envelope {envelope} was moved to the error queue` at `Error`
-   with the exception attached; the envelope rendering names the message type. The Serilog
-   override for the `Wolverine` source is `Warning`, so this always reaches the sinks —
-   `WolverineDeadLetterLoggingTests` pins every committed appsettings file at an Error-passing
-   level.
-
-To inspect or replay stuck envelopes, query `wolverine.wolverine_dead_letters` directly or use
-`IMessageStore.DeadLetters` (query, replay, discard).
+- [WolverineDeadLetterQueueHealthCheck](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.Api/HealthChecks/WolverineDeadLetterQueueHealthCheck.cs)
+  reads message-store counts and records `wallow.messaging.dead_letter_queue.depth`.
+  A nonempty queue gives `Degraded` on `/health`. A failed query is `Unhealthy`.
+  The `wolverine-dlq` check is excluded from `/health/ready`.
+- `HealthCheckMetricsPublisher` records `wallow.healthcheck.status` by
+  `check_name`. Healthy is 1. Both degraded and unhealthy are 0.
+- Review Wolverine errors and the original exception before considering
+  [message replay](troubleshooting.md#4-messaging-issues). Check for partial
+  side effects and duplicate delivery.
 
 ### Custom Instruments in the Codebase
 
@@ -195,6 +186,25 @@ See [deployment modes and rollback](deployment.md#choose-an-observability-mode).
 Use `OTEL_TRACES_SAMPLER_ARG` for root probability. Compare HTTP rates and failures per service using duration histogram counts. Sampled spans cannot provide a request denominator. Inspect queue age, losses and TSDB series before changing limits.
 
 ### Independent stack
+
+Use the [operator runbook](https://github.com/bc-solutions-coder/wallow/blob/main/docker/observability/README.md)
+for setup, backup boundaries, provisioning and verification. `setup.py`
+initializes Garage and starts the `query` profile with Loki, Tempo, Prometheus
+and Grafana. Add `ingestion` to run the authenticated gateway and Alloy.
+The operator overlay adds a separate Newt tunnel and identity boundary.
+Keep the control listener, storage services and metrics listeners private.
+
+Separation matters in application configuration.
+
+- **Registration.** The Identity provisioner uses `Telemetry:ControlEndpoint`,
+  `Telemetry:ManagementSecret` and `Telemetry:IngestionEndpoint`. The
+  management secret belongs on the private control path.
+- **Application export.** Supply the registered server settings from the
+  [telemetry contract](../development/telemetry-contract.md). Use a private
+  credential per application. Keep credentials out of browser configuration.
+- **Deployment wiring.** Supply these settings to the API process through
+  your deployment configuration. Use double underscores for .NET variables.
+  The production template does not map registration settings automatically.
 
 Use `docker/observability/README.md` for preparation and registration. In that directory run `python3 setup.py --project NAME --provision-freshness` after query and ingestion are healthy. Run the `freshness` service with its profile. The one-shot check is `docker compose -p NAME --env-file .env -f compose.yml run --rm --no-deps -T freshness --once`. Keep the management file exclusive to provisioning. Long-lived probes have only their ingestion credential and private store access.
 

@@ -17,7 +17,6 @@ public sealed partial class ProblemWriterGuardTests
         "Shared/Wallow.Shared.Api/Problems/ProblemDetailsServiceExtensions.cs",
         "Shared/Wallow.Shared.Api/Problems/WallowProblemDetailsWriter.cs",
         "Modules/Identity/Wallow.Identity.Infrastructure/Authorization/AuthProblemResponse.cs",
-        "Modules/ApiKeys/Wallow.ApiKeys.Infrastructure/Authorization/ApiKeyAuthenticationMiddleware.cs",
     };
 
     /// <summary>Files allowed to write a non-error JSON or text body directly (health, SSE).</summary>

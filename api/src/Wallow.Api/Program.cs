@@ -24,8 +24,6 @@ using Wallow.Api.Jobs;
 using Wallow.Api.Logging;
 using Wallow.Api.Middleware;
 using Wallow.Api.Services;
-using Wallow.ApiKeys.Infrastructure.Authorization;
-using Wallow.ApiKeys.Infrastructure.Modules;
 using Wallow.Identity.Application.Commands.BootstrapAdmin;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Application.Queries.IsSetupRequired;
@@ -491,14 +489,8 @@ try
         })).ExcludeFromDescription().AllowAnonymous();
     }
 
-    // API-key middleware requires the enabled ApiKeys service registration.
-    if (enabledModules.IsModuleEnabled<ApiKeysModule>())
-    {
-        app.UseMiddleware<ApiKeyAuthenticationMiddleware>();
-    }
-
-
     app.UseAuthentication();
+    app.UseMiddleware<ApiKeyAuthenticationMiddleware>();
 
     // Resolve bearer/cookie tenant context; API keys may have populated it already.
     app.UseMiddleware<TenantResolutionMiddleware>();

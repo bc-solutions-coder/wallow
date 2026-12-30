@@ -1,14 +1,28 @@
-# Independent observability storage and queries
+# Independent observability deployment
 
-This independent Compose project runs Garage, Loki, Tempo, Prometheus and Grafana.
-The optional ingestion profile adds the registered application gateway and Alloy.
-Use it for a shared deployment where ingestion must continue when Wallow stops.
-All service ports remain private. Grafana anonymous access and account signup are disabled.
+This Compose project has a separate lifecycle, network, storage and credentials
+from the [application's bundled LGTM stack](../../docs/operations/observability.md).
+Run the examples from `docker/` with Bash, Python 3 and Docker Compose v2.
+Confirm the Docker host, project and mount before making changes. No service
+publishes a host port in the supplied files.
+
+| Scope | Selection | Services |
+| --- | --- | --- |
+| Storage alone | Base Compose with no profiles | Garage. `setup.py` uses this during provisioning. |
+| Storage and queries | `--profile query` | Adds Loki, Tempo, Prometheus and Grafana. `setup.py` ends here. |
+| Authenticated ingestion | Both `query` and `ingestion` profiles | Adds the gateway and Alloy. |
+| Operator access | Both profiles plus `compose.operator.yml` | Adds an independent Newt and the Grafana identity boundary. Requires verified site configuration. |
+
+Keep the project name, environment files, Compose files and enabled profiles
+consistent on later commands. On the base project Grafana disables anonymous
+access and self-signup. The operator overlay provisions authenticated viewers.
+
+## Prepare storage and queries
 
 Provision and mount the telemetry disk on the Debian VM first. Choose a parent directory
 (default `/srv/observability`) and create its service directories **after mounting the disk**:
 
-```sh
+```bash
 sudo mkdir -p /srv/observability/{garage,loki,tempo,prometheus,grafana}
 sudo chown 10001:10001 /srv/observability/{loki,tempo}
 sudo chown 65534:65534 /srv/observability/prometheus
@@ -17,14 +31,14 @@ sudo chown 472:472 /srv/observability/grafana
 
 From the repository's `docker` directory:
 
-```sh
+```bash
 python3 observability/setup.py
 ```
 
 To use another path, set `OBSERVABILITY_DATA_DIR=/your/mount/path` in
 `observability/.env`, or pass it through the environment on the first run:
 
-```sh
+```bash
 OBSERVABILITY_DATA_DIR=/your/mount/path python3 observability/setup.py
 ```
 
@@ -33,16 +47,16 @@ value overrides the file for that invocation. On first run setup creates `.env` 
 default path and a generated secret if it does not exist. An existing `.env` must retain
 its valid `GARAGE_RPC_SECRET`; do not replace it with the empty example value.
 
-Compose requires each service directory to exist. Garage runs as root; Loki and Tempo
-use UID 10001, Prometheus 65534, and Grafana 472. It will not
-create it implicitly. The path points to the Docker host, not a remote client machine.
-This existence check is not a mount check: ensure the disk is mounted before Docker
-starts, including after a VM reboot.
+Compose requires each service directory on the Docker host. Garage runs as
+root, Loki and Tempo use UID 10001, Prometheus 65534 and Grafana 472. Ensure
+the expected disk is mounted before Docker starts, including after a reboot.
+An existing directory alone cannot prove this.
 
-Requires Docker Compose v2 and Python 3. The setup command starts the pinned upstream
-Garage image, initializes a single-node layout, and creates `observability-loki` and
-`observability-tempo`. Each bucket has its own read/write key. Rerunning setup preserves
-keys, objects, and the existing layout, and reapplies bucket permissions.
+Setup starts the pinned upstream Garage image, initializes a single-node
+layout, and creates `observability-loki` and `observability-tempo`. Each
+bucket has its own read/write key. Rerunning setup preserves keys, objects
+and the layout, and reapplies bucket permissions. The final step starts the
+query services.
 
 The command generates `observability/.env` and `observability/credentials.local` with
 owner-only permissions. Both are ignored by Git. Credentials are written to the file,
@@ -55,37 +69,48 @@ receives only its own credentials. `grafana.local` holds the generated recovery 
 setup preserves that password on subsequent runs. S3 and RPC have no published host
 ports, and no web or admin HTTP service is enabled.
 
-```sh
-docker compose --env-file observability/.env -f observability/compose.yml ps
-docker compose --env-file observability/.env -f observability/compose.yml down
-python3 observability/setup.py
+```bash
+docker compose --env-file observability/.env -f observability/compose.yml --profile query ps
 ```
 
 The default project name is `wallow-observability`. For a distinct test deployment, pass
 `--project NAME` to setup and `--project-name NAME` to Compose. Run setup from a separate
 checkout for each deployment so its local secrets remain independent.
 
-Garage stores metadata and objects beneath `<OBSERVABILITY_DATA_DIR>/garage`.
-Compose `down`, including `down --volumes`, does not delete bind-mounted data. Wallow's
-Compose project does not own this directory or the storage network.
+### Persistence and recovery
 
-Changing the path does not move existing data. Stop Garage, copy its entire directory
-(including metadata) to the prepared destination, retain the RPC secret, update `.env`,
-and restart. Pointing at an empty directory initializes a new store.
+The data directories are bind mounts and survive container recreation. The
+application installer's backup excludes this independent project. Before
+moving or restoring anything, stop senders and the verified project using
+all active profiles and overlays. Preserve the **entire** mounted data set
+together with the deployment files, `.env`, service `*.local` files and any
+operator configuration. Protect backups as secrets and verify restoration
+on an isolated host. Moving Garage objects alone loses metadata. Losing the
+gateway database can lose registration state, rotation deadlines and
+revocations. Reconcile that state before accepting new traffic.
+
+Changing `OBSERVABILITY_DATA_DIR` alone can initialize an empty store.
+Preserve ownership, verify the mount and permissions, and update the path
+in `.env` only after copying the stopped data. Check storage, query and
+ingestion health in that order before resuming senders.
 
 Garage is limited to 512 MiB RAM. The initial layout advertises 32 GB capacity; this is a
 placement weight, **not a disk quota**. Provision the agreed 60 GB telemetry disk or
 filesystem quota manually; setting the path does not allocate space or enforce a quota.
 
-This is a single-node store with replication factor one and no backups. It preserves data
+This is a single-node store with replication factor one and no automatic backups. It preserves data
 across container recreation, but does not protect against VM or disk loss. Loki retains logs for 336 hours and Tempo traces for 168 hours. Prometheus retains
 metrics for 30 days with an 8 GB retained-block limit. This excludes its WAL and head chunks.
 Memory ceilings are Garage 512, Loki 1280, Tempo 1024, Prometheus 1024 and Grafana 512 MiB.
 Each container rotates operational logs at 10 MB with three files.
 
-Setup enables the `query` profile after provisioning Garage keys. Include `--profile query`
-when manually starting or stopping the entire project. Generated configuration contains secrets;
-do not print `docker compose config` or container environments into shared logs.
+Run `python3 observability/storage-readiness.py --data-dir /srv/observability`
+with the actual path to collect read-only mount and quota evidence. Exit 2
+means unverified. Compare hard limits, available capacity, mount identity
+and quota mappings on the deployment host. The script cannot certify them.
+
+Generated configuration contains secrets. Use `config -q` for validation
+and avoid printing resolved Compose configuration or container environments.
 
 ## Disposable storage verification
 
@@ -94,8 +119,10 @@ in an established deployment for this exercise. Prepare service ownership as abo
 setup with `--project observability-proof`. Use a Python container on the private network;
 no service port needs publishing. The Python image is a verification tool, not a service.
 
-```sh
-# Run from docker/. Set OBSERVABILITY_DATA_DIR to the disposable directory.
+```bash
+# Run from docker/. Export the prepared disposable path for every command.
+: "${OBSERVABILITY_DATA_DIR:?Set a new disposable path first}"
+export OBSERVABILITY_DATA_DIR
 python3 observability/setup.py --project observability-proof
 # Wait for Loki /ready, Tempo /ready and Prometheus /-/ready before seeding.
 evidence=$(docker run --rm -i --network observability-proof_storage \
@@ -124,9 +151,12 @@ quotas, retention under sustained workload, deployed Pangolin trust, or applicat
 
 ## Gateway and collector
 
-Prepare two additional directories on the mounted disk:
+For ingestion prepare two additional directories on the same mounted disk.
+The example uses the default project and data path. For the disposable tests
+use `--project observability-proof` on setup and `--project-name observability-proof`
+on Compose with the separate data directory from the previous section.
 
-```sh
+```bash
 sudo mkdir -p /srv/observability/{gateway,alloy}
 sudo chown 1654:1654 /srv/observability/gateway
 python3 observability/setup.py
@@ -183,17 +213,17 @@ in an Alloy queue, so confirm storage by reading back the signal.
 
 SQLite registration state, credential verifiers, rotation deadlines and deletion records
 live beneath the gateway data directory. Established ingestion uses only that local registry
-and the independent collector/storage services. See the registration instructions below
-for the Wallow control plane and outbox.
+and the independent collector/storage services. See [Wallow registration](#connect-wallow-registration) for control-path wiring.
 
 ### Gateway verification
 
-In a disposable deployment, run these from `docker/`. The seed fixture provisions two
+Run these from `docker/` after enabling ingestion and query in the isolated
+`observability-proof` project. The seed fixture provisions two
 registrations through HTTP, forges identity in headers/resources/Faro metadata, and sends
 JSON and protobuf logs, traces and metrics plus Faro logs. It prints only query identifiers.
 Plaintext application credentials remain inside the fixture process.
 
-```sh
+```bash
 evidence=$(docker run --rm -i --env-file observability/gateway.local \
   --network observability-proof_storage python:3.13-alpine python - \
   < observability/verify-gateway-seed.py)
@@ -218,7 +248,7 @@ those new logs are queryable. These are verification fixtures, not application s
 
 Backend behavior checks:
 
-```sh
+```bash
 # From the repository root:
 ./scripts/run-tests.sh api/tests/Wallow.TelemetryGateway.Tests
 ```
@@ -297,14 +327,17 @@ filtering applications and keep credentials and personal data out of payloads.
 
 ## Connect Wallow registration
 
-Configure these environment variables on the Wallow API process once for the deployment:
+Configure these variables on the Wallow API process through your deployment
+configuration. Production Compose does not forward them automatically.
 
 - `Telemetry__ControlEndpoint`: the private gateway control listener URL (port 8081).
 - `Telemetry__ManagementSecret`: the management secret generated by `setup.py`, from the
   private `gateway.local` file. This is distinct from application ingestion credentials.
 - `Telemetry__IngestionEndpoint`: the public HTTPS gateway base URL returned to registrants.
 
-The API must be able to reach the control listener through a private route. Do not expose
+The API must reach the control listener through a private route. The
+independent storage network is internal and separate from the app's bridge.
+Provide a restricted management connection before enabling registration. Do not expose
 that listener as the public ingestion endpoint. Wallow writes desired state and durable
 outbox work in its existing database transaction, then provisions asynchronously. A
 configured but unreachable gateway leaves new registrations Pending and retries them.
@@ -326,6 +359,62 @@ Deleting a client or its organization stores a versioned tombstone and delivers 
 the same durable path. The independent gateway refuses later resurrection of that
 registration. Suspension leaves telemetry access intact. None of these operations deletes
 historical logs, traces or metrics before their configured retention expires.
+
+## Operator access through Pangolin
+
+Use a dedicated observability site and credentials. Do not reuse the
+application tunnel. From `docker/observability/` prepare private, untracked
+copies without overwriting existing configuration.
+
+| Source | Destination | Values to verify |
+| --- | --- | --- |
+| [.env.operator.example](.env.operator.example) | `.env.operator` | Non-overlapping edge and Grafana subnets, addresses of each peer, public Grafana HTTPS URL and verified identity header. |
+| [newt.local.example](newt.local.example) | `newt.local` | Pangolin endpoint and dedicated Newt site ID and secret. |
+| [operators.local.json.example](operators.local.json.example) | `operators.local.json` | Replace the sample key with each verified Pangolin identity and map to a distinct Grafana Viewer username. Never map to the recovery administrator. |
+
+Limit secret files to the operator. The allowlist must be readable by the
+boundary container. Configure Pangolin to discard client-supplied identity
+headers and supply the authenticated value. The sample `Remote-User` name
+and peer IPs require deployment verification. Ensure only authorized operators
+can access the Grafana resource. Use separate routes.
+
+- Grafana access goes to `operator:8082`. The boundary checks the socket peer
+  and allowlist, then sets `X-WEBAUTH-USER`. Grafana trusts the boundary's
+  dedicated address and provisions Viewers.
+- Machine ingestion goes to `gateway:8080` with application authentication.
+  Keep control `8081`, metrics `8083`, Grafana itself and storage off public routes.
+
+From `docker/` validate the combined deployment without starting the tunnel.
+
+```bash
+docker compose --env-file observability/.env --env-file observability/.env.operator \
+  -f observability/compose.yml -f observability/compose.operator.yml \
+  --profile query --profile ingestion config -q
+```
+
+After checking site authorization and routes, use the same file, project and
+profile arguments with `up -d --build` in place of `config -q`. Verify the
+observed Newt peer, actual identity header, Viewer role and rejection of
+unlisted identities, forged headers, direct Grafana access and unauthorized
+ingestion before opening access. Keep the tunnel stopped on a failed check.
+
+### Verification limits and recovery
+
+`verify-operator.py` recreates Grafana in a disposable project and tests a
+simulated peer and allowlist without starting Newt. Use a separate checkout
+with the prepared disposable query stack, its own `OBSERVABILITY_DATA_DIR`
+and matching `OBSERVABILITY_PROOF_PROJECT`. The fixture uses the example
+subnets, which must be free. It cannot verify live DNS, Pangolin policy,
+operator permissions or production peer addresses. Separately verify disk
+quotas, sustained load and retention on the intended infrastructure.
+
+For console recovery, stop the verified deployment's Newt and operator
+services. On an authorized host only, temporarily recreate Grafana with
+the auth proxy disabled, local login enabled and a loopback-only recovery
+port. Use the private administrator credential from `grafana.local`. Remove
+the temporary override and recreate the normal operator configuration.
+Confirm the recovery port is gone and direct access is denied before
+resuming the tunnel.
 
 ## Disposable checks for maintainers
 

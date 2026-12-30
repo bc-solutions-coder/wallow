@@ -144,5 +144,5 @@ also use these definitions to classify acknowledgements. Copy the definitions an
 during container builds before restore.
 
 - [OpenTelemetry JS Node SDK](https://open-telemetry.github.io/opentelemetry-js/modules/_opentelemetry_sdk-node.html)
-- [.NET 1.22.0 exporter limits and retry options](https://github.com/open-telemetry/opentelemetry-dotnet/blob/core-1.22.0/src/OpenTelemetry.Exporter.OpenTelemetryProtocol/README.md)
+- [OpenTelemetry .NET exporter limits and retry options for version 1.22.0](https://github.com/open-telemetry/opentelemetry-dotnet/blob/core-1.22.0/src/OpenTelemetry.Exporter.OpenTelemetryProtocol/README.md)
 - [OTLP partial success and retry rules](https://opentelemetry.io/docs/specs/otlp/)

@@ -4,7 +4,8 @@ The .NET 11 solution (`Wallow.slnx`): a modular monolith where each module is an
 bounded context following Clean Architecture. Modules use `Shared.Contracts` for Wolverine events
 and service interfaces. For example, Branding calls the storage provider for logo URLs. Each module owns its own PostgreSQL
 schema. Tenant isolation is row-level: every tenant-scoped entity carries a `TenantId` enforced
-by EF global query filters, with the tenant resolved from JWT claims per request.
+by EF global query filters. Authentication can establish the tenant from claims or
+[an API key](src/Modules/Identity/README.md#api-keys-v1identityauthkeys).
 
 ## Layout
 
@@ -18,14 +19,13 @@ src/
 ├── Wallow.ServiceDefaults/      # Aspire defaults: telemetry, health checks, resilience
 ├── Wallow.TelemetryGateway/     # Telemetry ingestion and operator access
 ├── Modules/
-│   ├── Identity/                # Auth, users, organizations, RBAC
+│   ├── Identity/                # Auth, API keys, users, organizations, RBAC
 │   ├── Storage/                 # File storage (S3-compatible)
 │   ├── Notifications/           # In-app, email, SMS, and push notifications
 │   ├── Inquiries/               # Contact-form inquiry submission
-│   ├── ApiKeys/                 # API keys for service accounts
 │   └── Branding/                # Per-client login branding
 └── Shared/
-    ├── Wallow.Shared.Contracts/                 # Cross-module integration events
+    ├── Wallow.Shared.Contracts/                 # Cross-module events, commands and interfaces
     ├── Wallow.Shared.Kernel/                    # DDD building blocks, multi-tenancy, JWT claim helpers
     ├── Wallow.Shared.Api/                       # Shared API utilities (Result → IActionResult, health check)
     ├── Wallow.Shared.Infrastructure/            # Settings framework and module coordination

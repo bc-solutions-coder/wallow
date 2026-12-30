@@ -1,12 +1,13 @@
 ---
 name: research
-description: Investigate a question against high-trust primary sources and capture the findings as a Markdown file in the repo. Use when the user wants a topic researched, docs or API facts gathered, or reading legwork delegated to a background agent.
+description: Investigate a question against high-trust primary sources and cite the results. Use when the user wants a topic researched, docs or API facts gathered, or reading legwork delegated to a background agent.
 ---
 
-Spin up a **background agent** to do the research, so you keep working while it reads.
+Use original source code, specifications and first-party documentation. Check that
+each citation supports the specific claim and record any uncertainty. Delegate only
+when the user or applicable instructions ask for a team.
 
-Its job:
-
-1. Investigate the question against **primary sources** (official docs, source code, specs, first-party APIs), not a secondary write-up of them. Follow every claim back to the source that owns it.
-2. Write the findings to a single Markdown file, citing each claim's source.
-3. Save it where the repo already keeps such notes; match the existing convention, and if there is none, put it somewhere sensible and say where.
+Return findings to the requester. When an issue update is authorized, record the
+evidence on that issue. Keep temporary research outside the repository. Preserve
+accepted decisions in the appropriate guide or ADR. Follow the
+[Wayfinder approval rule](../../../docs/agents/issue-tracker.md#wayfinding-operations).
