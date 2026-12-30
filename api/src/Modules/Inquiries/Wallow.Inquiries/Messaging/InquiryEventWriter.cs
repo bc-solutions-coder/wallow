@@ -109,5 +109,5 @@ internal static class InquiryEventWriter
         : IOException(inner.Message, inner), ITerminalFailure;
 
     private sealed class UnconfirmedCommitException(Exception inner)
-        : Exception("Could not confirm whether the inquiry transaction committed.", inner), ITerminalFailure;
+        : IOException("Could not confirm whether the inquiry transaction committed.", inner), ITerminalFailure;
 }
