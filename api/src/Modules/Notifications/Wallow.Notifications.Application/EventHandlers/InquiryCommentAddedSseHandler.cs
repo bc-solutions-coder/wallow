@@ -1,5 +1,6 @@
 using Wallow.Shared.Contracts.Inquiries.Events;
 using Wallow.Shared.Contracts.Realtime;
+using Wallow.Shared.Kernel.Identity.Authorization;
 using Wallow.Shared.Kernel.MultiTenancy;
 
 namespace Wallow.Notifications.Application.EventHandlers;
@@ -11,7 +12,7 @@ public static class InquiryCommentAddedSseHandler
         ITenantContext tenantContext,
         ISseDispatcher dispatcher)
     {
-        if (!tenantContext.IsResolved)
+        if (!tenantContext.IsResolved || tenantContext.TenantId.Value != message.TenantId)
         {
             return;
         }
@@ -23,7 +24,7 @@ public static class InquiryCommentAddedSseHandler
 
         if (message.IsInternal)
         {
-            await dispatcher.SendToTenantPermissionAsync(message.TenantId, "inquiries.manage", envelope);
+            await dispatcher.SendToTenantPermissionAsync(message.TenantId, PermissionType.InquiriesRead, envelope);
             return;
         }
 
@@ -32,7 +33,7 @@ public static class InquiryCommentAddedSseHandler
 
         if (isSubmitterComment)
         {
-            await dispatcher.SendToTenantPermissionAsync(message.TenantId, "inquiries.manage", envelope);
+            await dispatcher.SendToTenantPermissionAsync(message.TenantId, PermissionType.InquiriesRead, envelope);
         }
         else if (message.SubmitterUserId.HasValue)
         {

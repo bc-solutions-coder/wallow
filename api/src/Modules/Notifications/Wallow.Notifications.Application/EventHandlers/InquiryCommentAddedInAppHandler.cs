@@ -29,9 +29,10 @@ public static partial class InquiryCommentAddedInAppHandler
             UserId: message.SubmitterUserId.Value,
             Type: NotificationType.InquiryComment,
             Title: $"New comment on your inquiry: {message.InquirySubject}",
-            Message: message.CommentContent,
+            Message: message.CommentContent.Length <= 1000 ? message.CommentContent : message.CommentContent[..999] + "…",
             ActionUrl: $"/dashboard/inquiries/{message.InquiryId}",
-            SourceModule: "Inquiries");
+            SourceModule: "Inquiries",
+            SourceEventId: message.EventId);
 
         LogSendingNotification(logger, message.InquiryId, message.SubmitterUserId.Value, request.ActionUrl!);
 

@@ -22,7 +22,8 @@ public static class InquirySubmittedInAppHandler
                 UserId: adminId,
                 Type: NotificationType.InquirySubmitted,
                 Title: $"New Inquiry: {message.ProjectType}",
-                Message: $"From {message.Name} ({message.Email})");
+                Message: $"From {message.Name} ({message.Email})",
+                SourceEventId: message.EventId);
 
             await delivery.SendAsync(request, cancellationToken);
         }

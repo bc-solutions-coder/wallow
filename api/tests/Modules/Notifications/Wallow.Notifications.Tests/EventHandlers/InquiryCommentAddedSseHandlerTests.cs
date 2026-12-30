@@ -2,6 +2,7 @@ using Wallow.Notifications.Application.EventHandlers;
 using Wallow.Shared.Contracts.Inquiries.Events;
 using Wallow.Shared.Contracts.Realtime;
 using Wallow.Shared.Kernel.Identity;
+using Wallow.Shared.Kernel.Identity.Authorization;
 using Wallow.Shared.Kernel.MultiTenancy;
 
 namespace Wallow.Notifications.Tests.EventHandlers;
@@ -37,6 +38,17 @@ public class InquiryCommentAddedSseHandlerTests
     }
 
     [Fact]
+    public async Task TenantMismatchDoesNotDispatch()
+    {
+        _tenantContext.IsResolved.Returns(true);
+        _tenantContext.TenantId.Returns(TenantId.New());
+
+        await InquiryCommentAddedSseHandler.Handle(BuildEvent(isInternal: true), _tenantContext, _dispatcher);
+
+        _dispatcher.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Handle_InternalComment_SendsToStaffWithPermission()
     {
         _tenantContext.IsResolved.Returns(true);
@@ -48,7 +60,7 @@ public class InquiryCommentAddedSseHandlerTests
 
         await _dispatcher.Received(1).SendToTenantPermissionAsync(
             _tenantId,
-            "inquiries.manage",
+            PermissionType.InquiriesRead,
             Arg.Is<RealtimeEnvelope>(e =>
                 e.Module == "Inquiries" &&
                 e.Type == "InquiryCommentAdded"),
@@ -92,7 +104,7 @@ public class InquiryCommentAddedSseHandlerTests
 
         await _dispatcher.Received(1).SendToTenantPermissionAsync(
             _tenantId,
-            "inquiries.manage",
+            PermissionType.InquiriesRead,
             Arg.Is<RealtimeEnvelope>(e =>
                 e.Module == "Inquiries" &&
                 e.Type == "InquiryCommentAdded"),

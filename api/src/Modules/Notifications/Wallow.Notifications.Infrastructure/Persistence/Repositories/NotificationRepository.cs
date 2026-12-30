@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Wallow.Notifications.Application.Channels.InApp.Interfaces;
 using Wallow.Notifications.Domain.Channels.InApp.Entities;
 using Wallow.Notifications.Domain.Channels.InApp.Identity;
@@ -8,6 +9,28 @@ namespace Wallow.Notifications.Infrastructure.Persistence.Repositories;
 
 public sealed class NotificationRepository(NotificationsDbContext context) : INotificationRepository
 {
+
+    public async Task<bool> TryInsertAsync(Notification notification, CancellationToken cancellationToken)
+    {
+        // A prior recipient in the same batch can have committed before a later recipient failed.
+        if (await context.Notifications.AnyAsync(row => row.Id == notification.Id, cancellationToken))
+        {
+            return false;
+        }
+
+        context.Notifications.Add(notification);
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "PK_notifications" })
+        {
+            // A concurrent delivery won the race. Other database failures must still retry.
+            context.Entry(notification).State = EntityState.Detached;
+            return false;
+        }
+    }
 
     public void Add(Notification notification)
     {

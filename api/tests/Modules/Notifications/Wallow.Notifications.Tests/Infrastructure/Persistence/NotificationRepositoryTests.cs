@@ -48,6 +48,17 @@ public sealed class NotificationRepositoryTests : RepositoryTestBase
     }
 
     [Fact]
+    public async Task ReplayOfOneDeliveryKeepsASingleRow()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        Notification notification = CreateNotification();
+
+        (await _repository.TryInsertAsync(notification, ct)).Should().BeTrue();
+        (await _repository.TryInsertAsync(notification, ct)).Should().BeFalse();
+        (await _repository.GetUnreadCountAsync(notification.UserId, ct)).Should().Be(1);
+    }
+
+    [Fact]
     public async Task Add_And_GetByIdAsync_ReturnsNotification()
     {
         Notification notification = CreateNotification();

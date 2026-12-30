@@ -1,5 +1,6 @@
 using Wallow.Shared.Contracts.Inquiries.Events;
 using Wallow.Shared.Contracts.Realtime;
+using Wallow.Shared.Kernel.Identity.Authorization;
 using Wallow.Shared.Kernel.MultiTenancy;
 
 namespace Wallow.Notifications.Application.EventHandlers;
@@ -21,7 +22,7 @@ public static class InquirySubmittedSseHandler
             "InquirySubmitted",
             new { message.InquiryId, message.Name, message.Email }) with
         {
-            RequiredPermission = "inquiries.read"
+            RequiredPermission = PermissionType.InquiriesRead
         };
 
         await dispatcher.SendToTenantAsync(tenantContext.TenantId.Value, envelope);

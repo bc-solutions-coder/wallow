@@ -8,4 +8,5 @@ public sealed record InAppNotification(
     string Title,
     string Message,
     string? ActionUrl = null,
-    string? SourceModule = null);
+    string? SourceModule = null,
+    Guid? SourceEventId = null);

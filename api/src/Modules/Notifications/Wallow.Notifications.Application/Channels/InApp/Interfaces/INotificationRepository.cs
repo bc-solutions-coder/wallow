@@ -6,6 +6,7 @@ namespace Wallow.Notifications.Application.Channels.InApp.Interfaces;
 
 public interface INotificationRepository
 {
+    Task<bool> TryInsertAsync(Notification notification, CancellationToken cancellationToken);
     void Add(Notification notification);
     Task<Notification?> GetByIdAsync(NotificationId id, CancellationToken cancellationToken = default);
     Task<PagedResult<Notification>> GetByUserIdPagedAsync(

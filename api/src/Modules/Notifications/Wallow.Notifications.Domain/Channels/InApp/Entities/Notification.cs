@@ -33,8 +33,9 @@ public sealed class Notification : AggregateRoot<NotificationId>, ITenantScoped
         string? actionUrl,
         string? sourceModule,
         DateTime? expiresAt,
-        TimeProvider timeProvider)
-        : base(NotificationId.New())
+        TimeProvider timeProvider,
+        NotificationId id)
+        : base(id)
     {
         TenantId = tenantId;
         UserId = userId;
@@ -64,9 +65,10 @@ public sealed class Notification : AggregateRoot<NotificationId>, ITenantScoped
         TimeProvider timeProvider,
         string? actionUrl = null,
         string? sourceModule = null,
-        DateTime? expiresAt = null)
+        DateTime? expiresAt = null,
+        NotificationId? id = null)
     {
-        return new Notification(tenantId, userId, type, title, message, actionUrl, sourceModule, expiresAt, timeProvider);
+        return new Notification(tenantId, userId, type, title, message, actionUrl, sourceModule, expiresAt, timeProvider, id ?? NotificationId.New());
     }
 
     public void MarkAsRead(TimeProvider timeProvider)
