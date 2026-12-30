@@ -1,6 +1,6 @@
-using Wallow.Shared.Contracts.Inquiries.Events;
 using System.Reflection;
 using NetArchTest.Rules;
+using Wallow.Shared.Contracts.Inquiries.Events;
 
 #pragma warning disable CA1024 // Keep callable MemberData factories.
 #pragma warning disable CA1310 // These checks inspect CLR type names.

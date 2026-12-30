@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Routing;
 using Wallow.Inquiries.Api.Controllers;
 using Wallow.Notifications.Infrastructure.Modules;
 using Wallow.Shared.Contracts.Inquiries.Events;
+using Wallow.Shared.Contracts.Storage.Commands;
 using Wallow.Shared.Infrastructure.AsyncApi;
 
 namespace Wallow.Architecture.Tests.Modules;
@@ -36,6 +37,32 @@ public sealed class FeatureStructureTests
             types.Where(validator.IsAssignableFrom).Should().ContainSingle().Which.Name.Should().Be(feature + "Validator");
             files.Should().Contain(feature + "Validator.cs");
         }
+    }
+
+    [Fact]
+    public void EachMigratedRequestHasOneHandlerAcrossAllEnabledRuntimes()
+    {
+        Assembly[] runtimes = TestConstants.AllModules.Where(ModuleLayout.IsConsolidated)
+            .Select(name => ModuleLayout.Load(name, "Runtime")).ToArray();
+        Type[] requests = runtimes.SelectMany(runtime => runtime.GetTypes())
+            .Where(type => !type.IsAbstract && !type.IsNested &&
+                (type.Name.EndsWith("Command", StringComparison.Ordinal) || type.Name.EndsWith("Query", StringComparison.Ordinal)))
+            .Append(typeof(UploadFileCommand)).ToArray();
+        requests.Should().Contain(type => type.Assembly == typeof(InquiriesController).Assembly);
+        Assembly[] handlers = Wallow.Modules.Registry.WallowModuleRegistry.All
+            .SelectMany(module => module.HandlerAssemblies).Distinct().ToArray();
+        foreach (Type request in requests)
+        {
+            Consumers(handlers, request).Should().ContainSingle(
+                $"{request.FullName} requires exactly one handler. Use an integration event for fan-out.");
+        }
+    }
+
+    [Fact]
+    public void RequestDiscoveryExposesBothStaticAndInstanceDuplicates()
+    {
+        Consumers([typeof(DuplicateRequest).Assembly], typeof(DuplicateRequest)).Should()
+            .BeEquivalentTo([typeof(FirstDuplicateRequestHandler), typeof(SecondDuplicateRequestHandler)]);
     }
 
     [Fact]
@@ -91,5 +118,22 @@ public sealed class FeatureStructureTests
         }
 
         return Path.Combine(directory!.FullName, "src", "Modules");
+    }
+}
+
+// This test assembly is excluded from runtime handler discovery.
+public sealed record DuplicateRequest;
+
+public static class FirstDuplicateRequestHandler
+{
+    public static void Handle(DuplicateRequest request) => ArgumentNullException.ThrowIfNull(request);
+}
+
+public sealed class SecondDuplicateRequestHandler
+{
+    public Task HandleAsync(DuplicateRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return Task.CompletedTask;
     }
 }
