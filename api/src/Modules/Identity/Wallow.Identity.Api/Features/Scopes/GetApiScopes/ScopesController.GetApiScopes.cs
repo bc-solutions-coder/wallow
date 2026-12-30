@@ -29,14 +29,7 @@ public partial class ScopesController
         IReadOnlyList<ApiScope> scopes = await apiScopeRepository.GetAllAsync(category, ct);
 
         List<ApiScopeDto> dtos = scopes
-            .Select(s => new ApiScopeDto(
-                s.Id,
-                s.Code,
-                s.DisplayName,
-                s.Category,
-                s.Description,
-                s.IsDefault,
-                s.PlatformOnly))
+            .Select(ApiScopeDto.From)
             .ToList();
 
         return Ok(dtos);

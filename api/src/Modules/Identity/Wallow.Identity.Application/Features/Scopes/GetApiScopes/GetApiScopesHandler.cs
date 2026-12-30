@@ -14,14 +14,7 @@ public sealed class GetApiScopesHandler(IApiScopeRepository apiScopeRepository)
         IReadOnlyList<ApiScope> scopes = await apiScopeRepository.GetAllAsync(query.Category, ct);
 
         List<ApiScopeDto> dtos = scopes
-            .Select(s => new ApiScopeDto(
-                s.Id,
-                s.Code,
-                s.DisplayName,
-                s.Category,
-                s.Description,
-                s.IsDefault,
-                s.PlatformOnly))
+            .Select(ApiScopeDto.From)
             .ToList();
 
         return Result.Success<IReadOnlyList<ApiScopeDto>>(dtos);
