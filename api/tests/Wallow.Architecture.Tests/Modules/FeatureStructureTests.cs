@@ -2,6 +2,8 @@ using System.Reflection;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Wallow.Inquiries.Api.Controllers;
 using Wallow.Notifications.Infrastructure.Modules;
 using Wallow.Shared.Contracts.Inquiries.Events;
@@ -74,17 +76,41 @@ public sealed class FeatureStructureTests
             string root = Path.Combine(ModulesDirectory(), module, $"Wallow.{module}", "Features");
             foreach (Type controller in runtime.GetTypes().Where(type => type.IsSubclassOf(typeof(ControllerBase))))
             {
-                string[] sources = Directory.GetFiles(root, $"{controller.Name}.*.cs", SearchOption.AllDirectories)
-                    .Select(File.ReadAllText).ToArray();
+                string[] sources = Directory.GetFiles(root, $"{controller.Name}.*.cs", SearchOption.AllDirectories);
                 MethodInfo[] actions = controller.GetMethods().Where(method => method.IsDefined(typeof(HttpMethodAttribute))).ToArray();
-                sources.Length.Should().Be(actions.Length, controller.FullName);
-                foreach (MethodInfo action in actions)
+                string[] operations = sources.Select(path => ReadAction(path, controller.Name)).ToArray();
+                operations.Should().BeEquivalentTo(actions.Select(action => action.Name), controller.FullName);
+
+                foreach ((string source, string action) in sources.Zip(operations))
                 {
-                    sources.Should().ContainSingle(source => source.Contains($" {action.Name}(", StringComparison.Ordinal),
-                        $"{controller.Name}.{action.Name} needs one partial action file under Features");
+                    string feature = Path.GetRelativePath(root, Path.GetDirectoryName(source)!);
+                    FeatureTestCoverage.HasTest(module, feature, $"{controller.Name}.{action}")
+                        .Should().BeTrue($"{controller.Name}.{action} needs a matching behavioral test for {feature}");
                 }
             }
         }
+    }
+
+    private static string ReadAction(string path, string controller)
+    {
+        ClassDeclarationSyntax declaration = CSharpSyntaxTree.ParseText(File.ReadAllText(path)).GetRoot()
+            .DescendantNodes().OfType<ClassDeclarationSyntax>().Single(type => type.Identifier.ValueText == controller);
+        declaration.Modifiers.Any(modifier => modifier.RawKind == (int)SyntaxKind.PartialKeyword)
+            .Should().BeTrue(path);
+        MethodDeclarationSyntax action = declaration.Members.OfType<MethodDeclarationSyntax>()
+            .Where(method => method.Modifiers.Any(modifier => modifier.RawKind == (int)SyntaxKind.PublicKeyword))
+            .Should().ContainSingle(path).Which;
+        return action.Identifier.ValueText;
+    }
+
+    [Fact]
+    public void MissingOrSkippedTestsCannotCoverAnOperation()
+    {
+        FeatureTestCoverage.ContainsTest("class Empty { public void Example() { } }", "Example").Should().BeFalse();
+        FeatureTestCoverage.ContainsTest("class Empty { [Fact(Skip = \"later\")] public void Example() { } }", "Example")
+            .Should().BeFalse();
+        FeatureTestCoverage.ContainsTest("class Empty { [Fact] public void Different() { Assert.True(true); } }", "Example")
+            .Should().BeFalse();
     }
 
     [Theory]
@@ -109,7 +135,7 @@ public sealed class FeatureStructureTests
             .Where(method => method.Name is "Handle" or "HandleAsync" && method.GetParameters().FirstOrDefault()?.ParameterType == message)
             .Select(method => method.DeclaringType!);
 
-    private static string ModulesDirectory()
+    internal static string ModulesDirectory()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
         while (directory != null && !File.Exists(Path.Combine(directory.FullName, "Wallow.slnx")))

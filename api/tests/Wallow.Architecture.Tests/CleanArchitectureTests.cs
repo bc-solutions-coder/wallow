@@ -40,21 +40,23 @@ public class CleanArchitectureTests
 
         foreach (string dependency in forbiddenDependencies)
         {
-            // Identity domain entities extend ASP.NET Core Identity types.
-            if (moduleName == "Identity" && dependency == "Microsoft.AspNetCore")
-            {
-                continue;
-            }
-
             TestResult result = Types.InAssembly(domainAssembly)
                 .That().ResideInNamespaceStartingWith($"Wallow.{moduleName}.Domain")
                 .ShouldNot()
                 .HaveDependencyOn(dependency)
                 .GetResult();
 
-            result.IsSuccessful.Should().BeTrue(
-                $"Domain layer in {moduleName} module should not depend on {dependency}. " +
-                $"Failing types: {string.Join(", ", result.FailingTypeNames ?? Array.Empty<string>())}");
+            IEnumerable<string> offenders = result.FailingTypeNames ?? [];
+            if (moduleName == "Identity" && dependency == "Microsoft.AspNetCore")
+            {
+                // Only these two entities inherit ASP.NET Core Identity base types.
+                offenders = offenders.Except(["Wallow.Identity.Domain.Entities.WallowRole", "Wallow.Identity.Domain.Entities.WallowUser"]);
+                Types.InAssembly(domainAssembly).That().ResideInNamespaceStartingWith("Wallow.Identity.Domain")
+                    .ShouldNot().HaveDependencyOn("Microsoft.AspNetCore.Mvc").GetResult().IsSuccessful
+                    .Should().BeTrue("even the user and role entities must stay independent of MVC");
+            }
+
+            offenders.Should().BeEmpty($"the {moduleName} domain must not depend on {dependency}");
         }
     }
 

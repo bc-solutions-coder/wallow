@@ -125,9 +125,9 @@ Verify four already-migrated modules in place. Extend the existing architecture 
 
 Architecture · After A1, A2, A3, A4 · review S1
 
-- [ ] **G1.1** Extend `FeatureStructureTests` and `ModuleLayoutCoverageTests`. Require one partial action per ordinary operation and one handler per dispatched request. Admit direct service actions. Keep shared authorization on the controller. Verify static and instance handlers.
-- [ ] **G1.2** Resolve the 18 missing test-folder matches. Branding has 3, Storage 10 and Notifications 5. Move focused tests with their behavior or map a specific shared suite and method. A matching directory alone cannot prove the assertions.
-- [ ] **G1.3** Add negative fixtures for a sibling runtime dependency, domain access to EF or MVC, duplicate handlers, nested dispatch, missing test and missing authorization. Keep the narrow ASP.NET Identity domain exception. Verify the checks fail for the right reason.
+- [x] **G1.1** Extend `FeatureStructureTests` and `ModuleLayoutCoverageTests`. Require one partial action per ordinary operation and one handler per dispatched request. Admit direct service actions. Keep shared authorization on the controller. Verify static and instance handlers.
+- [x] **G1.2** Resolve the 18 missing test-folder matches. Branding has 3, Storage 10 and Notifications 5. Move focused tests with their behavior or map a specific shared suite and method. A matching directory alone cannot prove the assertions.
+- [x] **G1.3** Add negative fixtures for a sibling runtime dependency, domain access to EF or MVC, duplicate handlers, nested dispatch, missing test and missing authorization. Keep the narrow ASP.NET Identity domain exception. Verify the checks fail for the right reason.
 
 ### C1 · Preserve cross-module contracts and event discovery
 
@@ -321,6 +321,11 @@ Maintainers · After V1 · finish
 
 - **A4.1–2** · Eight PostgreSQL scenarios and two lifecycle tests reproduced the problem. The additional lost-acknowledgement test caught a retry overwriting a later writer. The isolated Branding suite passed 107/107 including nine PostgreSQL cases and a model/snapshot check.
 - Stage a unique object, serialize reference updates for that client with a transaction advisory lock and commit the reference and event together. No provider I/O occurs under the lock. Verify an uncertain outcome from the primary before deleting. Keep both objects for manual reconciliation if verification fails. Log provider failures after two cleanup attempts. Pause logo writes before a rollback to 1f115fb3. No schema, job or event changes. Next close the audit test timing gap and verify the integrated suites.
+
+### Architecture gates on the corrected 02af958b stack
+
+- **G1.1–3** · 322 architecture cases passed. The feature guard parses partial declarations and public action methods. It checks the 31 existing test locations and 18 explicit controller or integration methods. A shared test must still exist and be an executable Fact or Theory. Missing, skipped and misnamed examples fail. Direct service calls stay legal. The separate handler check includes static and instance consumers and the shared upload request.
+- The guards rejected the sibling implementation dependency, EF and MVC domain references, nested Wolverine dispatch, duplicate handlers and missing authorization. Keep the ASP.NET Identity exception limited to the user and role entities and still reject MVC. Formatting and analyzer fixes for the baseline, status change and branding tests are included. Roll back guard code together with its examples, retaining the four fixes. Next verify public catalog discovery.
 
 ## Pattern for a single operation
 

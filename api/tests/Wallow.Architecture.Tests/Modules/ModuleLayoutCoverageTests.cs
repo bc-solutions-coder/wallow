@@ -72,7 +72,19 @@ public sealed class ModuleLayoutCoverageTests
         }
     }
 
+    [Theory]
+    [InlineData("Microsoft.EntityFrameworkCore")]
+    [InlineData("Microsoft.AspNetCore.Mvc")]
+    public void DomainDependencyScanRejectsFrameworkTypes(string dependency)
+    {
+        NetArchTest.Rules.TestResult result = NetArchTest.Rules.Types.InAssembly(typeof(ForbiddenDependencies).Assembly)
+            .That().HaveName(nameof(ForbiddenDependencies)).ShouldNot().HaveDependencyOn(dependency).GetResult();
+        result.FailingTypeNames.Should().ContainSingle().Which.Should().EndWith(nameof(ForbiddenDependencies));
+    }
+
     private static bool IsPrivateReferenceAllowed(string owner, string source, string target) =>
         !source.EndsWith(".Contracts", StringComparison.Ordinal) &&
         target.StartsWith($"Wallow.{owner}.", StringComparison.Ordinal);
 }
+
+internal sealed record ForbiddenDependencies(Microsoft.EntityFrameworkCore.DbContext Context, ControllerBase Controller);
