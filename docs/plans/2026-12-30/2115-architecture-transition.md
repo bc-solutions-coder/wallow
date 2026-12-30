@@ -110,8 +110,8 @@ Inquiries · After R2, I0 · review P4
 
 Branding and Storage · After R2, I0 · review S3
 
-- [ ] **A4.1** Fail upload, database commit, duplicate insert and deletion independently. After each failure, verify the committed row still points at a readable object. Include a registration race and an uncertain transaction outcome.
-- [ ] **A4.2** Stage the new object, commit the reference and event, then invalidate the cache and clean up superseded keys safely. For deletion, commit removal of the reference first. Test retry and orphan cleanup without deleting another writer’s winning key.
+- [x] **A4.1** Fail upload, database commit, duplicate insert and deletion independently. After each failure, verify the committed row still points at a readable object. Include a registration race and an uncertain transaction outcome.
+- [x] **A4.2** Stage the new object, commit the reference and event, then invalidate the cache and clean up superseded keys safely. For deletion, commit removal of the reference first. Test retry and orphan cleanup without deleting another writer’s winning key.
 
 **Exit** — A linked user receives only the appropriate delivery, conflicting writers have a tested outcome, and a failed logo change preserves the current object.
 
@@ -316,6 +316,11 @@ Maintainers · After V1 · finish
 
 - **A3.1–2** · The synchronized ddb4f94b run returned 200 twice, wrote two IDs and delivered twice to each handler for the same Reviewed transition. A simulated PostgreSQL serialization failure produced the same duplicate. Now a tenant-scoped row lock and fresh status comparison add one scalar read per valid transaction attempt. A stale decision uses the existing invalid-transition response (422), a missing row keeps 404. The approved state, outbox and both deliveries remain atomic.
 - Reviewed/Reviewed and Reviewed/Contacted, each with and without SQLSTATE 40001, now return 200 and 422, store Reviewed, and publish one event ID once to each destination. The isolated change passed 16 HTTP tests and 177 Inquiries cases. No model or migration changes. Keep the delivery fixes at f82ecdd4 if reverting. Serialize writers before any rollback. Next verify logo replacement.
+
+### Logo replacement at dde97b15
+
+- **A4.1–2** · Eight PostgreSQL scenarios and two lifecycle tests reproduced the problem. The additional lost-acknowledgement test caught a retry overwriting a later writer. The isolated Branding suite passed 107/107 including nine PostgreSQL cases and a model/snapshot check.
+- Stage a unique object, serialize reference updates for that client with a transaction advisory lock and commit the reference and event together. No provider I/O occurs under the lock. Verify an uncertain outcome from the primary before deleting. Keep both objects for manual reconciliation if verification fails. Log provider failures after two cleanup attempts. Pause logo writes before a rollback to 1f115fb3. No schema, job or event changes. Next close the audit test timing gap and verify the integrated suites.
 
 ## Pattern for a single operation
 
