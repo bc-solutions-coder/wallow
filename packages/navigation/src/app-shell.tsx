@@ -119,7 +119,7 @@ export interface AppShellProps {
   readonly header?: (showLabel: boolean) => ReactNode;
   /** Rendered below the theme toggle, in a separated band; receives false for the icon-only rail and true otherwise. */
   readonly footer?: (showLabel: boolean) => ReactNode;
-  /** Override rail and mobile-menu icons. The close slot is accepted but currently not rendered. */
+  /** Override the rail, mobile menu and drawer close icons. */
   readonly icons?: Partial<NavControlIcons>;
   /** Overrides for any of the three control accessible names. */
   readonly labels?: Partial<Record<keyof NavControlIcons, string>>;

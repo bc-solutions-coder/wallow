@@ -1,19 +1,6 @@
 /**
- * LandingPage (Wallow-urec.3.1) — the public marketing body, ported from the
- * retired Blazor `Home.razor`: a hero (rooted fork icon, the tagline as the h1,
- * a subhead, and the Get Started / View on GitHub CTAs), six tech badges, a
- * six-card features grid under the `#features` anchor, and a three-step
- * quick-start band.
- *
- * The Razor original's hardcoded hex palette is replaced by the shared theme
- * tokens (`packages/styles`). The outbound fork URL comes off `forkLinks()`,
- * the same seam `PublicLayout` reads, so the two cannot drift and both follow
- * the deployment's environment.
- *
- * Like `PublicLayout`, it stays router-free — plain anchors only, never a
- * TanStack `Link` — so the `/` route still server-renders standalone. The
- * sections are split into subcomponents to keep each one's JSX nesting inside
- * the repo's `jsx-max-depth` budget.
+ * Public landing page. Use plain anchors so the route can render without a router.
+ * PublicLayout reads the same fork links and branding.
  */
 
 import { appIconUrl, forkBranding } from "@bc-solutions-coder/styles";
@@ -33,8 +20,9 @@ interface Step {
   command: string;
 }
 
+const dotnetVersion = ".NET 11";
 const techBadges: readonly string[] = [
-  ".NET 11",
+  dotnetVersion,
   "React",
   "PostgreSQL",
   "Wolverine",
@@ -46,7 +34,7 @@ const features: readonly Feature[] = [
   {
     emoji: "🏢",
     title: "Multi-tenancy",
-    body: "Isolated tenant schemas, automatic resolution, and per-tenant configuration out of the box.",
+    body: "Tenant-aware queries filter shared tables by tenant ID.",
   },
   {
     emoji: "🧩",
@@ -92,7 +80,7 @@ function Hero() {
   const { repositoryUrl } = forkLinks();
 
   return (
-    <section className="text-center py-24 px-6">
+    <section className="text-center py-24 px-public">
       <img
         src={appIconUrl}
         alt={forkBranding.appName}
@@ -140,7 +128,7 @@ function Hero() {
  */
 function TechBadges() {
   return (
-    <section className="flex flex-wrap items-center justify-center gap-3 px-6 pb-20">
+    <section className="flex flex-wrap items-center justify-center gap-3 px-public pb-20">
       {techBadges.map((badge: string) => (
         <Text
           key={badge}
@@ -185,7 +173,11 @@ function FeatureCard(props: Feature) {
  */
 function FeaturesGrid() {
   return (
-    <section id="features" data-testid="home-features" className="max-w-6xl mx-auto px-6 pb-24">
+    <section
+      id="features"
+      data-testid="home-features"
+      className="max-w-6xl mx-auto px-public pb-24"
+    >
       <Text as="h2" variant="title" className="text-center mb-12">
         Everything you need to build
       </Text>
@@ -245,14 +237,14 @@ function StepsGrid() {
 /** The inverted quick-start band closing the page. */
 function StepsBand() {
   return (
-    <section className="bg-sidebar text-sidebar-foreground py-20 px-6">
+    <section className="bg-sidebar text-sidebar-foreground py-20 px-public">
       <div className="max-w-4xl mx-auto text-center">
         <Text as="h2" variant="title" color="onSidebar" className="mb-4">
           Get running in minutes
         </Text>
         <Text as="p" color="onSidebar" className="mb-12">
-          With .NET 10, Docker, Node 24 and pnpm installed, run these commands from the root of your
-          cloned repository.
+          Install the {dotnetVersion} SDK, Docker, Node 24 and pnpm. Run these commands from the
+          root of your cloned repository.
         </Text>
         <StepsGrid />
       </div>

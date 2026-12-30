@@ -41,3 +41,31 @@ for (const viewport of viewports) {
     );
   });
 }
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`the mobile homepage extends its ${colorScheme} theme to the viewport edges`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/");
+    await expect(page.locator("[data-app-ready='true']")).toBeAttached();
+    await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
+      "content",
+      /viewport-fit=cover/u,
+    );
+
+    const root = page.locator("html");
+    await expect(root).toHaveCSS("color-scheme", colorScheme);
+    const surface = await page.getByTestId("public-layout").evaluate((layout) => ({
+      background: getComputedStyle(layout).backgroundColor,
+      token: getComputedStyle(layout).getPropertyValue("--background").trim(),
+    }));
+    await expect(root).toHaveCSS("background-color", surface.background);
+    await expect(page.locator("body")).toHaveCSS("background-color", surface.background);
+    await expect(page.locator('head meta[name="theme-color"]')).toHaveAttribute(
+      "content",
+      surface.token,
+    );
+  });
+}

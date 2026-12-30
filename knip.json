@@ -11,6 +11,8 @@
     ".": {
       "ignoreDependencies": ["@arethetypeswrong/cli", "publint"],
       "entry": [
+        "scripts/docs-review.mjs",
+        "scripts/docs-review.test.mjs",
         "scripts/external-consumer.mjs",
         "scripts/telemetry-consumer.mjs",
         "scripts/browser-telemetry-consumer.mjs"

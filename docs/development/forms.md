@@ -176,9 +176,8 @@ constant.
 
 ## Testids
 
-Testids are **derived**, never hand-written, from the shell's `testIdPrefix` plus the TanStack field
-name (camelCase folded to kebab-case), so they satisfy the repo's `{page}-{element}` rule
-(`.claude/rules/E2E.md`) by construction:
+The shell combines `testIdPrefix` with the field name converted from camelCase to kebab-case.
+Use the derived ID in [browser tests](testing-e2e.md).
 
 | Element              | Derived id                          | With `testIdPrefix="inquiry"`, field `projectType` |
 | -------------------- | ----------------------------------- | -------------------------------------------------- |
@@ -342,9 +341,6 @@ navigation at the end of the callback rather than in `onSuccess`.
    single `@base-ui/react/*` glob, expanded against Base UI's own `exports` keys, so every part is
    already covered.
 
-`packages/forms/CLAUDE.md` holds the contributor detail: internal layering, the test model, and the
-package's scripts.
-
 ## How it is tested
 
 `pnpm --filter @bc-solutions-coder/forms test` runs the shared two-project Vitest split from
@@ -352,8 +348,7 @@ package's scripts.
 derivation, the error-normalization and failure-splitting helpers, the shared form contexts, and the
 browser pre-bundle guard) and a `browser` project running every field and
 shell spec in real headless Chromium — with the Tailwind pipeline and the fork theme attached, since
-a ui control gets its box from a recipe utility and would otherwise measure 0×0. Nothing is mocked;
-`@bc-solutions-coder/ui` in particular must never be (`.claude/rules/TESTING.md`).
+a ui control gets its box from a recipe utility and would otherwise measure 0×0. Exercise the real UI controls as described in [frontend tests](testing.md#frontend-tests).
 
 ## See also
 

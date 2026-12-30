@@ -13,7 +13,7 @@ Fork it, add your domain modules, build your screens from the shared packages.
 to `main` are expected.*
 
 [![CI](https://github.com/bc-solutions-coder/wallow/actions/workflows/ci.yml/badge.svg)](https://github.com/bc-solutions-coder/wallow/actions/workflows/ci.yml)
-[![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
+[![.NET](https://img.shields.io/badge/.NET-11.0-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![License](https://img.shields.io/badge/license-Apache_2.0-green.svg)](LICENSE)
 
@@ -30,9 +30,9 @@ modules and screens.
 
 One repo, two toolchains:
 
-- **`api/`** is a .NET 11 modular monolith. Seven modules, each an autonomous bounded context
-  owning its own PostgreSQL schema and talking to the others only through integration events.
-  The API is headless; the React apps are its only UIs. See [`api/README.md`](api/README.md).
+- **`api/`** is a .NET 11 modular monolith. Each of the [six modules](api/src/Wallow.Modules.Registry/WallowModuleRegistry.cs)
+  owns its PostgreSQL schema. Modules use shared contracts for events and service calls.
+  The React apps provide the UI. See [the backend guide](api/README.md).
 - **`apps/` + `packages/`** are a pnpm workspace: a TypeScript SDK for same-origin OIDC (the
   BFF pattern), a shared component catalog, and three TanStack Start frontends.
 
@@ -47,7 +47,7 @@ New here? Start with the [fork guide](docs/getting-started/fork-guide.md) or the
 
 | Path | What it is |
 |------|------------|
-| `api/` | .NET 11 solution: the API, Aspire host, migrations, seeder, and the seven modules |
+| `api/` | .NET 11 solution: the API, Aspire host, migrations, seeder, and the module registry |
 | `apps/` | TanStack Start frontends: `wallow-web` (dashboard), `wallow-auth` (login/MFA), `minimal-app` (external relying-party example) |
 | `packages/` | Shared TypeScript packages: SDK, UI catalog, forms, auth, styles, and friends |
 | `docker/` | Compose files for infra, production, and the E2E test stack |
@@ -101,9 +101,8 @@ Backend detail (tiers, coverage, the integration category) is in
 | GarageHQ (S3) | http://localhost:3900 |
 | Grafana | http://localhost:3001 |
 
-Credentials and config: [configuration guide](docs/getting-started/configuration.md). The
-application rows are duplicated in root `CLAUDE.md`'s Local Development table. Change both
-together.
+See [configuration](docs/getting-started/configuration.md) for credentials and the
+[developer guide](docs/getting-started/developer-guide.md) for local services.
 
 ## Documentation
 
@@ -112,7 +111,7 @@ together.
 | [Developer guide](docs/getting-started/developer-guide.md) | Day-to-day development workflow |
 | [Fork guide](docs/getting-started/fork-guide.md) | Creating a new product from Wallow |
 | [Configuration](docs/getting-started/configuration.md) | Environment variables, branding, settings |
-| [Architecture](docs/architecture/assessment.md) | Design decisions and patterns |
+| [Identity architecture](docs/adr/0001-identity-behind-the-oidc-seam.md) | Why Identity stays in process |
 | [Module creation](docs/architecture/module-creation.md) | Adding new modules |
 | [Deployment](docs/operations/deployment.md) | CI/CD, Docker, and production setup |
 | [Versioning](docs/operations/versioning.md) | Conventional Commits and release-please |

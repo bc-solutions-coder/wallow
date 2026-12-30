@@ -1,6 +1,9 @@
 # Module Creation Guide
 
-Step-by-step guide for adding a new module to Wallow.
+Choose a reference module with similar behavior. Inquiries illustrates commands and queries.
+Identity delegates account management to ASP.NET Core Identity. Branding and ApiKeys use
+services directly and can still handle integration events. The checklist below follows the
+command and query pattern.
 
 ---
 
@@ -752,4 +755,4 @@ Identity, Storage, Notifications, Inquiries, ApiKeys, Branding.*
 - [Background Jobs](background-jobs.md) — `IJobScheduler` and Hangfire
 - [API Development](../development/api-development.md) — controller and endpoint conventions
 - [Database Migrations](../development/database-migrations.md) — how migrations are applied
-- [Architecture Assessment](assessment.md) — a point-in-time review of the existing modules
+- [Identity architecture](../adr/0001-identity-behind-the-oidc-seam.md) — why Identity stays in process

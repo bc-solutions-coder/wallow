@@ -17,7 +17,7 @@
     // external relying-party example and does not consume the private
     // `@bc-solutions-coder/ui` or `query` packages, so it has no catalog to be
     // held to. `wallow/zone-dag` is absent too — the app is deliberately
-    // un-zoned (`apps/CLAUDE.md`), declares no tsconfig `paths`, and the rule
+    // un-zoned, declares no tsconfig `paths`, and the rule
     // would pass over every file having decided nothing.
     "wallow/no-source-tests": "error"
   },

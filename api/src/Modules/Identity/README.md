@@ -13,7 +13,7 @@ The module provides:
 - Multi-tenancy support enabling tenant isolation across all modules
 - Service account lifecycle management (OpenIddict client credentials)
 - Developer app registration (OpenIddict authorization code applications)
-- API key management for simple service-to-service authentication
+- API key permissions for the [ApiKeys module](../ApiKeys/README.md)
 
 ## Key Features
 
@@ -31,7 +31,7 @@ The module provides:
 
 ### Multi-Tenancy
 - **JWT-Based Resolution**: Tenant extracted from `org_id` claim in JWT
-- **Admin Override**: Superadmins and operator service accounts (client ID prefixed `sa-`) can override via `X-Tenant-Id` header
+- The `X-Tenant-Id` override requires the `is_global_admin` or `is_operator` claim.
 
 ### Organization Clients
 - **Self-service registration**: an organization admin or manager registers a confidential
@@ -79,7 +79,7 @@ The following middleware executes in strict order:
 
 - **WallowUser** - ASP.NET Core Identity user entity
 - **WallowRole** - ASP.NET Core Identity role entity
-- **Organization** - Represents a tenant organization
+- **Organization** - `Organization.Create` derives the tenant ID from the organization ID.
 - **OrganizationBranding** - Per-organization branding overrides
 - **OrganizationSettings** - Per-organization policy and enrollment settings
 - **Membership** - A user's membership in an organization, with lifecycle state
@@ -102,7 +102,7 @@ directly rather than Wolverine messages.
 
 ## Integration Events Published
 
-Identity publishes roughly thirty integration events via Wolverine, covering user lifecycle,
+Identity publishes integration events via Wolverine covering user and client lifecycle,
 passwordless, MFA, organization lifecycle, membership transitions, and invitations. The
 **canonical catalogue is [`Wallow.Shared.Contracts/README.md`](../../Shared/Wallow.Shared.Contracts/README.md)**;
 the records themselves live in `src/Shared/Wallow.Shared.Contracts/Identity/Events/`. This README
@@ -110,7 +110,10 @@ deliberately does not restate the list, because a partial copy here has drifted 
 
 ## Integration Events Consumed
 
-None. Identity is a source module, not a consumer.
+`ClientBrandingUpdatedHandler` reads the current display name from `IClientBrandingProvider`
+and updates OpenIddict. Reading the latest value makes event redelivery safe.
+`TelemetryProvisioningHandler` also handles client registration, client and organization
+deletion, and changes to the desired telemetry configuration.
 
 ## API Endpoints
 
@@ -150,7 +153,7 @@ controllers and is the authoritative endpoint list.
 | POST | `/` | Create organization | none — any signed-in account, org-less token included |
 | GET | `/` | List organizations | OrganizationsRead |
 | GET | `/{id}` | Get organization by ID | OrganizationsRead |
-| DELETE | `/{id}` | Delete organization | OrganizationsUpdate |
+| DELETE | `/{id}` | Delete organization | OrganizationsDelete |
 | POST | `/{id}/archive` | Archive organization | OrganizationsUpdate |
 | POST | `/{id}/reactivate` | Reactivate organization | OrganizationsUpdate |
 | POST | `/{id}/platform-suspension` | Place the platform's suspension on the organization, with a reason: every member's and bound client's tokens are revoked and every change to the organization is refused until it is lifted | Global admin |
@@ -283,7 +286,7 @@ module's Domain layer.
 ## Testing
 
 ```bash
-./scripts/run-tests.sh identity      # Wallow.Identity.Tests (unit + Testcontainers)
+./scripts/run-tests.sh identity      # Wallow.Identity.Tests (fast tier)
 
 # `integration` selects Category=Integration solution-wide, not just this module. To run only this
 # module's integration suite, pass its path plus the tier -- the tier is required, because the
@@ -302,6 +305,5 @@ dotnet ef migrations add MigrationName \
 
 ## Related Documentation
 
-- Agent guide for this module: [`CLAUDE.md`](CLAUDE.md)
-- Backend conventions and commands: [`api/CLAUDE.md`](../../../CLAUDE.md)
+- [Backend development and testing](../../../README.md)
 - Integration event catalogue: [`Wallow.Shared.Contracts/README.md`](../../Shared/Wallow.Shared.Contracts/README.md)

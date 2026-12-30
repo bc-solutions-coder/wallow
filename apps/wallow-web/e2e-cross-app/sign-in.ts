@@ -6,7 +6,7 @@ const ADMIN_PASSWORD: string = process.env.E2E_PASSWORD ?? "Admin123!";
 
 /**
  * Fill and submit wallow-auth's login form once the auth app has hydrated (its
- * own readiness marker, per .claude/rules/E2E.md). The caller decides where the
+ * own readiness marker). The caller decides where the
  * round trip should land.
  */
 export async function fillLoginForm(page: Page): Promise<void> {
@@ -25,8 +25,7 @@ export async function fillLoginForm(page: Page): Promise<void> {
  *      href rather than clicking through `/`, because `/`'s `beforeLoad` runs
  *      server-side; the href IS the home page's Get Started contract.
  *   2. The redirects deposit the browser on wallow-auth's login screen. Wait for
- *      the auth app to hydrate before touching the form (its own readiness
- *      marker, per .claude/rules/E2E.md).
+ *      the auth app to hydrate before touching the form.
  *   3. Sign in with the seeded admin (api/seed.json), same credentials as
  *      apps/wallow-auth/e2e/login.spec.ts.
  *   4. The OIDC round trip returns to wallow-web on the original `returnTo`,

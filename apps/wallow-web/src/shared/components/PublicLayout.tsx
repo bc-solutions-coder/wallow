@@ -128,14 +128,20 @@ function FooterContent() {
 
 export function PublicLayout(props: { children?: ReactNode }) {
   return (
-    <div data-testid="public-layout" className="min-h-screen flex flex-col bg-background">
-      <nav className="w-full px-6 py-4 flex flex-wrap gap-4 items-center justify-between bg-background border-b border-border">
+    <div
+      data-testid="public-layout"
+      className="public-layout min-h-screen flex flex-col bg-background"
+    >
+      <nav className="w-full px-public py-4 pt-[calc(--spacing(4)+env(safe-area-inset-top))] flex flex-wrap gap-4 items-center justify-between bg-background border-b border-border">
         <HomeLink />
         <NavLinks />
         <GetStartedCta />
       </nav>
       <main className="flex-1">{props.children}</main>
-      <footer data-testid="public-footer" className="bg-sidebar text-sidebar-foreground px-6 py-8">
+      <footer
+        data-testid="public-footer"
+        className="bg-sidebar text-sidebar-foreground px-public py-8 pb-[calc(--spacing(8)+env(safe-area-inset-bottom))]"
+      >
         <FooterContent />
       </footer>
     </div>

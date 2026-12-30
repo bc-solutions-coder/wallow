@@ -29,8 +29,7 @@ const webServer: PlaywrightTestConfig["webServer"] = externalBaseURL
       reuseExistingServer: true,
       env: {
         PORT: String(port),
-        // Outside Aspire the proxy's default target (http://wallow-api) does not
-        // resolve; point it at the locally-run API unless the caller overrides.
+        // Use the local API unless the caller supplies a different upstream.
         WALLOW_API_INTERNAL_URL: process.env.WALLOW_API_INTERNAL_URL ?? "http://localhost:5001",
       },
     };

@@ -12,10 +12,9 @@ const SERVER_OWNED: RegExp = /(?:^|[\\/])(?:server|otlp|rate-limit)\.ts$/u;
 const SPEC: RegExp = /\.test\.[cm]?[jt]sx?$/u;
 
 const MESSAGE: string =
-  "packages/logger's browser entry ships to the page: no file it owns may import a Node " +
-  "built-in. Only the ./server graph (server.ts, otlp.ts, rate-limit.ts) may — if this " +
-  "module genuinely belongs to it, extend that allowlist in wallow/logger-no-node-builtins " +
-  "and the census in packages/logger/CLAUDE.md together.";
+  "The browser logger cannot import Node built-ins. Keep Node code in the ./server graph. " +
+  "For a new server-only helper, update SERVER_OWNED in wallow/logger-no-node-builtins " +
+  "and add a fixture.";
 
 /** A browser-owned logger module — the only place this rule has anything to say. */
 function isBrowserOwned(filename: string): boolean {

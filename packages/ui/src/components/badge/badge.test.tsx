@@ -92,7 +92,7 @@ describe("Badge", () => {
   });
 
   it("uses only semantic token utilities — never a raw colour", async () => {
-    // The catalog rule (packages/ui/CLAUDE.md): a recipe references only tokens
+    // A recipe references only tokens
     // @bc-solutions-coder/styles already defines. This catches an arbitrary
     // value (`bg-[#16a34a]`) and a stock Tailwind palette hue (`bg-green-500`)
     // alike, either of which would ignore the fork's branding.json.

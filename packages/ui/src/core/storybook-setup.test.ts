@@ -44,7 +44,7 @@ describe("packages/ui vitest projects", () => {
     expect(storybookProject).toBeDefined();
     // A story test that ran in node would assert nothing about rendering, which
     // is the only reason to run stories as tests at all. Real Chromium is the
-    // repo-wide rule for anything touching the DOM (.claude/rules/TESTING.md).
+    // test environment for DOM interactions.
     expect(storybookProject?.test?.browser?.enabled).toBe(true);
     expect(storybookProject?.test?.browser?.headless).toBe(true);
   });

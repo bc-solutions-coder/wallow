@@ -17,12 +17,13 @@ TypeScript declarations carry editor documentation for package-owned APIs.
 | [query](query/README.md)           | Query-client defaults and unhandled-failure reporting             |
 | [sdk](sdk/README.md)               | Generated API client, authentication helpers, and Node BFF        |
 | [styles](styles/README.md)         | Fork theme, assets, CSS, and Vite integration                     |
+| [telemetry](telemetry/README.md)   | Browser telemetry, server instrumentation and event relay         |
 | [testing](testing/README.md)       | Vitest projects, browser assertions, and SDK test transports      |
 | [ui](ui/README.md)                 | Shared components, hooks, and UI configuration                    |
 | [utils](utils/README.md)           | Formatting, string, and value helpers                             |
 
-`api-errors` and `sdk` are publishable packages. The others are private workspace
-packages; consume them through workspace dependencies. The SDK integration guides
+The [publication catalog](../.github/ci/publication.json) lists `api-errors`, `sdk` and
+`telemetry`. Consume the private packages through workspace dependencies. The SDK integration guides
 cover installing published versions in another repository.
 
 Run a package command from the repository root with its scoped name:

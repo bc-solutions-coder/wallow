@@ -132,7 +132,7 @@ The cache server is pinned to version 2.12.0 by digest. In that version,
 signature metadata. It is not the client's signing key. The server never verifies or creates
 the HMAC; keeping the actual key off the server prevents it from signing altered entries.
 Repeat the signed-hit, tampering and cold-build acceptance checks before changing server
-versions. See [the cache deployment configuration](../../docker/turbo-cache/docker-compose.yml).
+versions. See [the cache deployment configuration](https://github.com/bc-solutions-coder/wallow/blob/main/docker/turbo-cache/docker-compose.yml).
 
 Use `TURBO_CACHE=local:rw pnpm exec turbo run <task>` to explicitly select local caching.
 `pnpm exec turbo run <task> --force` re-executes the task and updates the selected caches.
@@ -201,26 +201,24 @@ gh issue close <number> --comment "..."      # Complete work
 `docs/agents/triage-labels.md` maps the triage label vocabulary. `gh` infers the repository from
 `git remote -v`, so a fresh machine needs nothing beyond `gh auth login`.
 
-### The beads archive
+### Historical ticket IDs
 
-Until August 2026 Wallow tracked work with [beads](https://github.com/steveyegge/beads) (`bd`),
-whose issue IDs (`Wallow-xxxx`) still appear throughout code comments, commit messages, and
-`docs/plans/`. Those references are historical provenance, like ticket numbers from any retired
-tracker. The full export — every issue with its notes, plus the agent memories — lives in
-`docs/agents/beads-archive/` (`issues.json`, `memories.json`), so a `Wallow-xxxx` citation can
-always be resolved from a fresh clone without the `bd` tool. The retired Dolt data also still
-sits on the remote's `refs/dolt/data` ref; nothing reads it anymore.
+References such as `Wallow-xxxx` come from a retired issue tracker. Use the
+[archive lookup](https://github.com/bc-solutions-coder/wallow/blob/main/docs/agents/beads-archive/README.md)
+to retrieve a specific record from Git history. Check GitHub Issues for current status.
 
 ---
 
 ## Architecture Overview
 
-Wallow is a modular monolith. Each module is an autonomous bounded context that follows Clean Architecture internally and communicates with other modules exclusively through integration events over Wolverine. Modules never reference each other directly.
+Wallow is a modular monolith. Each module owns its schema. Modules use shared contracts for
+[Wolverine messages](../architecture/messaging.md) and service calls. For example, Branding
+calls the storage provider to obtain a logo URL.
 
 **Modules:** Identity, Branding, Storage, Notifications, Inquiries, ApiKeys
 
 **Shared libraries:**
-- `Wallow.Shared.Contracts` -- Cross-module integration events and DTOs
+- `Wallow.Shared.Contracts` -- Cross-module events, service interfaces and DTOs
 - `Wallow.Shared.Kernel` -- Base classes, multi-tenancy primitives, shared abstractions
 - `Wallow.Shared.Api` -- Shared API extensions, settings, and health checks
 - `Wallow.Shared.Infrastructure` -- Settings and AsyncAPI document generation

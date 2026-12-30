@@ -73,11 +73,8 @@ case "$MODE" in
     integration|all) TIER="$MODE" ;;
 esac
 
-# Integration tests need Docker (Testcontainers), so they are opt-in. Whenever they are opted out
-# of, the run says so twice -- here and beside the totals -- because a silent exclusion is what let
-# agents report green locally without ever reaching HandlerCodegenTests. CI was never blind to it:
-# ci.yml runs --filter "Category=Integration" over the whole solution in its own job. The gap was
-# local-only, which is worse than it sounds -- every CLAUDE.md points agents at this script.
+# Integration tests require Docker. Report the selected scope beside the totals
+# so a passing fast run cannot be mistaken for full integration coverage.
 INTEGRATION_EXCLUDED=1
 case "$TIER" in
     integration) CMD+=(--filter "Category=Integration"); INTEGRATION_EXCLUDED=0 ;;
