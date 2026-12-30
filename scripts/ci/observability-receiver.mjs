@@ -5,13 +5,15 @@ import { createServer } from "node:http";
 const services = new Map(
   ["api", "auth", "web"].map((name) => [
     JSON.parse(readFileSync(`/keys/${name}.json`, "utf8")).Authorization,
-    `wallow-${  name}`,
+    `wallow-${name}`,
   ]),
 );
 createServer(async (request, response) => {
   const service = services.get(request.headers.authorization);
   const parts = [];
-  for await (const chunk of request) {parts.push(chunk);}
+  for await (const chunk of request) {
+    parts.push(chunk);
+  }
   if (
     !service ||
     !Buffer.concat(parts).includes(service) ||
@@ -22,6 +24,6 @@ createServer(async (request, response) => {
     response.writeHead(401).end();
     return;
   }
-  process.stdout.write(`${service  } ${  request.url  }\n`);
+  process.stdout.write(`${service} ${request.url}\n`);
   response.writeHead(200, { "content-type": "application/x-protobuf" }).end();
 }).listen(4318, "0.0.0.0");

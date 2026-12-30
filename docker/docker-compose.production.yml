@@ -761,10 +761,9 @@ services:
     restart: unless-stopped
     environment:
       # All three come from the site's config in the Pangolin dashboard.
-      # They cannot fail closed (`:?`) — the service is profile-gated and
-      # interpolation runs before profiles apply, the same Compose limitation
-      # documented on GF_ADMIN_PASSWORD above. Unset, newt exits and restarts;
-      # it cannot come up insecure.
+      # Compose interpolates this file before applying profiles. Requiring
+      # these values here would also block deployments without Pangolin.
+      # If they are missing, newt exits and restarts without opening a tunnel.
       PANGOLIN_ENDPOINT: ${PANGOLIN_ENDPOINT:-}
       NEWT_ID: ${NEWT_ID:-}
       NEWT_SECRET: ${NEWT_SECRET:-}

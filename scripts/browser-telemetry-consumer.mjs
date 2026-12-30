@@ -155,8 +155,8 @@ const server = createServer(async (incoming, outgoing) => {
     outgoing.writeHead(500).end();
   }
 });
-if (!process.env.PROOF_SECOND_ORIGIN)
-  {createServer((request, response) => {
+if (!process.env.PROOF_SECOND_ORIGIN) {
+  createServer((request, response) => {
     response.writeHead(200, {
       "access-control-allow-origin": process.env.PUBLIC_ORIGIN,
       "content-type": "application/json",
@@ -168,7 +168,8 @@ if (!process.env.PROOF_SECOND_ORIGIN)
         baggage: request.headers.baggage,
       }),
     );
-  }).listen(Number(new URL(process.env.OTHER_ORIGIN).port), "127.0.0.1");}
+  }).listen(Number(new URL(process.env.OTHER_ORIGIN).port), "127.0.0.1");
+}
 server.listen(Number(new URL(process.env.PUBLIC_ORIGIN).port), "127.0.0.1", () =>
   process.stdout.write("consumer ready\n"),
 );

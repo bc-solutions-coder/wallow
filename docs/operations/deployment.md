@@ -381,12 +381,10 @@ Use `-hex`, not `-base64`. Base64 emits `+`, `/` and `=`, and the compose file i
 several of these into URLs — `VALKEY_PASSWORD` becomes `redis://:${VALKEY_PASSWORD}@valkey:6379`,
 where a stray `/` or `@` truncates the host and the BFF quietly fails to reach Valkey.
 
-**Every secret except `GF_ADMIN_PASSWORD` fails closed.** The compose entries are written as
-`${VAR:?message}`, so a missing one aborts `docker compose` naming the variable instead of
-starting the stack with a blank signing key. `GF_ADMIN_PASSWORD` is the one exception, and not by
-choice: Compose interpolates the whole file before applying `profiles:`, so marking it required
-would break every deployment that never enables the `observability` profile. Set it yourself
-whenever you use that profile.
+Compose stops with the name of a missing required secret when it expands
+`${VAR:?message}`. Only `OBSERVABILITY_MODE=bundled` loads `compose.bundled.yml`
+and requires `GF_ADMIN_PASSWORD`. If you prepare the environment by hand, replace
+`CHANGE_ME` with a unique password. Centralized and disabled deployments can omit it.
 
 `.env.production.example` documents every variable inline. The categories:
 
