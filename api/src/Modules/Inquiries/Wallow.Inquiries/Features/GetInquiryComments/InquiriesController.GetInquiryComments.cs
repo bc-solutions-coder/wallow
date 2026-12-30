@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Wallow.Inquiries.Api.Contracts;
 using Wallow.Inquiries.Application.DTOs;
-using Wallow.Inquiries.Application.Queries.GetInquiryById;
 using Wallow.Inquiries.Application.Queries.GetInquiryComments;
 using Wallow.Inquiries.Domain.Identity;
 using Wallow.Shared.Kernel.Extensions;
@@ -29,37 +28,22 @@ public partial class InquiriesController
     {
         bool hasReadPermission = User.GetPermissions().Contains(PermissionType.InquiriesRead);
 
-        if (!hasReadPermission)
+        string? submitterId = hasReadPermission ? null : ExtractSubmitterId();
+        if (!hasReadPermission && submitterId is null)
         {
-            string? submitterId = ExtractSubmitterId();
-            if (submitterId is null)
-            {
-                return NotFound();
-            }
-
-            Result<InquiryDto> inquiryResult = await bus.InvokeAsync<Result<InquiryDto>>(
-                new GetInquiryByIdQuery(id), cancellationToken);
-
-            if (!inquiryResult.IsSuccess || inquiryResult.Value.SubmitterId != submitterId)
-            {
-                return NotFound();
-            }
+            return NotFound();
         }
 
-        bool includeInternal = hasReadPermission;
         string? userId = User.GetUserId();
+        LogFetchingComments(id, userId, tenantContext.TenantId.Value, hasReadPermission, hasReadPermission);
+        Result<IReadOnlyList<InquiryCommentDto>> result = await bus.InvokeAsync<Result<IReadOnlyList<InquiryCommentDto>>>(
+            new GetInquiryCommentsQuery(InquiryId.Create(id), hasReadPermission, submitterId), cancellationToken);
+        if (result.IsFailure)
+        {
+            return NotFound();
+        }
 
-        LogFetchingComments(id, userId, tenantContext.TenantId.Value, hasReadPermission, includeInternal);
-
-        IReadOnlyList<InquiryCommentDto> comments = await bus.InvokeAsync<IReadOnlyList<InquiryCommentDto>>(
-            new GetInquiryCommentsQuery(InquiryId.Create(id), includeInternal), cancellationToken);
-
-        LogCommentsReturned(id, userId, comments.Count, includeInternal);
-
-        IReadOnlyList<InquiryCommentResponse> response = comments
-            .Select(ToInquiryCommentResponse)
-            .ToList();
-
-        return Ok(response);
+        LogCommentsReturned(id, userId, result.Value.Count, hasReadPermission);
+        return Ok(result.Value.Select(ToInquiryCommentResponse).ToList());
     }
 }

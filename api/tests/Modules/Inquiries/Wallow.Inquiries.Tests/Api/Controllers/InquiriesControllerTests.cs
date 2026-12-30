@@ -476,8 +476,8 @@ public class InquiriesControllerTests
             new InquiryCommentDto(Guid.NewGuid(), inquiryId, "author-2", "Author Two", "Internal note", true, DateTimeOffset.UtcNow)
         ];
 
-        _bus.InvokeAsync<IReadOnlyList<InquiryCommentDto>>(Arg.Any<GetInquiryCommentsQuery>(), Arg.Any<CancellationToken>())
-            .Returns(comments);
+        _bus.InvokeAsync<Result<IReadOnlyList<InquiryCommentDto>>>(Arg.Any<GetInquiryCommentsQuery>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success<IReadOnlyList<InquiryCommentDto>>(comments));
 
         IActionResult result = await _controller.GetComments(inquiryId, CancellationToken.None);
 
@@ -492,12 +492,12 @@ public class InquiriesControllerTests
         Guid inquiryId = Guid.NewGuid();
         SetUserWithClaims(sub: "admin", permissions: "InquiriesRead");
 
-        _bus.InvokeAsync<IReadOnlyList<InquiryCommentDto>>(Arg.Any<GetInquiryCommentsQuery>(), Arg.Any<CancellationToken>())
-            .Returns(new List<InquiryCommentDto>());
+        _bus.InvokeAsync<Result<IReadOnlyList<InquiryCommentDto>>>(Arg.Any<GetInquiryCommentsQuery>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success<IReadOnlyList<InquiryCommentDto>>([]));
 
         await _controller.GetComments(inquiryId, CancellationToken.None);
 
-        await _bus.Received(1).InvokeAsync<IReadOnlyList<InquiryCommentDto>>(
+        await _bus.Received(1).InvokeAsync<Result<IReadOnlyList<InquiryCommentDto>>>(
             Arg.Is<GetInquiryCommentsQuery>(q =>
                 q.InquiryId == InquiryId.Create(inquiryId) &&
                 q.IncludeInternal),
@@ -517,8 +517,8 @@ public class InquiriesControllerTests
             new InquiryCommentDto(commentId, inquiryId, "auth-1", "Author", "Content", true, createdAt)
         ];
 
-        _bus.InvokeAsync<IReadOnlyList<InquiryCommentDto>>(Arg.Any<GetInquiryCommentsQuery>(), Arg.Any<CancellationToken>())
-            .Returns(comments);
+        _bus.InvokeAsync<Result<IReadOnlyList<InquiryCommentDto>>>(Arg.Any<GetInquiryCommentsQuery>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success<IReadOnlyList<InquiryCommentDto>>(comments));
 
         IActionResult result = await _controller.GetComments(inquiryId, CancellationToken.None);
 

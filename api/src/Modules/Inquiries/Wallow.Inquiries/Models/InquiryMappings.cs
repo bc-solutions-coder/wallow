@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Wallow.Inquiries.Application.DTOs;
 using Wallow.Inquiries.Domain.Entities;
 
@@ -5,24 +6,26 @@ namespace Wallow.Inquiries.Application.Mappings;
 
 public static class InquiryMappings
 {
-    public static InquiryDto ToDto(this Inquiry inquiry)
-    {
-        return new InquiryDto(
-            Id: inquiry.Id.Value,
-            Name: inquiry.Name,
-            Email: inquiry.Email,
-            Phone: inquiry.Phone,
-            Company: inquiry.Company,
-            SubmitterId: inquiry.SubmitterId,
-            ProjectType: inquiry.ProjectType,
-            BudgetRange: inquiry.BudgetRange,
-            Timeline: inquiry.Timeline,
-            Message: inquiry.Message,
-            Status: inquiry.Status.ToString(),
-            SubmitterIpAddress: inquiry.SubmitterIpAddress,
-            CreatedAt: inquiry.CreatedAt,
-            UpdatedAt: inquiry.UpdatedAt);
-    }
+    public static Expression<Func<Inquiry, InquiryDto>> Projection { get; } = inquiry =>
+        new InquiryDto(
+            inquiry.Id.Value,
+            inquiry.Name,
+            inquiry.Email,
+            inquiry.Phone,
+            inquiry.Company,
+            inquiry.SubmitterId,
+            inquiry.ProjectType,
+            inquiry.BudgetRange,
+            inquiry.Timeline,
+            inquiry.Message,
+            inquiry.Status.ToString(),
+            inquiry.SubmitterIpAddress,
+            inquiry.CreatedAt,
+            inquiry.UpdatedAt);
+
+    private static readonly Func<Inquiry, InquiryDto> _map = Projection.Compile();
+
+    public static InquiryDto ToDto(this Inquiry inquiry) => _map(inquiry);
 
     public static InquiryCommentDto ToCommentDto(this InquiryComment comment)
     {
