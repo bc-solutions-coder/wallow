@@ -1,2 +1,0 @@
-bashlex==0.18
-markdown-it-py==4.4.0

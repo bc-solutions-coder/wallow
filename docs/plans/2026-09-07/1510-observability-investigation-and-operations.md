@@ -2,8 +2,9 @@
 
 # Investigation and operations evidence
 
-Implements the remaining approved #251–#254 slices. Earlier completed slices and
-proof commands remain in `1100-observability-implementation.md`.
+The [implementation plan](1100-observability-implementation.md) links the earlier evidence.
+The local results below describe the September investigation. Check #252, #253 and #254 for
+current deployment and release status.
 
 ## Investigation
 
