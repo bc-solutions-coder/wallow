@@ -19,7 +19,7 @@ from file moves. Run the tests for each step, record evidence against its revisi
 If a gate fails, repair the cause before proceeding with dependent work. Never weaken isolation or silently
 change permissions to make a test pass. Finish when all six phase exits are evidenced on the final candidate,
 including a clean build, tenant tests, old-client journeys and a verified rollback. Report outstanding
-decisions or blocked checks explicitly. Do not deploy or publish as part of this goal.
+decisions or blocked checks explicitly. Follow the GitHub delivery scope in the invoking prompt. Never merge, deploy or publish a release.
 ```
 
 ## What counts as done
@@ -58,15 +58,15 @@ Record what works and reproduce what fails on the actual starting revision. No r
 
 API and QA · Start here · start
 
-- [ ] **R1.1** Record the accepted SHA of #443 or its successor, module flags, test data and previous compatible build. Reuse the CI run only for matching code. Check the registry, API controller map and two Identity handler assemblies.
-- [ ] **R1.2** Capture MVC verbs, routes, policies, errors, SDK symbols, event type names and enabled handlers. The reviewed snapshot has 156 SDK operations and 10 extra verb/path pairs. Compare with live MVC metadata and keep OpenIddict, health, realtime and gateway probes separate.
+- [x] **R1.1** Record the accepted SHA of #443 or its successor, module flags, test data and previous compatible build. Reuse the CI run only for matching code. Check the registry, API controller map and two Identity handler assemblies.
+- [x] **R1.2** Capture MVC verbs, routes, policies, errors, SDK symbols, event type names and enabled handlers. The reviewed snapshot has 156 SDK operations and 10 extra verb/path pairs. Compare with live MVC metadata and keep OpenIddict, health, realtime and gateway probes separate.
 - [ ] **R1.3** Take a disposable populated database snapshot. Save the EF migration IDs, pending durable messages, delayed jobs, client and key fixtures with synthetic data. Repeat a read, a write and a login with the previous client.
 
 ### R2 · Freeze tenant behavior at public boundaries
 
 Identity and shared infrastructure · After R1 · tenant matrix
 
-- [ ] **R2.1** Turn the tenant matrix below into parameterized tests. Reuse existing kernel, middleware, Identity, messaging and integration suites. Verify a request, job or message for tenant B cannot inherit tenant A after success, cancellation or failure.
+- [x] **R2.1** Turn the tenant matrix below into parameterized tests. Reuse existing kernel, middleware, Identity, messaging and integration suites. Verify a request, job or message for tenant B cannot inherit tenant A after success, cancellation or failure.
 - [ ] **R2.2** Include an actual authenticated API request and two simultaneous sessions for one user. Preserve existing authorization and override rules. Classify unexpected exposure as a defect. Never record it as the new expected behavior.
 
 ### I0 · Record Identity contracts and operational dependencies
@@ -74,7 +74,7 @@ Identity and shared infrastructure · After R1 · tenant matrix
 Identity owner · After R1 · 39 event records
 
 - [ ] **I0.1** Capture the grant, consent, refresh, logout, key authentication and session revocation journeys. Save permission metadata, claim names, error codes, redirect behavior, issuer, cookie scope and seeded IDs. Include the separate Identity integration project.
-- [ ] **I0.2** Trace current Identity messages to audit, email, branding, session and telemetry consumers. Save representative serialized jobs for session, OpenIddict-token and invitation pruning. Record existing code-generation, schema and error-catalog discovery.
+- [x] **I0.2** Trace current Identity messages to audit, email, branding, session and telemetry consumers. Save representative serialized jobs for session, OpenIddict-token and invitation pruning. Record existing code-generation, schema and error-catalog discovery.
 
 **Exit** — The route, tenant, message and database baselines are reproducible. Every known failure has a named test and owner.
 
@@ -290,6 +290,15 @@ Maintainers · After V1 · finish
 **Exit** — The full required test matrix passes on a recorded revision. No unresolved isolation, data-loss or compatibility failure remains. The final check and rollback record are reproducible.
 
 **Rollback** — Pause affected writes, preserve pending work, restore the last compatible registrations and readers, then reconcile committed state. Prefer forward repair if old code cannot safely read the new state.
+
+## Execution log
+
+### Baseline at ddb4f94b
+
+- **R1.1–2** · PR #443 remains open. The rollback build is `ddb4f94b400e1c1e74a8c70ad51edca53d164805`, tree `2a22a909820aa2b68a4c6d9e3bd0b8c99e6ee6b3`. Its [CI](https://github.com/bc-solutions-coder/wallow/actions/runs/52837016011) applies only to that revision. Identity is core. Enable Branding, Notifications, Storage and Inquiries. The registered Identity handler assemblies are Application and Infrastructure.
+- The real MVC descriptor collection yielded 166 distinct method/path pairs. Compare sorted verb, unexpanded MVC template, controller and CLR method, policy, roles, schemes and anonymous metadata. The SDK owns 156. The others are seven connect requests, one isolated-organization development action and two signed local file methods. Keep discovery, gateway, health and event streams outside that count. Use the checked-in v1 spec, TypeScript SDK, query exports and error catalogs from this commit for comparison.
+- **R2.1** · The tenant filters passed 30 kernel, 33 infrastructure and 445 Identity cases on the baseline. Three additional job cases cover success, failure and cancellation, including a subsequent unscoped message and a different tenant (36 infrastructure tests). The key test uses production tenant registration because the test host fallback masks the ambient tenant in a new handler scope.
+- **I0.2** · The two public contract assemblies contain 47 concrete event types. A scan of declared public static and instance methods matched 36 to at least one Handle, HandleAsync or Start method. This is a candidate list, not proof of delivery. Recheck active handlers, saga continuations and disabled modules at C1. The three pruning jobs serialize with the suffix `, Wallow.Identity.Infrastructure`. Keep that suffix after consolidation. The API compiles handlers dynamically, registers validators explicitly and builds errors from enabled modules. Preserve both Identity catalogs, the identity schema and all 15 migration IDs across six schemas.
 
 ## Pattern for a single operation
 
