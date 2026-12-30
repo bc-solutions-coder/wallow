@@ -6,6 +6,12 @@ The API, auth and web services use HTTP on their private bridge. Their host
 ports remain bound to loopback in all three modes. Terminate public TLS at
 the trusted ingress.
 
+For tracing, [follow the request through the actual proxies](request-correlation.md#finding-the-trace-in-grafana).
+Route the same-origin browser relay to the app. Keep OTLP, Faro ingestion,
+administration and storage endpoints private. A direct API request and a
+Web BFF request have different parents. Verify the socket peer before setting
+`WALLOW_OTLP_TRUSTED_PROXIES`. See [collector modes](deployment.md#choose-an-observability-mode).
+
 ## 1. Routing Overview
 
 ### Path-based routing (default)

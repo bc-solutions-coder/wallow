@@ -16,6 +16,7 @@ import { Route as HealthRouteImport } from './routes/health'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as BffSplatRouteImport } from './routes/bff/$'
 import { Route as BffLogsRouteImport } from './routes/bff/logs'
+import { Route as BffTelemetryRouteImport } from './routes/bff/telemetry'
 import { Route as DashboardMyOrganizationsRouteImport } from './routes/dashboard/my-organizations'
 import { Route as DashboardSettingsRouteImport } from './routes/dashboard/settings'
 import { Route as DashboardInquiriesIndexRouteImport } from './routes/dashboard/inquiries/index'
@@ -59,6 +60,11 @@ const BffSplatRoute = BffSplatRouteImport.update({
 const BffLogsRoute = BffLogsRouteImport.update({
   id: '/bff/logs',
   path: '/bff/logs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BffTelemetryRoute = BffTelemetryRouteImport.update({
+  id: '/bff/telemetry',
+  path: '/bff/telemetry',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardMyOrganizationsRoute =
@@ -122,6 +128,7 @@ export interface FileRoutesByFullPath {
   '/api/$': typeof ApiSplatRoute
   '/bff/$': typeof BffSplatRoute
   '/bff/logs': typeof BffLogsRoute
+  '/bff/telemetry': typeof BffTelemetryRoute
   '/dashboard/my-organizations': typeof DashboardMyOrganizationsRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
   '/dashboard/inquiries/$inquiryId': typeof DashboardInquiriesInquiryIdRoute
@@ -140,6 +147,7 @@ export interface FileRoutesByTo {
   '/api/$': typeof ApiSplatRoute
   '/bff/$': typeof BffSplatRoute
   '/bff/logs': typeof BffLogsRoute
+  '/bff/telemetry': typeof BffTelemetryRoute
   '/dashboard/my-organizations': typeof DashboardMyOrganizationsRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
   '/dashboard/inquiries/$inquiryId': typeof DashboardInquiriesInquiryIdRoute
@@ -159,6 +167,7 @@ export interface FileRoutesById {
   '/api/$': typeof ApiSplatRoute
   '/bff/$': typeof BffSplatRoute
   '/bff/logs': typeof BffLogsRoute
+  '/bff/telemetry': typeof BffTelemetryRoute
   '/dashboard/my-organizations': typeof DashboardMyOrganizationsRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
   '/dashboard/inquiries/$inquiryId': typeof DashboardInquiriesInquiryIdRoute
@@ -179,6 +188,7 @@ export interface FileRouteTypes {
     | '/api/$'
     | '/bff/$'
     | '/bff/logs'
+    | '/bff/telemetry'
     | '/dashboard/my-organizations'
     | '/dashboard/settings'
     | '/dashboard/inquiries/$inquiryId'
@@ -197,6 +207,7 @@ export interface FileRouteTypes {
     | '/api/$'
     | '/bff/$'
     | '/bff/logs'
+    | '/bff/telemetry'
     | '/dashboard/my-organizations'
     | '/dashboard/settings'
     | '/dashboard/inquiries/$inquiryId'
@@ -215,6 +226,7 @@ export interface FileRouteTypes {
     | '/api/$'
     | '/bff/$'
     | '/bff/logs'
+    | '/bff/telemetry'
     | '/dashboard/my-organizations'
     | '/dashboard/settings'
     | '/dashboard/inquiries/$inquiryId'
@@ -234,6 +246,7 @@ export interface RootRouteChildren {
   ApiSplatRoute: typeof ApiSplatRoute
   BffSplatRoute: typeof BffSplatRoute
   BffLogsRoute: typeof BffLogsRoute
+  BffTelemetryRoute: typeof BffTelemetryRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -285,6 +298,13 @@ declare module '@tanstack/react-router' {
       path: '/bff/logs'
       fullPath: '/bff/logs'
       preLoaderRoute: typeof BffLogsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bff/telemetry': {
+      id: '/bff/telemetry'
+      path: '/bff/telemetry'
+      fullPath: '/bff/telemetry'
+      preLoaderRoute: typeof BffTelemetryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard/my-organizations': {
@@ -392,6 +412,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSplatRoute: ApiSplatRoute,
   BffSplatRoute: BffSplatRoute,
   BffLogsRoute: BffLogsRoute,
+  BffTelemetryRoute: BffTelemetryRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

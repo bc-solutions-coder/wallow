@@ -1,0 +1,278 @@
+{
+  "uid": "wallow-observability-overview",
+  "title": "Application overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "refresh": "30s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "links": [
+    {
+      "type": "link",
+      "title": "Investigate logs and traces",
+      "url": "/d/wallow-applications",
+      "includeVars": true,
+      "keepTime": true
+    },
+    {
+      "type": "link",
+      "title": "Check stack health",
+      "url": "/d/wallow-stack-health",
+      "keepTime": true
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "application",
+        "label": "Application",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": "label_values(wallow_gateway_registration_info, service_namespace)",
+        "includeAll": true,
+        "multi": true,
+        "refresh": 2,
+        "allValue": ".+",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "service",
+        "label": "Service",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": "label_values(wallow_gateway_registration_info, service_name)",
+        "includeAll": true,
+        "multi": true,
+        "refresh": 2,
+        "allValue": ".+",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "environment",
+        "label": "Environment",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": "label_values(http_server_request_duration_seconds_count, deployment_environment_name)",
+        "includeAll": true,
+        "multi": true,
+        "refresh": 2,
+        "allValue": ".+",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "HTTP throughput",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (service_namespace, service_name, deployment_environment_name) (rate(http_server_request_duration_seconds_count{service_namespace=~\"$application\",service_name=~\"$service\",deployment_environment_name=~\"$environment\"}[$__rate_interval]))",
+          "legendFormat": "{{service_namespace}} / {{service_name}} ({{deployment_environment_name}})"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "description": "Each HTTP service hop has its own series. Avoid summing the API and BFF to count user actions."
+    },
+    {
+      "id": 2,
+      "title": "HTTP server errors",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum by (service_namespace, service_name, deployment_environment_name) (rate(http_server_request_duration_seconds_count{service_namespace=~\"$application\",service_name=~\"$service\",deployment_environment_name=~\"$environment\",http_response_status_code=~\"5..\"}[$__rate_interval])) or (0 * sum by (service_namespace, service_name, deployment_environment_name) (rate(http_server_request_duration_seconds_count{service_namespace=~\"$application\",service_name=~\"$service\",deployment_environment_name=~\"$environment\"}[$__rate_interval])))) / (sum by (service_namespace, service_name, deployment_environment_name) (rate(http_server_request_duration_seconds_count{service_namespace=~\"$application\",service_name=~\"$service\",deployment_environment_name=~\"$environment\"}[$__rate_interval])) > 0)",
+          "legendFormat": "{{service_namespace}} / {{service_name}} ({{deployment_environment_name}})"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 3,
+      "title": "HTTP duration",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.5, sum by (service_namespace, service_name, deployment_environment_name, le) (rate(http_server_request_duration_seconds_bucket{service_namespace=~\"$application\",service_name=~\"$service\",deployment_environment_name=~\"$environment\"}[$__rate_interval])))",
+          "legendFormat": "p50 {{service_namespace}} / {{service_name}} ({{deployment_environment_name}})"
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum by (service_namespace, service_name, deployment_environment_name, le) (rate(http_server_request_duration_seconds_bucket{service_namespace=~\"$application\",service_name=~\"$service\",deployment_environment_name=~\"$environment\"}[$__rate_interval])))",
+          "legendFormat": "p95 {{service_namespace}} / {{service_name}} ({{deployment_environment_name}})"
+        },
+        {
+          "refId": "C",
+          "expr": "histogram_quantile(0.99, sum by (service_namespace, service_name, deployment_environment_name, le) (rate(http_server_request_duration_seconds_bucket{service_namespace=~\"$application\",service_name=~\"$service\",deployment_environment_name=~\"$environment\"}[$__rate_interval])))",
+          "legendFormat": "p99 {{service_namespace}} / {{service_name}} ({{deployment_environment_name}})"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 4,
+      "title": "Last successful synthetic signal age",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time() - wallow_freshness_last_success_timestamp_seconds",
+          "legendFormat": "{{signal}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "description": "Global probe, independent of application variables. No data means monitoring is unavailable or disabled."
+    },
+    {
+      "id": 5,
+      "title": "Reporting service instances",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "count by (service_namespace, service_name, deployment_environment_name) (count by (service_namespace, service_name, deployment_environment_name, instance) (http_server_request_duration_seconds_count{service_namespace=~\"$application\",service_name=~\"$service\",deployment_environment_name=~\"$environment\",instance=~\".+\"}))",
+          "legendFormat": "{{service_namespace}} / {{service_name}} ({{deployment_environment_name}})"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 6,
+      "title": "HTTP histogram series",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "count by (service_namespace, service_name, deployment_environment_name) ({__name__=~\"http_server_request_duration_seconds_(bucket|sum|count)\",service_namespace=~\"$application\",service_name=~\"$service\",deployment_environment_name=~\"$environment\"})",
+          "legendFormat": "{{service_namespace}} / {{service_name}} ({{deployment_environment_name}})"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "description": "For 15 finite boundaries expect 18 series per label set and replica. Check the cardinality of method, route and status before raising collection limits."
+    }
+  ]
+}

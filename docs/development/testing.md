@@ -142,6 +142,10 @@ and removes its temporary results at exit. To inspect retained results, open
 `coverage-report-<run-id>-<attempt>` from a full CI run. The merged artifact contains
 Cobertura and an HTML summary and is retained for seven days.
 
+The settings exclude generated code, including EF migrations, generated loggers
+and `**/obj/**/opentelemetry/proto/**/*.cs` from the Protobuf compiler. The
+handwritten OTLP exporter and gateway remain in scope.
+
 Full CI explicitly collects .NET coverage in the unit and integration jobs. The
 merge job requires both inputs. The
 [coverage gate](https://github.com/bc-solutions-coder/wallow/blob/main/scripts/ci/coverage_gate.py)

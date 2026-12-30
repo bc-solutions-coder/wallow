@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -11,6 +13,7 @@ using Wallow.Inquiries.Application.DTOs;
 using Wallow.Inquiries.Application.Queries.GetInquiries;
 using Wallow.Inquiries.Application.Queries.GetInquiryById;
 using Wallow.Inquiries.Application.Queries.GetInquiryComments;
+using Wallow.Inquiries.Application.Telemetry;
 using Wallow.Inquiries.Domain.Enums;
 using Wallow.Inquiries.Domain.Errors;
 using Wallow.Inquiries.Domain.Identity;
@@ -85,6 +88,48 @@ public class InquiriesControllerTests
             null);
 
     #region Submit
+
+    [Theory]
+    [InlineData(true, "accepted")]
+    [InlineData(false, "rejected")]
+    public async Task Submit_EmitsOneSafeTerminalOutcome(bool accepted, string expected)
+    {
+        using ActivityListener listener = new()
+        {
+            ShouldListenTo = source => source == InquiryTelemetry.ActivitySource,
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+        };
+        ActivitySource.AddActivityListener(listener);
+        using Activity parent = new("request");
+        parent.Start();
+        using MeterListener meters = new();
+        List<string> outcomes = [];
+        meters.InstrumentPublished = (instrument, owner) =>
+        {
+            if (instrument.Name == "inquiry.submissions") { owner.EnableMeasurementEvents(instrument); }
+        };
+        meters.SetMeasurementEventCallback<long>((_, count, tags, _) =>
+        {
+            Activity? active = Activity.Current;
+            if (active is null || active.ParentSpanId != parent.SpanId) { return; }
+            count.Should().Be(1);
+            active.DisplayName.Should().Be("inquiry.submit");
+            active.GetTagItem("outcome").Should().Be(expected);
+            outcomes.Add((string)tags.ToArray().Single(t => t.Key == "outcome").Value!);
+        });
+        meters.Start();
+        _bus.InvokeAsync<Result<InquiryDto>>(Arg.Any<SubmitInquiryCommand>(), Arg.Any<CancellationToken>())
+            .Returns(accepted
+                ? Result.Success(CreateDto())
+                : Result.Failure<InquiryDto>(new Error(SharedErrors.ValidationFailed, "Validation failed")));
+        SubmitInquiryRequest request = new("PRIVATE", "PRIVATE@example.org", "PRIVATE", null,
+            "Website", "PRIVATE", "PRIVATE", "PRIVATE");
+
+        await _controller.Submit(request, TestContext.Current.CancellationToken);
+
+        outcomes.Should().ContainSingle().Which.Should().Be(expected);
+        Activity.Current.Should().BeSameAs(parent);
+    }
 
     [Fact]
     public async Task Submit_WithValidRequest_ReturnsOk()

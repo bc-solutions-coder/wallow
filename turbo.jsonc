@@ -44,6 +44,10 @@
     "test": {
       "dependsOn": ["^build"],
     },
+    "@bc-solutions-coder/telemetry#test": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tests/observability/**"],
+    },
     // No ^build here, deliberately, unlike the three above. dev is cache:
     // false, so it has no hash to protect, and the resolution argument never
     // applied: with all 11 packages/*/dist moved off disk, both apps still

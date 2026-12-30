@@ -28,7 +28,7 @@ datasources:
         spanStartTimeShift: "-1m"
         spanEndTimeShift: "1m"
         customQuery: true
-        query: '{service_name=~".+"} | logfmt | trace_id="$${__trace.traceId}" or traceID="$${__trace.traceId}"'
+        query: '{service_name=~".+"} | logfmt | trace_id="$${__trace.traceId}" or traceID="$${__trace.traceId}" or traceId="$${__trace.traceId}"'
       nodeGraph:
         enabled: true
       traceQuery:

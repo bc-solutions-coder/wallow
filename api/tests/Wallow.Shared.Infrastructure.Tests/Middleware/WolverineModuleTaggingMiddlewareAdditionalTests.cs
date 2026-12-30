@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using Wallow.Shared.Infrastructure.Core.Middleware;
 using Wallow.Shared.Kernel.Domain;
 using Wolverine;
@@ -7,39 +8,52 @@ namespace Wallow.Shared.Infrastructure.Tests.Middleware;
 
 public class WolverineModuleTaggingMiddlewareAdditionalTests
 {
-    [Fact]
-    public void After_WithValidEnvelope_DoesNotThrow()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AttemptRecordsDurationAndOutcomeOnceAndDoesNotModifyMessageMetadata(bool success)
     {
+        using MeterListener listener = new();
+        List<string> statuses = [];
+        List<double> timings = [];
+        listener.InstrumentPublished = (instrument, owner) =>
+        {
+            if (instrument.Name.EndsWith(".messaging.messages_total", StringComparison.Ordinal)
+                || instrument.Name.EndsWith(".messaging.message_duration", StringComparison.Ordinal))
+            {
+                owner.EnableMeasurementEvents(instrument);
+            }
+        };
+        listener.SetMeasurementEventCallback<long>((_, _, tags, _) =>
+        {
+            if (tags.ToArray().Any(t => t.Key == "message_type" && Equals(t.Value, nameof(FakeModuleMessage))))
+            {
+                statuses.Add((string)tags.ToArray().Single(t => t.Key == "status").Value!);
+            }
+        });
+        listener.SetMeasurementEventCallback<double>((_, value, tags, _) =>
+        {
+            if (tags.ToArray().Any(t => t.Key == "message_type" && Equals(t.Value, nameof(FakeModuleMessage))))
+            {
+                timings.Add(value);
+            }
+        });
+        listener.Start();
         Envelope envelope = new(new FakeModuleMessage());
+        for (int retry = 0; retry < 2; retry++)
+        {
+            MessageDeliveryTiming state = WolverineModuleTaggingMiddleware.Before(envelope);
+            if (success) { WolverineModuleTaggingMiddleware.After(envelope, state); }
+            WolverineModuleTaggingMiddleware.Finally(envelope, state);
+        }
 
-        Action act = () => WolverineModuleTaggingMiddleware.After(envelope);
-
-        act.Should().NotThrow();
+        statuses.Should().HaveCount(2).And.OnlyContain(status => status == (success ? "success" : "failure"));
+        timings.Should().HaveCount(2).And.OnlyContain(value => value >= 0);
+        envelope.Headers.Should().NotContainKey("wallow.messaging.start_timestamp");
     }
 
     [Fact]
-    public void After_WithNullMessage_DoesNotThrow()
-    {
-        Envelope envelope = new() { Message = null };
-
-        Action act = () => WolverineModuleTaggingMiddleware.After(envelope);
-
-        act.Should().NotThrow();
-    }
-
-    [Fact]
-    public void After_WithStartTimestampSet_RecordsMetricsWithoutThrowing()
-    {
-        Envelope envelope = new(new FakeModuleMessage());
-        WolverineModuleTaggingMiddleware.Before(envelope);
-
-        Action act = () => WolverineModuleTaggingMiddleware.After(envelope);
-
-        act.Should().NotThrow();
-    }
-
-    [Fact]
-    public void Before_WithTenantIdHeader_SetsActivityTag()
+    public void Before_WithTenantIdHeader_DoesNotExposeTenantOnActivity()
     {
         using Activity activity = new("test");
         activity.Start();
@@ -49,7 +63,7 @@ public class WolverineModuleTaggingMiddlewareAdditionalTests
 
         WolverineModuleTaggingMiddleware.Before(envelope);
 
-        activity.GetTagItem("wallow.tenant_id").Should().Be("tenant-abc");
+        activity.GetTagItem("wallow.tenant_id").Should().BeNull();
     }
 
     [Fact]
@@ -75,17 +89,6 @@ public class WolverineModuleTaggingMiddlewareAdditionalTests
         Action act = () => WolverineModuleTaggingMiddleware.Before(envelope);
 
         act.Should().NotThrow();
-    }
-
-    [Fact]
-    public void Before_SetsStartTimestampHeader()
-    {
-        Envelope envelope = new(new FakeModuleMessage());
-
-        WolverineModuleTaggingMiddleware.Before(envelope);
-
-        envelope.Headers.TryGetValue("wallow.messaging.start_timestamp", out string? value).Should().BeTrue();
-        long.TryParse(value, out _).Should().BeTrue();
     }
 
     private sealed class FakeModuleMessage;

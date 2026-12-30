@@ -20,6 +20,7 @@ namespace Wallow.Shared.Infrastructure.Tests.Middleware
             WolverineModuleTaggingMiddleware.Before(envelope);
 
             activity.GetTagItem("wallow.module").Should().Be("Billing");
+            activity.GetTagItem("message_type").Should().Be(nameof(FakeBillingApplicationMessage));
         }
 
         [Fact]

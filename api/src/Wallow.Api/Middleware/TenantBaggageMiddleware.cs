@@ -1,32 +1,18 @@
-using System.Diagnostics;
-using OpenTelemetry;
 using Wallow.Shared.Kernel.MultiTenancy;
 
 namespace Wallow.Api.Middleware;
 
-internal sealed class TenantBaggageMiddleware
+/// <summary>Tenant attribution is local to the authenticated request, never ambient baggage.</summary>
+internal sealed class TenantBaggageMiddleware(RequestDelegate next)
 {
-    private readonly RequestDelegate _next;
-
-    public TenantBaggageMiddleware(RequestDelegate next)
-    {
-        _next = next;
-    }
-
     public async Task InvokeAsync(HttpContext context, ITenantContext tenantContext)
     {
+        const string key = "wallow.tenant_id";
         if (tenantContext.IsResolved)
         {
-            string tenantId = tenantContext.TenantId.Value.ToString();
-
-            Baggage.SetBaggage("wallow.tenant_id", tenantId);
-
-            if (Activity.Current is { } activity)
-            {
-                activity.SetTag("wallow.tenant_id", tenantId);
-            }
+            context.Items[key] = tenantContext.TenantId.Value;
         }
-
-        await _next(context);
+        try { await next(context); }
+        finally { context.Items.Remove(key); }
     }
 }

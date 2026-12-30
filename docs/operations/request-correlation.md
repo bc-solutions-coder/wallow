@@ -33,6 +33,9 @@ also contains a request ID in the body. A transport failure can have neither ID.
 
 ## Finding the trace in Grafana
 
+Local Grafana runs at <http://localhost:3001> (admin password from `GF_ADMIN_PASSWORD` in
+`docker/.env`). See [Trace your first inquiry](../getting-started/observability.md) for a direct-export walkthrough. With default Aspire wiring the API trace is in Aspire. For a registered inquiry the expected path is browser → Web server → Web client → API server, followed by module, database and message work. A Caddy route directly to the API omits both Web spans. A public peer cannot force sampling. Only allow a BFF that enforces the same policy in `WALLOW_OTLP_TRUSTED_PROXIES`.
+
 1. For a W3C activity ID such as
    `00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01`, use only
    **`4bf92f3577b34da6a3ce929d0e0e4736`**. This is the second field, between
@@ -48,6 +51,12 @@ also contains a request ID in the body. A transport failure can have neither ID.
    records, then check API logs by time, route and status. A proxy-generated
    error, an unrecognized body or a lost response can all leave the browser
    without a trace reference, even if the API ran.
+
+To find associated logs, select **Loki** and use the trace ID as structured metadata.
+
+```logql
+{service_name="wallow-api"} | trace_id="4bf92f3577b34da6a3ce929d0e0e4736"
+```
 
 See [troubleshooting](troubleshooting.md) for service checks and the
 [BFF pattern](../integrations/bff-pattern.md) for the proxy flow.

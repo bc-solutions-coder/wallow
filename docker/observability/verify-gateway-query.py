@@ -21,6 +21,7 @@ for record in records:
             trace = get('http://tempo:3200/api/traces/' + record['trace'])
             resources = trace.get('batches', trace.get('resourceSpans', []))
             identity = {a['key']: a['value'].get('stringValue') for a in resources[0]['resource']['attributes']}
+            assert 'forged' not in json.dumps(resources), 'untrusted trace field persisted'
             assert identity['wallow.application_id'] == record['application'], identity
             assert identity['wallow.registration_id'] == record['registration'], identity
             assert identity['service.name'] == record['server'], identity
@@ -28,13 +29,18 @@ for record in records:
             assert metric['data']['result'], metric
             assert all((v['metric']['service_name'] == record['server'] and v['value'][1] == '42' for v in metric['data']['result'])), metric
             proto = get('http://tempo:3200/api/traces/' + record['proto_trace'])
-            proto_identity = {a['key']: a['value'].get('stringValue') for a in proto['batches'][0]['resource']['attributes']}
+            proto_identity = {a['key']: a['value'].get('stringValue') for a in proto.get('batches', proto.get('resourceSpans', []))[0]['resource']['attributes']}
             assert proto_identity['wallow.registration_id'] == record['registration'], proto_identity
             metric_proto = get('http://prometheus:9090/api/v1/query?' + urllib.parse.urlencode({'query': 'gateway_proof_proto{wallow_registration_id="' + record['registration'] + '"}'}))
             assert metric_proto['data']['result'][0]['value'][1] == '43', metric_proto
+            replicas = 'gateway_replica_probe{wallow_registration_id="' + record['registration'] + '"}'
+            points = get('http://prometheus:9090/api/v1/query?' + urllib.parse.urlencode({'query': replicas}))['data']['result']
+            assert {p["metric"]["instance"]: p["value"][1] for p in points} == {
+                "worker-a": "1", "worker-b": "2", "worker-c": "3"}, "replica series collapsed"
+            assert "forbidden" not in json.dumps(points) and "forged" not in json.dumps(points)
             browser = logs('{app_name="' + record['browser'] + '"}', record['timestamp'])
             assert any((record['marker'] in value[1] for stream in browser for value in stream['values'])), browser
-            print(json.dumps({'application': record['application'], 'trace': record['trace'], 'json_and_protobuf_logs': True, 'attributed_trace': True, 'attributed_metric': True, 'normalized_faro': True}))
+            print(json.dumps({'application': record['application'], 'trace': record['trace'], 'json_and_protobuf_logs': True, 'attributed_trace': True, 'attributed_metric': True, 'normalized_faro': True, 'distinct_instances': len(points)}))
             break
         except (urllib.error.URLError, TimeoutError, AssertionError, KeyError, IndexError) as e:
             if attempt == 44:

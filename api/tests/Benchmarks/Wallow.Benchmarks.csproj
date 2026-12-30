@@ -7,6 +7,8 @@
     <IsTestProject>false</IsTestProject>
   </PropertyGroup>
 
+  <Import Project="../../../tests/observability/OtlpDecoder.props" />
+
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>

@@ -52,6 +52,8 @@ export const DEFAULT_PASSTHROUGH_PREFIXES: readonly string[] = [
 
 /** Options for {@link createApiPassthrough}. */
 export interface ApiPassthroughOptions {
+  /** Optional transport for each API attempt. OIDC discovery and token exchange stay separate. */
+  fetch?: typeof globalThis.fetch | undefined;
   /**
    * Internal base URL of the API every allowlisted request is forwarded to.
    * When omitted it resolves from `WALLOW_API_INTERNAL_URL`, then
@@ -210,6 +212,10 @@ export function createApiPassthrough(options: ApiPassthroughOptions = {}): ApiPa
       const headers: Headers = new Headers(request.headers);
       // Strip the inbound Host so fetch derives it from the upstream target.
       headers.delete("host");
+      // A browser cannot grant itself trusted sampling or baggage at the next hop.
+      headers.delete("baggage");
+      headers.delete("traceparent");
+      headers.delete("tracestate");
       applyForwardedHeaders(
         headers,
         incoming,
@@ -226,7 +232,10 @@ export function createApiPassthrough(options: ApiPassthroughOptions = {}): ApiPa
       };
 
       try {
-        return await fetch(`${apiInternalUrl}${incoming.pathname}${incoming.search}`, init);
+        return await (options.fetch ?? globalThis.fetch)(
+          `${apiInternalUrl}${incoming.pathname}${incoming.search}`,
+          init,
+        );
       } catch (error: unknown) {
         // The transport's message (undici's `fetch failed`, its cause) is for
         // the log; the browser gets fixed wording under a code it already

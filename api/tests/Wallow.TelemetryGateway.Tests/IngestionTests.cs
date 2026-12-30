@@ -2,9 +2,13 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
+using Google.Protobuf;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Time.Testing;
+using OpenTelemetry.Proto.Collector.Logs.V1;
+using OpenTelemetry.Proto.Collector.Metrics.V1;
+using OpenTelemetry.Proto.Collector.Trace.V1;
 
 namespace Wallow.TelemetryGateway.Tests;
 
@@ -198,4 +202,146 @@ public sealed class IngestionTests
         Assert.Equal(HttpStatusCode.NoContent, quiet.StatusCode);
     }
 
+    [Fact]
+    public async Task AcknowledgementsAreTypedBoundedAndIsolatedFromCredentials()
+    {
+        const string json = "application/json";
+        const string protobuf = "application/x-protobuf";
+        const string diagnostic = "backend-secret-message";
+        const int limit = 1024 * 1024;
+        using TemporaryRegistry registry = new();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        int calls = 0;
+        int status = 200;
+        int received = 0;
+        bool redirected = false;
+        byte[] reply = [];
+        string responseType = protobuf;
+        WebApplicationBuilder builder = WebApplication.CreateSlimBuilder();
+        await using WebApplication collector = builder.Build();
+        collector.Urls.Add("http://127.0.0.1:0");
+        collector.MapPost("/v1/{signal}", async (HttpContext context) =>
+        {
+            calls++;
+            Assert.Equal("Bearer collector-secret", context.Request.Headers.Authorization.ToString());
+            Assert.Equal("server-a", context.Request.Headers["X-Wallow-Service"].ToString());
+            Assert.Empty(context.Request.Headers.Cookie.ToString());
+            Assert.Empty(context.Request.Headers["baggage"].ToString());
+            Assert.Empty(context.Request.Headers["traceparent"].ToString());
+            await context.Request.Body.CopyToAsync(Stream.Null, context.RequestAborted);
+            received = checked((int)context.Request.ContentLength!.Value);
+            if (status == 307)
+            {
+                context.Response.Redirect("/redirect", permanent: false, preserveMethod: true);
+                return;
+            }
+            if (status == 408)
+            {
+                await Task.Delay(Timeout.Infinite, context.RequestAborted);
+                return;
+            }
+            context.Response.Headers.RetryAfter = "7";
+            context.Response.Headers.SetCookie = "backend=private";
+            context.Response.ContentType = responseType;
+            context.Response.StatusCode = status;
+            await context.Response.Body.WriteAsync(reply, context.RequestAborted);
+        });
+        collector.MapPost("/redirect", () => { redirected = true; });
+        await collector.StartAsync(token);
+        await using WebApplication control = await GatewayControl.CreateAsync(registry.Database, "management-secret", TimeProvider.System);
+        await control.StartAsync(token);
+        using HttpClient management = new() { BaseAddress = new Uri(control.Urls.Single()) };
+        management.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "management-secret");
+        DesiredRegistration desired = new(1, "client-a", "application-a", "browser-a", "server-a",
+            ["test"], RegistrationState.Enabled,
+            [new DesiredCredential("credential-a", Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("application-secret"))))], null);
+        using HttpResponseMessage provisioned = await management.PutAsJsonAsync($"/control/v1/registrations/{Guid.NewGuid()}", desired, cancellationToken: token);
+        Assert.Equal(HttpStatusCode.OK, provisioned.StatusCode);
+        GatewayHealth health = new();
+        await using WebApplication ingress = GatewayIngress.Create(registry.Database, new Uri(collector.Urls.Single()),
+            TimeProvider.System, collectorSecret: "collector-secret", health: health);
+        await ingress.StartAsync(token);
+        using HttpClient client = new() { BaseAddress = new Uri(ingress.Urls.Single()) };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "credential-a.application-secret");
+        client.DefaultRequestHeaders.Add("X-Wallow-Environment", "test");
+        client.DefaultRequestHeaders.Add("X-Wallow-Service", "forged");
+        client.DefaultRequestHeaders.Add("baggage", "sensitive=private");
+
+        async Task<byte[]> ExchangeAsync(string route, string contentType, byte[] payload, int expected)
+        {
+            using ByteArrayContent content = new(payload);
+            content.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+            using HttpResponseMessage response = await client.PostAsync(route, content, token);
+            Assert.Equal(expected, (int)response.StatusCode);
+            Assert.False(response.Headers.Contains("Set-Cookie"));
+            Assert.Null(response.Headers.Location);
+            Assert.Equal(expected is 429 or 503 && status == expected ? TimeSpan.FromSeconds(7) : null, response.Headers.RetryAfter?.Delta);
+            Assert.Equal(contentType, response.Content.Headers.ContentType?.MediaType);
+            byte[] bytes = await response.Content.ReadAsByteArrayAsync(token);
+            Assert.DoesNotContain(diagnostic, Encoding.UTF8.GetString(bytes), StringComparison.Ordinal);
+            return bytes;
+        }
+
+        Assert.Empty(await ExchangeAsync("/v1/logs", protobuf, new byte[limit], 200));
+        Assert.Equal(limit, received);
+        byte[] oversized = await ExchangeAsync("/v1/logs", protobuf, new byte[limit + 1], 413);
+        Assert.Equal((int)Google.Rpc.Code.ResourceExhausted, Google.Rpc.Status.Parser.ParseFrom(oversized).Code);
+        Assert.Equal(1, calls);
+        using StringContent faro = new("{\"logs\":[{\"message\":\"" + new string('x', limit - 40) + "\"}]}", Encoding.UTF8, json);
+        Assert.True(faro.Headers.ContentLength <= limit);
+        using HttpResponseMessage rewritten = await client.PostAsync("/faro", faro, token);
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, rewritten.StatusCode);
+
+        reply = new ExportTraceServiceResponse
+        {
+            PartialSuccess = new ExportTracePartialSuccess { RejectedSpans = 3, ErrorMessage = diagnostic },
+        }.ToByteArray();
+        ExportTraceServiceResponse partial = ExportTraceServiceResponse.Parser.ParseFrom(
+            await ExchangeAsync("/v1/traces", protobuf, [], 200));
+        Assert.Equal(3, partial.PartialSuccess.RejectedSpans);
+        Assert.NotEmpty(partial.PartialSuccess.ErrorMessage);
+        responseType = json;
+        reply = "{\"partialSuccess\":{\"rejectedDataPoints\":\"2\"}}"u8.ToArray();
+        byte[] rejected = await ExchangeAsync("/v1/metrics", json, "{}"u8.ToArray(), 200);
+        Assert.Equal(2, ExportMetricsServiceResponse.Parser.ParseJson(Encoding.UTF8.GetString(rejected)).PartialSuccess.RejectedDataPoints);
+        reply = Encoding.UTF8.GetBytes("{\"partialSuccess\":{\"errorMessage\":\"" + diagnostic + "\"}}");
+        byte[] warned = await ExchangeAsync("/v1/logs", json, "{}"u8.ToArray(), 200);
+        Assert.NotEmpty(ExportLogsServiceResponse.Parser.ParseJson(Encoding.UTF8.GetString(warned)).PartialSuccess.ErrorMessage);
+
+        reply = Encoding.UTF8.GetBytes(diagnostic);
+        foreach (int result in new[] { 200, 400, 429, 503, 307 })
+        {
+            status = result;
+            byte[] failure = await ExchangeAsync("/v1/logs", json, "{}"u8.ToArray(), result is 200 or 307 ? 500 : result);
+            Assert.NotEqual(0, Google.Rpc.Status.Parser.ParseJson(Encoding.UTF8.GetString(failure)).Code);
+        }
+        Assert.False(redirected);
+        reply = new byte[65537];
+        status = 200;
+        await ExchangeAsync("/v1/logs", json, "{}"u8.ToArray(), 500);
+        status = 400;
+        await ExchangeAsync("/v1/logs", json, "{}"u8.ToArray(), 400);
+        status = 408;
+        await ExchangeAsync("/v1/logs", json, "{}"u8.ToArray(), 503);
+        await using WebApplication scrape = health.Create(registry.Database);
+        await scrape.StartAsync(token);
+        using HttpClient monitor = new();
+        string metrics = await monitor.GetStringAsync(scrape.Urls.Single() + "/metrics", token);
+        Assert.Contains("wallow_gateway_collector_rejected_total{signal=\"traces\"} 3", metrics, StringComparison.Ordinal);
+        Assert.Contains("wallow_gateway_collector_rejected_total{signal=\"metrics\"} 2", metrics, StringComparison.Ordinal);
+        Assert.Contains("wallow_gateway_collector_warnings_total{signal=\"logs\"} 1", metrics, StringComparison.Ordinal);
+        Assert.Contains("wallow_gateway_invalid_acknowledgements_total{signal=\"logs\"} 2", metrics, StringComparison.Ordinal);
+        Assert.Contains("wallow_gateway_collector_responses_total{signal=\"logs\",status=\"0\"} 1", metrics, StringComparison.Ordinal);
+        Assert.Contains("wallow_gateway_registration_info{service_namespace=\"application-a\"", metrics, StringComparison.Ordinal);
+        Assert.DoesNotContain("credential-a", metrics, StringComparison.Ordinal);
+        Assert.DoesNotContain("forged", metrics, StringComparison.Ordinal);
+    }
+
+    private sealed class TemporaryRegistry : IDisposable
+    {
+        private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("gateway-");
+        public string Database => Path.Combine(_directory.FullName, "registry.db");
+
+        public void Dispose() => _directory.Delete(recursive: true);
+    }
 }

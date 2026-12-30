@@ -23,6 +23,7 @@ import {
   type PeerRequest,
 } from "@bc-solutions-coder/sdk/server/passthrough";
 
+import { telemetry } from "./telemetry.server";
 import { BASE_PATH } from "./base-path";
 
 let passthrough: ApiPassthrough | undefined;
@@ -49,7 +50,7 @@ export function handleApiPassthrough(
   request: PeerRequest,
   basePath: string = BASE_PATH,
 ): Promise<Response> {
-  passthrough ??= createApiPassthrough();
+  passthrough ??= createApiPassthrough({ fetch: telemetry.fetch });
 
   // Rebased in place: srvx's request cannot survive undici's copy constructor,
   // and a copy would lose `ip`. `url` is a getter on `Request.prototype`, so an

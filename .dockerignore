@@ -43,3 +43,7 @@ README.md
 **/.wallow
 **/seed.local.json
 **/wallow-deploy.tar.gz
+
+# Observability credentials and per-service header maps
+docker/observability/*.local
+docker/otlp-secrets/

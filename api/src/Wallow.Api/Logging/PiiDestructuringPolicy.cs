@@ -21,6 +21,13 @@ internal class PiiDestructuringPolicy : IDestructuringPolicy
         "Ssn",
         "AccessToken",
         "RefreshToken",
+        "Authorization",
+        "Cookie",
+        "UserName",
+        "Body",
+        "QueryString",
+        "IpAddress",
+        "ConnectionString",
     };
 
     private const string Redacted = "[REDACTED]";

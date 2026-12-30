@@ -120,6 +120,7 @@ echo "  VERSION, SMTP_HOST / SMTP_FROM_ADDRESS, SEED_FILE_HOST_PATH"
 echo
 echo "Choose WALLOW_EDGE=direct (Caddy), external (host proxy), or pangolin"
 echo "(Newt tunnel, requires PANGOLIN_* and NEWT_* settings)."
+echo "Select OBSERVABILITY_MODE=disabled, bundled or centralized separately."
 echo "For a new installation with docker/.env.production and matching seed URLs,"
 echo "run ./wallow check VERSION then ./wallow install VERSION from the deployment root."
 echo "See docs/operations/deployment.md for routing, backups and upgrades."

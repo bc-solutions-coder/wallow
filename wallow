@@ -41,7 +41,7 @@ while IFS= read -r name; do
   case "$name" in PATH|HOME|PWD|BASH*|SHELL|USER|DOCKER_*) die "Reserved setting $name" ;; esac
   unset "$name"
 done < <(sed -n 's/^\([A-Z][A-Z_0-9]*\)=.*/\1/p' "$envfile")
-unset COMPOSE_PROFILES COMPOSE_FILE VERSION
+unset COMPOSE_PROFILES COMPOSE_FILE COMPOSE_PATH_SEPARATOR VERSION OBSERVABILITY_MODE WALLOW_OBSERVABILITY OTEL_EXPORTER_OTLP_ENDPOINT
 mkdir -p "$state"
 case "$action" in
   status|logs|check) ;;
@@ -55,7 +55,8 @@ if [[ $action == rollback ]]; then
   version=$(cat "$state/previous")
 fi
 if [[ -n $version ]]; then valid_version "$version"; export VERSION="$version"; fi
-compose() { docker compose --env-file "$envfile" -f docker-compose.production.yml "${profiles[@]}" "$@"; }
+files=(-f docker-compose.production.yml)
+compose() { docker compose --env-file "$envfile" "${files[@]}" "${profiles[@]}" "$@"; }
 profiles=()
 # Read resolved configuration without eval or printing values to the terminal.
 settings=$(compose config --environment)
@@ -67,7 +68,14 @@ case "${edge:-direct}" in
   external) ;;
   *) die "WALLOW_EDGE must be direct, pangolin or external" ;;
 esac
-if [[ $(setting WALLOW_OBSERVABILITY) == true ]]; then profiles+=(--profile observability); fi
+if grep -Eq '^[[:space:]]*(export[[:space:]]+)?WALLOW_OBSERVABILITY[[:space:]]*=' "$envfile"; then
+  die "Replace WALLOW_OBSERVABILITY with OBSERVABILITY_MODE (true becomes bundled, false becomes disabled). Copy the COMPOSE_FILE and COMPOSE_PATH_SEPARATOR lines from .env.production.example."
+fi
+mode=$(setting OBSERVABILITY_MODE)
+case "$mode" in
+  disabled|centralized|bundled) files+=(-f "compose.$mode.yml") ;;
+  *) die "Set OBSERVABILITY_MODE to disabled, bundled or centralized in docker/.env.production" ;;
+esac
 case "$action" in
   status) compose ps -a; exit ;;
   logs) compose logs --tail=100 -f; exit ;;
@@ -83,7 +91,23 @@ require() {
 preflight() {
   compose config -q
   require COMPOSE_PROJECT_NAME SMTP_HOST SMTP_FROM_ADDRESS SMTP_PASSWORD WEB_PUBLIC_URL API_PUBLIC_URL AUTH_PUBLIC_URL COOKIE_DOMAIN
-  if [[ $(setting WALLOW_OBSERVABILITY) == true ]]; then require GF_ADMIN_PASSWORD; fi
+  if [[ $mode == bundled ]]; then require GF_ADMIN_PASSWORD; fi
+  if [[ $mode == centralized ]]; then
+    require OTEL_EXPORTER_OTLP_ENDPOINT
+    local url headers signal enabled=false
+    url=$(setting OTEL_EXPORTER_OTLP_ENDPOINT)
+    [[ $url =~ ^https?://[a-zA-Z0-9._-]+(:[0-9]+)?(/[a-zA-Z0-9._/-]*)?$ && ! $url =~ /v1/(logs|metrics|traces)/?$ ]] || die "Use an OTLP base URL without userinfo, query or signal suffix"
+    [[ $url == https://* || $(setting WALLOW_OTLP_ALLOW_HTTP) == true ]] || die "Centralized telemetry requires HTTPS outside isolated test networks"
+    for name in API AUTH WEB; do
+      headers=$(setting "${name}_OTLP_HEADERS_FILE")
+      [[ -z $headers || ( -f $headers && -r $headers ) ]] || die "Check ${name}_OTLP_HEADERS_FILE"
+    done
+    for name in LOGS TRACES METRICS; do
+      signal=$(setting "OTEL_${name}_EXPORTER")
+      case "${signal:-otlp}" in otlp) enabled=true ;; none) ;; *) die "Use otlp or none for OTEL_${name}_EXPORTER" ;; esac
+    done
+    [[ $enabled == true ]] || die "Choose disabled when all three signals are off"
+  fi
   if [[ $edge == pangolin ]]; then
     require PANGOLIN_ENDPOINT NEWT_ID NEWT_SECRET PANGOLIN_RESOURCE_DOMAIN PANGOLIN_AUTH_DOMAIN PANGOLIN_API_DOMAIN
     [[ -S /var/run/docker.sock ]] || die "Pangolin needs the local Docker socket"
@@ -137,7 +161,7 @@ backup() (
   caddy=$(setting CADDYFILE_HOST_PATH)
   cp "${seed:-./seed.production.json}" "$target/seed.json"
   if [[ ${edge:-direct} == direct ]]; then cp "${caddy:-./caddy/Caddyfile.production}" "$target/Caddyfile"; fi
-  cp docker-compose.production.yml "$target/"
+  cp docker-compose.production.yml "compose.$mode.yml" "$target/"
   docker image inspect busybox:1.38.0 >/dev/null 2>&1 || docker pull busybox:1.38.0
   read -r -a ids <<< "${running//$'\n'/ }"
   restart() { docker start "${ids[@]}" >/dev/null || die "Restart failed after backup. Check ./wallow status"; }

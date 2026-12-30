@@ -127,6 +127,14 @@ jobs:
         run:
           dotnet test api/Wallow.slnx --no-build --configuration Release --filter "Category!=Integration&Category!=E2E" --verbosity normal
           --blame-hang-timeout 60s --collect "XPlat Code Coverage" --settings api/tests/coverage.runsettings --results-directory ./TestResults
+      - name: Build the external registration proof with the current API
+        run: dotnet build api/tools/Wallow.ObservabilityProof --configuration Release --verbosity quiet
+      - name: Check signal freshness and failure handling
+        run: python3 -B -m unittest discover -s docker/observability -p test_freshness.py
+      - name: Evaluate dashboard queries with synthetic series and logs
+        run: python3 docker/observability/verify-dashboard-queries.py
+      - name: Check release selectors and read all signals through bundled Grafana
+        run: python3 scripts/ci/observability-compose.py --live
       - name: Upload unit test coverage
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -477,7 +485,7 @@ jobs:
           name: wallow-deploy-${{ github.sha }}-${{ github.run_attempt }}
           path: wallow-deploy.tar.gz
           if-no-files-found: error
-      - name: Test production install, backup, update and rollback
+      - name: Test production install, mode switches, backup, update and rollback
         run: ./scripts/ci/deployment-smoke.sh
       - name: Run E2E suites
         env:

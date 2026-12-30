@@ -1,140 +1,137 @@
-using System.Globalization;
+using System.Diagnostics.CodeAnalysis;
+using System.Diagnostics.Metrics;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 
 namespace Wallow.ServiceDefaults;
 
 public static class Extensions
 {
-    /// <summary>
-    /// Configuration key holding the head-based trace sampling ratio. Overridable in containers as
-    /// <c>OpenTelemetry__TraceSamplingRatio</c>.
-    /// </summary>
-    private const string TraceSamplingRatioKey = "OpenTelemetry:TraceSamplingRatio";
-
-    /// <summary>
-    /// Default root-trace sampling ratio when configuration is absent or invalid.
-    /// </summary>
-    private const double DefaultTraceSamplingRatio = 1.0;
-
-    /// <summary>
-    /// Namespace key shared with application diagnostics initialization.
-    /// </summary>
-    private const string NamespacePrefixKey = "Logging:NamespacePrefix";
-
-    /// <summary>
-    /// Prefix <c>Diagnostics</c> uses when a fork configures none.
-    /// </summary>
-    private const string DefaultNamespacePrefix = "Wallow";
-
-    /// <summary>
-    /// Wildcard for Wolverine runtime meters across service names.
-    /// </summary>
-    private const string WolverineMeterPattern = "Wolverine:*";
+    private static readonly double[] _httpBuckets = [0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75, 1, 2, 2.5, 5, 7.5, 10];
+    private static readonly string[] _httpTags = ["http.request.method", "http.route", "http.response.status_code", "url.scheme", "error.type"];
+    private static readonly string[] _moduleTags = ["check_name", "outcome", "module", "message_type", "event_type", "status", "cache_key_prefix", "channel", "operation", "result"];
 
     public static IHostApplicationBuilder AddServiceDefaults(this IHostApplicationBuilder builder)
     {
+        ArgumentNullException.ThrowIfNull(builder);
+        TelemetryOptions settings = TelemetryOptions.ForHost(builder.Configuration, builder.Environment.EnvironmentName);
+        builder.Services.AddSingleton(settings);
         builder.Services.AddServiceDiscovery();
-
         builder.Services.ConfigureHttpClientDefaults(http =>
         {
             http.AddServiceDiscovery();
             http.AddStandardResilienceHandler();
+            http.ConfigurePrimaryHttpMessageHandler((handler, _) =>
+            {
+                if (handler is SocketsHttpHandler sockets)
+                {
+                    sockets.ActivityHeadersPropagator = new OwnedHttpPropagator(settings);
+                }
+            });
         });
-
         builder.Services.AddHealthChecks();
-
-        ConfigureOpenTelemetry(builder);
-
+        if (builder is WebApplicationBuilder) { builder.Services.AddSingleton<IHttpContextFactory, TelemetryContextFactory>(); }
+        ConfigureOpenTelemetry(builder, settings);
         return builder;
     }
 
     public static WebApplication MapDefaultEndpoints(this WebApplication app)
     {
-        // Keep orchestrator liveness anonymous and outside the generated SDK.
         app.MapGet("/alive", () => Results.Ok("Alive")).AllowAnonymous().ExcludeFromDescription();
-
         return app;
     }
 
-    private static void ConfigureOpenTelemetry(IHostApplicationBuilder builder)
+    private static ResourceBuilder Resource(TelemetryOptions settings) => ResourceBuilder.CreateEmpty()
+        .AddService(settings.Service, settings.Namespace, settings.Release, serviceInstanceId: settings.Instance)
+        .AddAttributes([new("deployment.environment.name", settings.Environment)]);
+
+    [SuppressMessage("Reliability", "CA2000", Justification = "The host owns the delivery lifetime via its singleton factory.")]
+    private static void ConfigureOpenTelemetry(IHostApplicationBuilder builder, TelemetryOptions settings)
     {
-        double samplingRatio = ResolveTraceSamplingRatio(builder.Configuration);
+        if (bool.TryParse(builder.Configuration["OTEL_SDK_DISABLED"], out bool disabled) && disabled) { return; }
 
-        // Read the prefix from configuration because diagnostics initialize after service defaults.
-        string namespacePrefix = builder.Configuration[NamespacePrefixKey] ?? DefaultNamespacePrefix;
-
-        // Register both the bare namespace and its module names.
-        string moduleNamespaces = $"{namespacePrefix}.*";
-
-        builder.Services.AddOpenTelemetry()
-            .WithTracing(tracing =>
+        string prefix = builder.Configuration["Logging:NamespacePrefix"] ?? "Wallow";
+        TelemetryDelivery delivery = new();
+        builder.Services.AddSingleton(_ => delivery);
+        OpenTelemetryBuilder sdk = builder.Services.AddOpenTelemetry();
+        if (!settings.Enabled || settings.Destination("traces") is not null)
+        {
+            sdk.WithTracing(tracing =>
             {
-                tracing
-                    .SetSampler(new ParentBasedSampler(new TraceIdRatioBasedSampler(samplingRatio)))
+                tracing.SetResourceBuilder(Resource(settings))
+                    .SetSampler(new ParentBasedSampler(new TraceIdRatioBasedSampler(settings.Ratio)))
                     .AddAspNetCoreInstrumentation(options => options.Filter = context =>
-                        !Uri.TryCreate(builder.Configuration["Telemetry:Export:Endpoint"], UriKind.Absolute, out Uri? collector)
-                        || !collector.IsLoopback || context.Connection.LocalPort != collector.Port)
-                    .AddHttpClientInstrumentation()
-                    .AddSource(namespacePrefix, moduleNamespaces);
-            })
-            .WithMetrics(metrics =>
+                        !context.Request.Path.StartsWithSegments("/health") &&
+                        !context.Request.Path.StartsWithSegments("/alive") &&
+                        !context.Request.Path.StartsWithSegments("/faro") &&
+                        !IsReceiver(context.Connection.LocalPort, settings))
+                    .AddHttpClientInstrumentation(options => options.FilterHttpRequestMessage = request =>
+                        request.RequestUri is Uri uri && !IsReceiver(uri.Port, settings))
+                    .AddSource(prefix, $"{prefix}.*", "Wolverine", "Wolverine.*", "Wolverine:*", "Npgsql");
+                if (settings.Enabled) { tracing.AddProcessor(delivery.Traces(settings)); }
+            });
+        }
+        if (!settings.Enabled || settings.Destination("metrics") is not null)
+        {
+            sdk.WithMetrics(metrics =>
             {
-                metrics
+                metrics.SetResourceBuilder(Resource(settings))
                     .AddAspNetCoreInstrumentation()
                     .AddHttpClientInstrumentation()
                     .AddProcessInstrumentation()
                     .AddRuntimeInstrumentation()
-                    .AddMeter(namespacePrefix, moduleNamespaces, WolverineMeterPattern)
-                    .AddMeter("Microsoft.Extensions.Caching.Memory.MemoryCache");
+                    .AddMeter(prefix, $"{prefix}.*", "Wolverine:*", "Microsoft.AspNetCore.Hosting",
+                        "Microsoft.AspNetCore.Server.Kestrel", "Microsoft.Extensions.Caching.Memory.MemoryCache")
+                    .AddView(instrument => View(instrument, prefix));
+                if (settings.Enabled) { metrics.AddReader(delivery.Metrics(settings)); }
             });
-
-        string? independentEndpoint = builder.Configuration["Telemetry:Export:Endpoint"];
-        if (!string.IsNullOrWhiteSpace(independentEndpoint))
-        {
-            builder.Services.AddSingleton(_ => new IndependentTelemetry(
-                new Uri(independentEndpoint),
-                builder.Configuration["Telemetry:Export:Credential"] ?? "",
-                builder.Configuration["Telemetry:Export:Environment"] ?? "production",
-                builder.Configuration["Telemetry:Export:Release"] ?? "unknown"));
-            builder.Services.AddHostedService(services => services.GetRequiredService<IndependentTelemetry>());
-            builder.Services.AddOpenTelemetry().WithTracing(tracing => tracing
-                .SetSampler(new AlwaysOnSampler())
-                .AddProcessor(services => new SimpleActivityExportProcessor(new IndependentTraceExporter(services.GetRequiredService<IndependentTelemetry>()))));
         }
-
-        string? otlpEndpoint = builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"];
-        if (!string.IsNullOrWhiteSpace(otlpEndpoint))
+        if (settings.Destination("logs") is not null)
         {
-            builder.Services.AddOpenTelemetry()
-                .UseOtlpExporter();
+            builder.Logging.AddOpenTelemetry(options =>
+            {
+                options.SetResourceBuilder(Resource(settings));
+                options.IncludeFormattedMessage = false;
+                options.IncludeScopes = false;
+                options.AddProcessor(delivery.Logs(settings));
+            });
+        }
+        if (settings.Enabled)
+        {
+            builder.Services.AddHostedService(services => services.GetRequiredService<TelemetryDelivery>());
         }
     }
 
-    /// <summary>
-    /// Uses full sampling for blank, invalid, or NaN values; clamps numeric values to [0,1].
-    /// </summary>
-    private static double ResolveTraceSamplingRatio(IConfiguration configuration)
+    private static bool IsReceiver(int port, TelemetryOptions settings) =>
+        settings.Destination("traces") is { IsLoopback: true } endpoint && endpoint.Port == port;
+
+    private static MetricStreamConfiguration View(Instrument instrument, string prefix)
     {
-        string? configuredRatio = configuration[TraceSamplingRatioKey];
-
-        if (string.IsNullOrWhiteSpace(configuredRatio)
-            || !double.TryParse(
-                configuredRatio,
-                NumberStyles.Float,
-                CultureInfo.InvariantCulture,
-                out double ratio)
-            || double.IsNaN(ratio))
+        if (instrument.Name is "http.server.request.duration" or "http.client.request.duration")
         {
-            return DefaultTraceSamplingRatio;
+            return new ExplicitBucketHistogramConfiguration
+            {
+                Boundaries = _httpBuckets,
+                TagKeys = _httpTags,
+                CardinalityLimit = 512,
+            };
         }
-
-        return Math.Clamp(ratio, 0d, 1d);
+        if (instrument.Meter.Name == prefix || instrument.Meter.Name.StartsWith(prefix + ".", StringComparison.Ordinal)
+            || instrument.Meter.Name.StartsWith("Wolverine:", StringComparison.Ordinal))
+        {
+            return new MetricStreamConfiguration { TagKeys = _moduleTags, CardinalityLimit = 256 };
+        }
+        return new MetricStreamConfiguration
+        {
+            TagKeys = ["gc.heap.generation", "gc.heap.name", "gc.type", "cpu.mode", "network.protocol.version", "network.transport", "error.type"],
+            CardinalityLimit = 64,
+        };
     }
 }

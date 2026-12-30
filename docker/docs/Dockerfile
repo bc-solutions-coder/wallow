@@ -8,6 +8,7 @@ RUN node generate-docs-theme.mjs && \
 FROM mcr.microsoft.com/dotnet/sdk:11.0-alpine AS build
 WORKDIR /build
 COPY api/global.json ./
+COPY tests/observability/ tests/observability/
 COPY api/Directory.Build.props api/Directory.Packages.props api/Wallow.slnx api/
 COPY --parents api/src/**/*.csproj ./
 COPY --parents api/tests/**/*.csproj ./

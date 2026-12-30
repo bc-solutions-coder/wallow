@@ -116,7 +116,7 @@ so that a prefixed login page stays under the same application.
 | `WALLOW_WEB_INTERNAL_URL`                  | no       | —                       | The app's own self-reachable origin, for SSR fetches (`resolveInternalOrigin`). Not the same variable as `WALLOW_API_INTERNAL_URL`.             |
 | `WALLOW_TRUSTED_PROXIES`                   | no       | _(empty)_               | CIDRs whose `X-Forwarded-For` / `X-Forwarded-Proto` are believed. Unset, nothing is trusted: the peer address and the request's own scheme win. |
 | `WALLOW_REPOSITORY_URL`, `WALLOW_DOCS_URL` | no       | `branding.json`         | The fork's outbound links, stated into the document by `__root.tsx`.                                                                            |
-| `OTEL_EXPORTER_OTLP_ENDPOINT`              | no       | —                       | Where `/logs` forwards ingested browser records.                                                                                                |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`              | no       | —                       | OTLP/HTTP base for logs, metrics and traces.                                                                                                    |
 
 There is no OIDC configuration here. This app issues no tokens and reads no
 session; the OIDC contract belongs to `wallow-web`'s BFF and to the API.
@@ -138,3 +138,9 @@ routes without running setup, pass `routes.spec.ts --no-deps`.
 
 Use `./scripts/e2e.sh` for the complete disposable stack. See the
 [Playwright guide](../../docs/development/testing-e2e.md) for the suite layout.
+
+## Observability
+
+See the [fork telemetry guide](../../docs/development/telemetry-contract.md) for the server provider, same-origin relay, configuration and tests. The app uses a single worker provider and drains it through the Nitro close hook. Keep collector credentials on the server.
+
+[Trace a local inquiry](../../docs/getting-started/observability.md) with direct OTLP/HTTP, or use the four registered server settings for browser capture. The relay uses an explicit WALLOW_TELEMETRY_PUBLIC_ORIGIN and the same-origin `/telemetry` route under the app base. Forward trace context only to configured owned destinations. Keep the API URL fixed in server configuration.

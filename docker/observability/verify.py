@@ -64,9 +64,27 @@ def verify(evidence):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["seed", "query"])
+    parser.add_argument("action", choices=["seed", "query", "ready"])
     parser.add_argument("--evidence", help="JSON from seed")
     args = parser.parse_args()
+    if args.action == "ready":
+        deadline = time.monotonic() + 180
+        while True:
+            try:
+                for url in ("http://loki:3100/ready", "http://tempo:3200/ready",
+                            "http://prometheus:9090/-/ready", "http://gateway:8083/metrics"):
+                    with urllib.request.urlopen(url, timeout=3) as response:
+                        if response.status != 200:
+                            raise RuntimeError("Not ready")
+                check = request("http://prometheus:9090/api/v1/query?" +
+                                urllib.parse.urlencode({"query": 'up{job="prometheus"} == 1'}))
+                if check["data"]["result"]:
+                    return
+            except (urllib.error.URLError, TimeoutError, RuntimeError):
+                pass
+            if time.monotonic() >= deadline:
+                raise RuntimeError("Backends did not become ready")
+            time.sleep(2)
     if args.action == "seed":
         seed()
         return

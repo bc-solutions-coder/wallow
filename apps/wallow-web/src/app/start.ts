@@ -45,7 +45,9 @@ const API_MOUNT = "/api";
  */
 let requestOriginFor: ((request: PeerRequest) => string) | undefined;
 
-const sdkMiddleware = createMiddleware().server(({ next, request }) => {
+const sdkMiddleware = createMiddleware().server(async ({ next, request }) => {
+  const { telemetry, routeTemplate } = await import("./lib/telemetry.server");
+  const route = routeTemplate(new URL(request.url).pathname);
   requestOriginFor ??= createRequestOriginResolver(process.env);
   // The browser-facing origin: this app answers its own BFF surface, so the
   // origin serving the page is also the origin the API proxy is reachable on.
@@ -63,6 +65,7 @@ const sdkMiddleware = createMiddleware().server(({ next, request }) => {
   const cookieHeader: string | undefined = request.headers.get("cookie") ?? undefined;
 
   const sdk: WallowSdk = createWallowSdk({
+    fetch: telemetry.fetch,
     // Not the bare origin (which is what a pure passthrough app like wallow-auth
     // passes): this app's API surface is the BFF's `/api` mount, which strips
     // the prefix and forwards upstream with the session's bearer attached.
@@ -84,7 +87,11 @@ const sdkMiddleware = createMiddleware().server(({ next, request }) => {
   // `__root.tsx`, and read back by `@shared/lib/auth-url`.
   const authUrl: string = resolveAuthUrl(process.env);
 
-  return next({ context: { sdk, forkLinks, authUrl } });
+  return telemetry.run(request, route, () =>
+    Promise.resolve(
+      next({ context: { sdk, forkLinks, authUrl, browserTelemetry: telemetry.browserEnabled } }),
+    ),
+  );
 });
 
 export const startInstance = createStart(() => ({

@@ -20,7 +20,7 @@ internal partial class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> lo
         CancellationToken cancellationToken)
     {
         string traceId = Activity.Current?.Id ?? httpContext.TraceIdentifier;
-        string path = httpContext.Request.Path;
+        string path = (httpContext.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText ?? "unmatched";
         IProblemDetailsService problemDetailsService =
             httpContext.RequestServices.GetRequiredService<IProblemDetailsService>();
 
@@ -28,9 +28,6 @@ internal partial class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> lo
         if (exception is OperationCanceledException && httpContext.RequestAborted.IsCancellationRequested)
         {
             LogRequestCancelled(traceId, path);
-
-
-            Activity.Current?.SetStatus(ActivityStatusCode.Ok);
 
             httpContext.Response.StatusCode = ProblemContract.ClientClosedRequest;
             return true;
@@ -71,12 +68,12 @@ internal partial class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> lo
 
 internal partial class GlobalExceptionHandler
 {
-    [LoggerMessage(Level = LogLevel.Error, Message = "Unhandled exception occurred. TraceId: {TraceId}, Path: {Path}")]
+    [LoggerMessage(EventName = "exception.unexpected", Level = LogLevel.Error, Message = "Unhandled exception occurred. TraceId: {TraceId}, Path: {Path}")]
     private partial void LogUnhandledException(Exception ex, string traceId, string path);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Handled application failure. TraceId: {TraceId}, Path: {Path}")]
+    [LoggerMessage(EventName = "application.failure.handled", Level = LogLevel.Warning, Message = "Handled application failure. TraceId: {TraceId}, Path: {Path}")]
     private partial void LogHandledFailure(string traceId, string path);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Request cancelled by client. TraceId: {TraceId}, Path: {Path}")]
+    [LoggerMessage(EventName = "request.cancelled", Level = LogLevel.Information, Message = "Request cancelled by client. TraceId: {TraceId}, Path: {Path}")]
     private partial void LogRequestCancelled(string traceId, string path);
 }

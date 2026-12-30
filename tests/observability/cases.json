@@ -1,0 +1,34 @@
+{
+  "service": "wallow-trial",
+  "instances": ["worker-a", "worker-b"],
+  "scope": "wallow.trial",
+  "requests": 15,
+  "durationSeconds": 0.025,
+  "job": "background.work",
+  "parent": "00-0123456789abcdef0123456789abcdef-0123456789abcdef-00",
+  "attempt": 2,
+  "timeoutMs": 3000,
+  "gatewayBytes": 1048576,
+  "oversizedRecords": 130,
+  "partial": {
+    "traces": {
+      "partialSuccess": {
+        "rejectedSpans": "1",
+        "errorMessage": "synthetic rejection"
+      }
+    },
+    "logs": {
+      "partialSuccess": {
+        "rejectedLogRecords": "1",
+        "errorMessage": "synthetic rejection"
+      }
+    },
+    "metrics": {
+      "partialSuccess": {
+        "rejectedDataPoints": "1",
+        "errorMessage": "synthetic rejection"
+      }
+    }
+  },
+  "retryAfterSeconds": 1
+}

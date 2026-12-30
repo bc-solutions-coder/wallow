@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -12,6 +13,7 @@ using Wallow.Inquiries.Application.Queries.GetInquiries;
 using Wallow.Inquiries.Application.Queries.GetInquiryById;
 using Wallow.Inquiries.Application.Queries.GetInquiryComments;
 using Wallow.Inquiries.Application.Queries.GetSubmittedInquiries;
+using Wallow.Inquiries.Application.Telemetry;
 using Wallow.Inquiries.Domain.Enums;
 using Wallow.Inquiries.Domain.Identity;
 using Wallow.Shared.Api.Extensions;
@@ -61,14 +63,24 @@ public partial class InquiriesController(IMessageBus bus, ITenantContext tenantC
             request.Timeline,
             request.Message);
 
-        Result<InquiryDto> result = await bus.InvokeAsync<Result<InquiryDto>>(command, cancellationToken);
-
-        if (result.IsSuccess)
+        using Activity? activity = InquiryTelemetry.ActivitySource.StartActivity("inquiry.submit");
+        InquirySubmissionOutcome outcome = InquirySubmissionOutcome.Failed;
+        try
         {
-            LogInquiryCreated(result.Value.Id, submitterId, tenantContext.TenantId.Value);
+            Result<InquiryDto> result = await bus.InvokeAsync<Result<InquiryDto>>(command, cancellationToken);
+            outcome = result.IsSuccess ? InquirySubmissionOutcome.Accepted : InquirySubmissionOutcome.Rejected;
+            if (result.IsSuccess) { LogInquiryCreated(); }
+            return result.Map(ToInquiryResponse).ToActionResult();
         }
-
-        return result.Map(ToInquiryResponse).ToActionResult();
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            outcome = InquirySubmissionOutcome.Cancelled;
+            throw;
+        }
+        finally
+        {
+            InquiryTelemetry.Complete(activity, outcome);
+        }
     }
 
     /// <summary>
@@ -322,8 +334,8 @@ public partial class InquiriesController(IMessageBus bus, ITenantContext tenantC
         dto.IsInternal,
         dto.CreatedAt.UtcDateTime);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Inquiry {InquiryId} created by user {SubmitterId} under tenant {TenantId}")]
-    private partial void LogInquiryCreated(Guid inquiryId, string? submitterId, Guid tenantId);
+    [LoggerMessage(EventName = "inquiry.submitted", Level = LogLevel.Information, Message = "Inquiry submitted")]
+    private partial void LogInquiryCreated();
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Fetching inquiry {InquiryId} for user {UserId} under tenant {TenantId}")]
     private partial void LogFetchingInquiry(Guid inquiryId, string? userId, Guid tenantId);

@@ -14,8 +14,25 @@ packages:
 # has to be written down rather than left implicit the way pnpm 10 allowed.
 allowBuilds:
   esbuild: false
+  # The gRPC dependencies of the Node SDK need no protobufjs postinstall.
+  protobufjs: false
 
 catalogs:
+  # Test matrix matching the OpenTelemetry SDK family resolved with Faro.
+  telemetry:
+    "@opentelemetry/api": 1.9.1
+    "@opentelemetry/api-logs": 0.223.3
+    "@opentelemetry/exporter-logs-otlp-proto": 0.223.3
+    "@opentelemetry/exporter-metrics-otlp-proto": 0.223.3
+    "@opentelemetry/exporter-trace-otlp-proto": 0.223.3
+    "@opentelemetry/context-async-hooks": 2.12.2
+    "@opentelemetry/core": 2.12.2
+    "@opentelemetry/otlp-transformer": 0.223.3
+    "@opentelemetry/resources": 2.12.2
+    "@opentelemetry/sdk-logs": 0.223.3
+    "@opentelemetry/sdk-metrics": 2.12.2
+    "@opentelemetry/sdk-node": 0.223.3
+    "@opentelemetry/sdk-trace": 2.12.2
   # Exact pins. App-side runtime singletons: two copies at runtime is a broken app,
   # not a slow one. Bump these together, deliberately, in one commit.
   start:

@@ -12,27 +12,28 @@ public sealed class TenantBaggageMiddlewareTests : IDisposable
     private readonly ActivitySource _activitySource = new("Wallow.Tests.TenantBaggage");
 
     [Fact]
-    public async Task InvokeAsync_WhenTenantResolved_SetsBaggageWithTenantId()
+    public async Task InvokeAsync_ResolvedTenantStaysLocalAndIsClearedAfterRequest()
     {
         TenantId tenantId = TenantId.New();
         ITenantContext tenantContext = CreateResolvedTenantContext(tenantId);
-        string? capturedBaggage = null;
+        object? capturedTenant = null;
 
-        // Capture baggage inside the downstream request context.
-        TenantBaggageMiddleware sut = new(_ =>
+        TenantBaggageMiddleware sut = new(context =>
         {
-            capturedBaggage = Baggage.GetBaggage("wallow.tenant_id");
+            capturedTenant = context.Items["wallow.tenant_id"];
+            Baggage.GetBaggage("wallow.tenant_id").Should().BeNull();
             return Task.CompletedTask;
         });
         DefaultHttpContext httpContext = new();
 
         await sut.InvokeAsync(httpContext, tenantContext);
 
-        capturedBaggage.Should().Be(tenantId.Value.ToString());
+        capturedTenant.Should().Be(tenantId.Value);
+        httpContext.Items.Should().NotContainKey("wallow.tenant_id");
     }
 
     [Fact]
-    public async Task InvokeAsync_WhenTenantResolved_SetsActivityTag()
+    public async Task InvokeAsync_WhenTenantResolved_DoesNotExposeTenantOnActivity()
     {
         using ActivityListener listener = CreateListener();
         using Activity? activity = _activitySource.StartActivity();
@@ -45,7 +46,7 @@ public sealed class TenantBaggageMiddlewareTests : IDisposable
 
         await sut.InvokeAsync(httpContext, tenantContext);
 
-        activity!.GetTagItem("wallow.tenant_id").Should().Be(tenantId.Value.ToString());
+        activity!.GetTagItem("wallow.tenant_id").Should().BeNull();
     }
 
     [Fact]

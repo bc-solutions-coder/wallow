@@ -27,6 +27,7 @@ import {
 } from "@bc-solutions-coder/sdk/server";
 import { createClient, type RedisClientType } from "redis";
 
+import { telemetry } from "./telemetry.server";
 import { serverLog } from "./log.server";
 
 let pending: Promise<WallowBffServer> | undefined;
@@ -65,7 +66,10 @@ async function buildBffServer(): Promise<WallowBffServer> {
     store: redisClient === undefined ? "cookie" : "redis",
     stateless: redisClient === undefined,
   });
-  return createWallowBffServer(redisClient === undefined ? {} : { redisClient });
+  return createWallowBffServer({
+    fetch: telemetry.fetch,
+    ...(redisClient === undefined ? {} : { redisClient }),
+  });
 }
 
 /**
