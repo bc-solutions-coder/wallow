@@ -25,7 +25,8 @@ public class ScopesControllerTests
         List<ApiScope> scopes =
         [
             ApiScope.Create("billing:read", "Read Billing", "Billing", "Read billing data"),
-            ApiScope.Create("billing:write", "Write Billing", "Billing", "Write billing data", true)
+            ApiScope.Create("billing:write", "Write Billing", "Billing", "Write billing data", true),
+            ApiScope.Create("accounts:manage", "Manage Accounts", "Identity", platformOnly: true)
         ];
         _apiScopeRepository.GetAllAsync(null, Arg.Any<CancellationToken>())
             .Returns(scopes);
@@ -34,8 +35,8 @@ public class ScopesControllerTests
 
         OkObjectResult ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
         List<ApiScopeDto> response = ok.Value.Should().BeOfType<List<ApiScopeDto>>().Subject;
-        response.Should().HaveCount(2);
-        response[0].Code.Should().Be("billing:read");
+        response.Select(scope => scope.Code).Should().Equal("billing:read", "billing:write", "accounts:manage");
+        response.Select(scope => scope.PlatformOnly).Should().Equal(false, false, true);
         response[0].DisplayName.Should().Be("Read Billing");
         response[0].Category.Should().Be("Billing");
         response[0].Description.Should().Be("Read billing data");

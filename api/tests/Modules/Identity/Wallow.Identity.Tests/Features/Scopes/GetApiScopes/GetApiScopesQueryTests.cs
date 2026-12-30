@@ -17,7 +17,7 @@ public class GetApiScopesQueryTests
         List<ApiScope> scopes =
         [
             ApiScope.Create("invoices.read", "Read Invoices", "Billing", "Read invoice data"),
-            ApiScope.Create("payments.write", "Write Payments", "Billing", "Create payments"),
+            ApiScope.Create("payments.write", "Write Payments", "Billing", "Create payments", platformOnly: true),
             ApiScope.Create("users.read", "Read Users", "Identity", "Read user data")
         ];
 
@@ -32,10 +32,8 @@ public class GetApiScopesQueryTests
 
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.Should().HaveCount(3);
-        result.Value.Should().Contain(s => s.Code == "invoices.read");
-        result.Value.Should().Contain(s => s.Code == "payments.write");
-        result.Value.Should().Contain(s => s.Code == "users.read");
+        result.Value.Select(scope => scope.Code).Should().Equal("invoices.read", "payments.write", "users.read");
+        result.Value.Select(scope => scope.PlatformOnly).Should().Equal(false, true, false);
 
         await _apiScopeRepository.Received(1).GetAllAsync(null, Arg.Any<CancellationToken>());
     }
