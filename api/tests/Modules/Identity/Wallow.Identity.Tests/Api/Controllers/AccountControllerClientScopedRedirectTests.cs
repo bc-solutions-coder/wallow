@@ -13,7 +13,6 @@ using Wallow.Identity.Api.Contracts.Requests;
 using Wallow.Identity.Api.Controllers;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
-using Wallow.Shared.Contracts.Identity.Events;
 using Wolverine;
 
 namespace Wallow.Identity.Tests.Api.Controllers;

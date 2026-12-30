@@ -1,16 +1,9 @@
-using Asp.Versioning;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.DependencyInjection;
 using Wallow.Shared.Api.Extensions;
 using Wallow.Shared.Api.Problems;
-using Wallow.Shared.Api.Settings;
 using Wallow.Shared.Kernel.Errors;
-using Wallow.Shared.Kernel.Identity.Authorization;
-using Wallow.Shared.Kernel.MultiTenancy;
 using Wallow.Shared.Kernel.Results;
-using Wallow.Shared.Kernel.Services;
 using Wallow.Shared.Kernel.Settings;
 
 namespace Wallow.Identity.Api.Controllers;

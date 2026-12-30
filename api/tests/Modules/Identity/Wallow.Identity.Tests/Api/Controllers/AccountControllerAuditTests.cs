@@ -8,13 +8,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using StackExchange.Redis;
 using Wallow.Identity.Api.Controllers;
-using Wallow.Identity.Application.DTOs;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
-using Wallow.Shared.Contracts.Identity.Events;
 using Wolverine;
-using AccountLoginRequest = Wallow.Identity.Api.Contracts.Requests.AccountLoginRequest;
-using MfaVerifyRequest = Wallow.Identity.Api.Contracts.Requests.MfaVerifyRequest;
 
 namespace Wallow.Identity.Tests.Api.Controllers;
 

@@ -1,14 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
 using Wallow.Identity.Api.Contracts.Requests;
-using Wallow.Identity.Api.Contracts.Responses;
-using Wallow.Identity.Api.Controllers;
 using Wallow.Identity.Application.Commands.BootstrapAdmin;
-using Wallow.Identity.Application.DTOs;
-using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Application.Queries.IsSetupRequired;
 using Wallow.Shared.Kernel.Errors;
 using Wallow.Shared.Kernel.Results;
-using Wolverine;
 
 namespace Wallow.Identity.Tests.Api.Controllers;
 

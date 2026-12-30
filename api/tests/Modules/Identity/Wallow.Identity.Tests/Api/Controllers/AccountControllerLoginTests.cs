@@ -9,11 +9,7 @@ using StackExchange.Redis;
 using Wallow.Identity.Api.Controllers;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
-using Wallow.Identity.Domain.Errors;
-using Wallow.Shared.Api.Problems;
 using Wolverine;
-using AccountLoginRequest = Wallow.Identity.Api.Contracts.Requests.AccountLoginRequest;
-using MfaVerifyRequest = Wallow.Identity.Api.Contracts.Requests.MfaVerifyRequest;
 
 namespace Wallow.Identity.Tests.Api.Controllers;
 

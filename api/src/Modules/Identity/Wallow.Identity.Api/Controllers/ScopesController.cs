@@ -2,10 +2,7 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Wallow.Identity.Application.DTOs;
 using Wallow.Identity.Application.Interfaces;
-using Wallow.Identity.Domain.Entities;
-using Wallow.Shared.Kernel.Identity.Authorization;
 
 namespace Wallow.Identity.Api.Controllers;
 

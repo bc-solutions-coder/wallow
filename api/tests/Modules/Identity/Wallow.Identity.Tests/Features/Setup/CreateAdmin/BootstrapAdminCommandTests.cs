@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Logging;
 #pragma warning disable IDE0005
-using NSubstitute.ExceptionExtensions;
 #pragma warning restore IDE0005
 using Wallow.Identity.Application.Commands.BootstrapAdmin;
 using Wallow.Identity.Application.DTOs;

@@ -38,8 +38,17 @@ class NavigationTests(unittest.TestCase):
     def test_operation_matches_partial_controller_and_typescript_hook(self):
         result = self.lookup("http", "organizationClientsEnableObservabilityMutation")
         self.assertIn("use-client-observability.ts:", result)
-        self.assertIn("OrganizationClientsController.Telemetry.cs:", result)
+        self.assertIn("OrganizationClientsController.EnableObservability.cs:", result)
+        self.assertIn("TelemetryLifecycleTests.cs:", result)
         self.assertIn("clients.EnableTelemetryAsync", result)
+
+    def test_identity_scope_and_key_actions_find_their_backend_tests(self):
+        scopes = self.lookup("http", "ScopesList")
+        self.assertIn("Features/Scopes/GetApiScopes/ScopesControllerTests.cs:", scopes)
+        self.assertIn("RegisterClient.tsx:", scopes)
+        issue = self.lookup("http", "ApiKeysCreateApiKey")
+        self.assertIn("ApiKeysController.CreateApiKey.cs:", issue)
+        self.assertIn("ApiKeysControllerTests.CreateApiKey.cs:", issue)
 
     def test_ambiguous_route_and_unknown_symbols(self):
         result = self.lookup("http", "/v1/identity/organizations", success=False)
