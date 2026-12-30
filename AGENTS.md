@@ -45,6 +45,11 @@ Perform the same review in clients without Git hooks.
 and [domain terminology](docs/agents/domain.md) apply across clients. Wayfinder maps
 are planning work. Follow the human approval rule in the tracker guide before implementation.
 
+Use [$wallow-navigate](.agents/skills/wallow-navigate/SKILL.md) to trace TypeScript
+calls to C# actions, find Wolverine handlers and check injected services. Its HTTP
+and message lookups work offline. For graph queries, see
+[Codebase Memory setup](docs/agents/codebase-memory.md).
+
 See [shared skills](.agents/skills/) for task guides. Codex also discovers
 [project agents](.codex/agents/). Other tools can follow the same scoped guides directly.
 When working as a team, assign distinct areas, reconcile findings against the code and

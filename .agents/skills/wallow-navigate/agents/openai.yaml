@@ -1,0 +1,4 @@
+interface:
+  display_name: "Wallow Navigate"
+  short_description: "Trace SDK calls, Wolverine messages and service implementations"
+  default_prompt: "Use $wallow-navigate to find the implementation, consumers and tests for this Wallow feature."
