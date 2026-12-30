@@ -51,7 +51,8 @@ public sealed class ConsumerDiscoveryTests
     [Fact]
     public void DeliveryTagsUseTheEventSourceRatherThanTheReceivingModule()
     {
-        using Activity activity = new Activity("delivery").Start();
+        using Activity activity = new("delivery");
+        activity.Start();
         WolverineModuleTaggingMiddleware.Before(new Envelope(new TestOrderPlacedEvent()));
         activity.GetTagItem("wallow.module").Should().Be("TestSales");
         activity.GetTagItem("message_type").Should().Be(nameof(TestOrderPlacedEvent));
