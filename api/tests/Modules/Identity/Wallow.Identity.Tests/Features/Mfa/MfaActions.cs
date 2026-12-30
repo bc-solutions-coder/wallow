@@ -34,7 +34,7 @@ internal sealed class MfaActions : IDisposable
         Http.Request.IsHttps = true;
         IHttpContextAccessor accessor = Substitute.For<IHttpContextAccessor>();
         accessor.HttpContext.Returns(Http);
-        IDataProtectionProvider protection = new EphemeralDataProtectionProvider();
+        EphemeralDataProtectionProvider protection = new();
         EnrollmentTokens = protection.CreateProtector("Wallow.Identity.MfaEnrollmentToken").ToTimeLimitedDataProtector();
         SignInManager<WallowUser> signIn = Substitute.For<SignInManager<WallowUser>>(
             Users, accessor, Substitute.For<IUserClaimsPrincipalFactory<WallowUser>>(), null, null, null, null);
