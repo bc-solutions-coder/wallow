@@ -205,7 +205,7 @@ Identity owner · After I5 · 4 SDK
 Identity owner · After I1 · 3 SDK
 
 - [x] **I7.1** Keep `CreateApiKey`, `ListApiKeys` and `RevokeApiKey` under Identity. Preserve `ApiKeyManage`, owner checks, limits, one-time secrets and the existing `/v1/identity/auth/keys` routes. No second module, registry entry, migration or key store.
-- [ ] **I7.2** Through the real middleware, exercise blank, expired, revoked, valid, insufficient-scope and mixed credentials. Include an Inquiries call, cache outage and repeated revocation. Test existing synthetic keys after restart and rollback. Never log the key.
+- [x] **I7.2** Through the real middleware, exercise blank, expired, revoked, valid, insufficient-scope and mixed credentials. Include an Inquiries call, cache outage and repeated revocation. Test existing synthetic keys after restart and rollback. Never log the key.
 
 ### I8 · Registration and recovery
 
@@ -263,7 +263,7 @@ Identity and API · After M1 · single structural PR
 Identity and API · After M2 · go or revert
 
 - [ ] **M3.1** Build from clean output. Run the architecture suite, both Identity suites and API handler compilation. Compare the registry, actions, policies, contracts, handlers and SDK to R1. Reject duplicate registrations and unapproved schema or wire changes.
-- [ ] **M3.2** Run migrations and seed twice on empty and populated databases. Replay synthetic sessions, keys, delayed jobs and pending messages. Restart, then run the previous compatible reader against the upgraded state. Require stable IDs, no lost work and no duplicate persistent effects.
+- [x] **M3.2** Run migrations and seed twice on empty and populated databases. Replay synthetic sessions, keys, delayed jobs and pending messages. Restart, then run the previous compatible reader against the upgraded state. Require stable IDs, no lost work and no duplicate persistent effects.
 
 **Exit** — A clean checkout loads one Identity runtime with one set of controllers, handlers and validators. Schema, histories, contract names, jobs, active sessions and the previous client survive a rehearsal.
 
@@ -363,6 +363,13 @@ Maintainers · After V1 · finish
 - **M2.3** · The Hangfire serializer continues to write the three old names. The resolver accepts old and current names. The API compatibility and security-header subset passed 25 cases. M3 still needs an actual upgrade and rollback with jobs, a session, a key and pending envelopes.
 - **Discovery** · The combined assembly exposed two ASP.NET requirement handlers to the former application-only Wolverine naming test. Scan registered handler assemblies, include static consumers and distinguish ASP.NET handlers by IAuthorizationHandler. The revised architecture run passed 324/324 with no skips. The original 326 lose three per-assembly isolation cases and gain one explicit single-runtime assertion. The SDK matched 156 operations. All 12 navigation checks and 44 guide checks passed. Updated instructions and examples are at 90780817.
 - **Rollback** · Restore 983a3b06, the four-project checkpoint with the logout policy naming correction. Keep pending envelopes, Hangfire storage and data-protection keys. Verify the full release build and both reader directions before accepting this change.
+
+### Upgrade and rollback at ef3c90d5
+
+- **M3.2 and I7.2** · Ran the migration host and seeder twice on each of two disposable PostgreSQL 18.7 databases. One started empty. The other started with a backup taken immediately after the ddb4f94b process committed an inquiry and before Wolverine flushed. Compared the ordered IDs for the user, roles, organizations, API scopes, key, active session, OpenIddict scopes and clients, plus the 15 migration IDs. Every set matched across reruns and the populated set matched the pre-upgrade data. EF reported no pending Identity model change.
+- The fixture used the original sign-in cookie, key and DP key ring, one additional synthetic active session row, three scheduled Hangfire jobs and three incoming envelopes. Both readers used the old key to retrieve the correct inquiry and the old cookie to return the same active session ID. The consolidated host ran all three jobs. The previous host read all three as succeeded. Replay of the same event ID on each version kept one durable in-app notification, zero pending incoming envelopes and zero dead letters. SMTP was deliberately unavailable in this recovery drill. Retry behavior here does not establish exactly-once mail delivery.
+- **Contract probe** · The four-project and single-runtime applications each needed one scope-catalog query for the full list and one for an empty category. Both returned 401 for anonymous access and a malformed API key, and 400 for a malformed status request. The action and policy records, event signatures, serialized job names and migration histories matched the original capture. Only the Identity handler assembly list changed in the registry. Also exercised comment submission and a local signed PUT/GET round trip through HTTP. Reusing the upload URL for GET returned 403.
+- Restore 983a3b06 as a unit if the runtime switch must be withdrawn. Retain the database, job store, encryption keys and envelope rows. After restart check pending and dead-letter counts, job states, session access and the number of notifications per event ID. Do not republish a recovered message manually.
 
 ## Pattern for a single operation
 
