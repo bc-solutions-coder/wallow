@@ -233,7 +233,7 @@ Identity and Web · After I9 · 13 SDK
 Identity and relying parties · After I6, I7, I10 · 1 SDK plus 7 OIDC
 
 - [x] **I11.1** Move `AuthorizeContext.Get`. Keep the Authorization, Logout, Token and Userinfo controllers as named protocol adapters. Exercise GET and POST authorize, GET and POST logout, POST token and both userinfo verbs. Preserve OpenIddict path-base, discovery, signing-key and revocation behavior.
-- [ ] **I11.2** Use real Auth, Web and an external relying party for PKCE, consent denial, redirect mismatch, client credentials, refresh, audience, revoked credentials and front- and back-channel logout. Reconcile the 117 Identity pairs against R1. Ensure every ordinary action is now covered.
+- [x] **I11.2** Use real Auth, Web and an external relying party for PKCE, consent denial, redirect mismatch, client credentials, refresh, audience, revoked credentials and front- and back-channel logout. Reconcile the 117 Identity pairs against R1. Ensure every ordinary action is now covered.
 
 **Exit** — All 109 published Identity operations and the 8 extra verb/path pairs have passing behavioral tests and assigned source locations. Old clients, permissions, OAuth grants, key use and revocation still work.
 
@@ -247,8 +247,8 @@ Make this a mechanical change after the features are green. One runtime is the p
 
 Identity and architecture · After I11 · preflight
 
-- [ ] **M1.1** Check the project graph, namespace rules, friend assemblies, seed access, public contract consumers, migrations, resources and persisted type names. Verify clean-build tests can catch domain-to-infrastructure imports even when assemblies merge. Maintain the narrow ASP.NET Identity exception.
-- [ ] **M1.2** Prepare the transition for `DenyByDefaultAuthorizationTests` and other source-path checks. Resolve the expected source through the actual registered layout and fail if missing. Use an exact protocol and development exception list. Verify the old layout passes and an invented bypass fails.
+- [x] **M1.1** Check the project graph, namespace rules, friend assemblies, seed access, public contract consumers, migrations, resources and persisted type names. Verify clean-build tests can catch domain-to-infrastructure imports even when assemblies merge. Maintain the narrow ASP.NET Identity exception.
+- [x] **M1.2** Prepare the transition for `DenyByDefaultAuthorizationTests` and other source-path checks. Resolve the expected source through the actual registered layout and fail if missing. Use an exact protocol and development exception list. Verify the old layout passes and an invented bypass fails.
 
 ### M2 · Change references and registrations as one unit
 
@@ -349,6 +349,13 @@ Maintainers · After V1 · finish
 - **I8–I11** · Recovery 1438767b, login and external tickets 75ee48af, MFA and session controls e466b996, authorization context f2f9f85a. Keep the four named OpenIddict adapters in place. The full Identity unit suite passed 1,866 cases after the moves. The test locator shares 40 explicit test-method entries across the five modules with the architecture suite. All other operations have a matching feature test directory. All 12 navigation tests and 326 architecture cases passed. The legacy action list is empty and removed.
 - **Compatibility** · Compared the running four-project layout to ddb4f94b. All 166 verb/template and policy records (117 Identity), 47 event signatures with candidate handler names, 15 migration IDs, five module registrations and three serialized pruning jobs matched. The SDK check found all 156 operations and the TypeScript packages have no changes. The synthetic Inquiries write, list and authenticated key read succeeded. The only source changes after the descriptor capture were the isolated Branding response correction and test above.
 - **Recovery** · Revert the latest operation with its tests, or restore a5c1ce34 for the entire phase. Recheck the full CI suites and real clients before accepting the runtime switch. Retain this four-project tree for rollback.
+
+### Logout and runtime preflight at e5473a5a
+
+- **I11.2** · The real browser reached the registered external client, denied consent with state intact, rejected an unregistered callback, then exercised S256 PKCE, discovery, signing keys, both audiences, refresh rotation and both userinfo methods. The first logout returned HTML but the browser blocked its cross-origin frame. A failing integration test pinned the content security policy. Permit only web origins registered for that session on the logout page. No redirect, authorization, cookie or CORS rule changed.
+- The repeated Chromium run received the external client's iframe. Web sign-out ended the RP session and its old bearer and refresh credentials were refused. The API delivered back-channel logout. All 19 security header cases and both focused PostgreSQL logout checks passed. The stack used real Auth, Web, the example BFF, PostgreSQL, Valkey, loopback mail capture and local storage. Keep the client-credentials and isolated back-channel checks in the release gate.
+- **M1.1–2** · The 326 four-project guards cover module discovery, project edges, domains, error catalogs, explicit adapters, missing action intent and a prohibited dependency. The runtime name comes from the registered module. Retain the ASP.NET Identity domain exception and the existing namespaces. Preserve seed/test friends, designer and migration IDs, plus the three job identifiers. The disposable combined project compiled before switching references. No new reference from another business module is needed.
+- The MFA test fixture now uses the concrete ephemeral provider to satisfy CA1859 (ab7a142a). Keep e5473a5a as the four-project rollback point. Next switch the assembly, then independently repeat reader and client checks on the release build.
 
 ## Pattern for a single operation
 
