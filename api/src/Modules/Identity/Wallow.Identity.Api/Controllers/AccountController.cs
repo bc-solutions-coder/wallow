@@ -121,7 +121,6 @@ public sealed partial class AccountController(
         {
             LogLoginPasswordValid(user.Email!);
 
-
             if (user.MfaEnabled && !await mfaExemptionChecker.IsExemptAsync(user, ct))
             {
                 LogLoginMfaRequired(user.Email!);
@@ -130,7 +129,6 @@ public sealed partial class AccountController(
                     ct);
                 return Ok(new { succeeded = false, mfaRequired = true });
             }
-
 
             OrgMfaPolicyResult? orgPolicy = await orgMfaPolicyService.CheckAsync(user.Id, ct);
             if (orgPolicy is { RequiresMfa: true })
@@ -155,7 +153,6 @@ public sealed partial class AccountController(
                     ct);
                 return Ok(new { succeeded = false, mfaEnrollmentRequired = true });
             }
-
 
             await messageBus.PublishAsync(new UserLoginSucceededEvent
             {
@@ -218,7 +215,6 @@ public sealed partial class AccountController(
             return this.Problem(IdentityErrors.MfaCodeInvalid);
         }
 
-
         if (user.IsMfaLockedOut(timeProvider))
         {
             await messageBus.PublishAsync(new UserMfaLockedOutEvent
@@ -228,7 +224,6 @@ public sealed partial class AccountController(
             });
             return this.Problem(IdentityErrors.MfaLockedOut);
         }
-
 
         bool isValid = await mfaService.ValidateTotpAsync(user.TotpSecretEncrypted, request.Code, ct)
                        || await mfaService.ValidateBackupCodeAsync(payload.UserId, request.Code, ct);
@@ -349,12 +344,10 @@ public sealed partial class AccountController(
             return Redirect($"{authUrl}/login?error=external_login_failed");
         }
 
-
         string? flowClientId = !string.IsNullOrEmpty(clientId)
             ? clientId
             : GetStashedClientId(info.AuthenticationProperties);
         string clientIdQuery = BuildClientIdQuery(flowClientId);
-
 
         if (string.IsNullOrEmpty(returnUrl) || !await redirectUriValidator.IsAllowedAsync(returnUrl, flowClientId))
         {
@@ -390,7 +383,6 @@ public sealed partial class AccountController(
                 string encodedReturn = Uri.EscapeDataString(returnUrl);
                 return Redirect($"{authUrl}/mfa/challenge?returnUrl={encodedReturn}{clientIdQuery}");
             }
-
 
             if (signedInUser is not null && !signedInUser.MfaEnabled)
             {
@@ -498,7 +490,6 @@ public sealed partial class AccountController(
         [FromQuery] string? clientId = null)
     {
         string authUrl = GetRequiredAuthUrl();
-
 
         string validatedReturnUrl = authUrl;
         if (!string.IsNullOrEmpty(returnUrl) && await redirectUriValidator.IsAllowedAsync(returnUrl, clientId))
@@ -638,7 +629,6 @@ public sealed partial class AccountController(
                 VerifyUrl = verifyUrl
             });
         }
-
 
         OrgMfaPolicyResult? newUserOrgPolicy = await orgMfaPolicyService.CheckAsync(user.Id, HttpContext.RequestAborted);
         if (newUserOrgPolicy is { RequiresMfa: true })
@@ -784,89 +774,6 @@ public sealed partial class AccountController(
     }
 
     /// <summary>
-    /// Register an account and request email verification.
-    /// </summary>
-    /// <remarks>
-    /// Available without authentication and does not sign the user in or grant organization membership.
-    /// LoginMethod=passwordless creates an account without a password; other values require matching password fields
-    /// and the password policy. A supplied clientId must identify an existing client, and an allowed returnUrl is
-    /// carried into the verification link. Returns succeeded=true after requesting the verification email.
-    /// </remarks>
-    [HttpPost("register")]
-    [AllowAnonymous]
-    [ProducesResponseType(typeof(AccountOperationResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> Register([FromBody] AccountRegisterRequest request)
-    {
-        bool isPasswordless = string.Equals(request.LoginMethod, "passwordless", StringComparison.OrdinalIgnoreCase);
-
-        if (!isPasswordless && request.Password != request.ConfirmPassword)
-        {
-            return this.Problem(IdentityErrors.AuthPasswordsDoNotMatch);
-        }
-
-        // Supplied client ids must resolve to an organization.
-        if (!string.IsNullOrEmpty(request.ClientId)
-            && await clientTenantResolver.ResolveAsync(request.ClientId) is null)
-        {
-            return this.Problem(IdentityErrors.AuthClientIdInvalid);
-        }
-
-        // Names are placeholders until the user edits their profile.
-        WallowUser user = WallowUser.Create(
-            firstName: "New",
-            lastName: "User",
-            email: request.Email,
-            timeProvider: timeProvider);
-
-        IdentityResult result;
-        if (isPasswordless)
-        {
-            user.SetPasswordless();
-            result = await signInManager.UserManager.CreateAsync(user);
-        }
-        else
-        {
-            result = await signInManager.UserManager.CreateAsync(user, request.Password);
-        }
-
-        if (!result.Succeeded)
-        {
-            IdentityError failure = result.Errors.First();
-            return failure.Code switch
-            {
-                "DuplicateEmail" or "DuplicateUserName" => this.Problem(IdentityErrors.AuthEmailTaken),
-                _ => IdentityValidationProblem(failure)
-            };
-        }
-
-        // Enrollment during authorization decides membership; anonymous registration grants none.
-
-        string token = await signInManager.UserManager.GenerateEmailConfirmationTokenAsync(user);
-        string authUrl = GetRequiredAuthUrl();
-        string verifyUrl = $"{authUrl}/verify-email/confirm?token={Uri.EscapeDataString(token)}&email={Uri.EscapeDataString(user.Email!)}";
-
-        // Preserve local invitation routes as well as allowed absolute return URLs.
-        if (!string.IsNullOrEmpty(request.ReturnUrl)
-            && (Url.IsLocalUrl(request.ReturnUrl)
-                || await redirectUriValidator.IsAllowedAsync(request.ReturnUrl, request.ClientId)))
-        {
-            verifyUrl += $"&returnUrl={Uri.EscapeDataString(request.ReturnUrl)}";
-        }
-
-        LogEmailVerificationRequested(user.Email!);
-
-        await messageBus.PublishAsync(new EmailVerificationRequestedEvent
-        {
-            UserId = user.Id,
-            Email = user.Email!,
-            FirstName = user.FirstName,
-            VerifyUrl = verifyUrl
-        });
-
-        return Ok(new { succeeded = true });
-    }
-
-    /// <summary>
     /// Look up the organization associated with an OIDC client.
     /// </summary>
     /// <remarks>
@@ -887,322 +794,6 @@ public sealed partial class AccountController(
         }
 
         return Ok(new { tenantId = tenantInfo.TenantId, orgName = tenantInfo.TenantName });
-    }
-
-    /// <summary>
-    /// Request a password-reset email.
-    /// </summary>
-    /// <remarks>
-    /// Available without authentication. Requests a reset email only for an existing account with a confirmed email
-    /// address. Unknown and unconfirmed addresses receive the same succeeded=true response.
-    /// </remarks>
-    [HttpPost("forgot-password")]
-    [AllowAnonymous]
-    [ProducesResponseType(typeof(AccountOperationResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> ForgotPassword([FromBody] AccountForgotPasswordRequest request)
-    {
-        // Unknown and unconfirmed emails receive the same success response.
-        WallowUser? user = await signInManager.UserManager.FindByEmailAsync(request.Email);
-        if (user is not null && await signInManager.UserManager.IsEmailConfirmedAsync(user))
-        {
-            string token = await signInManager.UserManager.GeneratePasswordResetTokenAsync(user);
-            string authUrl = GetRequiredAuthUrl();
-            string resetUrl = $"{authUrl}/reset-password?token={Uri.EscapeDataString(token)}&email={Uri.EscapeDataString(user.Email!)}";
-
-            LogPasswordResetRequested(user.Email!);
-
-            await messageBus.PublishAsync(new PasswordResetRequestedEvent
-            {
-                UserId = user.Id,
-                Email = user.Email!,
-                ResetToken = token,
-                ResetUrl = resetUrl
-            });
-        }
-
-        return Ok(new { succeeded = true });
-    }
-
-    /// <summary>
-    /// Reset a password using an emailed token.
-    /// </summary>
-    /// <remarks>
-    /// Available without authentication. Uses the email and reset token from the recovery link to set NewPassword,
-    /// subject to the password policy. Returns succeeded=true and publishes the password-change notification; an
-    /// unknown account or invalid token returns a token problem.
-    /// </remarks>
-    [HttpPost("reset-password")]
-    [AllowAnonymous]
-    [ProducesResponseType(typeof(AccountOperationResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> ResetPassword([FromBody] AccountResetPasswordRequest request)
-    {
-        WallowUser? user = await signInManager.UserManager.FindByEmailAsync(request.Email);
-        if (user is null)
-        {
-            return this.Problem(IdentityErrors.AuthTokenInvalid);
-        }
-
-        // Keep password-policy failures distinct from invalid reset links.
-        IdentityResult result = await signInManager.UserManager.ResetPasswordAsync(user, request.Token, request.NewPassword);
-        if (!result.Succeeded)
-        {
-            IdentityError failure = result.Errors.First();
-            return failure.Code == "InvalidToken"
-                ? this.Problem(IdentityErrors.AuthTokenInvalid)
-                : IdentityValidationProblem(failure);
-        }
-
-        await messageBus.PublishAsync(new PasswordChangedEvent
-        {
-            UserId = user.Id,
-            Email = user.Email!,
-            FirstName = user.FirstName
-        });
-
-        return Ok(new { succeeded = true });
-    }
-
-    /// <summary>
-    /// Confirm an account email address.
-    /// </summary>
-    /// <remarks>
-    /// Available without authentication. Accepts the email and confirmation token from the verification link. Success
-    /// confirms the address and publishes the email-verification event without signing the user in.
-    /// </remarks>
-    /// <param name="email">Email address from the verification link.</param>
-    /// <param name="token">Email-confirmation token from the verification link.</param>
-    [HttpGet("verify-email")]
-    [AllowAnonymous]
-    [ProducesResponseType(typeof(AccountOperationResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> VerifyEmail([FromQuery] string email, [FromQuery] string token)
-    {
-        WallowUser? user = await signInManager.UserManager.FindByEmailAsync(email);
-        if (user is null)
-        {
-            return this.Problem(IdentityErrors.AuthTokenInvalid);
-        }
-
-        IdentityResult result = await signInManager.UserManager.ConfirmEmailAsync(user, token);
-        if (!result.Succeeded)
-        {
-            return this.Problem(IdentityErrors.AuthTokenInvalid);
-        }
-
-        await messageBus.PublishAsync(new EmailVerifiedEvent
-        {
-            UserId = user.Id,
-            Email = user.Email!,
-            FirstName = user.FirstName,
-            LastName = user.LastName
-        });
-
-        return Ok(new { succeeded = true });
-    }
-
-    /// <summary>
-    /// Request a passwordless sign-in link.
-    /// </summary>
-    /// <remarks>
-    /// Available without authentication. Requests an email for an existing account and carries ReturnUrl and ClientId
-    /// into the link flow. Unknown addresses receive the same succeeded=true response. Magic-link and OTP sends share
-    /// a per-address rate limit.
-    /// </remarks>
-    [HttpPost("passwordless/magic-link")]
-    [AllowAnonymous]
-    [ProducesResponseType(typeof(AccountOperationResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> SendMagicLink([FromBody] SendMagicLinkRequest request, CancellationToken ct)
-    {
-        Result result = await passwordlessService.SendMagicLinkAsync(request.Email, ct, request.ReturnUrl, request.ClientId);
-        if (result.IsFailure)
-        {
-            return result.ToActionResult();
-        }
-
-        // A successful dispatch result does not disclose whether the email exists.
-        return Ok(new { succeeded = true });
-    }
-
-    /// <summary>
-    /// Verify a passwordless sign-in link.
-    /// </summary>
-    /// <remarks>
-    /// Available without authentication. Validates the emailed token and removes it after successful validation.
-    /// Returns the email and a signInTicket valid for 60 seconds for browser navigation to exchange-ticket; it does
-    /// not return an access token.
-    /// </remarks>
-    /// <param name="token">Complete token from the emailed magic link.</param>
-    /// <param name="rememberMe">Whether the eventual browser sign-in cookie persists across browser sessions.</param>
-    /// <param name="ct">Cancels the request.</param>
-    [HttpGet("passwordless/magic-link/verify")]
-    [AllowAnonymous]
-    [ProducesResponseType(typeof(PasswordlessVerificationResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> VerifyMagicLink([FromQuery] string token, [FromQuery] bool rememberMe = false, CancellationToken ct = default)
-    {
-        Result<string> result = await passwordlessService.ValidateMagicLinkAsync(token, ct);
-        if (result.IsFailure)
-        {
-            return result.ToActionResult();
-        }
-
-        string email = result.Value;
-        string signInTicket = CreateSignInTicket(email, rememberMe);
-        return Ok(new { succeeded = true, email, signInTicket });
-    }
-
-    /// <summary>
-    /// Request an email sign-in code.
-    /// </summary>
-    /// <remarks>
-    /// Available without authentication. Sends a six-digit code for an existing account, replacing any earlier code
-    /// for that email address. Unknown addresses receive the same succeeded=true response. OTP and magic-link sends
-    /// share a per-address rate limit.
-    /// </remarks>
-    [HttpPost("passwordless/otp")]
-    [AllowAnonymous]
-    [ProducesResponseType(typeof(AccountOperationResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> SendOtp([FromBody] SendOtpRequest request, CancellationToken ct)
-    {
-        Result result = await passwordlessService.SendOtpAsync(request.Email, ct);
-        if (result.IsFailure)
-        {
-            return result.ToActionResult();
-        }
-
-        // A successful dispatch result does not disclose whether the email exists.
-        return Ok(new { succeeded = true });
-    }
-
-    /// <summary>
-    /// Verify an email sign-in code.
-    /// </summary>
-    /// <remarks>
-    /// Available without authentication. Accepts the email and six-digit code, then removes the stored code on
-    /// success. Returns the email and a signInTicket valid for 60 seconds for browser navigation to exchange-ticket;
-    /// RememberMe controls the eventual cookie persistence.
-    /// </remarks>
-    [HttpPost("passwordless/otp/verify")]
-    [AllowAnonymous]
-    [ProducesResponseType(typeof(PasswordlessVerificationResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> VerifyOtp([FromBody] VerifyOtpRequest request, CancellationToken ct)
-    {
-        Result<string> result = await passwordlessService.ValidateOtpAsync(request.Email, request.Code, ct);
-        if (result.IsFailure)
-        {
-            return result.ToActionResult();
-        }
-
-        string email = result.Value;
-        string signInTicket = CreateSignInTicket(email, request.RememberMe);
-        return Ok(new { succeeded = true, email, signInTicket });
-    }
-
-    /// <summary>
-    /// Request a change to the current user email.
-    /// </summary>
-    /// <remarks>
-    /// Requires an authenticated user. Records a pending email change with a 24-hour expiry and requests a
-    /// confirmation email to NewEmail. The current address remains in use until confirmation; unchanged addresses and
-    /// requests exceeding the per-user rate limit return problems.
-    /// </remarks>
-    [HttpPost("change-email")]
-    [Authorize]
-    [ProducesResponseType(typeof(AccountOperationResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> ChangeEmail([FromBody] ChangeEmailRequest request)
-    {
-        string? userId = User.GetUserId();
-        if (string.IsNullOrEmpty(userId))
-        {
-            return this.Problem(SharedErrors.Unauthenticated);
-        }
-
-        WallowUser? user = await signInManager.UserManager.FindByIdAsync(userId);
-        if (user is null)
-        {
-            return this.Problem(SharedErrors.Unauthenticated);
-        }
-
-        if (string.Equals(user.Email, request.NewEmail, StringComparison.OrdinalIgnoreCase))
-        {
-            return this.Problem(IdentityErrors.AuthEmailUnchanged);
-        }
-
-        Result throttle = await emailChangeRateLimiter.CheckAsync(userId);
-        if (throttle.IsFailure)
-        {
-            return this.Problem(SharedErrors.RateLimitExceeded, retryAfter: throttle.Error.RetryAfter);
-        }
-
-        DateTimeOffset expiry = timeProvider.GetUtcNow().AddHours(24);
-        user.InitiateEmailChange(request.NewEmail, expiry, timeProvider);
-        await signInManager.UserManager.UpdateAsync(user);
-
-        string token = await signInManager.UserManager.GenerateChangeEmailTokenAsync(user, request.NewEmail);
-        string authUrl = GetRequiredAuthUrl();
-        string confirmUrl = $"{authUrl}/confirm-email-change?token={Uri.EscapeDataString(token)}&userId={Uri.EscapeDataString(userId)}&newEmail={Uri.EscapeDataString(request.NewEmail)}";
-
-        await messageBus.PublishAsync(new UserEmailChangeRequestedEvent
-        {
-            UserId = user.Id,
-            NewEmail = request.NewEmail,
-            ConfirmationUrl = confirmUrl,
-            ExpiresAt = expiry
-        });
-
-        return Ok(new { succeeded = true });
-    }
-
-    /// <summary>
-    /// Confirm a requested email change.
-    /// </summary>
-    /// <remarks>
-    /// Available without authentication. Uses the userId, newEmail, and token from the confirmation link to update
-    /// both email and username. Clears the pending change and publishes the email-change event on success; expired
-    /// pending requests or invalid tokens return problems.
-    /// </remarks>
-    /// <param name="token">Email-change confirmation token from the emailed link.</param>
-    /// <param name="userId">User identifier from the confirmation link.</param>
-    /// <param name="newEmail">New email address bound to the confirmation token.</param>
-    [HttpGet("confirm-email-change")]
-    [AllowAnonymous]
-    [ProducesResponseType(typeof(AccountOperationResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> ConfirmEmailChange(
-        [FromQuery] string token,
-        [FromQuery] string userId,
-        [FromQuery] string newEmail)
-    {
-        WallowUser? user = await signInManager.UserManager.FindByIdAsync(userId);
-        if (user is null)
-        {
-            return this.Problem(IdentityErrors.AuthTokenInvalid);
-        }
-
-        if (user.PendingEmailExpiry < timeProvider.GetUtcNow())
-        {
-            user.ClearPendingEmailChange();
-            await signInManager.UserManager.UpdateAsync(user);
-            return this.Problem(IdentityErrors.AuthTokenExpired);
-        }
-
-        string oldEmail = user.Email!;
-
-        IdentityResult result = await signInManager.UserManager.ChangeEmailAsync(user, newEmail, token);
-        if (!result.Succeeded)
-        {
-            return this.Problem(IdentityErrors.AuthTokenInvalid);
-        }
-
-        await signInManager.UserManager.SetUserNameAsync(user, newEmail);
-        user.ClearPendingEmailChange();
-        await signInManager.UserManager.UpdateAsync(user);
-
-        await messageBus.PublishAsync(new UserEmailChangedEvent
-        {
-            UserId = user.Id,
-            OldEmail = oldEmail,
-            NewEmail = newEmail
-        });
-
-        return Ok(new { succeeded = true });
     }
 
     /// <summary>

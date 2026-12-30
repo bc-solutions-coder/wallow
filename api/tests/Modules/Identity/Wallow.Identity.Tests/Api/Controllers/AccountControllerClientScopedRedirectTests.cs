@@ -21,7 +21,7 @@ namespace Wallow.Identity.Tests.Api.Controllers;
 /// <summary>
 /// Checks that redirect validation receives the requesting client ID.
 /// </summary>
-public class AccountControllerClientScopedRedirectTests
+public partial class AccountControllerClientScopedRedirectTests
 {
     private const string AuthUrl = "http://localhost:5002";
     private const string ClientId = "client-a";
@@ -333,32 +333,6 @@ public class AccountControllerClientScopedRedirectTests
     #endregion
 
     #region Register
-
-    [Fact]
-    public async Task Register_ValidatesReturnUrlAgainstRequestClientId()
-    {
-        AllowOnlyForClient(ClientAUrl, ClientId);
-        SetupSuccessfulRegistration();
-
-        await _controller.Register(new AccountRegisterRequest(
-            TestEmail, TestPassword, TestPassword, ClientId, null, ClientAUrl));
-
-        await _messageBus.Received(1).PublishAsync(Arg.Is<EmailVerificationRequestedEvent>(e =>
-            e.VerifyUrl.Contains($"returnUrl={Uri.EscapeDataString(ClientAUrl)}", StringComparison.Ordinal)));
-    }
-
-    [Fact]
-    public async Task Register_PassesRequestClientIdToRedirectValidator()
-    {
-        AllowOnlyForClient(ClientAUrl, ClientId);
-        SetupSuccessfulRegistration();
-
-        await _controller.Register(new AccountRegisterRequest(
-            TestEmail, TestPassword, TestPassword, ClientId, null, ClientAUrl));
-
-        await _redirectUriValidator.Received(1)
-            .IsAllowedAsync(ClientAUrl, ClientId, Arg.Any<CancellationToken>());
-    }
 
     private void SetupSuccessfulRegistration()
     {
