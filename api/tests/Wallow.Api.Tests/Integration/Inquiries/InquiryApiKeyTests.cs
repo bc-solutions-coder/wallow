@@ -2,9 +2,9 @@ using System.Net;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using Wallow.Shared.Kernel.MultiTenancy;
 using Wallow.Identity.Api.Contracts.Responses;
 using Wallow.Inquiries.Api.Contracts;
+using Wallow.Shared.Kernel.MultiTenancy;
 using Wallow.Tests.Common.Factories;
 
 namespace Wallow.Api.Tests.Integration.Inquiries;
