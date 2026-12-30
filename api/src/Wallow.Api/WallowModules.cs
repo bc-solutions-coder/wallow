@@ -35,6 +35,8 @@ internal static partial class WallowModules
         ("Inquiries", typeof(InquiriesController).Assembly),
     ];
 
+    internal static IEnumerable<(string ModuleName, Assembly ApiAssembly)> ControllerAssemblies => _moduleApiAssemblies;
+
     /// <summary>
     /// Registers the enabled module set and plugins. Pass the returned set to later host setup.
     /// </summary>

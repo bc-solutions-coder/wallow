@@ -1,11 +1,34 @@
 using Hangfire;
+using Hangfire.Common;
 using Hangfire.PostgreSql;
 using Wallow.Api.Middleware;
+using Wallow.Notifications.Infrastructure.Jobs;
+using Wallow.Storage.Infrastructure.Jobs;
 
 namespace Wallow.Api.Extensions;
 
 internal static class HangfireExtensions
 {
+    // Keep queued retries readable in both directions during a rolling upgrade.
+    private const string RetryJobName =
+        "Wallow.Notifications.Infrastructure.Jobs.RetryFailedEmailsJob, Wallow.Notifications.Infrastructure";
+
+    private const string SweepJobName =
+        "Wallow.Storage.Infrastructure.Jobs.OrphanedObjectSweepJob, Wallow.Storage.Infrastructure";
+
+    internal static string SerializeJobType(Type type) =>
+        type == typeof(RetryFailedEmailsJob) ? RetryJobName :
+        type == typeof(OrphanedObjectSweepJob) ? SweepJobName :
+        TypeHelper.SimpleAssemblyTypeSerializer(type);
+
+    internal static Type ResolveJobType(string name) =>
+        name switch
+        {
+            RetryJobName => typeof(RetryFailedEmailsJob),
+            SweepJobName => typeof(OrphanedObjectSweepJob),
+            _ => TypeHelper.DefaultTypeResolver(name)
+        };
+
     public static IServiceCollection AddHangfireServices(
         this IServiceCollection services, IConfiguration configuration)
     {
@@ -15,7 +38,8 @@ internal static class HangfireExtensions
         {
             config
                 .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
-                .UseSimpleAssemblyNameTypeSerializer()
+                .UseTypeSerializer(SerializeJobType)
+                .UseTypeResolver(ResolveJobType)
                 .UseRecommendedSerializerSettings()
                 .UsePostgreSqlStorage(opts =>
                     opts.UseNpgsqlConnection(connectionString),

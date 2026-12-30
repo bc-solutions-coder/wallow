@@ -1,30 +1,32 @@
 using System.Reflection;
 using NetArchTest.Rules;
+using OpenIddict.Abstractions;
 
 namespace Wallow.Architecture.Tests;
 
-/// <summary>
-/// Checks that Branding layers do not depend on OpenIddict. Client ownership belongs behind the shared directory contract.
-/// </summary>
-public class BrandingIdentitySeamTests
+public sealed class BrandingIdentitySeamTests
 {
-    [Theory]
-    [InlineData("Domain")]
-    [InlineData("Application")]
-    [InlineData("Infrastructure")]
-    [InlineData("Api")]
-    public void BrandingLayer_ShouldNotReference_OpenIddict(string layer)
+    [Fact]
+    public void BrandingMustResolveClientOwnershipThroughTheDirectoryContract()
     {
-        Assembly assembly = ModuleLayout.Load("Branding", layer);
-
-        TestResult result = Types.InAssembly(assembly)
-            .ShouldNot()
-            .HaveDependencyOn("OpenIddict")
-            .GetResult();
+        Assembly assembly = ModuleLayout.Load("Branding", "Runtime");
+        TestResult result = CheckOwnership(assembly);
 
         result.IsSuccessful.Should().BeTrue(
-            $"Wallow.Branding.{layer} must resolve client ownership through Identity's public " +
-            "contract (IOrganizationClientDirectory), never through OpenIddict. " +
+            "Branding must use IOrganizationClientDirectory for client ownership. " +
             $"Failing types: {string.Join(", ", result.FailingTypeNames ?? Array.Empty<string>())}");
     }
+
+    [Fact]
+    public void DirectOpenIddictAccessIsDetected()
+    {
+        TestResult result = CheckOwnership(typeof(DirectClientLookup).Assembly);
+        result.IsSuccessful.Should().BeFalse();
+        result.FailingTypeNames.Should().Contain(name => name.EndsWith(nameof(DirectClientLookup), StringComparison.Ordinal));
+    }
+
+    private static TestResult CheckOwnership(Assembly assembly) =>
+        Types.InAssembly(assembly).ShouldNot().HaveDependencyOn("OpenIddict").GetResult();
+
+    private sealed record DirectClientLookup(IOpenIddictApplicationManager Manager);
 }

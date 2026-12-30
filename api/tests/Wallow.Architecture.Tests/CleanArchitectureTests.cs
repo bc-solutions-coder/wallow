@@ -32,6 +32,9 @@ public class CleanArchitectureTests
             "Dapper",
             "Marten",
             "RabbitMQ.Client",
+            "Wolverine",
+            "Wallow.Shared.Contracts",
+            $"Wallow.{moduleName}.Messaging",
             "FluentValidation"
         ];
 

@@ -100,6 +100,8 @@ public class ApiConventionTests
 
         TestResult requestResult = Types.InAssembly(apiAssembly)
             .That()
+            .ResideInNamespaceStartingWith($"Wallow.{moduleName}.Api.")
+            .And()
             .HaveNameEndingWith("Request")
             .And()
             .DoNotResideInNamespace($"Wallow.{moduleName}.Api.Controllers")
@@ -114,6 +116,8 @@ public class ApiConventionTests
 
         TestResult responseResult = Types.InAssembly(apiAssembly)
             .That()
+            .ResideInNamespaceStartingWith($"Wallow.{moduleName}.Api.")
+            .And()
             .HaveNameEndingWith("Response")
             .And()
             .DoNotResideInNamespace($"Wallow.{moduleName}.Api.Controllers")

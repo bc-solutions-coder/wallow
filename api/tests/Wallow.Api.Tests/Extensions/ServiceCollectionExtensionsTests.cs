@@ -662,11 +662,8 @@ public class ServiceCollectionExtensionsTests
     {
         List<(string ControllerName, MethodInfo Method)> actions = [];
 
-        foreach (string assemblyPath in Directory.GetFiles(
-            AppDomain.CurrentDomain.BaseDirectory, "Wallow.*.Api.dll"))
+        foreach (Assembly assembly in WallowModules.ControllerAssemblies.Select(entry => entry.ApiAssembly))
         {
-            Assembly assembly = Assembly.LoadFrom(assemblyPath);
-
             foreach (Type controllerType in assembly.GetTypes()
                 .Where(type => typeof(ControllerBase).IsAssignableFrom(type) && !type.IsAbstract))
             {

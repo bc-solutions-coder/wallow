@@ -43,6 +43,29 @@ public class InquiryCommentAddedInAppHandlerTests
     }
 
     [Fact]
+    public async Task LongCommentPreservesEventIdentityAndEndsOnAValidCharacter()
+    {
+        string prefix = new('a', 998);
+        InquiryCommentAddedEvent message = new()
+        {
+            InquiryCommentId = Guid.NewGuid(),
+            InquiryId = Guid.NewGuid(),
+            TenantId = Guid.NewGuid(),
+            AuthorId = "staff",
+            AuthorName = "Staff",
+            IsInternal = false,
+            SubmitterUserId = Guid.NewGuid(),
+            CommentContent = prefix + "📩 finished"
+        };
+
+        await InquiryCommentAddedInAppHandler.Handle(message, _delivery, _logger, TestContext.Current.CancellationToken);
+
+        await _delivery.Received(1).SendAsync(
+            Arg.Is<InAppNotification>(request => request.Message == prefix + "…" && request.SourceEventId == message.EventId),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Handle_SkipsNotification_WhenIsInternal()
     {
         InquiryCommentAddedEvent @event = new()
