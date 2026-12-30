@@ -38,10 +38,9 @@ export const apiKeysListApiKeys = <ThrowOnError extends boolean = true>(options?
 /**
  * Create an API key for the current user.
  *
- * Requires ApiKeyManage and an organization tenant. Requested scopes must be recognized and covered by the
- * caller's permissions; service accounts must also stay within their permitted scopes. Creation is subject
- * to the configured per-user key limit. The response returns the full key once; retain it securely because
- * subsequent reads return metadata only.
+ * Requires a user ID, ApiKeyManage and an organization tenant. Requested scopes must be
+ * recognized and covered by the caller's permissions. The per-user limit counts active keys
+ * across organizations. Store the secret securely. Subsequent reads return metadata only.
  */
 export const apiKeysCreateApiKey = <ThrowOnError extends boolean = true>(options: Options<ApiKeysCreateApiKeyData, ThrowOnError>): RequestResult<ApiKeysCreateApiKeyResponses, ApiKeysCreateApiKeyErrors, ThrowOnError, 'data'> => (options.client ?? client).post<ApiKeysCreateApiKeyResponses, ApiKeysCreateApiKeyErrors, ThrowOnError, 'data'>({
     responseStyle: 'data',

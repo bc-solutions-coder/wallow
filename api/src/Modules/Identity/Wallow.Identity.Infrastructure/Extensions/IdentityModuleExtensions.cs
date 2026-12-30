@@ -16,6 +16,7 @@ public static class IdentityModuleExtensions
         IHostEnvironment environment)
     {
         services.AddErrorCatalog(typeof(IdentityErrors));
+        services.AddErrorCatalog(typeof(ApiKeysErrors));
         services.AddIdentityApplication();
         services.AddIdentityInfrastructure(configuration, environment);
         return services;

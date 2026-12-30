@@ -19,20 +19,25 @@ public static class AuthProblemResponse
         return WriteAsync(httpContext, statusCode, detail);
     }
 
-    public static async Task WriteAsync(HttpContext httpContext, int statusCode, string detail)
+    public static Task WriteAsync(HttpContext httpContext, int statusCode, string detail)
     {
-        ArgumentNullException.ThrowIfNull(httpContext);
-
-        httpContext.Response.StatusCode = statusCode;
-
         ErrorCatalogEntry entry = statusCode == StatusCodes.Status403Forbidden
             ? SharedErrors.Forbidden
             : SharedErrors.Unauthenticated;
 
+        return WriteAsync(httpContext, statusCode, entry, detail);
+    }
+
+    internal static async Task WriteAsync(
+        HttpContext httpContext, int statusCode, ErrorCatalogEntry entry, string? detail = null)
+    {
+        ArgumentNullException.ThrowIfNull(httpContext);
+        httpContext.Response.StatusCode = statusCode;
+
         ProblemDetails problem = new()
         {
             Status = statusCode,
-            Detail = detail,
+            Detail = detail ?? entry.DefaultMessage,
         };
         problem.Extensions["code"] = entry.Code;
 

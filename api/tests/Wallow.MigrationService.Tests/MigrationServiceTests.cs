@@ -16,7 +16,6 @@ public sealed class MigrationServiceTests : IDisposable
     private readonly IMigrationRunner _brandingRunner;
     private readonly IMigrationRunner _notificationsRunner;
     private readonly IMigrationRunner _storageRunner;
-    private readonly IMigrationRunner _apiKeysRunner;
     private readonly IMigrationRunner _inquiriesRunner;
 
     /// <summary>
@@ -35,10 +34,9 @@ public sealed class MigrationServiceTests : IDisposable
         _brandingRunner = CreateMockRunner("Branding");
         _notificationsRunner = CreateMockRunner("Notifications");
         _storageRunner = CreateMockRunner("Storage");
-        _apiKeysRunner = CreateMockRunner("ApiKeys");
         _inquiriesRunner = CreateMockRunner("Inquiries");
 
-        _featureRunners = [_brandingRunner, _notificationsRunner, _storageRunner, _apiKeysRunner, _inquiriesRunner];
+        _featureRunners = [_brandingRunner, _notificationsRunner, _storageRunner, _inquiriesRunner];
 
         CoreMigrationRunners coreRunners = new([_identityRunner, _auditRunner, _authAuditRunner]);
         FeatureMigrationRunners featureRunners = new(_featureRunners);
@@ -100,9 +98,8 @@ public sealed class MigrationServiceTests : IDisposable
         _migrationOrder.Should().Contain("Branding");
         _migrationOrder.Should().Contain("Notifications");
         _migrationOrder.Should().Contain("Storage");
-        _migrationOrder.Should().Contain("ApiKeys");
         _migrationOrder.Should().Contain("Inquiries");
-        _migrationOrder.Should().HaveCount(8);
+        _migrationOrder.Should().HaveCount(7);
     }
 
     [Fact]
@@ -150,7 +147,6 @@ public sealed class MigrationServiceTests : IDisposable
         await _brandingRunner.Received(1).MigrateAsync(Arg.Any<CancellationToken>());
         await _notificationsRunner.Received(1).MigrateAsync(Arg.Any<CancellationToken>());
         await _storageRunner.Received(1).MigrateAsync(Arg.Any<CancellationToken>());
-        await _apiKeysRunner.Received(1).MigrateAsync(Arg.Any<CancellationToken>());
         await _inquiriesRunner.Received(1).MigrateAsync(Arg.Any<CancellationToken>());
     }
 
