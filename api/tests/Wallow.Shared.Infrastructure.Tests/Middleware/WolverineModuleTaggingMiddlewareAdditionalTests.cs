@@ -1,5 +1,5 @@
-using System.Diagnostics.Metrics;
 using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using Wallow.Shared.Infrastructure.Core.Middleware;
 using Wallow.Shared.Kernel.Domain;
 using Wolverine;
