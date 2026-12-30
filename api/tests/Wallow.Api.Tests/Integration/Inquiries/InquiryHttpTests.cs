@@ -116,14 +116,26 @@ public sealed class InquiryHttpTests(WallowApiFactory factory)
                 reply.EnsureSuccessStatusCode();
             });
 
-        EnvelopeRecord[] deliveries = session.MessageSucceeded.RecordsInOrder().ToArray();
-        deliveries.Count(record => record.Message is InquirySubmittedEvent e && e.InquiryId == id).Should().Be(3);
-        deliveries.Count(record => record.Message is InquiryStatusChangedEvent e && e.InquiryId == id).Should().Be(2);
-        deliveries.Count(record => record.Message is InquiryCommentAddedEvent e && e.InquiryId == id &&
-            e.TenantId == tenant && e.SubmitterUserId == owner && e.CommentContent == "Response").Should().Be(3);
-
-        deliveries.Where(record => record.Message is InquirySubmittedEvent or InquiryStatusChangedEvent or InquiryCommentAddedEvent)
-            .Should().OnlyContain(record => record.Envelope!.Headers["X-Tenant-Id"] == tenant.ToString());
+        // A shared host can finish durable work from another HTTP test while this session is active.
+        // Verify all eight envelopes for this inquiry, including their tenant headers.
+        EnvelopeRecord[] deliveries = session.MessageSucceeded.RecordsInOrder()
+            .Where(record => record.Message switch
+            {
+                InquirySubmittedEvent submitted => submitted.InquiryId == id,
+                InquiryStatusChangedEvent changed => changed.InquiryId == id,
+                InquiryCommentAddedEvent comment => comment.InquiryId == id,
+                _ => false
+            }).ToArray();
+        deliveries.Select(record => record.Message).OfType<InquirySubmittedEvent>().Should().HaveCount(3);
+        deliveries.Select(record => record.Message).OfType<InquiryStatusChangedEvent>().Should().HaveCount(2);
+        deliveries.Select(record => record.Message).OfType<InquiryCommentAddedEvent>().Should()
+            .HaveCount(3).And.OnlyContain(comment => comment.TenantId == tenant &&
+                comment.SubmitterUserId == owner && comment.CommentContent == "Response");
+        foreach (EnvelopeRecord delivery in deliveries)
+        {
+            delivery.Envelope!.Headers["X-Tenant-Id"].Should().Be(tenant.ToString(),
+                $"{delivery.Envelope.Destination} must restore the tenant that committed inquiry {id}");
+        }
 
         using IServiceScope scope = factory.Services.CreateScope();
         NotificationsDbContext notifications = scope.ServiceProvider.GetRequiredService<NotificationsDbContext>();
