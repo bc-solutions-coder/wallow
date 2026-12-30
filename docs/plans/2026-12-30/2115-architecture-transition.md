@@ -254,9 +254,9 @@ Identity and architecture · After I11 · preflight
 
 Identity and API · After M1 · single structural PR
 
-- [ ] **M2.1** Combine the four runtime projects under `Wallow.Identity`. Move existing feature trees by prefix. Co-locate operation-only requests, validators, DTOs and handlers while preserving CLR namespaces. Retain shared services, domain rules, EF maps, migrations and OpenIddict adapters. Preserve needed friend access. Avoid duplicate types or a new contracts assembly.
-- [ ] **M2.2** Update `api/Wallow.slnx`, registry, controller map, API, seeder, tests, benchmark references and build inputs. `IdentityModule` remains core and returns a single handler assembly. Register validators once. Verify both Identity and API-key error catalogs. Remove obsolete project entries in the same change.
-- [ ] **M2.3** Preserve the identity schema, factory, snapshot and migration IDs, including `AddIdentityApiKeys`. Verify old serialized jobs and type headers. If needed, install compatible aliases before writing new identifiers and keep previous readers during rollback.
+- [x] **M2.1** Combine the four runtime projects under `Wallow.Identity`. Move existing feature trees by prefix. Co-locate operation-only requests, validators, DTOs and handlers while preserving CLR namespaces. Retain shared services, domain rules, EF maps, migrations and OpenIddict adapters. Preserve needed friend access. Avoid duplicate types or a new contracts assembly.
+- [x] **M2.2** Update `api/Wallow.slnx`, registry, controller map, API, seeder, tests, benchmark references and build inputs. `IdentityModule` remains core and returns a single handler assembly. Register validators once. Verify both Identity and API-key error catalogs. Remove obsolete project entries in the same change.
+- [x] **M2.3** Preserve the identity schema, factory, snapshot and migration IDs, including `AddIdentityApiKeys`. Verify old serialized jobs and type headers. If needed, install compatible aliases before writing new identifiers and keep previous readers during rollback.
 
 ### M3 · Prove both directions on disposable infrastructure
 
@@ -356,6 +356,13 @@ Maintainers · After V1 · finish
 - The repeated Chromium run received the external client's iframe. Web sign-out ended the RP session and its old bearer and refresh credentials were refused. The API delivered back-channel logout. All 19 security header cases and both focused PostgreSQL logout checks passed. The stack used real Auth, Web, the example BFF, PostgreSQL, Valkey, loopback mail capture and local storage. Keep the client-credentials and isolated back-channel checks in the release gate.
 - **M1.1–2** · The 326 four-project guards cover module discovery, project edges, domains, error catalogs, explicit adapters, missing action intent and a prohibited dependency. The runtime name comes from the registered module. Retain the ASP.NET Identity domain exception and the existing namespaces. Preserve seed/test friends, designer and migration IDs, plus the three job identifiers. The disposable combined project compiled before switching references. No new reference from another business module is needed.
 - The MFA test fixture now uses the concrete ephemeral provider to satisfy CA1859 (ab7a142a). Keep e5473a5a as the four-project rollback point. Next switch the assembly, then independently repeat reader and client checks on the release build.
+
+### Single runtime at fc25b4b7
+
+- **M2.1–2** · Replaced four projects with Wallow.Identity. Controller, validator, job, domain and migration namespaces remain stable. Identity stays core, the registry returns one handler assembly and the seeder and unit tests retain friend access. All module error catalogs are checked against their declarations. The bootstrap validator test now counts registrations. No new package, public contract or storage schema was introduced.
+- **M2.3** · The Hangfire serializer continues to write the three old names. The resolver accepts old and current names. The API compatibility and security-header subset passed 25 cases. M3 still needs an actual upgrade and rollback with jobs, a session, a key and pending envelopes.
+- **Discovery** · The combined assembly exposed two ASP.NET requirement handlers to the former application-only Wolverine naming test. Scan registered handler assemblies, include static consumers and distinguish ASP.NET handlers by IAuthorizationHandler. The revised architecture run passed 324/324 with no skips. The original 326 lose three per-assembly isolation cases and gain one explicit single-runtime assertion. The SDK matched 156 operations. All 12 navigation checks and 44 guide checks passed. Updated instructions and examples are at 90780817.
+- **Rollback** · Restore 983a3b06, the four-project checkpoint with the logout policy naming correction. Keep pending envelopes, Hangfire storage and data-protection keys. Verify the full release build and both reader directions before accepting this change.
 
 ## Pattern for a single operation
 
