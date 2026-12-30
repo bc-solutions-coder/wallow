@@ -2,9 +2,11 @@
 
 # Wallow modular monolith implementation plan
 
-**Start with Inquiries.** Keep the six business modules in one application. Give a contributor one folder per operation, one place to find the business rule and a test that protects each boundary. The first milestone is a working Inquiries module with its seven existing routes in seven feature folders. Measure that change before rewriting data access or delivery.
+**Start with Inquiries.** Keep one application. The target has five modules — Identity (including API keys), Branding, Notifications, Storage and Inquiries. Give a contributor one folder per operation, one place to find the business rule and a test that protects each boundary. The first milestone is a working Inquiries module with its seven existing routes in seven feature folders. Measure that change before rewriting data access or delivery.
 
 **Starting point.** The plan uses the [312485b9 checkout](https://github.com/bc-solutions-coder/wallow/tree/312485b997168b81a898c0d26295363042a512a6) and takes account of [later registration and SDK test changes](https://github.com/bc-solutions-coder/wallow/commit/9f5a57c44de05fe506e8b4f459e4338050d67af7). Reconcile the current branch before moving files. All paths are repository-relative unless a section names a base directory. All tasks are prospective. This plan records no implementation approvals or completed product changes.
+
+**Concurrent Identity work.** The reference checkout still registers ApiKeys separately. The API key merge into Identity is already in progress and can land independently of this plan. Check the branch at step 1.1 and again before changing shared registration or tests. Step 8.2 verifies the resulting capability when Identity is reorganized. It does not schedule a second API key migration or postpone the current merge.
 
 ## Delivery map
 
@@ -15,9 +17,9 @@
 | 3 | Single runtime and seven Inquiries slices | 03, 04 | Existing callers, data and flags work unchanged. Evaluate navigation here. |
 | 4 | Direct queries and reliable commands | 05, 06a, 06b | Writes and messages survive rollback, restart and replay tests. |
 | 5 | Extracted contracts and pilot decision | 07, 08 | Compatibility, safety and adoption evidence support expansion. |
-| 6 | Branding and ApiKeys | 09, 10 | Ownership, permissions, caching and revocation still hold. |
+| 6 | Branding | 09, 10 | Ownership, permissions, logo access and caching still hold. |
 | 7 | Storage and Notifications | 11, 12 | Upload, quota, retry and delivery paths still hold. |
-| 8 | Identity and removal of temporary conventions | 13, 14 | Authentication and tenant journeys pass across all modules. |
+| 8 | Identity including API keys, then closeout | 13, 14 | Authentication, key revocation and tenant journeys pass across modules. |
 
 The plan contains **8 phases, 30 steps and 111 tasks**. The first nine pull requests cover Inquiries. Numbers 09–14 are follow-on review groups. Split each group by the steps below, particularly Identity. These labels identify planned reviews. GitHub assigns its own numbers. The rollout order does not change module registration order.
 
@@ -30,6 +32,16 @@ The plan contains **8 phases, 30 steps and 111 tasks**. The first nine pull requ
 - Handlers coordinate I/O. Domain methods decide valid transitions. An HTTP action may dispatch a message. A handler may not call another handler, directly or through a helper. Keep at most one visible DbContext per Wolverine chain. Retain a service when it owns reusable behavior or an external adapter.
 - Preserve existing route names, schema names, EF history, message identities and opt-in behavior. Use a separate design decision for pagination, new events or changed permissions. Run migrations with Wallow.MigrationService.
 - Apply [the repository contribution workflow](https://github.com/bc-solutions-coder/wallow/blob/312485b997168b81a898c0d26295363042a512a6/CONTRIBUTING.md) and the scoped instructions for each area. Record product decisions separately from delivery work.
+
+### Identity owns API keys
+
+Keep key issuance, listing, revocation and authentication together under Identity. Use separate feature folders for the operations, for example `Identity/Features/ApiKeys/{CreateApiKey,ListApiKeys,RevokeApiKey}` relative to the module layout. Keep request authentication in Identity’s authentication pipeline. Inquiries consumes the resulting principal, permissions and tenant. It has no reason to reference a key service, key table or Identity runtime. Follow the same rule for the other business modules.
+
+**Checks for the merge already in flight** apply when the change lands, even if the pilot is still underway. Reuse the results at step 8.2. Keep remediation in the Identity workstream.
+
+- **Discovery.** Reconcile the [registry](../../../api/src/Wallow.Modules.Registry/WallowModuleRegistry.cs), [controller map](../../../api/src/Wallow.Api/WallowModules.cs), [middleware](../../../api/src/Wallow.Api/Program.cs), projects, flags, test filters and module guides. On the merged revision, expect Identity to own the key routes and middleware exactly once. Track the old flag’s intended behavior separately from core login.
+- **Persistence.** The reference [worker](../../../api/src/Wallow.MigrationService/ModuleMigrations.cs) assigns `module.SchemaName` to every context’s history table. [ModuleSchemaTests](../../../api/tests/Wallow.Architecture.Tests/Modules/ModuleSchemaTests.cs) compares that declaration with committed migrations. If keys stay in `apikeys` under a separate context, verify an explicit per-context schema mapping in both hosts and the corresponding architecture checks. If the merge moves key data to Identity’s schema, verify the forward migration, history, existing keys and rollback using populated data. Keep either decision out of the Inquiries file move.
+- **Compatibility.** Preserve the existing route and operation IDs unless a separate contract change is approved. Trace consumers of `IApiKeyService` before deciding its visibility. Keep internal implementation details in Identity. A real external caller can use a narrow contract or the authenticated principal.
 
 ### Where a status change belongs
 
@@ -77,7 +89,7 @@ Use the step ID as the unit of work. Give the agent the relevant files and tests
 
 **PR 01** · Start here · Checks include Setup, Navigation
 
-- [ ] **1.1.1** Record the base SHA and worktree state. Reconcile upstream edits in Inquiries tests, ModuleRegistryTests and the SDK. Save the last known-good application and migration-worker revisions for rollback.
+- [ ] **1.1.1** Record the base SHA and worktree state. Record the current API key owner and the Identity merge revision if landed. Reconcile edits in Inquiries tests, ModuleRegistryTests and the SDK. Save the last known-good application and migration-worker revisions for rollback.
 - [ ] **1.1.2** Restore the pinned toolchain. Use a fresh PostgreSQL database and isolated cache, a fake mail sink and two tenants. Build and record fast and integration suite totals, failures and skips.
 - [ ] **1.1.3** Inventory runtime projects, module-test files and shared Inquiries events. The reference snapshot has 63 module files, 37 module-test files and three shared event files. Investigate differences instead of forcing the old counts.
 - [ ] **1.1.4** Capture two baselines with the same seeded data. Measure a small and a large list request, then record files opened and time to identify the owner for a filter, a transition and a comment notification. Record test commands and agent or developer setup. Agree on acceptable performance variance before timing the new build.
@@ -91,7 +103,7 @@ Use the step ID as the unit of work. Give the agent the relevant files and tests
 - [ ] **1.2.1** Add parameterized HTTP tests under `api/tests/Wallow.Api.Tests/Integration/Inquiries/`. Cover authenticated readers, writers, submitters, other users, service accounts, anonymous callers and a second tenant.
 - [ ] **1.2.2** Snapshot the operation IDs, route templates, JSON names, response codes, Location header, validation payloads and error codes. Match the HTTP matrix below against the emitted OpenAPI document and the generated client.
 - [ ] **1.2.3** Exercise all 16 old/new status pairs with a controlled clock. Assert three forward transitions succeed and every repeated, skipped or backward transition is rejected. Verify the actual status endpoint translates the business error.
-- [ ] **1.2.4** Verify that a response never leaks SubmitterIpAddress. Check UTC conversion, null timestamp fallback, unknown status text, comment ordering and visibility.
+- [ ] **1.2.4** Exercise Inquiries through the actual authentication pipeline with synthetic API keys. Compare allowed, insufficient-scope, invalid, revoked and cross-tenant requests on the active branch. Verify that a response never leaks SubmitterIpAddress. Check UTC conversion, null timestamp fallback, unknown status text, comment ordering and visibility.
 
 **Acceptance** · Every operation has a positive case and an applicable denied or boundary case. Cross-tenant reads, writes and comments fail without exposing another tenant’s data.
 
@@ -126,8 +138,8 @@ Use the step ID as the unit of work. Give the agent the relevant files and tests
 
 - [ ] **2.1.1** Under `api/tests/Wallow.Architecture.Tests/Modules`, add a test-only ModuleLayout descriptor and ModuleLayoutCoverageTests. Compare all shipped module projects with WallowModuleRegistry.All. Distinguish runtimes, shared libraries and contract projects.
 - [ ] **2.1.2** Replace TestConstants’ Domain DLL glob with registry-backed descriptors. For legacy modules resolve Domain, Application, Infrastructure and Api. For a consolidated module resolve one runtime, its domain types, controller types and separate contracts.
-- [ ] **2.1.3** Exercise both layouts with fixtures. Fail on an unaccounted project, missing registered assembly, empty type selection or duplicate handler assembly. Initially all six real modules must retain legacy coverage.
-- [ ] **2.1.4** Update hardcoded paths and assembly lookups in MigrationRemovalTests, ModuleRegistrationTests, ModuleErrorCatalogTests, ModuleToggleTests and MultiTenancyArchitectureTests. Keep ModuleSchemaTests and ModuleRegistryTests as independent comparisons.
+- [ ] **2.1.3** Exercise both layouts with fixtures. Fail on an unaccounted project, missing registered assembly, empty type selection or duplicate handler assembly. Use the reviewed module list for the target revision. The snapshot has six registrations. After the merge, expect five and assert API key route coverage under Identity.
+- [ ] **2.1.4** Update hardcoded paths and assembly lookups in MigrationRemovalTests, ModuleRegistrationTests, ModuleErrorCatalogTests, ModuleToggleTests and MultiTenancyArchitectureTests. Keep ModuleSchemaTests and ModuleRegistryTests as independent comparisons. Reconcile ProblemWriterGuardTests and key middleware paths when the merge lands. Fail on duplicate ownership.
 
 **Acceptance** · Removing a fixture’s Domain assembly or registry entry fails explicitly. No existing module test silently drops out of discovery.
 
@@ -137,7 +149,7 @@ Use the step ID as the unit of work. Give the agent the relevant files and tests
 
 - [ ] **2.2.1** Add ModuleReferenceTests. Reject foreign runtime references in evaluated project references and compiled dependencies. Allow audited platform, composition and test references. Check contract identity by assembly, including records retaining their old namespace.
 - [ ] **2.2.2** Extend CleanArchitectureTests, ModuleIsolationTests and SharedContractsTests. Use NetArchTest and Mono.Cecil to prohibit EF, MVC, Wolverine and integration contracts from the domain. Reject controller persistence access and dependencies on another feature’s handler.
-- [ ] **2.2.3** Add Inquiries/DomainDependencyTests and TenantModelTests. Anchor checks on Inquiry and InquiryComment. Load the real EF model and verify filters, tenant properties and mapped indexes. Retain existing checks for the other five modules.
+- [ ] **2.2.3** Add Inquiries/DomainDependencyTests and TenantModelTests. Anchor checks on Inquiry and InquiryComment. Load the real EF model and verify filters, tenant properties and mapped indexes. Retain coverage for all other live modules. Prove that Inquiries cannot import an API key service or repository.
 - [ ] **2.2.4** Prove the checks with isolated invalid fixtures. Inject one illegal domain dependency and one cross-module implementation reference. Assert each diagnostic names the offending type, forbidden dependency and intended alternative.
 
 **Acceptance** · The same business boundary is enforced in both layouts. Positive and negative fixtures run in the fast suite.
@@ -166,7 +178,7 @@ Use the step ID as the unit of work. Give the agent the relevant files and tests
 - [ ] **3.1.2** Move all four projects’ source into the runtime. Keep business logic, HTTP files, registration and repository call paths intact. Move the original migration, designer and snapshot together. Preserve the design-time context factory and generated namespaces.
 - [ ] **3.1.3** Replace the four entries in `api/Wallow.slnx`. Update Wallow.Api, Wallow.Modules.Registry, Wallow.Inquiries.Tests and affected test project references. Retire the four old projects only when the reference graph resolves.
 - [ ] **3.1.4** Update docfx.json metadata inputs in the same change. Its layered globs miss Wallow.Inquiries and the new contract project. Include consolidated projects and the contracts project as they land, preserve the infrastructure exclusions in docfx/filterConfig.yml and verify the public reference pages.
-- [ ] **3.1.5** Update the architecture inventory in the same commit. Assert five legacy modules and one consolidated module. Build from a clean checkout and demonstrate that stale DLLs are unnecessary.
+- [ ] **3.1.5** Update the architecture inventory in the same commit. Compare the approved before and after module names. Only Inquiries changes layout in this PR. If Identity absorbs ApiKeys concurrently, review that delta first and refresh the baseline. Build from a clean checkout and demonstrate that stale DLLs are unnecessary.
 
 **Acceptance** · The solution builds and no project references the four retired assemblies. The contract records still live in Wallow.Shared.Contracts. There is no new schema migration.
 
@@ -334,7 +346,7 @@ For the explicit writer path, place InquirySubmittedMapper, InquiryStatusChanged
 
 **Exit and recovery.** Revert incompatible contracts as a coordinated producer, consumer and documentation change. Retain stable message identifiers. A failed contract extraction does not require undoing feature colocation.
 
-## Phase 6 · Apply the pattern to Branding and ApiKeys
+## Phase 6 · Apply the pattern to Branding
 
 **Repeatable procedure for phases 6–8.** For each module, inventory all live operations, public symbols, consumers, migrations and flags first. Port characterization tests, then move code while holding behavior steady. Switch project references, registry, controller mapping, DI, test descriptors and discovery together. Verify empty and populated database upgrades. Extract externally consumed contracts only after the replay process in 5.1. Keep one rollback revision per module. A large module can retain a separate domain assembly when its tests demonstrate that the boundary earns its cost.
 
@@ -350,7 +362,7 @@ For the explicit writer path, place InquirySubmittedMapper, InquiryStatusChanged
 
 ### 6.2 · Migrate Branding and check the second example
 
-**PR 09** · After 6.1 · Checks include Branding, Boundaries, Database, Release
+**PR 10** · After 6.1 · Checks include Branding, Boundaries, Database, Release
 
 - [ ] **6.2.1** Move the three actions into feature folders in Wallow.Branding. Keep orchestration services when they share real ownership, cache or storage behavior. Preserve the branding schema and optional flag.
 - [ ] **6.2.2** Audit IClientBrandingProvider and ClientBrandingUpdatedEvent consumers. Update the owner contract boundary and Identity references together if compatible. Preserve uncached display-name reconciliation on replay.
@@ -359,24 +371,13 @@ For the explicit writer path, place InquirySubmittedMapper, InquiryStatusChanged
 
 **Acceptance** · Branding and Identity run in different project layouts without API or ownership drift. Roll back Branding with its provider and event consumers if lookup or invalidation regresses.
 
-### 6.3 · Migrate ApiKeys without changing credential semantics
-
-**PR 10** · After 6.2 · Checks include ApiKeys, Boundaries, Database, Release
-
-- [ ] **6.3.1** Pin CreateApiKey, ListApiKeys and RevokeApiKey. Cover ApiKeyManage, tenant access, permission subsets and one-time display. Verify no plaintext key appears in logs, subsequent reads or test fixtures.
-- [ ] **6.3.2** Move actions, validation, persistence and the existing RedisApiKeyService while retaining PostgreSQL as the durable source. Preserve the apikeys schema, optional flag and current cache-key convention.
-- [ ] **6.3.3** Keep IApiKeyService as the cross-module boundary. Test a cold cache, cache failure after database commit, hash-only lookup on miss, tenant-specific lookup, revocation and organization deletion. Confirm a revoked key cannot be restored by a stale cache.
-- [ ] **6.3.4** Check the HTTP host’s existing authentication path through actual requests. Rehearse rollback and cache reconciliation with synthetic keys. Verify existing consumers do not import the runtime.
-
-**Acceptance** · Created keys work only as authorized, revoked keys stay revoked, disabled behavior matches baseline and no new key format or permission behavior ships.
-
-**Exit and recovery.** Release Branding and ApiKeys separately. If a cache or authorization check fails, restore the affected module and compatible consumer build, reconcile from durable state and rerun denied-access cases before advancing.
+**Exit and recovery.** If a cache or authorization check fails, restore Branding and its compatible consumer build. Reconcile from durable state and rerun denied-access cases before advancing.
 
 ## Phase 7 · Migrate Storage and Notifications
 
 ### 7.1 · Characterize Storage and its public surface
 
-**PR 11** · After 6.3 · Checks include Storage, HTTP
+**PR 11** · After 6.2 · Checks include Storage, HTTP
 
 - [ ] **7.1.1** Record bucket, file, settings, local transfer and presigned operations from actual routes. Capture object-key construction for multipart and presigned uploads. Verify tenant isolation, quotas, file status, rejected content, expiry and deletion.
 - [ ] **7.1.2** Inventory IStorageProvider, StorageObjectInfo, UploadResult and UploadFileCommand callers. Preserve the current shared upload command until every caller is migrated. Verify the Branding logo flow.
@@ -416,7 +417,7 @@ For the explicit writer path, place InquirySubmittedMapper, InquiryStatusChanged
 
 **Exit and recovery.** Preserve old storage keys, queue contents and job identities. If a consumer cannot resolve accepted work, pause its delivery, restore a compatible reader and reconcile before resuming. Never mass-retry external notifications without effect-level checks.
 
-## Phase 8 · Migrate Identity last and close the rollout
+## Phase 8 · Reorganize Identity last and close the rollout
 
 ### 8.1 · Protect the identity protocol boundary
 
@@ -428,25 +429,36 @@ For the explicit writer path, place InquirySubmittedMapper, InquiryStatusChanged
 
 **Acceptance** · Protocol tests cover both permitted and rejected cases. Identity remains the core module. Optional-module assumptions cannot accidentally disable login.
 
-### 8.2 · Move Identity capabilities in small reviews
+### 8.2 · Recheck API keys inside Identity
 
-**PR 13** · After 8.1 · Checks include Identity, Boundaries, Database, Delivery
+**PR 13** · After 8.1 · Checks include Identity, Key access, Boundaries, Database
 
-- [ ] **8.2.1** Move setup, profile, role, user and scope capabilities first. Retain the existing service and policy boundaries where shared. Verify seed reruns are idempotent and preserve scope IDs.
-- [ ] **8.2.2** Move organization membership, invitations, enrollment and client management next. Preserve public directory and user contracts. Verify registration transactions, branding fallback, observability reconciliation, revocation and delayed consumers.
-- [ ] **8.2.3** Move account, session and MFA operations separately, then review authorization, token, userinfo and logout controllers last. Keep OpenIddict ownership, registered redirect behavior and external error shapes intact.
-- [ ] **8.2.4** Review whether Identity should retain a distinct Domain assembly. Keep the ASP.NET Identity type exception narrowly scoped. Switch the registry, migrations, error catalogs, authorization-test source paths and all contract consumers only after the preceding reviews pass.
+- [ ] **8.2.1** Reuse the Identity merge evidence. Verify that Identity alone owns key issuance, listing, revocation and validation. If the change is still pending, coordinate with its owner before moving those files. Avoid creating another runtime, registry entry, Contracts project or migration for ApiKeys.
+- [ ] **8.2.2** Confirm `POST` and `GET /v1/identity/auth/keys` and `DELETE /v1/identity/auth/keys/{keyId}` still map to ApiKeysCreateApiKey, ApiKeysListApiKeys and ApiKeysRevokeApiKey. Check ApiKeyManage, scope limits, tenant access and one-time secret display. Preserve generated client calls and never log the full key.
+- [ ] **8.2.3** Exercise X-Api-Key handling before and after the Identity layout change. Missing or blank headers pass through, invalid keys produce the existing 401 when enabled. Verify valid scoped claims, mixed bearer and key requests, tenant selection, expiry, revocation and organization deletion. Retest login with the approved key feature setting.
+- [ ] **8.2.4** Run the migration worker on fresh and populated databases, verify the effective history schema for each context and repeat the upgrade. Test existing synthetic keys, cache misses, cache outage after a write, replay and stale cache after revocation. Check the previous compatible build against the resulting state.
+
+**Acceptance** · Existing valid keys retain only their intended access. Revoked keys stay revoked and ordinary authentication still works. The registration and persistence checks pass without recreating a standalone ApiKeys module.
+
+### 8.3 · Move Identity capabilities in small reviews
+
+**PR 13** · After 8.2 · Checks include Identity, Key access, Boundaries, Database, Delivery
+
+- [ ] **8.3.1** Move setup, profile, role, user and scope capabilities first. Retain the existing service and policy boundaries where shared. Verify seed reruns are idempotent and preserve scope IDs.
+- [ ] **8.3.2** Move organization membership, invitations, enrollment and client management next. Preserve public directory and user contracts. Verify registration transactions, branding fallback, observability reconciliation, revocation and delayed consumers.
+- [ ] **8.3.3** Move account, session and MFA operations separately, then review authorization, token, userinfo and logout controllers last. Keep OpenIddict ownership, registered redirect behavior and external error shapes intact.
+- [ ] **8.3.4** Review whether Identity should retain a distinct Domain assembly. Keep the ASP.NET Identity type exception narrowly scoped. Switch the registry, migrations, error catalogs, authorization-test source paths and all contract consumers only after the preceding reviews pass.
 
 **Acceptance** · Prior and new clients complete the same protocol flows. Other modules access Identity through claims or approved contracts. No new bypass, privilege expansion or loss of revocation occurs.
 
-### 8.3 · Rehearse release and retire temporary rules
+### 8.4 · Rehearse release and retire temporary rules
 
-**PR 14** · After 8.2 · Checks include Release, Docs
+**PR 14** · After 8.3 · Checks include Release, Docs
 
-- [ ] **8.3.1** Run all module and cross-module tests, SDK and browser journeys, previous-to-current database upgrades, rollback and restart with queued work. Compare route, policy, message and registry inventories to approved changes.
-- [ ] **8.3.2** Remove a legacy assembly assumption only after its last caller and test have migrated. Remove compatibility readers only after checking old messages, jobs and supported rollback builds. Keep justified exceptions visible and covered.
-- [ ] **8.3.3** Refresh ADRs, developer and module guides, generation examples, API instructions, navigation tests and CI. Verify a fresh checkout can add one ordinary read and one invariant-protected write using local examples.
-- [ ] **8.3.4** Record the deployed or accepted revision for each module, test results, outstanding defects and accepted exceptions. Update this plan’s status to completed only when the chosen scope and safety checks are finished. If replaced, mark it superseded and link its successor.
+- [ ] **8.4.1** Run all module and cross-module tests, SDK and browser journeys, previous-to-current database upgrades, rollback and restart with queued work. Compare route, policy, message and registry inventories to approved changes.
+- [ ] **8.4.2** Remove a legacy assembly assumption only after its last caller and test have migrated. Remove compatibility readers only after checking old messages, jobs and supported rollback builds. Keep justified exceptions visible and covered.
+- [ ] **8.4.3** Refresh ADRs, developer and module guides, generation examples, API instructions, navigation tests and CI. Verify a fresh checkout can add one ordinary read and one invariant-protected write using local examples.
+- [ ] **8.4.4** Record the deployed or accepted revision for each module, test results, outstanding defects and accepted exceptions. Update this plan’s status to completed only when the chosen scope and safety checks are finished. If replaced, mark it superseded and link its successor.
 
 **Acceptance** · The repository itself explains and enforces the selected conventions. The final review identifies the last rollback build and the evidence required to retire it.
 
@@ -466,7 +478,8 @@ Run from the repository root with disposable services. Setup is the prerequisite
 | HTTP | Run API integration tests and the repository’s `.github/actions/openapi-document/action.yml` comparison with disposable PostgreSQL. Then run `pnpm check:generated`. The latter verifies TypeScript against the committed snapshot only. |
 | Database | Run `./scripts/run-tests.sh migrations` and the affected module’s database cases. After step 3.1 run `dotnet ef migrations has-pending-model-changes --project api/src/Modules/Inquiries/Wallow.Inquiries --context InquiriesDbContext`. Use the repository migration worker against disposable baseline and empty databases. Adapt project and context names for later modules. |
 | Delivery | Run `./scripts/run-tests.sh notifications`, `./scripts/run-tests.sh api integration` and `./scripts/run-tests.sh integration`. Exercise the restart and fault cases in a host using release-equivalent durability. Compare both development AsyncAPI endpoints and inspect actual durable effects. |
-| Branding, ApiKeys, Storage, Notifications | Run the named module with `./scripts/run-tests.sh branding`, `./scripts/run-tests.sh apikeys`, `./scripts/run-tests.sh storage` or `./scripts/run-tests.sh notifications` and the full integration tier. Include the relevant browser or API journey. |
+| Branding, Storage, Notifications | Run the named module with `./scripts/run-tests.sh branding`, `./scripts/run-tests.sh storage` or `./scripts/run-tests.sh notifications` and the full integration tier. Include the relevant browser or API journey. |
+| Key access | On the merged branch, use Identity and API integration suites. Confirm discovery of the moved management, middleware, tenant, cache and revocation tests. Run `./scripts/run-tests.sh apikeys` only for a pre-merge comparison if that test target still exists. Compare both authorization and migration results. |
 | Identity | Run `./scripts/run-tests.sh identity` and `./scripts/run-tests.sh api/tests/Modules/Identity/Wallow.Identity.IntegrationTests integration`. Repeat issuer, audience, login, token, MFA, consent, revocation, membership and tenant tests against the host. |
 | Docs | Run `./scripts/docs-serve.sh --build-only` then `pnpm --filter @bc-solutions-coder/testing test:docfx`. Confirm the generated API pages still include intended public types and exclude implementation details. |
 | Release | Run a clean build, `dotnet format api/Wallow.slnx --verify-no-changes`, `./scripts/run-tests.sh all` and `pnpm check`. Repeat affected HTTP, delivery, database, navigation and Docs checks. Include a rollback rehearsal and review the release evidence. |
