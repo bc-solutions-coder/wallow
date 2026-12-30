@@ -24,6 +24,11 @@ All paths are relative to `/v1/inquiries`. Authentication and the active tenant 
 
 [Inquiry.TransitionTo](Wallow.Inquiries/Domain/Entities/Inquiry.cs) owns the sequence
 New → Reviewed → Contacted → Closed. Repeated, skipped and backward transitions fail.
+Before committing a status change, the handler locks the tenant’s inquiry row and checks that
+the stored status still matches the one used for the transition. This check runs inside the
+outbox transaction on each database retry. A competing change that has already advanced the
+status causes the same 422 as a repeated transition and publishes no second fact.
+
 The validator handles request shape. A handler that needs another operation's business rule calls the domain method.
 
 Use [GetInquiries](Wallow.Inquiries/Features/GetInquiries/GetInquiriesHandler.cs) for a read.

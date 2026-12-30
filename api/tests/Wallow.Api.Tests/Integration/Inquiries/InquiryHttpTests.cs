@@ -1,10 +1,15 @@
+using System.Data.Common;
 using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Wallow.Inquiries.Api.Contracts;
 using Wallow.Inquiries.Domain.Errors;
+using Wallow.Inquiries.Infrastructure.Persistence;
 using Wallow.Notifications.Infrastructure.Persistence;
 using Wallow.Shared.Contracts.Inquiries.Events;
 using Wallow.Tests.Common.Factories;
@@ -92,6 +97,99 @@ public sealed partial class InquiryHttpTests(WallowApiFactory factory)
         using HttpResponseMessage repeat = await client.PatchAsJsonAsync(path, change, ct);
         repeat.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         (await repeat.Content.ReadAsStringAsync(ct)).Should().Contain(InquiriesErrors.InvalidStatusTransition.Code);
+    }
+
+    [Theory]
+    [InlineData("Reviewed", false)]
+    [InlineData("Reviewed", true)]
+    [InlineData("Contacted", false)]
+    [InlineData("Contacted", true)]
+    public async Task CompetingStatusChangesPublishOnlyTheCommittedTransition(string competingStatus, bool transientFailure)
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        StatusRace race = new(transientFailure);
+        await using WebApplicationFactory<Program> host = factory.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services => services.ConfigureDbContext<InquiriesDbContext>(
+                options => options.AddInterceptors(race), ServiceLifetime.Singleton)));
+        Guid user = Guid.NewGuid();
+        using HttpClient client = Client(Guid.NewGuid(), user, "admin", host);
+        Guid id = await SubmitAsync(client, user, ct);
+        race.InquiryId = id;
+
+        async Task<(HttpStatusCode Status, string Body)> ChangeAsync(string status)
+        {
+            using HttpResponseMessage response = await client.PatchAsJsonAsync(
+                $"{Root}/{id}/status", new UpdateInquiryStatusRequest(status), ct);
+            return (response.StatusCode, await response.Content.ReadAsStringAsync(ct));
+        }
+
+        (HttpStatusCode Status, string Body)[] responses = [];
+        ITrackedSession session = await host.Services.TrackActivity()
+            .Timeout(TimeSpan.FromSeconds(60))
+            .DoNotAssertOnExceptionsDetected() // The rejected transition raises a business rule exception.
+            .ExecuteAndWaitAsync(async Task (IMessageContext _) =>
+            {
+                responses = await Task.WhenAll(ChangeAsync("Reviewed"), ChangeAsync(competingStatus));
+            });
+
+        race.BothRead.Should().BeTrue();
+        race.FailureInjected.Should().Be(transientFailure);
+        InquiryResponse? stored = await client.GetFromJsonAsync<InquiryResponse>($"{Root}/{id}", ct);
+        stored!.Status.Should().Be("Reviewed");
+        EnvelopeRecord[] deliveries = session.MessageSucceeded.RecordsInOrder()
+            .Where(record => record.Message is InquiryStatusChangedEvent change && change.InquiryId == id)
+            .ToArray();
+        TestContext.Current.TestOutputHelper?.WriteLine(
+            $"Stored {stored.Status}, HTTP {responses[0].Status}/{responses[1].Status}, deliveries " +
+            string.Join(", ", deliveries.Select(d => $"{((InquiryStatusChangedEvent)d.Message!).EventId} to {d.Envelope!.Destination}")));
+        responses.Select(response => response.Status).Should().BeEquivalentTo([HttpStatusCode.OK, HttpStatusCode.UnprocessableEntity]);
+        responses.Single(response => response.Status == HttpStatusCode.UnprocessableEntity).Body.Should()
+            .Contain(InquiriesErrors.InvalidStatusTransition.Code);
+        deliveries.Select(record => record.Envelope!.Destination).Should().HaveCount(2).And.OnlyHaveUniqueItems();
+        InquiryStatusChangedEvent[] facts = deliveries.Select(record => (InquiryStatusChangedEvent)record.Message!).ToArray();
+        facts.Select(fact => fact.EventId).Distinct().Should().ContainSingle();
+        facts.Should().OnlyContain(fact => fact.OldStatus == "New" && fact.NewStatus == "Reviewed");
+    }
+
+    private sealed class StatusRace(bool transientFailure) : DbCommandInterceptor
+    {
+        private readonly TaskCompletionSource _bothRead = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _reads;
+        private int _failures;
+
+        public Guid InquiryId { get; set; }
+        public bool BothRead => _bothRead.Task.IsCompletedSuccessfully;
+        public bool FailureInjected => _failures > 0;
+
+        public override async ValueTask<DbDataReader> ReaderExecutedAsync(
+            DbCommand command, CommandExecutedEventData eventData, DbDataReader result, CancellationToken cancellationToken = default)
+        {
+            if (InquiryId != Guid.Empty && eventData.CommandSource == CommandSource.LinqQuery &&
+                command.Parameters.Cast<DbParameter>().Any(parameter => parameter.Value is Guid id && id == InquiryId))
+            {
+                // Neither handler may act until both PostgreSQL readers have observed New.
+                if (Interlocked.Increment(ref _reads) == 2)
+                {
+                    _bothRead.TrySetResult();
+                }
+
+                await _bothRead.Task.WaitAsync(TimeSpan.FromSeconds(30), cancellationToken);
+            }
+
+            return result;
+        }
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+        {
+            if (transientFailure && _bothRead.Task.IsCompleted && eventData.CommandSource == CommandSource.SaveChanges &&
+                Interlocked.CompareExchange(ref _failures, 1, 0) == 0)
+            {
+                throw new PostgresException("Simulated serialization failure", "ERROR", "ERROR", PostgresErrorCodes.SerializationFailure);
+            }
+
+            return new(result);
+        }
     }
 
     [Fact]
@@ -183,9 +281,9 @@ public sealed partial class InquiryHttpTests(WallowApiFactory factory)
         return row.GetProperty("id").GetGuid();
     }
 
-    private HttpClient Client(Guid tenantId, Guid userId, string role)
+    private HttpClient Client(Guid tenantId, Guid userId, string role, WebApplicationFactory<Program>? host = null)
     {
-        HttpClient client = factory.CreateClient();
+        HttpClient client = (host ?? factory).CreateClient();
         client.DefaultRequestHeaders.Add("Authorization", "Bearer test-token");
         client.DefaultRequestHeaders.Add("X-Test-User-Id", userId.ToString());
         client.DefaultRequestHeaders.Add("X-Test-Tenant-Id", tenantId.ToString());

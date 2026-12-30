@@ -17,7 +17,8 @@ internal static class InquiryEventWriter
         IDbContextOutbox outbox,
         AggregateRoot<TId> aggregate,
         TEvent message,
-        CancellationToken ct)
+        CancellationToken ct,
+        Func<CancellationToken, Task>? beforeSave = null)
         where TId : struct, IStronglyTypedId<TId>
         where TEvent : IntegrationEvent
     {
@@ -33,6 +34,11 @@ internal static class InquiryEventWriter
         await db.Database.CreateExecutionStrategy().ExecuteAsync(ct, async token =>
         {
             await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(token);
+            if (beforeSave is not null)
+            {
+                await beforeSave(token);
+            }
+
             await db.SaveChangesAsync(acceptAllChangesOnSuccess: false, token);
             DeliveryOptions options = new DeliveryOptions().WithHeader("X-Tenant-Id", tenant.Value.ToString());
             await outbox.PublishAsync(message, options);
