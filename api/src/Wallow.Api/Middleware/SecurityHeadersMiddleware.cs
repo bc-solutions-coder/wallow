@@ -58,7 +58,7 @@ internal sealed class SecurityHeadersMiddleware(RequestDelegate next, IWebHostEn
         // The logout notification page uses an inline redirect script.
         if (path.HasValue && path.StartsWithSegments("/connect"))
         {
-            const string Policy = "default-src 'self'; " +
+            const string policy = "default-src 'self'; " +
                    "script-src 'self' 'unsafe-inline'; " +
                    "style-src 'self' 'unsafe-inline'";
 
@@ -75,11 +75,11 @@ internal sealed class SecurityHeadersMiddleware(RequestDelegate next, IWebHostEn
                     .ToArray();
                 if (origins.Length != 0)
                 {
-                    return Policy + "; frame-src " + string.Join(' ', origins);
+                    return policy + "; frame-src " + string.Join(' ', origins);
                 }
             }
 
-            return Policy;
+            return policy;
         }
 
         return "default-src 'self'; " +
