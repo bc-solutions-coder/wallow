@@ -40,10 +40,6 @@ internal static class LegacyIdentityActions
         "MfaController.GetStatus",
         "MfaController.IssueEnrollmentToken",
         "MfaController.RegenerateBackupCodes",
-        "OrganizationClientsController.DisableObservability",
-        "OrganizationClientsController.EnableObservability",
-        "OrganizationClientsController.RevokeObservability",
-        "OrganizationClientsController.RotateObservability",
         "SessionController.ListSessions",
         "SessionController.RevokeSession",
     };

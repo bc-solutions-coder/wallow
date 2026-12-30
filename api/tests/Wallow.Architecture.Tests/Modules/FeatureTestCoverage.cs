@@ -76,6 +76,14 @@ internal static class FeatureTestCoverage
                 ("Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/ClientPlatformSuspensionTests.cs", "PlatformSuspension_RequiresAGlobalAdmin_AReason_AndRefusesARepeat"),
             ["OrganizationClientsController.LiftPlatformSuspension"] =
                 ("Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/ClientPlatformSuspensionTests.cs", "PlatformSuspension_RefusesTheClientEverywhere_AndTheOrganizationCannotLiftIt"),
+            ["OrganizationClientsController.EnableObservability"] =
+                ("Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/TelemetryLifecycleTests.cs", "RevokeWithoutGateway_RemainsPending_AndDeletionRetainsTombstone"),
+            ["OrganizationClientsController.RevokeObservability"] =
+                ("Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/TelemetryLifecycleTests.cs", "RevokeWithoutGateway_RemainsPending_AndDeletionRetainsTombstone"),
+            ["OrganizationClientsController.RotateObservability"] =
+                ("Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/TelemetryLifecycleTests.cs", "Lifecycle_RefusesMembersAndOtherOrganizations"),
+            ["OrganizationClientsController.DisableObservability"] =
+                ("Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/TelemetryLifecycleTests.cs", "Lifecycle_RefusesMembersAndOtherOrganizations"),
         };
 
     public static bool HasTest(string module, string feature, string action)
