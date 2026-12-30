@@ -31,11 +31,11 @@ For repository validation, Turbo caching and publishing, see
 
 ## Trademark and Attribution
 
-Review [NOTICE](https://github.com/bc-solutions-coder/wallow/blob/main/NOTICE) and
-[LICENSE](https://github.com/bc-solutions-coder/wallow/blob/main/LICENSE) before distribution.
-Preserve notices and clarify any inconsistent terms with the maintainers.
-Using the Wallow name to identify a derivative product requires written permission
-from BC Solutions Ltd.
+Wallow uses the [MIT License](https://github.com/bc-solutions-coder/wallow/blob/main/LICENSE).
+Include the copyright and permission notices in all copies or substantial portions
+of the software. Under [NOTICE](https://github.com/bc-solutions-coder/wallow/blob/main/NOTICE),
+using the Wallow name to identify a derivative product requires prior written
+permission from BC Solutions Ltd.
 
 ## Approach A (Recommended): Keep Namespaces, Customize via Config
 

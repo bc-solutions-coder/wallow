@@ -142,4 +142,4 @@ If you have questions about contributing, open a [Discussion](https://github.com
 
 ## License
 
-By contributing to Wallow, you agree that your contributions will be licensed under the [Apache License 2.0](LICENSE).
+By contributing to Wallow, you agree that your contributions will be licensed under the [MIT License](LICENSE).

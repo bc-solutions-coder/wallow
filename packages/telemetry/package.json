@@ -2,7 +2,7 @@
   "name": "@bc-solutions-coder/telemetry",
   "version": "0.2.0",
   "description": "Optional Wallow application logs and request telemetry",
-  "license": "Apache-2.0",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/bc-solutions-coder/wallow.git",
