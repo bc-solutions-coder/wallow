@@ -84,6 +84,10 @@ internal static class FeatureTestCoverage
                 ("Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/TelemetryLifecycleTests.cs", "Lifecycle_RefusesMembersAndOtherOrganizations"),
             ["OrganizationClientsController.DisableObservability"] =
                 ("Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/TelemetryLifecycleTests.cs", "Lifecycle_RefusesMembersAndOtherOrganizations"),
+            ["MeAuthorizationsController.ListConnectedApplications"] =
+                ("Modules/Identity/Wallow.Identity.IntegrationTests/OAuth2/ConnectedApplicationTests.cs", "List_NamesTheConsentedApplicationWithItsScopes"),
+            ["MeAuthorizationsController.WithdrawConsent"] =
+                ("Modules/Identity/Wallow.Identity.IntegrationTests/OAuth2/ConnectedApplicationTests.cs", "Withdraw_KillsRefreshAndBearerAccess_AndEmptiesTheList"),
         };
 
     public static bool HasTest(string module, string feature, string action)
