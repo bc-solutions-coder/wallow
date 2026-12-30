@@ -1,4 +1,5 @@
 import { trace } from "@opentelemetry/api";
+import { RandomIdGenerator } from "@opentelemetry/sdk-trace";
 import { afterEach, expect, test, vi } from "vitest";
 import { readTelemetryConfig } from "./configuration.js";
 import { receiveOtlp, mountedHeaders } from "./otlp-receiver.test-support.js";
@@ -180,10 +181,11 @@ test("only registered hosts expose a relay, with the validated public origin and
     expect(rejected.status).toBe(403);
     const result = { response: new Response(null, { status: 201 }), extra: true };
     expect(await host.run(request, "/work", async () => result)).toBe(result);
-    const id = "0123456789abcdef0123456789abcdef";
+    const ids = new RandomIdGenerator();
+    const id = ids.generateTraceId();
     const target = "/api/v1/inquiries";
     const call = async (method: string, route: string, origin: string) => {
-      const headers = { traceparent: `00-${id}-0123456789abcdef-01`, origin };
+      const headers = { traceparent: `00-${id}-${ids.generateSpanId()}-01`, origin };
       const input = new Request(`http://private${route}`, { method, headers });
       const output = await host.run(input, route, async () => ({
         response: new Response(),

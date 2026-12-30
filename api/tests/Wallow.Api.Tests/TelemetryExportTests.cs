@@ -25,7 +25,6 @@ public sealed class ExportCollection;
 [Collection(nameof(TelemetryExportTests))]
 public sealed class TelemetryExportTests
 {
-    private const string Parent = "00-0123456789abcdef0123456789abcdef-0123456789abcdef-";
     private static readonly Action<ILogger, int, string, Exception?> _work = LoggerMessage.Define<int, string>(
         LogLevel.Information, new EventId(101, "work.started"), "Attempt {Attempt} with {PrivateMessage}");
     private static readonly Action<ILogger, Exception?> _failed = LoggerMessage.Define(
@@ -88,14 +87,17 @@ public sealed class TelemetryExportTests
             response.EnsureSuccessStatusCode();
             return await response.Content.ReadAsStringAsync(token);
         }
+        string traceId = ActivityTraceId.CreateRandom().ToHexString();
+        string traceParent = $"00-{traceId}-{ActivitySpanId.CreateRandom()}-{flags}";
+        string invalidTraceId = default(ActivityTraceId).ToHexString();
         string[] results = await Task.WhenAll(
-            SendAsync("/v1/inquiries", Parent + flags),
-            SendAsync("/v1/other", Parent + flags),
-            SendAsync("/v1/inquiries", "00-00000000000000000000000000000000-0000000000000000-01"));
+            SendAsync("/v1/inquiries", traceParent),
+            SendAsync("/v1/other", traceParent),
+            SendAsync("/v1/inquiries", $"00-{invalidTraceId}-{default(ActivitySpanId)}-01"));
         bool expected = trusted ? flags == "01" : ratio == "1";
-        results[0].Should().Be($"0123456789abcdef0123456789abcdef-{expected}");
-        results[1].StartsWith("0123456789abcdef0123456789abcdef", StringComparison.Ordinal).Should().Be(trusted);
-        results[2].Should().NotStartWith("00000000000000000000000000000000").And.EndWith($"-{ratio == "1"}");
+        results[0].Should().Be($"{traceId}-{expected}");
+        results[1].StartsWith(traceId, StringComparison.Ordinal).Should().Be(trusted);
+        results[2].Should().NotStartWith(invalidTraceId).And.EndWith($"-{ratio == "1"}");
     }
 
     [Fact]
@@ -254,7 +256,8 @@ public sealed class TelemetryExportTests
             if (reply == "throttle")
             {
                 OtlpTestReceiver.Receipt[] receipts = receiver.Posts.Where(p => p.Path == "/v1/" + signal.Signal).ToArray();
-                (receipts[1].At - receipts[0].At).Should().BeGreaterThanOrEqualTo(TimeSpan.FromSeconds(1));
+                Stopwatch.GetElapsedTime(receipts[0].Timestamp, receipts[1].Timestamp)
+                    .Should().BeGreaterThanOrEqualTo(TimeSpan.FromSeconds(OtlpTestReceiver.Trial.RetryAfterSeconds));
             }
         }
     }

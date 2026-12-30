@@ -331,7 +331,16 @@ internal sealed class AcknowledgementHandler(SignalBudget budget, IReadOnlyDicti
                     outcome = Outcome.Expired;
                     return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
                 }
-                await Task.Delay(delay > TimeSpan.Zero ? delay : TimeSpan.FromMilliseconds(1), token).ConfigureAwait(false);
+                // Timers can wake early. Retry-After is a minimum even on the last millisecond.
+                long waitStarted = Stopwatch.GetTimestamp();
+                TimeSpan remaining = delay;
+                do
+                {
+                    int milliseconds = (int)Math.Max(1, Math.Ceiling(remaining.TotalMilliseconds));
+                    await Task.Delay(milliseconds, token).ConfigureAwait(false);
+                    remaining = delay - Stopwatch.GetElapsedTime(waitStarted);
+                }
+                while (remaining > TimeSpan.Zero);
             }
         }
         finally { budget.Complete(count, outcome, rejected, warning); }

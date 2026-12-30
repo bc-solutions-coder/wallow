@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using System.Threading.Channels;
@@ -71,7 +72,7 @@ internal sealed class OtlpTestReceiver : IAsyncDisposable
         };
         _received.Enqueue(new(request.Path, request.ContentType, request.Headers.ContentEncoding.ToString(),
             request.Headers["X-Trial-Instance"].ToString(), request.Headers.Authorization == "Bearer test.credential",
-            payload.Length, DateTimeOffset.UtcNow, body));
+            payload.Length, Stopwatch.GetTimestamp(), body));
         if (signal == "metrics") { _metrics.TrySetResult(); }
         if (_reply == "stall")
         {
@@ -116,7 +117,7 @@ internal sealed class OtlpTestReceiver : IAsyncDisposable
     }
 
     internal sealed record Receipt(string Path, string? ContentType, string Encoding, string Instance,
-        bool HasTestCredential, int Bytes, DateTimeOffset At, object Body);
+        bool HasTestCredential, int Bytes, long Timestamp, object Body);
 
     internal sealed record TrialCases(string Service, string[] Instances, string Scope, int Requests, double DurationSeconds,
         string Job, string Parent, int Attempt, int TimeoutMs, int GatewayBytes, int OversizedRecords, JsonElement Partial, int RetryAfterSeconds);
