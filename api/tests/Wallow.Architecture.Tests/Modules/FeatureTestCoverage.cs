@@ -56,6 +56,26 @@ internal static class FeatureTestCoverage
                 ("Modules/Identity/Wallow.Identity.IntegrationTests/Organizations/OrganizationPlatformSuspensionTests.cs", "PlatformSuspension_RequiresAGlobalAdmin_AReason_AndRefusesARepeat"),
             ["OrganizationsController.Reactivate"] =
                 ("Modules/Identity/Wallow.Identity.IntegrationTests/Organizations/OrganizationArchiveRevocationTests.cs", "Reactivate_RestoresOnlyClientsTheOrganizationDidNotSuspendItself"),
+            ["OrganizationClientsController.Delete"] =
+                ("Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/ClientLifecycleTests.cs", "Delete_EndsEveryCredential_RemovesBranding_AndAFreshRegistrationStartsClean"),
+            ["OrganizationClientsController.Suspend"] =
+                ("Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/ClientLifecycleTests.cs", "Suspend_EndsEveryCredential_AndReinstate_RestoresLoginWithoutAskingConsentAgain"),
+            ["OrganizationClientsController.Reinstate"] =
+                ("Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/ClientLifecycleTests.cs", "Suspend_EndsEveryCredential_AndReinstate_RestoresLoginWithoutAskingConsentAgain"),
+            ["OrganizationClientsController.Register"] =
+                ("Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/ApplicationRegistrationTests.cs", "Register_RefusesAnIncompleteOrUnsafeRequest"),
+            ["OrganizationClientsController.RotateSecret"] =
+                ("Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/ClientSecretRotationTests.cs", "Rotate_RevealsANewSecretOnce_AndTheOldOneStopsWorkingImmediately"),
+            ["OrganizationClientsController.GetById"] =
+                ("Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/ApplicationRegistrationTests.cs", "Ledger_ListsGetsPatchesAndDeletes_WithoutEverRevealingTheSecretAgain"),
+            ["OrganizationClientsController.List"] =
+                ("Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/ApplicationRegistrationTests.cs", "Ledger_ListsGetsPatchesAndDeletes_WithoutEverRevealingTheSecretAgain"),
+            ["OrganizationClientsController.Update"] =
+                ("Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/ApplicationRegistrationTests.cs", "Ledger_ListsGetsPatchesAndDeletes_WithoutEverRevealingTheSecretAgain"),
+            ["OrganizationClientsController.PlacePlatformSuspension"] =
+                ("Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/ClientPlatformSuspensionTests.cs", "PlatformSuspension_RequiresAGlobalAdmin_AReason_AndRefusesARepeat"),
+            ["OrganizationClientsController.LiftPlatformSuspension"] =
+                ("Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/ClientPlatformSuspensionTests.cs", "PlatformSuspension_RefusesTheClientEverywhere_AndTheOrganizationCannotLiftIt"),
         };
 
     public static bool HasTest(string module, string feature, string action)
