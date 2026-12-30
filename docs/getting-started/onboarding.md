@@ -6,8 +6,17 @@ If you're creating a product from Wallow, see the [fork guide](fork-guide.md).
 
 ## Follow a request
 
-Start with the signed-in user's notification history. Open the browser's network
-panel, inspect a notifications request and follow it across these boundaries.
+Trace the notification history API from the repository root. These
+[offline lookups](https://github.com/bc-solutions-coder/wallow/blob/main/.agents/skills/wallow-navigate/SKILL.md)
+need Python 3.10+ and Git. They work even if a screen doesn't call the endpoint.
+
+```bash
+scripts/wallow-navigate.py http 'GET /v1/notifications'
+scripts/wallow-navigate.py message GetUserNotificationsQuery
+```
+
+The first lookup connects the SDK operation to the controller. The second locates
+the query handler and its tests.
 
 1. **Web and Auth.** Auth handles sign-in. Web's [backend for frontend](../integrations/bff-pattern.md)
    keeps the tokens on the server and forwards API requests. See
@@ -25,7 +34,8 @@ panel, inspect a notifications request and follow it across these boundaries.
 
 ## Compare an event
 
-For a second example, open
+Run `scripts/wallow-navigate.py message InquirySubmittedEvent` to locate the
+publisher and consumers. Open
 [InquirySubmittedNotificationHandler](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Notifications/Wallow.Notifications.Application/EventHandlers/InquirySubmittedNotificationHandler.cs).
 Inquiries publishes a shared event. Notifications turns its fields into an email
 and calls its delivery service. Each module owns its persistence. See
