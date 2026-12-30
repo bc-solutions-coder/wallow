@@ -8,7 +8,7 @@ This plan covers the eleven findings from the review of [9d6e807](https://github
 
 ## Delivery map
 
-**Start with steps 1 and 2.** They establish reproducible tests and fix misleading dashboards immediately. Steps 3 and 4 establish the shared contract. Build both runtime changes in step 5 against those fixtures. Land the HTTP metric change, consumers and dependent dashboard together. Wallow is pre-release, so remove superseded paths in the same change. Keep each merged revision runnable.
+**Start with steps 1 and 2.** They establish reproducible tests and fix misleading dashboards immediately. Steps 3 and 4 establish the shared contract. Build both runtime changes in step 5 against those fixtures. Land the HTTP metric change, consumers and dependent dashboard together. Remove each superseded path with the change that migrates its last caller. Keep each merged revision runnable.
 
 | Step | Deliverable | Depends on | Primary area |
 |---|---|---|---|
@@ -22,7 +22,32 @@ This plan covers the eleven findings from the review of [9d6e807](https://github
 | 8 | Capacity, outages and recovery | 6, 7 | Operations |
 | 9 | Fork guide, examples and release checks | 6, 7, 8 | Developer experience |
 
-Draft the examples in step 3 and run them throughout. Step 9 publishes verified instructions. Steps 6 and 7 can proceed independently. MCP and CLI work, customer access to Grafana and horizontal scaling of the SQLite gateway are outside this plan.
+Draft the examples in step 3 and run them throughout. Step 9 publishes verified instructions. Steps 6 and 7 can proceed independently. Customer access to Grafana and horizontal scaling of the SQLite gateway remain out of scope.
+
+### How to use this plan
+
+The nine steps group the engineering requirements. The twelve change sets below define the recommended **merge order**. Each change set has a proposed owner, prerequisites, a list of files and an acceptance check in the [repository change list](#repository-change-list). The [sign-off table](#finding-by-finding-sign-off) maps the work back to the original review.
+
+**First milestone** — C01 and C02 make the current pipeline measurable and fix existing dashboards. **Second milestone** — C03 through C07 deliver the SDKs and a single Compose command for a fresh fork or an existing collector. **Third milestone** — C08 through C12 prove the full journey, capacity, recovery and release experience. Avoid a single repository-wide merge.
+
+| Change | Deliverable | Requires | Plan steps |
+|---|---|---|---|
+| [C01](#c01-capture-baseline-and-sdk-evidence) | Capture baseline and SDK evidence | None | 1 |
+| [C02](#c02-correct-dashboard-queries) | Correct dashboard queries | C01 | 2 |
+| [C03](#c03-define-configuration-and-privacy) | Define configuration and privacy | C01 | 3 |
+| [C04](#c04-prove-the-gateway-contract) | Prove the gateway contract | C01, C03 | 4 |
+| [C05](#c05-move-both-servers-to-the-sdks) | Move both servers to the SDKs | C02, C03, C04 | 4, 5 |
+| [C06](#c06-connect-web-auth-and-browser-telemetry) | Connect web, auth and browser telemetry | C05 | 6 |
+| [C07](#c07-ship-the-three-docker-deployment-modes) | Ship the three Docker deployment modes | C05, C06 | 3, 5, 6 |
+| [C08](#c08-instrument-the-inquiry-and-worker-journey) | Instrument the inquiry and worker journey | C05, C06 | 6 |
+| [C09](#c09-protect-identity-and-measure-pipeline-health) | Protect identity and measure pipeline health | C04, C05 | 7 |
+| [C10](#c10-measure-capacity-and-recovery) | Measure capacity and recovery | C07, C08, C09 | 8 |
+| [C11](#c11-publish-the-fork-workflow) | Publish the fork workflow | C08, C09, C10 | 9 |
+| [C12](#c12-enforce-the-release-checks) | Enforce the release checks | C10, C11 | 9 |
+
+Treat C05 as the coordinated signal change. Prepare the .NET and Node implementations as independently reviewable commits using the same fixtures, then merge with the updated histogram consumers. C06 migrates the two apps before retiring the private logger transport. C07 changes the packaged deployment only when those images support the common protocol. During C05 and C06 verify the protocols explicitly. In particular, remove the legacy Aspire `http/json` value from Node at the same time as the new JS SDK is enabled. The C09 operations work can proceed while C06–C08 are underway. Put the tests for each change in that change itself. C12 makes those tests repeatable in CI.
+
+Keep this upgrade within the observability boundary. No database migrations, OIDC contract changes, new registration permissions, regenerated OpenAPI client, replacement ingress or new MCP server are planned. Existing operator controls and the separate storage deployment stay independent. The bundled image is for evaluation. Prefer an existing central collector for a durable deployment.
 
 ## What belongs where
 
@@ -65,7 +90,7 @@ Use a single resolver per runtime. Infer the destination from complete settings 
 | Mode | Inputs | Expected behavior |
 |---|---|---|
 | Disabled | No destination, or explicit SDK disablement | No OTLP traffic, export timers or crash hooks. Keep local application logging. |
-| Direct | `OTEL_EXPORTER_OTLP_ENDPOINT`, protocol, service name and resource attributes | All three server signals go to the configured collector. Local recipe uses HTTP/protobuf on 4318. Preserve explicitly configured .NET gRPC on 4317. |
+| Direct | `OTEL_EXPORTER_OTLP_ENDPOINT`, protocol, service name and resource attributes | Send all three server signals by default. Honor explicit signal selection for a logs-only collector. Local recipe uses HTTP/protobuf on 4318. Preserve explicitly configured .NET gRPC on 4317. |
 | Aspire | SDK settings supplied by the AppHost | Honor its endpoint, protocol, resource and auth settings. Give the two JS hosts an explicit reachable destination. Document which UI receives each service. |
 | Registered | Node `WALLOW_TELEMETRY_{ENDPOINT,CREDENTIAL,ENVIRONMENT,RELEASE}` or .NET `Telemetry__Export__{Endpoint,Credential,Environment,Release}` | All three server signals use the authenticated gateway. The browser has only a relay path. Full root capture by default. |
 
@@ -91,6 +116,43 @@ A Grafana dashboard URL cannot receive OTLP. Document the required protocol, sup
 - [ ] Use a functioning readiness probe for the pinned Alloy image. Its current production check uses unavailable `wget` and `/ready` returns HTML. Test `/-/ready` from inside the container, verify Grafana rejects anonymous access and check data retrieval independently of process health. Include internal Compose names in proxy exclusions where needed.
 
 A disposable check at `9d6e807` with a temporary bundled override verified both services healthy, four Wallow dashboards provisioned, HTTP 401 for anonymous dashboard search and a synthetic log, trace and metric queried through Grafana. An external override rendered without local observability services. The complete app, authenticated central destination and live switch remain acceptance tests.
+
+### Proposed operator workflow for C07
+
+Choose the stack in `docker/.env.production`, after the normal domain, image tag and secret setup. These keys and commands describe the target release. At the reviewed revision, `WALLOW_OBSERVABILITY=true` only enables the bundled profile. The review used temporary overrides with .NET gRPC and Node HTTP/JSON. The planned files replace those prototypes after both SDK integrations support OTLP/HTTP protobuf.
+
+```dotenv
+# Proposed template. Set the mode first and leave the derived lines in place.
+OBSERVABILITY_MODE=disabled
+COMPOSE_PATH_SEPARATOR=:
+COMPOSE_FILE=docker-compose.production.yml:compose.${OBSERVABILITY_MODE}.yml
+```
+
+| Set OBSERVABILITY_MODE to | Also configure | Expected services and evidence |
+|---|---|---|
+| `bundled` | Unique `GF_ADMIN_PASSWORD` from the existing generator | Adds only Alloy and LGTM. Sign in on loopback port 3001 and check the four Wallow dashboards. |
+| `centralized` | `OTEL_EXPORTER_OTLP_ENDPOINT=https://collector.example.org:4318` and the operator's required authentication | Same app images, one existing OTLP/HTTP protobuf destination, no bundled containers. Query the remote stores using the operator's existing UI. |
+| `disabled` | No remote settings | No OTLP requests, no local stack, application console logging continues. |
+
+After preparing the production environment, run this from the repository root for the Caddy example. Replace `direct` with `pangolin` for the tunnel or omit the edge profile for a host proxy.
+
+```sh
+cd docker
+docker compose --env-file .env.production --profile direct config --quiet
+docker compose --env-file .env.production --profile direct up -d --no-build
+```
+
+The selector uses native Compose file merging. An explicit `-f docker-compose.production.yml` alone would bypass it. Keep the existing `./wallow` helper on the same selection by validating the mode against a closed list and passing the exact base and selected override with `-f` after its initial base-only settings read. Preserve its environment isolation. Update every lifecycle command, including backup, status and rollback. Retire the old boolean and profile together. Reject a stale boolean with a migration hint. Map true to bundled and false to disabled when editing the environment.
+
+**Validation already performed** — With temporary configuration and Compose 2.40.3, all nine combinations of the three modes and Caddy, Pangolin or external ingress rendered with the expected services, protocols and endpoints. Unknown mode and missing central endpoint failed for all three ingress choices. This confirms the selection mechanism only. It does not verify a released archive, the full application, live host routing, TLS credentials or a live central switch.
+
+**Credentials and interoperability** — Define one documented runtime contract for server-only headers and CA trust. Use a proposed Wallow input `WALLOW_OTLP_HEADERS_FILE` for a bounded JSON map of header names to string values. Reject invalid names, newlines and conflicting inline headers. Allow only the expected destination to receive them. For private collectors, mount a read-only secret per service and pass its file path to the resolver. Pass validated headers through official exporter options. Exclude secrets from builds, rendered evidence and logs. Test a collector requiring authentication and a wrong credential. For a vendor that only accepts a different protocol, point the three apps at a trusted collector that translates it. Keep remote storage and dashboard management outside Wallow.
+
+**Existing logs-only system** — If it accepts OTLP logs, use the centralized override and its base URL. For this direct mode only, pass `OTEL_LOGS_EXPORTER=otlp`, `OTEL_TRACES_EXPORTER=none` and `OTEL_METRICS_EXPORTER=none` to each server. Default all three to `otlp` in the absence of overrides. Apply these settings explicitly in both host integrations because SDK environment support varies. Test that the receiver sees only `/v1/logs`, each event arrives once in a successful run and disabled signals appear as unconfigured in health checks. If the service cannot ingest OTLP, route through the organization's collector with its supported output or use existing collection of structured console logs with direct export disabled. If traces and metrics are required elsewhere, use one upstream collector with a pipeline for each signal. Avoid exporting the same logs twice.
+
+**Registered apps** — Registration is a separate way to authorize an individual app. A registered consumer uses the one-time gateway block with the same-origin relay. Do not share a bearer across registrations or send the management secret from a producer. A central installation can itself be the independent Wallow project. For server-only OTLP to that gateway, set the central base URL and provision the correct bearer, environment and release headers separately for each service. For a full registered integration including Faro, use the registered host configuration and omit standard exporter settings for that service. Test these paths independently. Keep working registrations operational when the Wallow application is stopped.
+
+**Switch and reverse** — Save a protected copy of the previous environment, override and image tag. Validate the next destination with a synthetic non-sensitive probe before changing live routing. Reapply only the three app services for a same-tag switch when their dependencies are ready. Start the bundled pair first if selected. Verify a fresh marker in the intended stores and no new copy at the old destination after in-flight work drains. Stop the old project-owned Alloy and LGTM services explicitly using their previous file selection. Avoid orphan removal and volume deletion. The helper rejects a same-version update, so document the direct Compose path for a mode-only change. On failure restore the previous settings, reapply and repeat the probe. History stays at its original destination. Treat app recreation as a possible interruption.
 
 ### Trace decisions and privacy
 
@@ -156,13 +218,15 @@ Build the following changes as separately reviewable commits with a single coord
 
 ## 6. Ship a reference journey in Wallow itself
 
-- [ ] Start with `apps/wallow-web/src/features/inquiries/components/CreateInquiryForm.tsx`. Instrument the existing client transport and `apps/wallow-web/src/app/lib/bff.server.ts`. Pass through the original request so the proxy retains peer address and streaming semantics. Add an optional injected outbound transport to `packages/sdk/src/server/bff-server.ts` and `proxy.ts`. Keep the SDK usable with no telemetry package. Preserve login, session refresh, retries, redirects and CSRF behavior.
+- [ ] Start with `apps/wallow-web/src/features/inquiries/components/CreateInquiryForm.tsx`. Instrument the existing client transport and `apps/wallow-web/src/app/lib/bff.server.ts`. Pass through the original request so the proxy retains peer address and streaming semantics. Reuse the existing fetch option in the browser SDK. Add an optional outbound transport to `packages/sdk/src/server/bff-server.ts`, `proxy.ts` and `passthrough.ts`. Keep the SDK usable with no telemetry package. Preserve login, session refresh, retries, redirects and CSRF behavior.
 - [ ] Wire `apps/wallow-auth/src/shared/lib/api-passthrough.server.ts` and each app's log ingest into the same server policy. Keep the existing local browser logger path where no Faro receiver exists. For registered apps use `createBrowserRelay` with the host's validated session and one browser transport. Exclude telemetry routes from instrumentation. Avoid double capture between the legacy logger and Faro.
 - [ ] Keep Faro's bounded browser queue and second sanitization at the relay. Enforce 48 KiB per batch, 256 KiB buffered, 8 KiB per event, 32 attributes and 1 KiB ordinary values. Preserve the existing owned-origin and `redirect: "error"` rule. Test default-follow requests without trace headers and controlled first-party requests with correlation. Verify browser 4xx classification, idle export, private source-map lookup and context reset.
 - [ ] Follow `SubmitInquiryHandler` through the actual database operation, `InquirySubmittedDomainEventHandler`, `InquirySubmittedEvent` and a Notifications consumer. Try Npgsql tracing first and verify its output before adding any EF Core instrumentation. Evaluate the cache path on a separate hit/miss fixture. Remove duplicate dependency spans and prevent statement text, message payloads and cache keys from entering telemetry.
 - [ ] Check Wolverine's existing native sources first. Extend `WolverineModuleTaggingMiddleware.cs` only for missing behavior. Carry W3C context through trusted message metadata and restore it on consumption. Model queued consumers with CONSUMER spans and explicit parents or links. Keep inline work under its active operation. Verify fan-out, retries, dead letters, failure timing and cleanup when no HTTP request is active.
 
-**Exit evidence** — Use a synthetic inquiry and local test delivery sink. Follow a browser CLIENT span through Node SERVER, Node CLIENT, API SERVER, database and notification processing. Assert exact parent or link IDs and navigate from a correlated log to the trace and back. Verify no inquiry content reaches telemetry. Keep the external registration-to-500 proof and a server-only failure as separate cases.
+**Test the real route** — Use `apps/wallow-web/e2e-cross-app/` for the authenticated journey. The backend-free suite cannot exercise this flow. On a web origin that serves the BFF, expect browser → Node → API. In the supplied path-based Caddy configuration, `/api/*` goes directly to the API. For that request expect browser → API and test the Node hop on a route actually served by Node. Preserve session and authorization boundaries. Assert a joined browser trace only when that transport uses the owned-origin no-redirect policy. Default-follow requests require a separate no-header assertion.
+
+**Exit evidence** — In the BFF fixture, use a synthetic inquiry and local test delivery sink. Follow a browser CLIENT span through Node SERVER, Node CLIENT, API SERVER, database and notification processing. Assert exact parent or link IDs and navigate from a correlated log to the trace and back. Verify no inquiry content reaches telemetry. Keep the external registration-to-500 proof and a server-only failure as separate cases.
 
 ## 7. Make telemetry useful across replicas and during loss
 
@@ -220,16 +284,18 @@ pnpm --filter @bc-solutions-coder/telemetry test
 ./scripts/check-telemetry-artifact.sh
 ```
 
-Before merging the coordinated change, run the full gates. Keep browser tests serialized.
+Before merging the coordinated change, run the full gates. The E2E runner requires a disposable Docker environment. Use a Linux runner for the release archive smoke check. Keep browser tests serialized.
 
 ```sh
 pnpm check
 pnpm lint:actions
 ./scripts/run-tests.sh
 ./scripts/run-tests.sh integration
+./scripts/e2e.sh
+./scripts/ci/deployment-smoke.sh --config-only
 ```
 
-For the real-stack job, follow the [disposable stack setup](../../../docker/observability/README.md) in a separate checkout. For a project named `observability-proof`, run the existing collector boundary and query proofs, then use its private network for both consumers. The sustained run also needs matching project names for container statistics.
+For the real-stack job, follow the [disposable stack setup](../../../docker/observability/README.md) in a separate checkout. For a project named `observability-proof`, run the existing collector boundary and query proofs, then use its private network for both consumers. The sustained run also needs matching project names for container statistics. Prepare the mounted directories and both the query and ingestion profiles per the operator guide. Running setup alone starts only the query services.
 
 ```sh
 export OBSERVABILITY_PROOF_PROJECT=observability-proof
@@ -257,6 +323,269 @@ Extend `.github/workflows/js.yml` and the .NET checks called by `.github/workflo
 | 11. Fork experience | 6, 9 | Real bundled journey and an isolated consumer extending the defaults |
 
 If a cutover fails its gates, keep it unmerged. If a merged change must be backed out, revert the producer, dependent query and configuration changes together. Do not enable dual export as a fallback. Preserve registration data and the control plane.
+
+## Repository change list
+
+Each path is relative to the repository root. **Edit** means a planned change to an existing file. **Add** names a proposed new file. **Remove** requires the replacement tests and migrated callers to pass. **Regenerate** means use the owning tool. **Test only** identifies regression coverage with no planned edit. **Conditional** identifies work gated by an SDK capability test or operator choice.
+
+Across 12 change sets the inventory covers **218 unique paths**. The proposed baseline is 139 edits, 23 additions, 6 removals and 3 regenerated files. Another 44 paths are verification targets and 3 are conditional. File names for additions may evolve. A path can appear in several change sets. These counts describe the expected scope at the reviewed revision.
+
+| Change | Paths to change | Test only | Conditional | Findings |
+|---|---|---|---|---|
+| [C01](#c01-capture-baseline-and-sdk-evidence) | 11 | 0 | 0 | 1, 2, 3, 4, 7, 8 |
+| [C02](#c02-correct-dashboard-queries) | 5 | 0 | 0 | 6 |
+| [C03](#c03-define-configuration-and-privacy) | 13 | 0 | 0 | 3, 5, 7, 9, 11 |
+| [C04](#c04-prove-the-gateway-contract) | 7 | 11 | 0 | 1, 4, 7, 10 |
+| [C05](#c05-move-both-servers-to-the-sdks) | 36 | 2 | 2 | 1, 2, 3, 4, 5, 7, 8, 9 |
+| [C06](#c06-connect-web-auth-and-browser-telemetry) | 41 | 5 | 0 | 3, 5, 7, 8, 11 |
+| [C07](#c07-ship-the-three-docker-deployment-modes) | 16 | 5 | 0 | 5, 7, 10, 11 |
+| [C08](#c08-instrument-the-inquiry-and-worker-journey) | 10 | 9 | 0 | 2, 7, 8, 9, 11 |
+| [C09](#c09-protect-identity-and-measure-pipeline-health) | 14 | 4 | 1 | 2, 6, 7, 9, 10 |
+| [C10](#c10-measure-capacity-and-recovery) | 7 | 2 | 0 | 1, 4, 6, 9, 10 |
+| [C11](#c11-publish-the-fork-workflow) | 20 | 0 | 0 | 5, 6, 7, 8, 10, 11 |
+| [C12](#c12-enforce-the-release-checks) | 6 | 6 | 0 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 |
+
+### C01 Capture baseline and SDK evidence
+
+**Suggested owner** — Runtime maintainers
+
+**Acceptance check** — Decode the same fixtures in both runtimes. Publish SDK capability results, byte accounting and the 32-request baseline before selecting an adapter.
+
+| Action | Repository paths | Planned work |
+|---|---|---|
+| Add | `tests/observability/cases.json` | Share sanitized inputs, expected identities, trusted parent flags, typed values, timing and failure cases. Use fixtures from tests only. |
+| Add | `api/tests/Wallow.Api.Tests/OtlpTestReceiver.cs`, `packages/telemetry/src/otlp-receiver.test-support.ts` | Record loopback HTTP requests, decode both OTLP formats and simulate success, partial rejection, throttling, timeouts and cancellations. |
+| Edit | `api/Directory.Packages.props`, `pnpm-workspace.yaml` | Pin compatible test decoder versions with the existing central package management and workspace catalog. |
+| Regenerate | `pnpm-lock.yaml` | Regenerate with the pinned package manager alongside the receiver test dependencies. |
+| Edit | `api/tests/Wallow.Api.Tests/Wallow.Api.Tests.csproj`, `packages/telemetry/package.json` | Add test-only decoder dependencies and wire fixture loading. Keep generated protocol code out of production packages. |
+| Edit | `api/tests/Wallow.Api.Tests/IndependentTelemetryTests.cs`, `packages/telemetry/src/server.test.ts` | Capture the current behavior with public API tests. Replace JSON substring and POST-count assumptions as the SDKs land. |
+| Edit | `api/tests/Benchmarks/TelemetryPayloadBenchmarks.cs` | Measure batch size, serialization cost and memory at the receiver limit. Compare with the current copy benchmark. |
+
+### C02 Correct dashboard queries
+
+**Suggested owner** — Grafana maintainers
+
+**Acceptance check** — Run rendered panels with no URL filters and known traffic distributions. Verify healthy, idle and missing-data states independently.
+
+| Action | Repository paths | Planned work |
+|---|---|---|
+| Edit | `docker/observability/dashboards/applications.json` | Fix All selectors for server and Faro records, preserve multi-value escaping, exercise service and severity filters. |
+| Edit | `docker/grafana/dashboards/aspnetcore-otel.json` | Divide error counts by request counts for 4xx, 5xx and combined rates. Keep buckets for quantiles. |
+| Edit | `docker/grafana/dashboards/slo-monitoring.json` | Correct availability and burn windows. Define the same scope on both terms. Preserve unknown if there is no denominator. |
+| Add | `docker/observability/verify-dashboard-queries.py` | Seed controlled series and exercise real queries and panel time ranges on disposable backends. |
+| Edit | `packages/telemetry/scripts/browser-consumer.mjs` | Test the unfiltered page before a selected app. Fail on query errors and wrong values even if HTTP succeeds. |
+
+### C03 Define configuration and privacy
+
+**Suggested owner** — API and package maintainers
+
+**Acceptance check** — Prove mode selection, identity, sampling and privacy with shared cases. Keep new configuration logic under test until the providers consume it.
+
+| Action | Repository paths | Planned work |
+|---|---|---|
+| Add | `api/src/Wallow.ServiceDefaults/TelemetryOptions.cs` | Resolve the destination, explicit disablement, enabled signals, resource fields, headers, timeouts and sampling once. Keep control-plane settings out. |
+| Edit | `api/src/Wallow.ServiceDefaults/TelemetryPrivacy.cs` | Use a field policy with typed values and bounded names. Treat route templates, status and known event IDs separately from free text. |
+| Edit | `api/src/Wallow.Api/Logging/PiiDestructuringPolicy.cs` | Align console destructuring with the export policy. Reject sensitive nested properties and unsafe exception text. |
+| Edit | `api/src/Wallow.Api/Middleware/TenantBaggageMiddleware.cs` | Stop publishing tenant baggage. Enrich only approved local activity context after validation. |
+| Edit | `packages/telemetry/src/configuration.ts` | Resolve explicit options, enabled signals and environment once. Normalize base versus signal URLs. Detect conflicting destinations and validate owned origins. |
+| Edit | `packages/telemetry/src/privacy.ts`, `packages/telemetry/src/faro-privacy.ts` | Apply the same bounded policy at producer and relay, including links, nested values, exceptions, stack frames and URLs. |
+| Edit | `packages/telemetry/src/limits.ts` | Centralize byte, attribute, queue, age, export and shutdown limits. Remove manual trace-ID constants once unused. |
+| Edit | `api/tests/Wallow.Api.Tests/Middleware/TenantBaggageMiddlewareTests.cs` | Exercise local attribution and inspect outbound headers at owned, redirected and external receivers. |
+| Add | `api/tests/Wallow.Api.Tests/TelemetryConfigurationTests.cs`, `packages/telemetry/src/configuration.test.ts` | Run the shared launch matrix. Verify invalid configuration names the field without exposing a secret. |
+| Edit | `api/tests/Wallow.Architecture.Tests/TraceSamplerConfigurationTests.cs` | Check actual propagation and capture for both modes, trusted decisions and public edges. Avoid relying on formatted sampler descriptions. |
+| Add | `docs/development/telemetry-contract.md` | Specify signal names, units, attributes, owner, expected volume, privacy, retention, examples and the queries that consume them. |
+
+### C04 Prove the gateway contract
+
+**Suggested owner** — Gateway maintainers
+
+**Acceptance check** — Round-trip JSON and protobuf responses through the real gateway, including rejection counts, deadlines, tenant isolation and Retry-After.
+
+| Action | Repository paths | Planned work |
+|---|---|---|
+| Edit | `api/src/Wallow.TelemetryGateway/GatewayIngress.cs` | Retain the auth-first body limit, bound rewritten Faro bodies, disable redirects, preserve safe OTLP responses and retry guidance, suppress sensitive upstream diagnostics. |
+| Test only | `api/src/Wallow.TelemetryGateway/IngestionLimits.cs`, `api/src/Wallow.TelemetryGateway/RegistrationValidation.cs`, `api/src/Wallow.TelemetryGateway/GatewayControl.cs`, `api/src/Wallow.TelemetryGateway/RegistryDb.cs` | Exercise quotas, validation, replay, persistence and tombstones without changing the single-writer registry or credential contract. |
+| Test only | `api/src/Wallow.TelemetryGateway/PrivateSourceMaps.cs`, `api/src/Wallow.TelemetryGateway/OperatorBoundary.cs` | Retain authenticated source-map lookup and operator-only query access. |
+| Edit | `api/tests/Wallow.TelemetryGateway.Tests/IngestionTests.cs` | Add boundary bytes, forwarded response types, warning-only and nonzero rejections, 429, 503, deadline and redirects. |
+| Test only | `api/tests/Wallow.TelemetryGateway.Tests/RegistrationTests.cs`, `api/tests/Wallow.TelemetryGateway.Tests/SourceMapTests.cs`, `api/tests/Wallow.TelemetryGateway.Tests/OperatorBoundaryTests.cs` | Re-run rotation, replay, private maps and operator boundary tests. |
+| Edit | `scripts/check-browser-telemetry-consumer.sh`, `scripts/check-telemetry-artifact.sh` | Remove hardcoded JSON assumptions from the proof proxy and recording receiver. Preserve response content type and protocol status. |
+| Edit | `docker/observability/verify-gateway-seed.py`, `docker/observability/verify-gateway-query.py`, `docker/observability/verify-collector-boundaries.py` | Verify two registrations, forged metadata, all signals, missing trusted context, collector authentication and post-flush reads. |
+| Test only | `api/tests/Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/TelemetryLifecycleTests.cs`, `api/tests/Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/TelemetryProvisioningTests.cs` | Exercise registration, retries, disablement, previous-secret expiry and pending revocation through existing APIs. |
+
+### C05 Move both servers to the SDKs
+
+**Suggested owner** — API and package maintainers
+
+**Acceptance check** — Land the two producers, dependent assertions and HTTP histogram panels together. Prove 100 HTTP observations, 10 failures and zero job contamination at sampling 0 and 1.
+
+| Action | Repository paths | Planned work |
+|---|---|---|
+| Edit | `api/Directory.Packages.props`, `api/src/Wallow.ServiceDefaults/Wallow.ServiceDefaults.csproj`, `api/src/Wallow.Api/Wallow.Api.csproj` | Consolidate official provider and exporter dependencies in ServiceDefaults. Remove unused Serilog OTLP and duplicate instrumentation references after proving coverage. |
+| Edit | `pnpm-workspace.yaml`, `packages/telemetry/package.json`, `packages/telemetry/vite.config.ts` | Pin compatible OTel packages. Keep public API identity shared, runtime dependencies publishable, the private logger bundled and Node imports off the browser graph. |
+| Regenerate | `pnpm-lock.yaml` | Regenerate with the pinned package manager after manifest changes in C01, C05 and C06. Commit each lockfile change with its manifest. |
+| Edit | `api/src/Wallow.ServiceDefaults/Extensions.cs` | Build one resource and sampler. Register ASP.NET Core, Kestrel, runtime, process, HttpClient, cache, module and Wolverine instruments and consistent metric views. |
+| Edit | `api/src/Wallow.Api/Program.cs` | Wire one OTel logging path, retain Serilog bootstrap and console output, remove endpoint branches and isolate exporter HTTP traffic. Preserve shutdown order. |
+| Edit | `api/src/Wallow.Api/Middleware/GlobalExceptionHandler.cs`, `api/src/Wallow.Api/Logging/ModuleEnricher.cs` | Map handled failures, event IDs and module names consistently. Avoid duplicate canonical errors and raw request paths. |
+| Edit | `api/src/Wallow.Api/appsettings.json`, `api/src/Wallow.Api/appsettings.Development.json`, `api/src/Wallow.Api/appsettings.Production.json`, `api/src/Wallow.Api/appsettings.Staging.json`, `api/src/Wallow.Api/appsettings.Testing.json` | Remove stale endpoint and logging switches. Preserve the root sampling setting and safe defaults. Disable accidental network export in tests. |
+| Edit | `api/src/Wallow.AppHost/Program.cs` | Verify the API endpoint and identity using Aspire. Keep the existing Aspire settings for the two apps until their SDK integration in C06. Document the Aspire UI boundary. |
+| Remove | `api/src/Wallow.ServiceDefaults/IndependentTelemetry.cs`, `api/src/Wallow.ServiceDefaults/IndependentTraceExporter.cs`, `api/src/Wallow.ServiceDefaults/OtlpBatchContent.cs`, `api/src/Wallow.Api/Logging/IndependentTelemetrySink.cs` | Delete the custom serializer, queue, span-derived gauge and independent sink after all call sites, tests and bounded delivery guarantees move. |
+| Conditional | `api/src/Wallow.ServiceDefaults/BoundedOtlpExport.cs` | Only if the official exporter fails C01. Implement the missing byte admission or acknowledgement behavior using supported SDK boundaries. |
+| Test only | `api/src/Wallow.Api/HealthChecks/HealthCheckMetricsPublisher.cs` | Confirm a health data point reaches both destinations with its check name. |
+| Edit | `packages/telemetry/src/server.ts` | Keep the public handler, trace, fetch, logging, flush and shutdown API. Use SDK scope, async context, typed status, one HTTP histogram and batched logs and spans. |
+| Edit | `packages/telemetry/src/propagation.ts` | Use the official propagator, a CLIENT span per owned attempt, redirect revalidation and streaming body safeguards. Preserve exact-origin restrictions. |
+| Edit | `packages/telemetry/src/exporter.ts` | Replace the per-item JSON POST loop with official exporter and reader setup. Expose bounded, signal-specific delivery diagnostics. |
+| Edit | `packages/telemetry/src/crash.ts` | Keep only the fatal-exit fallback that SDK shutdown cannot cover. Bound it and preserve exit status and uncertainty after a partial response. |
+| Conditional | `packages/telemetry/src/bounded-export.ts` | Add only the unsupported transport behavior established by the SDK trial. Do not stack queue or retry owners. |
+| Edit | `docker/observability/dashboards/applications.json`, `scripts/telemetry-consumer.mjs` | Switch the last gauge consumers to translated HTTP count and bucket series. Test actual results per service instead of minimum export calls. |
+| Edit | `docker/grafana/dashboards/module-overview.json`, `docker/grafana/dashboards/dotnet-runtime.json` | Reconcile the module grouping, route templates, runtime instrument names and filters with emitted labels, including a renamed fork. |
+| Edit | `api/tools/Wallow.ObservabilityProof/RegistrationProof.cs` | Configure the API as its own registered server and verify correlated HTTP and background work through the real host. |
+| Edit | `api/tests/Wallow.Api.Tests/IndependentTelemetryTests.cs`, `packages/telemetry/src/server.test.ts` | Assert SDK payload semantics, bounded admission, deadlines, retry classification, crash deduplication, concurrency and shutdown after removing old exporters. |
+| Edit | `api/tests/Wallow.Architecture.Tests/CustomInstrumentExportTests.cs`, `api/tests/Wallow.Architecture.Tests/ServiceDefaultsTests.cs`, `api/tests/Wallow.AppHost.Tests/AppHostEnvironmentWiringTests.cs` | Verify both export destinations, prefix changes, built-in sources and Aspire wiring. |
+| Edit | `api/tests/Wallow.Api.Tests/Middleware/GlobalExceptionHandlerTests.cs` | Verify stable events, sanitized fields and one unexpected error. Check handled 400s separately. |
+| Test only | `.github/ci/security-exceptions.json` | Recheck the existing deterministic trace fixture exception. Retire it if its fixture disappears. Do not broaden the exception. |
+
+### C06 Connect web, auth and browser telemetry
+
+**Suggested owner** — Frontend and SDK maintainers
+
+**Acceptance check** — Verify browser and Node correlation, SSR separation, worker shutdown, sign-in, redirects, login and logout attribution. The SDK must still work without telemetry installed.
+
+| Action | Repository paths | Planned work |
+|---|---|---|
+| Test only | `packages/sdk/src/create-sdk.ts`, `packages/sdk/src/create-sdk.test.ts` | Reuse the existing fetch option for browser and SSR clients. Test the caller-supplied transport and request identity. |
+| Edit | `packages/sdk/src/server/bff-server.ts`, `packages/sdk/src/server/proxy.ts`, `packages/sdk/src/server/passthrough.ts` | Expose an optional outbound transport on both server presets. Scope it to owned attempts and retain cookies, CSRF, peer address and retry behavior. |
+| Edit | `packages/sdk/src/server/bff-server.test.ts`, `packages/sdk/src/server/proxy.test.ts`, `packages/sdk/src/server/passthrough.test.ts` | Cover default fetch, custom fetch, multi-hop redirects, cancellation and refresh. Verify no dependency on an SDK provider. |
+| Edit | `packages/telemetry/src/browser.ts`, `packages/telemetry/src/browser-queue.ts` | Preserve Faro performance and same-origin delivery, bound the queue and count refusals. Give HTTP clients correct status and prevent recursive capture. |
+| Edit | `packages/telemetry/src/relay.ts` | Stamp only validated session context, enforce payload limits and reject stale context. Do not forward browser-supplied identity or credentials. |
+| Edit | `packages/telemetry/src/browser.test.tsx`, `packages/telemetry/src/relay.test.ts` | Run real browser tests for anonymous context, account changes, logout, context reset, redirect safety, failure status and idle traffic. |
+| Test only | `packages/telemetry/src/index.ts` | Prove the browser root remains free of Node dependencies, server keys and import-time capture. |
+| Regenerate | `pnpm-lock.yaml` | Regenerate with the pinned package manager after wiring the two application manifests. |
+| Edit | `api/src/Wallow.AppHost/Program.cs`, `api/tests/Wallow.AppHost.Tests/AppHostEnvironmentWiringTests.cs` | Switch both JS hosts to explicitly named HTTP/protobuf targets with the SDK change. Verify the effective service model. |
+| Edit | `apps/wallow-web/package.json`, `apps/wallow-auth/package.json` | Declare the telemetry package at each host. Keep all server configuration runtime-only. |
+| Add | `apps/wallow-web/src/app/lib/telemetry.server.ts`, `apps/wallow-auth/src/shared/lib/telemetry.server.ts` | Create per-process providers once and install graceful teardown. Resolve the owned API origin without exposing server settings in hydration. |
+| Edit | `apps/wallow-web/src/app/start.ts`, `apps/wallow-auth/src/app/start.ts` | Wrap incoming server work once. Keep request-specific state separate and Node imports behind the server boundary. |
+| Edit | `apps/wallow-web/src/app/routes/__root.tsx`, `apps/wallow-auth/src/app/routes/__root.tsx` | Expose nonsecret feature state and relay path only. Initialize the browser once and reset or dispose on session changes. |
+| Edit | `apps/wallow-web/src/app/router.tsx`, `apps/wallow-auth/src/app/router.tsx` | Pass the browser transport to createWallowSdk selectively. Keep redirect-dependent navigation functioning. |
+| Edit | `apps/wallow-web/src/app/lib/bff.server.ts`, `apps/wallow-auth/src/shared/lib/api-passthrough.server.ts` | Inject the owned outbound transport. Keep the original srvx PeerRequest, base path, trusted proxy resolution and session store. |
+| Edit | `apps/wallow-web/src/app/lib/bff.server.test.ts`, `apps/wallow-auth/src/shared/lib/api-passthrough.server.test.ts` | Verify telemetry does not change headers, IP resolution, method, status, cookies or streamed responses. |
+| Edit | `apps/wallow-web/src/app/lib/log.server.ts`, `apps/wallow-web/src/app/lib/log-ingest.server.ts`, `apps/wallow-auth/src/shared/lib/log-ingest.server.ts` | Send safe events through the host logger bridge and remove the ad hoc endpoint reads. Keep log rejection and rate limiting intact. |
+| Edit | `apps/wallow-web/src/shared/lib/log.ts`, `apps/wallow-auth/src/shared/lib/log.ts` | Select one browser logger per app. Keep existing same-origin log routes when Faro is unavailable. |
+| Add | `apps/wallow-web/src/app/routes/bff/telemetry.ts`, `apps/wallow-auth/src/app/routes/telemetry.ts` | Mount the registered Faro relay only when configured. Web resolves the server session and auth supports anonymous diagnostics. Disable recursive self-reporting. |
+| Regenerate | `apps/wallow-web/src/app/routeTree.gen.ts`, `apps/wallow-auth/src/app/routeTree.gen.ts` | Regenerate TanStack route trees using the build. Verify a clean second generation. |
+| Test only | `apps/wallow-web/Dockerfile`, `apps/wallow-auth/Dockerfile` | Test the built Nitro images, both auth base paths and a server without destination settings. Keep secrets out of builds. |
+| Edit | `packages/logger/src/server.ts`, `packages/logger/src/server.test.ts` | Keep the maintained event schema, validation, explicit sink and local logging. Move the safe server record type here. Remove the endpoint option and OTLP re-exports after migrating all callers. |
+| Remove | `packages/logger/src/otlp.ts`, `packages/logger/src/otlp.test.ts` | Retire the private handwritten log encoder and its old wire assertions once the SDK bridge and isolated consumer checks cover its callers. |
+
+### C07 Ship the three Docker deployment modes
+
+**Suggested owner** — Deployment maintainers
+
+**Acceptance check** — Run fresh bundled, authenticated centralized and disabled installs from the actual release archive. Change modes at the same image tag without sending to two destinations.
+
+| Action | Repository paths | Planned work |
+|---|---|---|
+| Edit | `wallow` | Replace the boolean and fixed Compose selection across check, install, status, logs, backup, update and rollback. Validate allowed modes. Document a mode-only Compose apply without a release update. |
+| Edit | `docker/docker-compose.production.yml` | Keep common app images, networks, persistence and independent edge profiles. Remove unconditional Alloy targets and move local observability services out. |
+| Add | `docker/compose.bundled.yml` | Add private Alloy and LGTM services, loopback Grafana, required password, dashboard mounts, local targets, internal proxy exclusions and functional readiness probes. |
+| Add | `docker/compose.centralized.yml` | Supply one external OTLP base URL and protocol, signal selections, distinct service names and scoped credential file references to the three server processes. Start no local stores. |
+| Add | `docker/compose.disabled.yml` | Provide the explicit off selection. Disable exporters and timers at the hosts. Keep console output without a collector dependency. |
+| Edit | `docker/.env.production.example`, `scripts/prod-secrets.sh` | Define the three-value selector and derived Compose file list, document TLS and secrets, generate a unique local admin secret, and print the correct startup command. |
+| Edit | `docker/docker-compose.yml`, `docker/.env.example`, `docker/alloy/config.alloy` | Align development service names, proxy exclusions, readiness, anonymous access, resource controls and safe filtering. Keep development infrastructure-only. |
+| Edit | `docker/grafana/provisioning/dashboards/dashboards.yml` | Use the same provider and mounted dashboard directory in bundled development and evaluation. Avoid duplicate provisioning. |
+| Edit | `scripts/check-env.sh`, `scripts/deployment-bundle.sh` | Check every overlay against its template and include the explicit files, provider and dashboards in the release allowlist. Never package secrets. |
+| Edit | `scripts/ci/deployment-smoke.sh` | Test selector resolution from an extracted archive, both built-in edges, host ingress, no-export behavior, mode changes and rollback including the selected overlay. |
+| Add | `scripts/ci/observability-compose.sh` | Start isolated stacks, exercise the real apps, verify logs-only and three-signal delivery, query the selected destination and check that the old one stops receiving data. Use synthetic credentials and scoped cleanup. |
+| Edit | `docker/CLAUDE.md` | Keep deployment instructions and environment checker pairings aligned with the new commands. |
+| Test only | `docker/caddy/Caddyfile.production`, `docker/caddy/Caddyfile.example` | Verify the actual API and BFF routes for each topology. Do not change request routing to make a trace look complete. |
+| Test only | `docker/docker-compose.test.yml`, `docker/docker-compose.test.proxy.yml`, `scripts/e2e.sh` | Ensure E2E stacks stay isolated and do not inherit the production file list, project name, secrets or telemetry traffic. |
+
+### C08 Instrument the inquiry and worker journey
+
+**Suggested owner** — Backend module maintainers
+
+**Acceptance check** — Submit a permitted synthetic inquiry, follow the trace through SQL and independent notification handlers, then force a retry and dead letter without duplicate failure counts.
+
+| Action | Repository paths | Planned work |
+|---|---|---|
+| Edit | `api/src/Shared/Wallow.Shared.Infrastructure.Core/Middleware/WolverineModuleTaggingMiddleware.cs` | Scope correlation to each delivery. Preserve parent context or links and count successful and failed attempts exactly once. Respect handler isolation. |
+| Test only | `api/src/Shared/Wallow.Shared.Infrastructure.Core/Messaging/WolverineErrorHandlingExtensions.cs` | Exercise existing retry and final error-queue behavior with no policy change. |
+| Edit | `api/src/Shared/Wallow.Shared.Infrastructure.Core/Cache/InstrumentedDistributedCache.cs` | Replace arbitrary key prefixes and raw-key fallback with a finite category set and an other bucket. Keep hit and miss counters. |
+| Test only | `api/src/Shared/Wallow.Shared.Kernel/Diagnostics.cs`, `api/src/Modules/Identity/Wallow.Identity.Application/Telemetry/IdentityModuleTelemetry.cs` | Reuse existing meter and activity factories and prove module export after rebranding. |
+| Add | `api/src/Modules/Inquiries/Wallow.Inquiries.Application/Telemetry/InquiryTelemetry.cs` | Define the extension example with a stable activity source, a submission counter and a finite outcome dimension. |
+| Edit | `api/src/Modules/Inquiries/Wallow.Inquiries.Api/Controllers/InquiriesController.cs` | Record one terminal outcome for the authorized submit operation. Use a named LoggerMessage event without submitted fields. Define how pre-action rejects are counted separately. |
+| Test only | `api/src/Modules/Inquiries/Wallow.Inquiries.Application/Commands/SubmitInquiry/SubmitInquiryHandler.cs`, `api/src/Modules/Inquiries/Wallow.Inquiries.Application/EventHandlers/InquirySubmittedDomainEventHandler.cs`, `api/src/Modules/Notifications/Wallow.Notifications.Application/EventHandlers/InquirySubmittedNotificationHandler.cs` | Observe the existing save, publish and delivery call chain through framework instrumentation. Keep message payloads and domain logic unchanged. |
+| Edit | `api/src/Wallow.Api/Program.cs` | Enable the selected database source and Wolverine instrumentation once after verifying Npgsql output and redaction. Exercise cache hit and miss separately. |
+| Edit | `api/tests/Wallow.Shared.Infrastructure.Tests/Middleware/WolverineModuleTaggingMiddlewareTests.cs`, `api/tests/Wallow.Shared.Infrastructure.Tests/Middleware/WolverineModuleTaggingMiddlewareAdditionalTests.cs`, `api/tests/Wallow.Api.Tests/Integration/DeadLetterObservabilityTests.cs` | Check inline versus queued work, worker-only errors, fan-out, retries, cleanup and expected parent links. |
+| Edit | `api/tests/Wallow.Shared.Infrastructure.Tests/Cache/InstrumentedDistributedCacheTests.cs` | Send many distinct keys, including keys without separators. Verify bounded categories and no raw key leakage. |
+| Test only | `apps/wallow-web/src/features/inquiries/components/CreateInquiryForm.tsx` | Drive the existing form through the SDK. Keep instrumentation outside the UI component. |
+| Test only | `apps/wallow-web/e2e-cross-app/login-journey.spec.ts`, `apps/wallow-web/e2e-cross-app/registration.spec.ts` | Preserve the existing login and registration journeys, including the unchecked telemetry path. |
+| Add | `apps/wallow-web/e2e-cross-app/inquiry-observability.spec.ts` | Trace a request to the API, storage and worker using a test delivery sink. Check the BFF span only on routes served by Node. Assert correlation, counts and redaction. |
+
+### C09 Protect identity and measure pipeline health
+
+**Suggested owner** — Platform operators
+
+**Acceptance check** — Demonstrate distinct replica series, bounded label growth and end-to-end freshness independent of the app. Exercise each loss point, including the separate Faro writer.
+
+| Action | Repository paths | Planned work |
+|---|---|---|
+| Edit | `docker/observability/config.alloy` | Check memory early, retain trusted metadata through identity and privacy transforms, then batch. Verify queues, refusal and writer telemetry for each path. |
+| Edit | `docker/observability/prometheus.yml`, `docker/observability/loki.yml` | Verify instance translation and ordering. Review promoted dimensions against measured cardinality, keep release filtering and avoid sensitive indexes. |
+| Test only | `docker/observability/tempo.yml` | Verify trace retention, query and storage after block flush. Keep the configured retention unless measurements justify a change. |
+| Edit | `docker/observability/datasources.yml`, `docker/observability/dashboards/applications.json` | Test both directions of log and trace navigation. Include metrics-only and Faro-only identities in selectors when Wallow is down. |
+| Add | `docker/observability/dashboards/overview.json` | Add a deployment overview with throughput, failures, latency, signal freshness and links to the investigation dashboard. |
+| Edit | `docker/observability/dashboards/stack-health.json` | Separate missing data, capacity, refusal, retry, drop and freshness by signal. Include gateway, provisioning and native Faro health where observable. |
+| Add | `docker/observability/verify-freshness.py` | Add a private synthetic write-and-query probe and export last successful observations. Do not label metrics with unique test IDs. |
+| Edit | `docker/observability/compose.yml`, `docker/observability/setup.py` | Provision the bounded private probe and health collection without depending on the application project. Keep private listeners and generated config protected. |
+| Conditional | `docker/observability/alerting/rules.yml` | If optional alerts are enabled, provision tested Grafana rules using measured thresholds and explicit unknown states. Require opt-in for notifications. |
+| Edit | `api/src/Wallow.TelemetryGateway/GatewayHealth.cs`, `api/src/Wallow.TelemetryGateway/GatewayIngress.cs`, `api/tests/Wallow.TelemetryGateway.Tests/GatewayHealthTests.cs` | Count requests, refusals, downstream outcomes and latency by bounded status and signal. Keep declared bytes separate from actual accepted data. |
+| Edit | `api/src/Modules/Identity/Wallow.Identity.Infrastructure/Services/TelemetryReconciliationService.cs` | Measure oldest pending revision and revocation backlog in the Identity boundary. When Wallow is unavailable display unknown, never healthy. |
+| Test only | `api/src/Modules/Identity/Wallow.Identity.Infrastructure/Services/TelemetryProvisioner.cs`, `apps/wallow-web/src/features/organizations/components/ClientObservability.tsx`, `apps/wallow-web/src/features/organizations/components/telemetry-config.ts` | Verify one-time configuration and acknowledgement states remain correct. Do not expose new credentials in the browser. |
+
+### C10 Measure capacity and recovery
+
+**Suggested owner** — Operations
+
+**Acceptance check** — Compare disabled and enabled overhead. Test outages, noisy neighbors, service recreation and disposable quota exhaustion. Report limits, uncertainty and recovery times.
+
+| Action | Repository paths | Planned work |
+|---|---|---|
+| Edit | `docker/observability/verify-load.py` | Drive multiple registrations and concurrent control operations with both OTLP formats. Record high-water memory, throughput, latency and drop reasons. |
+| Edit | `docker/observability/verify.py`, `docker/observability/verify-retention.py`, `docker/observability/storage-readiness.py` | Capture per-store retention and quota evidence, persistence after flush, unknown enforcement and restore time. Never fill a live data disk. |
+| Test only | `docker/observability/verify-operator.py`, `docker/observability/compose.operator.yml` | Repeat local access checks and keep deployed SSO, real peer mappings and Debian validation separate. |
+| Edit | `packages/telemetry/scripts/sustained-consumer.mjs`, `scripts/browser-telemetry-consumer.mjs` | Parameterize rate, duration and replicas. Record success and failure workloads, compaction, concurrent queries, peak usage and produced versus recovered data. |
+| Add | `scripts/ci/observability-recovery.sh` | Use a uniquely named disposable project. Exercise downstream failures, Wallow teardown, persisted rotation deadlines and recovery with a time limit. |
+
+### C11 Publish the fork workflow
+
+**Suggested owner** — Documentation and package maintainers
+
+**Acceptance check** — Run the examples from a fresh checkout and an isolated package, including a renamed service, a custom metric and a second backend.
+
+| Action | Repository paths | Planned work |
+|---|---|---|
+| Edit | `README.md`, `docs/getting-started/fork-guide.md`, `docs/getting-started/onboarding.md`, `docs/getting-started/developer-guide.md` | Lead with one working local setup and the existing-system alternative. Link the reference flow and update Grafana access instructions. |
+| Edit | `docs/getting-started/configuration.md`, `docs/operations/deployment.md`, `docs/operations/reverse-proxy.md` | Document mode selection, retired settings, credentials, actual routing, same-tag switches, verification and rollback from a release archive. |
+| Edit | `docs/operations/observability.md`, `docs/operations/request-correlation.md`, `docs/development/logging.md` | Publish the signal contract, lookup queries, diagnosis for absent data, event naming, privacy and per-hop correlation. |
+| Edit | `docker/observability/README.md`, `docs/operations/ci-publication.md` | Separate operator and consumer procedures. Include measured capacity, alert runbooks, restoration, SSO and the independent project's provisioning steps. |
+| Edit | `packages/logger/README.md` | Replace direct exporter instructions with the supported host sink and console examples. |
+| Edit | `packages/telemetry/README.md`, `api/README.md`, `api/src/Wallow.Api/README.md`, `apps/wallow-web/README.md`, `apps/wallow-auth/README.md` | Update runtime examples, owned origins, direct versus registered setup, public API changes and the verified extension recipe. |
+| Edit | `docs/toc.yml` | Expose the signal catalog and quickstart in DocFX. Keep planning documents outside the published site. |
+| Add | `packages/telemetry/scripts/fork-example.mjs` | Exercise the documented Node extension from a packed install with an existing host SDK and with package-owned providers in isolated processes. |
+
+### C12 Enforce the release checks
+
+**Suggested owner** — CI and release maintainers
+
+**Acceptance check** — Verify the packaged deployment, clean fork, browser package, server package, regression tests and evidence checklist. Record publication and live verification separately.
+
+| Action | Repository paths | Planned work |
+|---|---|---|
+| Edit | `.github/workflows/ci.yml`, `.github/workflows/js.yml` | Add the focused contract, package, dashboard and rendered deployment checks to existing required jobs. Preserve serialized browser tests and CI routing. |
+| Add | `.github/workflows/observability.yml` | Run the disposable load and recovery proofs on a schedule or manual trigger. Upload only sanitized summaries. Keep forks usable without external credentials. |
+| Edit | `scripts/check-telemetry-artifact.sh`, `scripts/check-telemetry-consumer.sh`, `scripts/check-browser-telemetry-consumer.sh` | Install the produced tarball with no workspace fallback, run the guide example and registration journey. Accept an exact version for a separate post-publication test. |
+| Test only | `scripts/ci/pack.sh`, `scripts/check-exports.sh`, `.github/ci/publication.json`, `.github/workflows/release-publish.yml` | Reuse current package names, export checks, independent telemetry versioning and release controls. Check real registry availability only after publication. |
+| Test only | `scripts/ci/validation.py`, `scripts/ci/test_validation.py` | Keep required job aggregation correct. Update both only if adding a new required job instead of steps in existing jobs. |
 
 ## Upstream references
 
