@@ -5,16 +5,6 @@ internal static class LegacyIdentityActions
 {
     internal static HashSet<string> Remaining { get; } = new(StringComparer.Ordinal)
     {
-        "AccountController.CompleteExternalRegistration",
-        "AccountController.ExchangeTicket",
-        "AccountController.ExternalLogin",
-        "AccountController.ExternalLoginCallback",
-        "AccountController.GetClientTenant",
-        "AccountController.GetExternalProviders",
-        "AccountController.Login",
-        "AccountController.SignOut",
-        "AccountController.ValidateRedirectUri",
-        "AccountController.VerifyMfaChallenge",
         "AuthorizeContextController.Get",
         "MeAuthorizationsController.ListConnectedApplications",
         "MeAuthorizationsController.WithdrawConsent",
