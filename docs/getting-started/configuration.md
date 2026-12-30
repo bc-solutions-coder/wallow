@@ -844,8 +844,8 @@ services.AddOptions<YourModuleOptions>()
 
 | Purpose | Location |
 |---------|----------|
-| Options classes | `api/src/Modules/{Module}/Wallow.{Module}.Infrastructure/Configuration/` |
-| Module registration | `api/src/Modules/{Module}/Wallow.{Module}.Infrastructure/Extensions/` |
+| Options classes | `Wallow.{Module}/Configuration/` or the layered Infrastructure project |
+| Module registration | `Wallow.{Module}/Registration/` or the layered Infrastructure project’s `Extensions/` |
 | Base configuration | `api/src/Wallow.Api/appsettings.json` |
 | Environment overrides | `api/src/Wallow.Api/appsettings.{Environment}.json` |
 

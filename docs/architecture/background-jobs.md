@@ -40,11 +40,11 @@ Recurring jobs are registered at startup in `Program.cs` using `IRecurringJobMan
 | Job | Schedule | Location |
 |-----|----------|----------|
 | `SystemHeartbeatJob` | Every 5 minutes | `api/src/Wallow.Api/Jobs/SystemHeartbeatJob.cs` |
-| `RetryFailedEmailsJob` | Every 5 minutes (feature-flagged) | `api/src/Modules/Notifications/Wallow.Notifications.Infrastructure/Jobs/RetryFailedEmailsJob.cs` |
+| `RetryFailedEmailsJob` | Every 5 minutes (feature-flagged) | `api/src/Modules/Notifications/Wallow.Notifications/Jobs/RetryFailedEmailsJob.cs` |
 | `OpenIddictTokenPruningJob` | Every 4 hours | `api/src/Modules/Identity/Wallow.Identity.Infrastructure/Jobs/OpenIddictTokenPruningJob.cs` |
 | `ExpiredInvitationPruningJob` | Every hour | `api/src/Modules/Identity/Wallow.Identity.Infrastructure/Jobs/ExpiredInvitationPruningJob.cs` |
 | `SessionPruningJob` | Daily (`Cron.Daily()`) | `api/src/Modules/Identity/Wallow.Identity.Infrastructure/Jobs/SessionPruningJob.cs` |
-| `OrphanedObjectSweepJob` | Daily (`Cron.Daily()`, feature-flagged) | `api/src/Modules/Storage/Wallow.Storage.Infrastructure/Jobs/OrphanedObjectSweepJob.cs` |
+| `OrphanedObjectSweepJob` | Daily (`Cron.Daily()`, feature-flagged) | `api/src/Modules/Storage/Wallow.Storage/Jobs/OrphanedObjectSweepJob.cs` |
 
 The `RetryFailedEmailsJob` and `OrphanedObjectSweepJob` are conditionally registered behind their
 modules' feature flags (`Modules.Notifications` and `Modules.Storage`). The orphan sweep deletes
@@ -65,6 +65,11 @@ URLs expire in minutes).
 | `0 0 1 * *` | Monthly on the 1st at midnight |
 
 Hangfire also provides helpers: `Cron.Minutely`, `Cron.Hourly`, `Cron.Daily`, `Cron.Weekly`, `Cron.Monthly`, `Cron.Yearly`, and overloads like `Cron.Daily(hour: 3)`.
+
+The API host keeps the original simple assembly names for `RetryFailedEmailsJob` and
+`OrphanedObjectSweepJob` in Hangfire storage. `HangfireExtensions` resolves those two names
+to their current runtime types. Keep the mapping while old queues or rollback builds exist.
+`HangfireJobCompatibilityTests` checks both method signatures and the stored format.
 
 ## Job Patterns
 

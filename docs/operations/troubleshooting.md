@@ -441,17 +441,11 @@ Assembly[] handlerAssemblies =
 ];
 ```
 
-So the fix is in the **owning module**, not in `Program.cs`. Add the assembly to that module's
-`HandlerAssemblies` in `api/src/Modules/{Module}/Wallow.{Module}.Infrastructure/Modules/{Module}Module.cs`:
-
-```csharp
-public IReadOnlyList<Assembly> HandlerAssemblies =>
-[
-    typeof(CreateThingHandler).Assembly,   // .Application
-    typeof({Module}Module).Assembly,       // .Infrastructure
-    typeof(MyExtraHandler).Assembly,       // the assembly that was missing
-];
-```
+Check the owning module's `HandlerAssemblies`. For consolidated modules the runtime
+assembly supplies all handlers. For example, in `Wallow.Inquiries/InquiriesModule.cs` the
+property is `public IReadOnlyList<Assembly> HandlerAssemblies => [typeof(InquiriesModule).Assembly];`.
+Layered modules list their Application and Infrastructure assemblies. Keep event-only
+contract assemblies out of handler discovery.
 
 A brand-new module also needs its entry in `WallowModuleRegistry.All`
 (`api/src/Wallow.Modules.Registry/WallowModuleRegistry.cs`) — nothing else discovers it.
@@ -654,7 +648,7 @@ client.DefaultRequestHeaders.Add("X-Test-Auth-Skip", "true");
 
 #### Symptom
 ```
-error NU1101: Unable to find package Wallow.Storage.Domain
+error NU1101: Unable to find package Wallow.Storage
 ```
 
 #### Solutions
@@ -686,7 +680,7 @@ curl https://api.nuget.org/v3/index.json
 
 #### Symptom
 ```
-error CS0246: The type or namespace name 'InquiryDto' could not be found
+error CS0246: The type or namespace name 'InquirySubmittedEvent' could not be found
 ```
 
 #### Solutions
@@ -694,13 +688,13 @@ error CS0246: The type or namespace name 'InquiryDto' could not be found
 **Check project references:**
 ```bash
 # View project references
-dotnet list api/src/Modules/Inquiries/Wallow.Inquiries.Api/Wallow.Inquiries.Api.csproj reference
+dotnet list api/src/Modules/Inquiries/Wallow.Inquiries/Wallow.Inquiries.csproj reference
 ```
 
 **Add missing reference:**
 ```bash
-dotnet add api/src/Modules/Inquiries/Wallow.Inquiries.Api/Wallow.Inquiries.Api.csproj \
-  reference api/src/Modules/Inquiries/Wallow.Inquiries.Application/Wallow.Inquiries.Application.csproj
+dotnet add api/src/Modules/Inquiries/Wallow.Inquiries/Wallow.Inquiries.csproj \
+  reference api/src/Modules/Inquiries/Wallow.Inquiries.Contracts/Wallow.Inquiries.Contracts.csproj
 ```
 
 **Clean and rebuild:**

@@ -192,9 +192,12 @@ Postgres does not use the default credentials.
 
 ### Command
 
+Use the project containing the context. For a layered module, append `.Infrastructure`
+to the project directory below.
+
 ```bash
 dotnet ef migrations add {MigrationName} \
-    --project api/src/Modules/{Module}/Wallow.{Module}.Infrastructure \
+    --project api/src/Modules/{Module}/Wallow.{Module} \
     --startup-project api/src/Wallow.Api \
     --context {Module}DbContext
 ```
@@ -204,13 +207,13 @@ dotnet ef migrations add {MigrationName} \
 ```bash
 # Add initial migration for Inquiries module
 dotnet ef migrations add InitialCreate \
-    --project api/src/Modules/Inquiries/Wallow.Inquiries.Infrastructure \
+    --project api/src/Modules/Inquiries/Wallow.Inquiries \
     --startup-project api/src/Wallow.Api \
     --context InquiriesDbContext
 
 # Add a new migration for schema changes
 dotnet ef migrations add AddSubmissionStatusField \
-    --project api/src/Modules/Inquiries/Wallow.Inquiries.Infrastructure \
+    --project api/src/Modules/Inquiries/Wallow.Inquiries \
     --startup-project api/src/Wallow.Api \
     --context InquiriesDbContext
 ```
@@ -266,7 +269,7 @@ in `Wallow.MigrationService/Program.cs`. Check instead that:
 - the module itself is an entry in `WallowModuleRegistry.All`
   (`api/src/Wallow.Modules.Registry/WallowModuleRegistry.cs`).
 
-`Wallow.Modules.Registry` already references every module's Infrastructure project, so no
+`Wallow.Modules.Registry` already references every module's entry project, so no
 `ProjectReference` needs adding to `Wallow.MigrationService.csproj` either.
 
 ## Production Migrations

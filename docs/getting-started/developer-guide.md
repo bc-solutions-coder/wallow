@@ -343,23 +343,18 @@ Each module has a **single** `Wallow.{Module}.Tests` project rather than one pro
 
 ## Module Architecture
 
-Every module follows Clean Architecture with four layers:
-
-```
-Domain         -> Entities, Value Objects, Domain Events. Zero dependencies.
-Application    -> Commands, Queries, Handlers, DTOs, Interfaces. Depends on Domain.
-Infrastructure -> EF Core, Consumers, external services. Implements Application interfaces.
-Api            -> Controllers, request/response contracts. Depends on Application.
-```
+Inquiries, Branding, Storage and Notifications use a single runtime project per module.
+Search under `api/src/Modules/{Name}/Wallow.{Name}/Features/{Operation}/` to find an
+endpoint and its handler. Identity and ApiKeys use separate Domain, Application,
+Infrastructure and Api projects.
 
 ### Dependency Rules
 
-- **Domain** references nothing.
-- **Application** references Domain only.
-- **Infrastructure** references Application and Domain.
-- **Api** references Application only.
-- Modules never reference each other directly. Cross-module communication goes through `Shared.Contracts` events.
-- **Api** never references **Infrastructure** directly. It consumes Application interfaces.
+- Keep invariants in the domain and transport concerns in the controller.
+- A handler can query its own module context. Keep persistence private to its owner.
+- Call a public service contract for synchronous work across modules. Publish events
+  for independent reactions. Keep local commands, queries and EF types inside the runtime.
+- Check module ownership and handler isolation with `./scripts/run-tests.sh arch`.
 
 ---
 
@@ -371,42 +366,26 @@ enabled modules. The migration worker uses the full registry, even for disabled 
 
 ## Cross-Module Communication
 
-Modules communicate through integration events published over Wolverine (in-memory bus). Events are defined in `Shared.Contracts`.
+The [messaging guide](../architecture/messaging.md) describes the shared contracts,
+module-owned event projects and Wolverine delivery policies.
 
 ### Defining an Event
 
-In `api/src/Shared/Wallow.Shared.Contracts/Inquiries/Events/`:
-
-```csharp
-public record SubmissionCreatedEvent(Guid SubmissionId, Guid UserId, DateTime OccurredAt);
-```
-
-Events are facts. Name them in past tense. They are not commands.
+Inquiries owns three sealed records in
+`api/src/Modules/Inquiries/Wallow.Inquiries.Contracts/Events/`. They retain the v1
+namespace and extend the shared `IntegrationEvent` base.
 
 ### Publishing
 
-From any handler:
-
-```csharp
-await bus.PublishAsync(new SubmissionCreatedEvent(submission.Id, submission.UserId, DateTime.UtcNow));
-```
+Follow `Wallow.Inquiries/Features/SubmitInquiry/SubmitInquiryHandler.cs`. The aggregate
+raises a fact. A mapper creates the public event. The writer saves the inquiry and
+queues the event in the same PostgreSQL transaction.
 
 ### Consuming
 
-In the consuming module's Infrastructure layer, create a handler. Wolverine discovers it by convention:
-
-```csharp
-public static class SubmissionCreatedEventHandler
-{
-    public static async Task HandleAsync(
-        SubmissionCreatedEvent @event,
-        IEmailService emailService,
-        CancellationToken ct)
-    {
-        // React to the event
-    }
-}
-```
+Run `scripts/wallow-navigate.py message InquirySubmittedEvent` to find all three
+Notifications handlers and their tests. The host includes only enabled handler assemblies.
+Keep consumers idempotent because delivery can repeat.
 
 ---
 
@@ -416,12 +395,12 @@ Wolverine acts as the CQRS mediator. No marker interfaces required.
 
 ### Command (Write)
 
-`Application/Commands/CreateSubmission/CreateSubmissionCommand.cs`:
+`Features/CreateSubmission/CreateSubmissionCommand.cs`:
 ```csharp
 public record CreateSubmissionCommand(Guid UserId, string Subject, string Body);
 ```
 
-`Application/Commands/CreateSubmission/CreateSubmissionHandler.cs`:
+`Features/CreateSubmission/CreateSubmissionHandler.cs`:
 ```csharp
 public static class CreateSubmissionHandler
 {
@@ -437,7 +416,7 @@ public static class CreateSubmissionHandler
 
 ### Query (Read)
 
-Same pattern in `Application/Queries/`. For read-heavy queries, inject `IReadDbContext<{Module}DbContext>` and project straight to the DTO.
+Give each query its own feature folder. See `Features/GetInquiries/` for a tenant-filtered projection.
 
 ### Validation
 
@@ -535,7 +514,7 @@ environment runs migrations inside the API.
 
 | Item | Convention | Example |
 |------|------------|---------|
-| Projects | `Wallow.{Module}.{Layer}` | `Wallow.Inquiries.Domain` |
+| Runtime projects | `Wallow.{Module}` | `Wallow.Inquiries` |
 | Commands | Verb + Noun + Command | `CreateSubmissionCommand` |
 | Queries | Get + Noun + Query | `GetSubmissionByIdQuery` |
 | Handlers | Command/Query name + Handler | `CreateSubmissionHandler` |

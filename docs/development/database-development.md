@@ -24,7 +24,7 @@ All modules share a single PostgreSQL instance but use separate schemas for isol
 Each module has its own DbContext with automatic multi-tenancy filtering:
 
 ```csharp
-// api/src/Modules/Notifications/Wallow.Notifications.Infrastructure/Persistence/NotificationsDbContext.cs
+// api/src/Modules/Notifications/Wallow.Notifications/Persistence/NotificationsDbContext.cs
 public sealed class NotificationsDbContext : TenantAwareDbContext<NotificationsDbContext>
 {
     // Email
@@ -68,7 +68,7 @@ public sealed class NotificationsDbContext : TenantAwareDbContext<NotificationsD
 Entity configurations are stored separately in the `Persistence/Configurations` folder:
 
 ```csharp
-// api/src/Modules/Notifications/Wallow.Notifications.Infrastructure/Persistence/Configurations/NotificationConfiguration.cs
+// api/src/Modules/Notifications/Wallow.Notifications/Persistence/Configurations/NotificationConfiguration.cs
 public sealed class NotificationConfiguration : IEntityTypeConfiguration<Notification>
 {
     public void Configure(EntityTypeBuilder<Notification> builder)
@@ -173,7 +173,7 @@ Repositories abstract data access and follow this structure:
 
 **Interface (Application Layer):**
 ```csharp
-// api/src/Modules/Notifications/Wallow.Notifications.Application/Channels/InApp/Interfaces/INotificationRepository.cs
+// api/src/Modules/Notifications/Wallow.Notifications/Channels/InApp/Interfaces/INotificationRepository.cs
 public interface INotificationRepository
 {
     void Add(Notification notification);
@@ -188,7 +188,7 @@ public interface INotificationRepository
 
 **Implementation (Infrastructure Layer):**
 ```csharp
-// api/src/Modules/Notifications/Wallow.Notifications.Infrastructure/Persistence/Repositories/NotificationRepository.cs
+// api/src/Modules/Notifications/Wallow.Notifications/Persistence/Repositories/NotificationRepository.cs
 public sealed class NotificationRepository(NotificationsDbContext context) : INotificationRepository
 {
     public void Add(Notification notification)
@@ -376,22 +376,18 @@ Integration tests use `WallowApiFactory` which manages PostgreSQL and Valkey con
 
 ### File Locations
 
+In a consolidated project, use these paths relative to `api/src/Modules/{Module}/Wallow.{Module}/`.
+
+```text
+Domain/Entities/             entities and invariants
+Features/{Operation}/        queries and writes
+Persistence/                 DbContext and design-time factory
+Persistence/Configurations/  entity mappings
+Persistence/Repositories/    repositories where useful
+Migrations/                  history and model snapshot
 ```
-api/src/Modules/{Module}/
-├── Wallow.{Module}.Domain/
-│   ├── Entities/           # Domain entities
-│   └── Enums/              # Domain enumerations
-├── Wallow.{Module}.Application/
-│   ├── Interfaces/         # Repository interfaces
-│   └── Services/           # Domain services
-└── Wallow.{Module}.Infrastructure/
-    ├── Persistence/
-    │   ├── {Module}DbContext.cs
-    │   ├── Configurations/  # Entity configurations
-    │   └── Repositories/    # Repository implementations
-    ├── Migrations/          # EF Core migrations
-    └── Services/            # Query services (read context projections)
-```
+
+In layered projects, the context and migrations live in `Wallow.{Module}.Infrastructure/`.
 
 ### Common Commands
 

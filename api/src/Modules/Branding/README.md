@@ -16,13 +16,12 @@ The Branding module manages per-client visual customization for OAuth/OIDC appli
 
 ## Architecture
 
-```
-src/Modules/Branding/
-+-- Wallow.Branding.Domain         # ClientBranding entity, ClientBrandingId
-+-- Wallow.Branding.Application    # DTOs, repository/service interfaces
-+-- Wallow.Branding.Infrastructure # EF Core, repository, caching service, DI registration
-+-- Wallow.Branding.Api            # Controller, request contracts
-```
+Start with [GetBranding](Wallow.Branding/Features/GetBranding),
+[UpsertBranding](Wallow.Branding/Features/UpsertBranding) or
+[DeleteLogo](Wallow.Branding/Features/DeleteLogo). The partial controller root holds the
+route and common ownership and image checks. [Services](Wallow.Branding/Services) owns the
+cache and storage coordination. [EventHandlers](Wallow.Branding/EventHandlers) receives
+client lifecycle events. The public branding provider stays in Shared.Contracts for Identity.
 
 **Database Schema**: `branding` (PostgreSQL), table `client_brandings`
 
@@ -107,7 +106,7 @@ Uses the shared `DefaultConnection` connection string. No additional configurati
 
 ```bash
 dotnet ef migrations add MigrationName \
-    --project api/src/Modules/Branding/Wallow.Branding.Infrastructure \
+    --project api/src/Modules/Branding/Wallow.Branding \
     --startup-project api/src/Wallow.Api \
     --context BrandingDbContext
 ```

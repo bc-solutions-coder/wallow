@@ -231,7 +231,7 @@ When adding a new event handler that sends realtime events:
 | Presence events | **SignalR** (`IRealtimeDispatcher`) | Via SignalR groups |
 
 The three inquiry SSE handlers live in the Notifications module, at
-`api/src/Modules/Notifications/Wallow.Notifications.Application/EventHandlers/` -- Inquiries
+`api/src/Modules/Notifications/Wallow.Notifications/EventHandlers/` -- Inquiries
 publishes the integration events; Notifications owns their realtime fan-out.
 
 ## Troubleshooting

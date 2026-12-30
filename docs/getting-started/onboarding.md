@@ -25,10 +25,10 @@ the query handler and its tests.
    find the authentication, tenant resolution and authorization middleware.
    [WallowModules.cs](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.Api/WallowModules.cs)
    connects the enabled modules to the host.
-3. **Controller.** In [NotificationsController](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Notifications/Wallow.Notifications.Api/Controllers/NotificationsController.cs),
+3. **Controller.** In [NotificationsController](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Notifications/Wallow.Notifications/Features/GetUserNotifications/NotificationsController.GetUserNotifications.cs),
    find `GET /v1/notifications`. Notice where `GetNotifications` gets the user ID
    and how it passes the page number and size into `GetUserNotificationsQuery`.
-4. **Handler.** [GetUserNotificationsHandler](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Notifications/Wallow.Notifications.Application/Channels/InApp/Queries/GetUserNotifications/GetUserNotificationsHandler.cs)
+4. **Handler.** [GetUserNotificationsHandler](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Notifications/Wallow.Notifications/Features/GetUserNotifications/GetUserNotificationsHandler.cs)
    asks the repository for that user's page, maps the results and returns the total
    count. Follow the repository implementation to see the database query.
 
@@ -36,7 +36,7 @@ the query handler and its tests.
 
 Run `scripts/wallow-navigate.py message InquirySubmittedEvent` to locate the
 publisher and consumers. Open
-[InquirySubmittedNotificationHandler](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Notifications/Wallow.Notifications.Application/EventHandlers/InquirySubmittedNotificationHandler.cs).
+[InquirySubmittedNotificationHandler](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Notifications/Wallow.Notifications/EventHandlers/InquirySubmittedNotificationHandler.cs).
 Inquiries publishes a shared event. Notifications turns its fields into an email
 and calls its delivery service. Each module owns its persistence. See
 [messaging](../architecture/messaging.md) for cross-module contracts.

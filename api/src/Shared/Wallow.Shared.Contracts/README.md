@@ -29,7 +29,7 @@ restating it, because partial copies have drifted.
 - *Membership and access*: `OrganizationMemberAddedEvent`, `OrganizationMemberRemovedEvent`,
   `MembershipTransitionedEvent`, `AccessRequestedEvent`, `InvitationCreatedEvent`
 
-**Inquiries**: `InquirySubmittedEvent`, `InquiryStatusChangedEvent`, `InquiryCommentAddedEvent`.
+**Inquiries** owns its [event project](../../Modules/Inquiries/Wallow.Inquiries.Contracts/Events). Its v1 namespace remains `Wallow.Shared.Contracts.Inquiries.Events` for `InquirySubmittedEvent`, `InquiryStatusChangedEvent`, `InquiryCommentAddedEvent`.
 
 **Delivery** (`EmailSentEvent`, `PushSentEvent`, `SmsSentEvent`) and **Notifications** (`NotificationCreatedEvent`) are contract namespaces, not modules. These events are declared but nothing publishes or consumes them yet.
 
@@ -62,11 +62,11 @@ so the "Read-only" rule below applies to the *query* services specifically.
 ## Shared Commands
 
 Not everything here is an event or an interface: `Storage/Commands/UploadFileCommand.cs` is a command
-record that lives in Contracts while its handler and validator live in `Wallow.Storage.Application`.
+record that lives in Contracts while its handler and validator live in `Wallow.Storage/Features/UploadFile`.
 
 ## Other Contracts
 
-Additional contract subdirectories exist for: Annotations, ApiKeys, Delivery, Identity, Inquiries, Notifications, Realtime, Setup, and Storage.
+Additional contract subdirectories exist for: Annotations, ApiKeys, Delivery, Identity, Notifications, Realtime, Setup, and Storage.
 
 ## Conventions
 

@@ -17,11 +17,18 @@ with `dotnet format api/Wallow.slnx`.
 
 ## Implementation
 
+- Start in `src/Modules/{Name}/Wallow.{Name}/Features/{Operation}` for Inquiries, Branding,
+  Storage and Notifications. Keep the partial action, message, handler and validator together.
+  Use Inquiries' `GetInquiries` for reads and `UpdateInquiryStatus` for transactional writes.
+  Mirror the operation in the test project. Existing layered modules retain their layout.
+  See the [module guide](../docs/architecture/module-creation.md) for registration and ownership.
+
 - Follow [C# settings](.editorconfig) for explicit types. Use `ClaimsPrincipalExtensions`
   for claims and `[LoggerMessage]` for structured logging. Mark types partial when
   required by a source generator.
 - Keep each module's persistence private. Share events, commands and service interfaces
-  through [Shared.Contracts](src/Shared/Wallow.Shared.Contracts/). For new modules update
+  through module-owned contracts or [Shared.Contracts](src/Shared/Wallow.Shared.Contracts/).
+  For new modules update
   both the [registry](src/Wallow.Modules.Registry/WallowModuleRegistry.cs) and the
   [host controller map](src/Wallow.Api/WallowModules.cs), including project references.
 - Follow [handler isolation](../docs/architecture/messaging.md#handler-isolation).
