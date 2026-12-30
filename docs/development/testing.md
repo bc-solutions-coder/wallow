@@ -237,6 +237,9 @@ Excluded by file:
 - `**/Migrations/**/*.cs`
 - Generated sources: `**/Logging.g.cs`, `**/LoggerMessage.g.cs`, `**/RegexGenerator.g.cs`,
   `**/*.generated.cs`
+- `**/obj/**/opentelemetry/proto/**/*.cs` covers the C# files that the Protobuf compiler
+  generates from the OTLP schemas. Coverage still includes the handwritten exporter
+  and gateway code that use those types.
 - Design-time and factory classes: `**/DesignTimeTenantContext.cs`, `**/*DbContextFactory.cs`
 
 Excluded by attribute: `CompilerGeneratedAttribute`, `ExcludeFromCodeCoverageAttribute`.
