@@ -19,6 +19,21 @@ The numbered reviews below were the original proposal. The implementation uses a
 | 6–7 | Three Branding, twenty Storage and nineteen Notifications actions. Providers and delivery policies remain inside their owners. Old Hangfire job names remain readable and writable. | [Branding](../../../api/src/Modules/Branding/README.md), [Storage](../../../api/src/Modules/Storage/README.md), [Notifications](../../../api/src/Modules/Notifications/README.md), [job compatibility](../../../api/tests/Wallow.Api.Tests/Extensions/HangfireJobCompatibilityTests.cs) |
 | 8.4 | Compared the Release OpenAPI document with the SDK snapshot, exercised upgrade and rollback to #440 and refreshed the contributor guidance. | [API instructions](../../../api/AGENTS.md), [messaging](../../architecture/messaging.md), [release checks](#verification-commands-and-evidence) |
 
+### Local verification
+
+The latest run of each of the 14 backend test assemblies totalled 5,290 passes and no skips. This includes reruns of the API and architecture assemblies. The API delivery test now checks the tenant header on all eight deliveries for the inquiry it created. A shared test host can finish other requests' queued deliveries during the same tracking session.
+
+A separate registration check used the host's module selection and MVC removal methods, inspected the enabled handler assemblies and context registrations, and resolved the aggregated error catalog. It also checked the submit and device-registration validators. Each was present once when its module was enabled and absent otherwise. The worker discovers migration contexts independently of the API flags.
+
+| Inquiries | Notifications | Inquiry actions / errors | Notification actions / errors | Expected delivery |
+|---|---|---:|---:|---|
+| Off | Off | 0 / 0 | 0 / 0 | No inquiry endpoint or receiver |
+| Off | On | 0 / 0 | 19 / 10 | Receivers remain available for earlier work |
+| On | Off | 7 / 2 | 0 / 0 | Submission commits without scheduling delivery |
+| On | On | 7 / 2 | 19 / 10 | Submission, status and public comment have 3, 2 and 3 destinations |
+
+The matrix checks composition. The HTTP and recovery tests exercise the behaviors separately. Drain or preserve accepted envelopes before disabling the receiving module. A flag change does not establish that an existing queue is empty.
+
 ### Decisions for review
 
 - Keep one runtime per migrated module. For the list query, status update and comment write the action, local request or message, and coordinating handler now fit in one feature folder. The old list read also needed the repository. Domain rules and receiving modules still have separate owners. This is a source comparison. Independent developer timings remain open.
@@ -144,7 +159,7 @@ Use the step ID as the unit of work. Give the agent the relevant files and tests
 **PR 01** · After 1.1 · Checks include Database, Boundaries
 
 - [x] **1.4.1** Apply the current migrations to a disposable empty database. Save a second populated test database with synthetic rows and expected counts, history IDs, indexes and schema names.
-- [ ] **1.4.2** Record behavior with Inquiries and Notifications independently enabled and disabled. Verify routes, handler assemblies, error catalog, validator registrations and what the migration worker sees.
+- [x] **1.4.2** Record behavior with Inquiries and Notifications independently enabled and disabled. Verify routes, handler assemblies, error catalog, validator registrations and what the migration worker sees.
 - [ ] **1.4.3** Record query counts, rows, ordering and tracking for the four reads and three writes. Capture the existing result when two concurrent writers attempt the same status change.
 
 **Acceptance** · Empty and populated baselines can be rebuilt, the four flag combinations have expected results, and the next phase has test evidence to compare.
@@ -271,7 +286,7 @@ All paths are relative to `/v1/inquiries`. Keep the original GUID route constrai
 - [x] **4.2.1** Resolve the trusted tenant before constructing the comment fact. Verify a same-tenant parent, set TenantId before raising the event and test equality from factory to persisted row and outgoing payload. Keep the existing interceptor as defense in depth.
 - [ ] **4.2.2** Trace the real permission resolution for `inquiries.read` and `inquiries.manage`. Test internal, staff-authored, submitter-authored and anonymous cases through SSE, email and in-app paths. Confirm internal content never reaches the submitter.
 - [x] **4.2.3** Verify EmailVerifiedEvent with nullable tenant metadata. Require a trusted tenant context, reject mismatches and test repeated delivery and pooled context reuse. Never broaden an unresolved lookup across tenants.
-- [ ] **4.2.4** Record the behavior for all four enabled-module combinations. Proposed default when Notifications is disabled is successful submission with no promise of later notification. Keep already accepted work recoverable. Resolve any conflicting product requirement before cutover.
+- [x] **4.2.4** Record the behavior for all four enabled-module combinations. Proposed default when Notifications is disabled is successful submission with no promise of later notification. Keep already accepted work recoverable. Resolve any conflicting product requirement before cutover.
 
 **Acceptance** · Tenant and recipient tests pass with two real tenants. If a confirmed isolation defect appeared in phase 1, land that narrow repair earlier and run these tests again here.
 
