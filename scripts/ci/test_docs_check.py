@@ -79,6 +79,9 @@ class GuideChecks(unittest.TestCase):
         self.write(".github/workflows/ci.yml", "")
         self.write("docker/compose.operator.yml", "")
         self.write("docs/guide one.md", "# Intro")
+        self.write("docs/area/guide.md", """[!INCLUDE [Stack](../../.docfx/technology-stack.md)]
+[Stack](../../.docfx/technology-stack.md)
+[!INCLUDE [Missing](../../.docfx/missing.md)]""")
         repo = "https://github.com/bc-solutions-coder/wallow"
         missing = f"{repo}/blob/main/docs/gone.md"
         self.write("README.md", f"""Use `compose.operator.yml`.
@@ -92,6 +95,8 @@ class GuideChecks(unittest.TestCase):
 [Obsolete](../removed/SKILL.md)""")
         self.assertCountEqual(list(checks.check_guides(self.root)), [
             f"README.md:5: missing repository target {missing}",
+            "docs/area/guide.md:2: missing repository target ../../.docfx/technology-stack.md",
+            "docs/area/guide.md:3: missing repository target ../../.docfx/missing.md",
             ".agents/skills/example/SKILL.md:4: missing repository target ../removed/SKILL.md",
         ])
 

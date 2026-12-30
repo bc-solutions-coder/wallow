@@ -4,6 +4,8 @@
   items:
     - name: Developer Guide
       href: getting-started/developer-guide.md
+    - name: Technology Stack
+      href: getting-started/technology-stack.md
     - name: Onboarding
       href: getting-started/onboarding.md
     - name: Trace your first inquiry

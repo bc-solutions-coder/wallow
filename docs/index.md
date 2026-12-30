@@ -7,9 +7,9 @@ Each section below is a curated starting point, not a full index — use the sid
 ## Getting Started
 
 - [Developer Guide](getting-started/developer-guide.md#getting-started) — start Wallow with Aspire or manual Compose
+- [Technology Stack](getting-started/technology-stack.md) — tools, versions and the projects that use them
 - [Onboarding](getting-started/onboarding.md) — trace a request and find your first tests
 - [Fork Guide](getting-started/fork-guide.md) — customize Wallow and sync with upstream
-
 - [Configuration](getting-started/configuration.md) — environment and runtime configuration
 
 ## Architecture

@@ -13,6 +13,7 @@
           "exclude": ["api/src/Modules/*/*.Infrastructure/*.csproj"]
         }
       ],
+      "noRestore": true,
       "dest": ".docfx/api",
       "filter": "docfx/filterConfig.yml"
     }
