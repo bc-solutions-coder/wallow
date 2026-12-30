@@ -17,10 +17,14 @@ with `dotnet format api/Wallow.slnx`.
 
 ## Implementation
 
-- Start in `src/Modules/{Name}/Wallow.{Name}/Features/{Operation}` for Inquiries, Branding,
-  Storage and Notifications. Keep the partial action, message, handler and validator together.
-  Use Inquiries' `GetInquiries` for reads and `UpdateInquiryStatus` for transactional writes.
-  Mirror the operation in the test project. Existing layered modules retain their layout.
+- Start in `src/Modules/{Name}/Wallow.{Name}/Features/{Operation}/`. Identity groups
+  operations by resource under `Features/{Resource}/{Operation}/`. Run
+  `scripts/wallow-navigate.py http ScopesList` for a read or
+  `scripts/wallow-navigate.py http ApiKeysCreateApiKey` for a write.
+- Keep the partial action, operation-specific types and any handler and validator together.
+  Use Inquiries' `GetInquiries` and `UpdateInquiryStatus` for Wolverine examples.
+  Mirror the feature path in the test project. For existing multi-operation tests, check
+  `tests/Wallow.Architecture.Tests/Modules/SharedFeatureTests.json`.
   See the [module guide](../docs/architecture/module-creation.md) for registration and ownership.
 
 - Follow [C# settings](.editorconfig) for explicit types. Use `ClaimsPrincipalExtensions`

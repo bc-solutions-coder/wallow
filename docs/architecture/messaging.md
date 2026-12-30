@@ -76,9 +76,11 @@ handlers such as Branding's `ClientRegisteredHandler`.
 
 [Program.cs](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.Api/Program.cs)
 gives Wolverine the host assembly, `Wallow.Shared.Infrastructure` and the
-`IWallowModule.HandlerAssemblies` of each enabled module. Identity declares its Application and
-Infrastructure assemblies. Each consolidated module declares its single runtime. Adding a conventional handler to one
-of those assemblies needs no per-handler registration. A disabled module contributes
+`IWallowModule.HandlerAssemblies` of each enabled module. Each module returns one runtime
+assembly. [IdentityModule](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Identity/Wallow.Identity/IdentityModule.cs)
+returns `Wallow.Identity`, which contains both local request handlers and inbound event
+handlers. Contracts projects supply message types. A conventional handler in a runtime
+needs no per-handler registration. A disabled module contributes
 no handlers. The host excludes ASP.NET Core `IAuthorizationHandler` implementations
 and can add a test assembly in Testing.
 

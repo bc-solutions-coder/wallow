@@ -13,7 +13,7 @@ header or an already authenticated principal returns 401. Absent or blank keys
 leave the existing principal unchanged.
 
 After ASP.NET authentication and before normal tenant resolution,
-[Identity middleware](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Identity/Wallow.Identity.Infrastructure/Authorization/ApiKeyAuthenticationMiddleware.cs)
+[Identity middleware](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Identity/Wallow.Identity/Authorization/ApiKeyAuthenticationMiddleware.cs)
 looks up the key by its unique hash in PostgreSQL. It checks revocation and expiry
 again when recording `last_used_at`. A valid key sets the user and organization
 from the stored record. Only the key's granted scopes supply permissions.
@@ -158,7 +158,8 @@ none.
 
 | File | Role |
 |------|------|
-| `api/src/Modules/Identity/Wallow.Identity.Api/Controllers/AccountController.cs` | `CreateSignInTicket`, `ValidateSignInTicket`, `ExchangeTicket` endpoint |
+| `api/src/Modules/Identity/Wallow.Identity/AccountController.cs` | `CreateSignInTicket` and `ValidateSignInTicket` |
+| `api/src/Modules/Identity/Wallow.Identity/Features/Account/ExchangeTicket/AccountController.ExchangeTicket.cs` | `ExchangeTicket` endpoint |
 | `apps/wallow-auth/src/features/login/components/LoginScreen.tsx` | Ticket exchange navigation logic |
 | `apps/wallow-auth/src/features/mfa-challenge/components/MfaChallengeForm.tsx` | Ticket exchange after MFA verification |
 | `apps/wallow-auth/src/features/login/auth-result.ts` | Parses the `signInTicket` field from the login response |

@@ -24,7 +24,7 @@ its controllers and handlers from the API. The migration worker still applies it
 Identity owns key management. There is no separate feature flag. `IdentityDbContext`
 stores key hashes and metadata in `identity.api_keys`. To change the per-user limit, set
 `ApiKeys:MaxPerUser` in API configuration or `ApiKeys__MaxPerUser` in the environment.
-[ApiKeysController](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Identity/Wallow.Identity.Api/Controllers/ApiKeysController.cs)
+[CreateApiKey](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Identity/Wallow.Identity/Features/ApiKeys/CreateApiKey/ApiKeysController.CreateApiKey.cs)
 defaults to 10 and counts the user's unexpired, unrevoked keys across organizations
 in PostgreSQL before issuing a new one. See [API key authentication](../architecture/authentication.md#api-keys).
 Clients use
@@ -540,10 +540,10 @@ When enabled, all file uploads are scanned synchronously before storage. Infecte
 
 ### 1. Create an Options Class
 
-Create a class in your module's Infrastructure layer:
+Define configuration in the owning runtime and use its infrastructure namespace.
 
 ```csharp
-// api/src/Modules/YourModule/Wallow.YourModule.Infrastructure/Configuration/YourModuleOptions.cs
+// api/src/Modules/YourModule/Wallow.YourModule/Configuration/YourModuleOptions.cs
 namespace Wallow.YourModule.Infrastructure.Configuration;
 
 public sealed class YourModuleOptions
@@ -561,7 +561,7 @@ public sealed class YourModuleOptions
 Bind the configuration section in your module's extension method:
 
 ```csharp
-// api/src/Modules/YourModule/Wallow.YourModule.Infrastructure/Extensions/YourModuleExtensions.cs
+// api/src/Modules/YourModule/Wallow.YourModule/Registration/YourModuleExtensions.cs
 public static IServiceCollection AddYourModuleInfrastructure(
     this IServiceCollection services,
     IConfiguration configuration)
@@ -846,8 +846,8 @@ services.AddOptions<YourModuleOptions>()
 
 | Purpose | Location |
 |---------|----------|
-| Options classes | `Wallow.{Module}/Configuration/` or the layered Infrastructure project |
-| Module registration | `Wallow.{Module}/Registration/` or the layered Infrastructure project’s `Extensions/` |
+| Options classes | `Wallow.{Module}/Configuration/` or `Wallow.Identity/Options/` |
+| Module registration | `Wallow.{Module}/Registration/` or `Wallow.Identity/Extensions/` |
 | Base configuration | `api/src/Wallow.Api/appsettings.json` |
 | Environment overrides | `api/src/Wallow.Api/appsettings.{Environment}.json` |
 

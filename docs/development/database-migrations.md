@@ -73,6 +73,25 @@ Production execution belongs to the [deployment workflow](../operations/deployme
    already applied to shared environments intact. Introduce corrections as
    reviewed forward migrations.
 
+### Identity model check
+
+Identity and API keys share `IdentityDbContext`. The runtime project contains the
+existing migrations and snapshot. Moving files into that project requires no new
+migration. After `dotnet tool restore`, compare the model with the snapshot.
+
+```bash
+dotnet ef migrations has-pending-model-changes \
+  --project api/src/Modules/Identity/Wallow.Identity \
+  --startup-project api/src/Wallow.Api \
+  --context IdentityDbContext
+```
+
+For a model change, follow the [Identity migration command](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Identity/README.md#ef-core-migrations)
+to keep files in `Migrations/` and preserve the `Wallow.Identity.Infrastructure.Migrations`
+namespace. The [factory](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Identity/Wallow.Identity/Persistence/IdentityDbContextFactory.cs)
+uses localhost and `WALLOW_DB_PASSWORD`. Verify that an upgrade preserves existing
+rows in `identity.api_keys` and the applied IDs in `identity."__EFMigrationsHistory"`.
+
 ## Investigate a failed migration
 
 Pause retries and writes. Verify the Docker endpoint or database host, project,

@@ -45,7 +45,7 @@ just-committed write on the primary.
 ## API key storage
 
 Identity stores API key hashes and metadata in PostgreSQL under
-`identity.api_keys`. [ApiKeyRepository](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Identity/Wallow.Identity.Infrastructure/Repositories/ApiKeyRepository.cs)
+`identity.api_keys`. [ApiKeyRepository](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Identity/Wallow.Identity/Repositories/ApiKeyRepository.cs)
 uses `IdentityDbContext`. Authentication looks up the globally unique hash
 before the caller's tenant is known. This lookup bypasses tenant query
 filters to identify the owner. The quota check also bypasses the filter to count

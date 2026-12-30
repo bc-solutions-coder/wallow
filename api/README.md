@@ -1,10 +1,10 @@
 # Wallow backend
 
-The .NET 11 solution (`Wallow.slnx`): a modular monolith where each module is an autonomous
-bounded context following Clean Architecture. Modules use public contracts for Wolverine events
-and service interfaces. For example, Branding calls the storage provider for logo URLs. Each module owns its own PostgreSQL
-schema. Tenant isolation is row-level: every tenant-scoped entity carries a `TenantId` enforced
-by EF global query filters. Authentication can establish the tenant from claims or
+The .NET 11 solution (`Wallow.slnx`) runs five modules in one API process. Each owns its
+domain rules, PostgreSQL schema and HTTP actions. Modules communicate through public
+contracts for Wolverine events and service interfaces. For example, Branding calls
+the storage provider for logo URLs. EF global query filters use `TenantId` to isolate
+tenant-scoped rows. Authentication can establish the tenant from claims or
 [an API key](src/Modules/Identity/README.md#api-keys-v1identityauthkeys).
 
 ## Layout
@@ -34,11 +34,12 @@ src/
     └── Wallow.Shared.Infrastructure.Plugins/    # Plugin loading and extension points
 ```
 
-Inquiries, Branding, Storage and Notifications each have one runtime project with a
-`Features/{Operation}` folder per use case. Inquiries also publishes an event-only contracts
-project. Identity owns API keys and retains separate Domain, Application, Infrastructure and Api projects.
-Check the project references and architecture tests for dependency rules. The API is headless: the React apps in `../apps/` are the
-only UIs.
+Each module builds one runtime assembly from `src/Modules/{Name}/Wallow.{Name}/`.
+Operations live in `Features/{Operation}/`. [Identity](src/Modules/Identity/README.md#architecture)
+groups them under `Features/{Resource}/{Operation}/`, including API keys. Namespaces such
+as `Wallow.Identity.Api.Controllers` still identify responsibilities inside the runtime.
+Inquiries also publishes an event-only contracts project. Architecture tests check project
+references and namespace boundaries. The React apps in `../apps/` provide the UIs.
 
 [Identity architecture](../docs/adr/0001-identity-behind-the-oidc-seam.md) ·
 [Module creation](../docs/architecture/module-creation.md)
@@ -93,7 +94,8 @@ From the repo root:
 ```bash
 ./scripts/run-tests.sh                    # fast suites, coverage runsettings applied
 ./scripts/run-tests.sh all                # the same plus every Category=Integration test (needs Docker)
-./scripts/run-tests.sh identity           # one module
+./scripts/run-tests.sh identity           # Identity unit tests
+./scripts/run-tests.sh api/tests/Modules/Identity/Wallow.Identity.IntegrationTests integration
 ```
 
 A bare run excludes `Category=Integration`. Use `./scripts/run-tests.sh api integration`

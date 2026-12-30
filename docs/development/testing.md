@@ -79,12 +79,20 @@ for fixture lifecycle and test identities. Use disposable data.
 ## Architecture tests
 
 [CleanArchitectureTests](https://github.com/bc-solutions-coder/wallow/blob/main/api/tests/Wallow.Architecture.Tests/CleanArchitectureTests.cs)
-exercises layer dependencies and selected type conventions, with explicit exceptions.
+checks namespace boundaries and type conventions within the runtime assemblies.
 For example, the entity sealing rule excludes ASP.NET Identity types. Check the
 [module guide](../architecture/module-creation.md) for project registration and
 review conventions. [ModuleRegistryTests](https://github.com/bc-solutions-coder/wallow/blob/main/api/tests/Wallow.Architecture.Tests/Modules/ModuleRegistryTests.cs)
 checks the shared registration contract for every registered module. Put module-specific
 behavior in the corresponding suite.
+
+[FeatureStructureTests](https://github.com/bc-solutions-coder/wallow/blob/main/api/tests/Wallow.Architecture.Tests/Modules/FeatureStructureTests.cs)
+checks action placement, test coverage and handler uniqueness. Mirror the feature
+path under `Wallow.{Module}.Tests/Features/`. Shared scenarios can identify an
+existing test method in `api/tests/Wallow.Architecture.Tests/Modules/SharedFeatureTests.json`.
+Use the [Identity examples](../architecture/module-creation.md#identity-examples)
+to trace an action to its tests. Verify both successful and refused requests.
+The layout check alone cannot establish what the assertions prove.
 
 ## Frontend tests
 

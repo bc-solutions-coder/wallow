@@ -201,7 +201,8 @@ formatter list says, because that is what the wire carries.
 
 Place each operation's request in its feature folder. HTTP response types shared by multiple
 actions live in `Http/`. Public cross-module events have their own contracts project.
-Layered modules keep their existing Api project for HTTP requests and responses.
+Identity groups related operations under `Features/{Resource}/{Operation}/`. A contract
+can keep its `Wallow.Identity.Api.Contracts` namespace inside the `Wallow.Identity` assembly.
 
 ```text
 api/src/Modules/Inquiries/Wallow.Inquiries/
@@ -265,7 +266,7 @@ public sealed record InquiryResponse(
 For shapes assembled from claims rather than a DTO, an init-only record works better:
 
 ```csharp
-// api/src/Modules/Identity/Wallow.Identity.Api/Contracts/Responses/CurrentUserResponse.cs
+// api/src/Modules/Identity/Wallow.Identity/Features/Users/GetCurrentUser/CurrentUserResponse.cs
 namespace Wallow.Identity.Api.Contracts.Responses;
 
 public record CurrentUserResponse
@@ -276,6 +277,7 @@ public record CurrentUserResponse
     public string LastName { get; init; } = string.Empty;
     public IReadOnlyList<string> Roles { get; init; } = [];
     public IReadOnlyList<string> Permissions { get; init; } = [];
+    public bool IsGlobalAdmin { get; init; }
 }
 ```
 
@@ -313,7 +315,7 @@ When DTO and response are identical, return the DTO directly instead of writing 
 
 ### Command Structure
 
-Commands are immutable records in the Application layer:
+Place immutable command records in the operation folder and use the application namespace.
 
 ```csharp
 // api/src/Modules/Inquiries/Wallow.Inquiries/Features/SubmitInquiry/SubmitInquiryCommand.cs
@@ -539,10 +541,10 @@ Result.Failure<InquiryDto>(entry, "Inquiry 'abc' is already closed");
 #### Catalog ownership
 
 - **Each code has one owner.** Declare `public static readonly ErrorCatalogEntry`
-  fields in a public static class under `Wallow.<Module>.Domain/Errors/`. A module
+  fields in a public static class under `Wallow.<Module>/Domain/Errors/`. A module
   can own multiple catalogs. Identity registers both `IdentityErrors` and
   `ApiKeysErrors` in
-  [IdentityModuleExtensions](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Identity/Wallow.Identity.Infrastructure/Extensions/IdentityModuleExtensions.cs).
+  [IdentityModuleExtensions](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Identity/Wallow.Identity/Extensions/IdentityModuleExtensions.cs).
   Duplicate codes in the aggregated catalog fail startup.
 - **`Wallow.Shared.Api` owns `SettingsErrors`** (`Settings.SystemKeyBlocked`,
   `Settings.UnknownKey`): the setting-key checks are one condition whichever module's settings
