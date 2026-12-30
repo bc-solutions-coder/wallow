@@ -103,8 +103,8 @@ Notifications · After R2, I0 · review P2
 
 Inquiries · After R2, I0 · review P4
 
-- [ ] **A3.1** Synchronize two PostgreSQL contexts after reading the same inquiry. Attempt identical and conflicting status changes. Record resulting state, response codes, distinct event IDs and delivery counts per handler. Repeat after a transient failure.
-- [ ] **A3.2** If both writers can publish the same logical transition, agree on stale-write semantics and fix that outcome separately. Test that an unsuccessful write leaves no new fact. Do not silently change HTTP errors or add a schema change in a folder move.
+- [x] **A3.1** Synchronize two PostgreSQL contexts after reading the same inquiry. Attempt identical and conflicting status changes. Record resulting state, response codes, distinct event IDs and delivery counts per handler. Repeat after a transient failure.
+- [x] **A3.2** If both writers can publish the same logical transition, agree on stale-write semantics and fix that outcome separately. Test that an unsuccessful write leaves no new fact. Do not silently change HTTP errors or add a schema change in a folder move.
 
 ### A4 · Protect logos across failed storage writes
 
@@ -311,6 +311,11 @@ Maintainers · After V1 · finish
 
 - **A2.1–2** · Both the global and InquiryComment mutes initially called the fake provider once. On PostgreSQL with the linked ID and exact setting key they produced no pending mail and no provider call. Enabled delivery and another tenant's mute each allowed one normal send. Guest handling stays independent of any account with the same address. Disabled Notifications and internal comments send nothing.
 - The combined A1 and A2 runs passed 652 Notifications tests and 68 focused API tests, including handler compilation. The old reader also retrieved the committed inquiry and original session, and deserialized all three delayed jobs on restart. No claims, templates, schema or public event shapes changed. Preserve realtime isolation at 797e5ffe and pause mail if reverting this fix. Next verify contention.
+
+### Serialized status writes at 7a4cc21a
+
+- **A3.1–2** · The synchronized ddb4f94b run returned 200 twice, wrote two IDs and delivered twice to each handler for the same Reviewed transition. A simulated PostgreSQL serialization failure produced the same duplicate. Now a tenant-scoped row lock and fresh status comparison add one scalar read per valid transaction attempt. A stale decision uses the existing invalid-transition response (422), a missing row keeps 404. The approved state, outbox and both deliveries remain atomic.
+- Reviewed/Reviewed and Reviewed/Contacted, each with and without SQLSTATE 40001, now return 200 and 422, store Reviewed, and publish one event ID once to each destination. The isolated change passed 16 HTTP tests and 177 Inquiries cases. No model or migration changes. Keep the delivery fixes at f82ecdd4 if reverting. Serialize writers before any rollback. Next verify logo replacement.
 
 ## Pattern for a single operation
 
