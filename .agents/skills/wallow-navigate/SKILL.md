@@ -5,9 +5,10 @@ description: Find related files and trace Wallow features across TypeScript apps
 
 # Navigate Wallow
 
-Run commands from the repository root. Start with a concrete clue such as an SDK helper,
-route, message type or app file. For unfamiliar product terms check `CONTEXT.md` and
-the directory's `CLAUDE.md`. Use `rg -l` on the UI label, test ID or error code if needed.
+Run commands from the repository root. Follow the [area guides](../../../AGENTS.md#choose-the-relevant-instructions)
+and check the [glossary](../../../CONTEXT.md) for unfamiliar product terms.
+Start with an SDK helper, route, message type or app file. If needed, use `rg -l`
+to find a UI label, test ID or error code.
 
 ## TypeScript to C#
 

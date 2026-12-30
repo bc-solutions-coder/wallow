@@ -23,7 +23,7 @@ src/Modules/ApiKeys/
 
 ### ApiKey (Entity)
 
-Represents a hashed API key bound to a service account within a tenant.
+The creation service stores the issuing user ID as a string in `ServiceAccountId` within the tenant.
 
 **Properties**: `ServiceAccountId`, `HashedKey`, `DisplayName`, `Scopes` (JSONB), `ExpiresAt`, `IsRevoked`
 
@@ -38,6 +38,9 @@ Represents a hashed API key bound to a service account within a tenant.
 3. On success, a `ClaimsPrincipal` is created with the key's user, tenant, and scope claims
 4. The tenant context is set, and the request proceeds
 5. If no API key header is found, the request falls through to JWT authentication
+
+On a cache miss, `RedisApiKeyService` queries PostgreSQL by hash and repopulates Valkey.
+`OrganizationDeletedHandler` revokes keys and removes their cache entries for a deleted tenant.
 
 ## API Endpoints
 
@@ -92,6 +95,5 @@ dotnet ef migrations add MigrationName \
 
 ## Related Documentation
 
-- Agent guide for this module: [`CLAUDE.md`](CLAUDE.md)
-- Backend conventions and commands: [`api/CLAUDE.md`](../../../CLAUDE.md)
+- [Backend development and testing](../../../README.md)
 - Integration event catalogue: [`Wallow.Shared.Contracts/README.md`](../../Shared/Wallow.Shared.Contracts/README.md)

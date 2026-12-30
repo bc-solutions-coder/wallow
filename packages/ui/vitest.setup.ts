@@ -8,7 +8,7 @@
  * next. A guard a file has to opt into cannot catch the file that forgot.
  *
  * This file loads no CSS, and that is deliberate — the `browser` project here
- * serves no Tailwind (see CLAUDE.md); the `storybook` project is where a story
+ * serves no Tailwind. The `storybook` project is where a story
  * meets the real pipeline, and it installs the guard through
  * .storybook/preview.tsx instead, since `storybookTest()` never reads
  * `browserSetupFiles`.

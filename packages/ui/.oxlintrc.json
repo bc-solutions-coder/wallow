@@ -3,7 +3,7 @@
   "extends": ["../../.oxlintrc.json"],
   // The `wallow` plugin is REGISTERED once, at the repo root. A nested config
   // inherits that registration through `extends`, so this file only ENABLES
-  // rules and names their options. See `packages/lint/CLAUDE.md`.
+  // rules and names their options. See `packages/lint/README.md`.
   "rules": {
     "react/jsx-props-no-spreading": "off",
     // The catalog DEFINES the primitives three of these rules police, so each is
@@ -20,7 +20,7 @@
     "wallow/no-sidebar-inversion": "error",
     // The one rule here that applies ONLY to specs: it bans `node:fs` in a
     // `*.test.*` file and self-gates on the filename, so it is stated once at this
-    // level and stays silent over source. See `.claude/rules/TESTING.md`.
+    // level and stays silent over source.
     "wallow/no-source-tests": "error",
     "wallow/no-tinted-text": "error",
     "wallow/text-heading-variant": ["error", { "levels": { "h2": "subheading" } }],

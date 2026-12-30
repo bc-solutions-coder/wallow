@@ -16,8 +16,11 @@ and Tailwind CSS, including these scan entries:
 ```
 
 These imports register source paths; they do not supply theme token values.
-`wallowAppConfig` includes the SSR aliases needed by the Zustand React binding.
-For a custom Vite setup, use the anchored shim aliases in [CLAUDE.md](CLAUDE.md).
+Use [`wallowAppConfig`](../config/README.md) to keep the Zustand bindings on the
+same React instance during SSR. For a custom Vite setup, preserve all three
+[anchored aliases](../config/src/vite/app.ts). The shim and its `index.js` entry
+resolve to React. The `with-selector` imports use a separate ESM adapter. A prefix
+alias would incorrectly rewrite those imports to `react/with-selector`.
 
 ```tsx
 import { AppShell, type NavDestination } from "@bc-solutions-coder/navigation";
@@ -45,15 +48,16 @@ export function Shell({ children }: { children: ReactNode }) {
 - `navRowClassName(showLabel)` gives footer controls matching row geometry.
   Supply sidebar colors separately.
 - `NavIconComponent`, `NavControlIcons`, `defaultNavControlIcons`, and
-  `defaultNavControlLabels` support control customization. The `close` icon slot
-  is accepted but is not currently rendered; the backdrop uses the close label.
+  `defaultNavControlLabels` support control customization. The mobile drawer
+  renders the `close` icon and label on its close button.
 - `useNavStore` and `NavState` expose independent desktop-collapse and
   mobile-open flags with their actions. The module-global store is shared by
   all shells, is not persisted, and should not be changed during SSR requests.
 - `useIsDesktop()` returns true at 48rem and above, false below, and undefined on
   the server and first hydration render. CSS supplies the initial responsive layout.
 
-The drawer closes on a destination click, backdrop click, or Escape. It is not a
-modal dialog and does not provide focus trapping. `testIdPrefix` defaults to
+The modal drawer keeps keyboard focus inside while open. It closes on navigation,
+backdrop click, close button or Escape. Escape returns focus to the menu trigger.
+`testIdPrefix` defaults to
 `dashboard` and prefixes shell controls and destination IDs; the built-in theme
 toggle keeps the fixed `theme-toggle` test ID.

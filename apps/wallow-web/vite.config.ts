@@ -57,7 +57,7 @@ export default defineConfig({
       // importing a plainly-named `lib/bff.ts` builds clean and ships redis in
       // the browser chunk (Wallow-v940, measured at 512 KB). The protection is
       // real only because every server-only module in this app is named
-      // `*.server.*`; `src/server-only-naming.test.ts` is what keeps that true.
+      // `*.server.*`. Check that suffix when adding server code.
       importProtection: { include: ["src/**"] },
 
       // Specs are co-located with the code they cover, so a spec under

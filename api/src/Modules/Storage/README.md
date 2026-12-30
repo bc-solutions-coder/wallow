@@ -42,7 +42,7 @@ Key properties: `TenantId`, `BucketId`, `FileName`, `ContentType`, `SizeBytes`, 
 
 | Value | Description |
 |-------|-------------|
-| `PendingValidation` | File uploaded, awaiting virus scan |
+| `PendingValidation` | Presigned upload reserved, awaiting upload completion and scanning |
 | `Available` | File passed validation |
 | `Rejected` | File failed validation |
 
@@ -82,7 +82,7 @@ Key properties: `TenantId`, `BucketId`, `FileName`, `ContentType`, `SizeBytes`, 
 
 ## API Endpoints
 
-All endpoints require authentication and are prefixed with `/v1/storage`.
+The management endpoints below require authentication and use the `/v1/storage` prefix.
 
 ### Bucket Operations
 
@@ -120,15 +120,24 @@ Served by `StorageSettingsController`, under the same `/v1/storage` prefix.
 | `GET`/`PUT`/`DELETE` | `/settings/tenant` | Tenant-scoped setting overrides |
 | `GET`/`PUT`/`DELETE` | `/settings/user` | User-scoped setting overrides |
 
+Multipart uploads validate the file bytes and sanitize the filename before storage.
+For a presigned upload, PUT the bytes to the returned URL, then call
+`POST /v1/storage/files/{id}/complete`. Completion verifies the object exists and scans
+it. Repeated completion returns the final status. Unfinished uploads remain pending and
+cannot be downloaded. Pending and rejected rows both count toward the tenant quota.
+
 ## Storage Providers
 
 ### LocalStorageProvider
 
-For development environments. Stores files on the local filesystem. Presigned URLs point at `LocalStorageController`'s key-addressed endpoints (`GET`/`PUT /v1/storage/local/files`), signed with a per-process HMAC over the method, key, and expiry — anonymous endpoints where the signature is the authorization, mirroring S3 semantics. Because the signing key is per-process, an API restart invalidates outstanding URLs.
+For development environments. Stores files on the local filesystem. Presigned URLs point at `LocalStorageController`'s key-addressed endpoints (`GET`/`PUT /v1/storage/local/files`), signed with a per-process HMAC over the method, key, and expiry — anonymous endpoints where the signature is the authorization, mirroring S3 semantics. An API restart invalidates outstanding URLs. The signed endpoints are excluded from OpenAPI and the SDK.
 
 ### S3StorageProvider
 
 For production environments. Works with any S3-compatible service (AWS S3, Garage, MinIO, Cloudflare R2). Supports path-style addressing for self-hosted services and true presigned URL generation.
+
+The orphan sweep lists the bucket resolved for the background context's primary region.
+It does not iterate over all `RegionBuckets`.
 
 Both providers implement `IStorageProvider` (defined in `Wallow.Shared.Contracts`).
 
@@ -198,5 +207,5 @@ dotnet ef migrations add MigrationName \
 
 ## Related Documentation
 
-- Backend conventions and commands: [`api/CLAUDE.md`](../../../CLAUDE.md)
+- [Backend development and testing](../../../README.md)
 - Integration event catalogue: [`Wallow.Shared.Contracts/README.md`](../../Shared/Wallow.Shared.Contracts/README.md)

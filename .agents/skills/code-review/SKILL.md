@@ -1,39 +1,44 @@
 ---
 name: code-review
-description: "Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/spec asked for?). Runs both reviews in parallel sub-agents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \"review since X\"."
+description: Review pending edits, a branch, a PR or both against repository standards and the requested behavior.
 ---
 
-Two-axis review of the diff between `HEAD` and a fixed point the user supplies:
-
-- **Standards**: does the code conform to this repo's documented coding standards?
-- **Spec**: does the code faithfully implement the originating issue / spec?
-
-Both axes run as **parallel sub-agents** so they don't pollute each other's context, then this skill aggregates their findings.
-
-The issue tracker should have been provided to you. If `docs/agents/issue-tracker.md` is missing, tell the user to run `/setup-matt-pocock-skills`.
+Review the same changes twice. Check repository standards independently of whether
+the implementation satisfies the request. Leave the worktree and tracker unchanged.
 
 ## Process
 
-### 1. Pin the fixed point
+### 1. Establish the scope
 
-Whatever the user said is the fixed point (a commit SHA, branch name, tag, `main`, `HEAD~5`, etc.). If they didn't specify one, ask for it.
+Use the scope supplied by the requester or calling workflow. Ask only when it is
+unclear which changes belong to the review. Record the commands and paths used.
 
-Capture the diff command once: `git diff <fixed-point>...HEAD` (three-dot, so the comparison is against the merge-base). Also note the list of commits via `git log <fixed-point>..HEAD --oneline`.
+- **Pending work**, including pre-commit review from `implement`. Inspect
+  `git status --short`, `git diff --cached` and `git diff`. Compare the combined
+  result with `git diff HEAD`. List new files with `git ls-files --others --exclude-standard`
+  and read intended additions separately. Preserve unrelated work and skip secrets.
+- **Committed changes**. Verify the requested base with `git rev-parse --verify <base>^{commit}`.
+  Use `git diff <base>...HEAD` and `git log <base>..HEAD --oneline` when HEAD is the
+  requested branch. Substitute the actual head revision when reviewing another branch.
+- **Mixed work**. Inspect both sets above and reconcile overlapping edits against the
+  merge base. Use `git diff "$(git merge-base <base> HEAD)"` for the combined tracked
+  result, then include intended new files.
 
-Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here, not inside two parallel sub-agents.
+A missing base is an error. When every requested set is empty, report the scope
+and stop. A clean committed diff alone says nothing about pending edits.
 
 ### 2. Identify the spec source
 
-Look for the originating spec, in this order:
-
-1. Issue references in the commit messages (`#123`, `Closes #45`, GitLab `!67`, etc.), fetched via the workflow in `docs/agents/issue-tracker.md`.
-2. A path the user passed as an argument.
-3. A spec file under `docs/`, `specs/`, or `.scratch/` matching the branch name or feature.
-4. If nothing is found, ask the user where the spec is. If they say there isn't one, the **Spec** sub-agent will skip and report "no spec available".
+Use the supplied task, issue, spec or PR. For linked issues follow
+`docs/agents/issue-tracker.md`. If requirements are unavailable, report that
+limitation and perform the standards review. Avoid inferring requirements from
+unrelated plans or archived work.
 
 ### 3. Identify the standards sources
 
-Anything in the repo that documents how code should be written, such as `CODING_STANDARDS.md` or `CONTRIBUTING.md`.
+Read the root and applicable scoped `AGENTS.md` guides, `CONTRIBUTING.md`, and the tests
+or configuration that enforce a rule. Distinguish enforced requirements, preferences
+and documented exceptions. Check claims about the current stack against manifests.
 
 On top of whatever the repo documents, the Standards axis always carries the **smell baseline** below: a fixed set of Fowler code smells (_Refactoring_, ch.3) that applies even when a repo documents nothing. Two rules bind it:
 
@@ -55,27 +60,22 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 - **Middle Man**: a class or function that mostly just delegates onward. → cut it, call the real target direct.
 - **Refused Bequest**: a subclass or implementer that ignores or overrides most of what it inherits. → drop the inheritance, use composition.
 
-### 4. Spawn both sub-agents in parallel
+### 4. Conduct both reviews
 
-**Standards sub-agent prompt** should include:
+Use separate reviewers when available and authorized. Otherwise run two passes
+yourself. Give each reviewer the same scope from step 1, including any new files.
+For backend reviews the Codex `code-reviewer` role can check the C# changes.
 
-- The full diff command and commit list.
-- The list of standards-source files you found in step 3, **plus the smell baseline from step 3** pasted in full (the sub-agent has no other access to it).
-- The brief: "Report, per file/hunk where relevant, (a) every place the diff violates a documented standard: cite the standard (file + the rule); and (b) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls: documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces. Under 400 words."
-
-**Spec sub-agent prompt** should include:
-
-- The diff command and commit list.
-- The path or fetched contents of the spec.
-- The brief: "Report: (a) requirements the spec asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep); (c) requirements that look implemented but where the implementation looks wrong. Quote the spec line for each finding. Under 400 words."
-
-If the spec is missing, skip the Spec sub-agent and note this in the final report.
+- **Standards.** Supply the sources from step 3. For each violation cite the rule,
+  location and actual consequence. Separate design concerns from enforced failures.
+- **Spec.** Supply the request and acceptance criteria. Identify unmet requirements,
+  unrequested behavior and missing verification. Skip this pass if no spec exists.
 
 ### 5. Aggregate
 
-Present the two reports under `## Standards` and `## Spec` headings, verbatim or lightly cleaned. Do **not** merge or rerank findings, because the two axes are deliberately separate (see _Why two axes_).
-
-End with a one-line summary: total findings per axis, and the worst issue _within each axis_ (if any). Don't pick a single winner across axes: that's the reranking the separation exists to prevent.
+Use separate **Standards** and **Spec** sections. Within each, lead with the highest
+impact findings. Give evidence, the triggering case and a suggested check. Report
+unverified items, including tests that did not run, and state when no findings remain.
 
 ## Why two axes
 

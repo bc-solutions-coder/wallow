@@ -21,8 +21,7 @@ All commits must follow the Conventional Commits specification:
 
 ### Types and Version Impact
 
-This table is the canonical list of accepted types. `CONTRIBUTING.md` and the root `CLAUDE.md`
-point here rather than restating it.
+Use this table to choose the commit type and determine its release impact.
 
 | Type | Version Bump | Example |
 |------|-------------|---------|

@@ -30,7 +30,9 @@ api/**/obj
 **/TestResults
 **/tailwindcss
 .beads
-.claude
+.agents
+.codex
+**/AGENTS.md
 .githooks
 .github
 docs/plans

@@ -2,8 +2,13 @@
 
 # Observability implementation
 
-Implement GitHub spec #245 and its approved slices on the current branch. The resolved
-Wayfinder decisions and #240 already approve design and public testing seams.
+[Issue #245](https://github.com/bc-solutions-coder/wallow/issues/245) remains open for operator access,
+capacity and published consumer verification (#252–#254). See the
+[remaining acceptance work](1510-observability-investigation-and-operations.md) and
+[operating guide](../../operations/observability.md).
+
+The [original local evidence](https://github.com/bc-solutions-coder/wallow/tree/9d6e807f9f221606faf66ca434a0963cfafa5c36/docs/plans/2026-09-07)
+covers the completed slices below. Its versions and test results describe those runs.
 
 1. Completed — #244: preserve Garage commits; add pinned storage/query services in
    `docker/observability`, automatic private configuration and repeatable setup. Exercise

@@ -469,8 +469,7 @@ neither app may mock `@bc-solutions-coder/ui` — see [Component Library](compon
 
 End-to-end tests are per-app `@playwright/test` suites (`apps/wallow-auth/e2e/`,
 `apps/wallow-web/e2e/`), run with `pnpm --filter ./apps/<app> test:e2e` or the one-command
-`./scripts/e2e.sh` runner. See `.claude/rules/TESTING.md` and `.claude/rules/E2E.md` for the full
-rules.
+`./scripts/e2e.sh` runner. See [frontend tests](testing.md#frontend-tests) and [E2E testing](testing-e2e.md).
 
 ## Running Locally
 

@@ -10,7 +10,7 @@ The Branding module manages per-client visual customization for OAuth/OIDC appli
 - **Logo management**: Upload/replace/delete logos through `IStorageProvider`, whose default provider is `Local` (see `Storage/README.md`); S3-compatible backends such as GarageHQ are opt-in. Magic-byte validation for PNG, JPEG, and WebP
 - **Curated theme validation**: JSON theme restricted to `primary` and `primaryForeground` per `light`/`dark` mode, colors validated as oklch or hex
 - **Caching**: Keyed `IMemoryCache` ("BrandingCache") with 5-minute sliding expiration and 1000-entry size limit
-- **Ownership enforcement**: the caller needs `OrganizationClientsManage`, a tenant matching the route organization (or the global-admin claim), and the client must be that organization's own application — resolved through `IOrganizationClientDirectory`, never OpenIddict
+- **Ownership enforcement**: the caller needs `OrganizationClientsManage`, access through the current tenant, global administration or a membership granting `CanManageClientsAsync`, and the client must be that organization's own application — resolved through `IOrganizationClientDirectory`, never OpenIddict
 - **Reserved display name**: the end-user-facing display name may never case-insensitively equal the fork's app name (`ForkBrandingOptions`)
 - **Multi-tenancy**: Automatic tenant isolation via EF Core query filters
 
@@ -72,6 +72,11 @@ Consumed (Wolverine, in-memory):
 |-------|----------|
 | `ClientRegisteredEvent` | Creates the branding row for an application (display name defaults to the client name; a chosen initial branding wins) |
 | `ClientDeletedEvent` | Removes the branding row and its logo |
+| `OrganizationDeletedEvent` | Removes the deleted organization's branding rows and logos |
+
+Controller writes use `SaveChangesAndPublishAsync` to commit the change and outbox event
+together, then invalidate the client's entry in `BrandingCache`. For a new row,
+`UseTenant` sets the repository context to the owning organization before `Add`.
 
 Published:
 
@@ -109,6 +114,5 @@ dotnet ef migrations add MigrationName \
 
 ## Related Documentation
 
-- Agent guide for this module: [`CLAUDE.md`](CLAUDE.md)
-- Backend conventions and commands: [`api/CLAUDE.md`](../../../CLAUDE.md)
+- [Backend development and testing](../../../README.md)
 - Integration event catalogue: [`Wallow.Shared.Contracts/README.md`](../../Shared/Wallow.Shared.Contracts/README.md)

@@ -18,7 +18,7 @@ public class WallowWebDeletionTests
         "Wallow.Web.Component.Tests");
 
     private static readonly string _solutionPath = Path.Combine(_apiRoot, "Wallow.slnx");
-    private static readonly string _apiClaudeMdPath = Path.Combine(_apiRoot, "CLAUDE.md");
+    private static readonly string _apiReadmePath = Path.Combine(_apiRoot, "README.md");
 
     private static readonly string _runTestsScriptPath = Path.Combine(_repoRoot, "scripts", "run-tests.sh");
     private static readonly string _ciWorkflowPath = Path.Combine(_repoRoot, ".github", "workflows", "ci.yml");
@@ -139,16 +139,13 @@ public class WallowWebDeletionTests
 
 
     [Fact]
-    public void ApiClaudeMd_ShouldNotDescribe_BlazorWebProject()
+    public void ApiReadme_ShouldNotDescribe_BlazorWebProject()
     {
-        string source = File.ReadAllText(_apiClaudeMdPath);
+        string source = File.ReadAllText(_apiReadmePath);
 
         source.Should().NotContain(
-            "| `Wallow.Web` |",
-            "api/CLAUDE.md's solution-layout table must drop the Blazor Wallow.Web project row");
-        source.Should().NotContain(
-            "Wallow.Web.Tests",
-            "api/CLAUDE.md's host/component tests line must drop the deleted Wallow.Web.Tests reference");
+            "Wallow.Web",
+            "the backend README should describe the current solution layout and test projects");
     }
 
 

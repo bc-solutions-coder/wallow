@@ -1,0 +1,3 @@
+interface:
+  display_name: "Documentation Review"
+  short_description: "Check related guides against outgoing changes before push"

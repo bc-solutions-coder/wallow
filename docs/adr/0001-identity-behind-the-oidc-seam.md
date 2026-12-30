@@ -9,7 +9,7 @@ OpenID Provider: `/connect/authorize`, `/connect/token`, `/connect/userinfo`,
 `/connect/logout`, discovery, and JWKS, with mandatory PKCE and a consent flow. External,
 cross-domain clients are served the same way internal apps are — via the standard OIDC
 redirect flow, with each relying party running its own confidential-client BFF (see
-`docs/plans/2026-08-29/1254-external-idp-research.md` for the full spec-cited analysis).
+[the original research](https://github.com/bc-solutions-coder/wallow/blob/6e1d5f164494ad9e87b083320f109a30459c9621/docs/plans/2026-08-29/1254-external-idp-research.md)).
 
 The question arose whether to extract Identity into a separate application now, "for a
 scalable future," so the platform would merely receive and verify tokens issued elsewhere.
@@ -58,6 +58,3 @@ The price is discipline: in-process shortcuts into Identity are forbidden even w
 would be convenient, and new cross-module features must be designed as claims or contracts.
 `api/tests/Wallow.Architecture.Tests` is the natural home for enforcing rules 1–2
 mechanically; add coverage there as violations become expressible.
-
-The agent-facing copy of the seam rules lives in `.claude/rules/IDENTITY.md`; this ADR is
-the authoritative statement.

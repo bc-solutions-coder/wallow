@@ -1,8 +1,8 @@
 # Wallow backend
 
 The .NET 11 solution (`Wallow.slnx`): a modular monolith where each module is an autonomous
-bounded context following Clean Architecture. Modules communicate through Wolverine in-memory
-events via `Shared.Contracts`, never direct references. Each module owns its own PostgreSQL
+bounded context following Clean Architecture. Modules use `Shared.Contracts` for Wolverine events
+and service interfaces. For example, Branding calls the storage provider for logo URLs. Each module owns its own PostgreSQL
 schema. Tenant isolation is row-level: every tenant-scoped entity carries a `TenantId` enforced
 by EF global query filters, with the tenant resolved from JWT claims per request.
 
@@ -13,8 +13,10 @@ src/
 ├── Wallow.Api/                  # REST API host: modules, Wolverine, OpenIddict resource server
 ├── Wallow.AppHost/              # .NET Aspire host orchestrating the API, React apps, and infra
 ├── Wallow.MigrationService/     # Applies EF migrations for all module DbContexts
+├── Wallow.Modules.Registry/     # Module list shared by the API and migration worker
 ├── Wallow.SeederService/        # Seeds roles, scopes, admin, and OIDC clients from seed.json
 ├── Wallow.ServiceDefaults/      # Aspire defaults: telemetry, health checks, resilience
+├── Wallow.TelemetryGateway/     # Telemetry ingestion and operator access
 ├── Modules/
 │   ├── Identity/                # Auth, users, organizations, RBAC
 │   ├── Storage/                 # File storage (S3-compatible)
@@ -32,11 +34,11 @@ src/
     └── Wallow.Shared.Infrastructure.Plugins/    # Plugin loading and extension points
 ```
 
-Each module has four layers. Domain depends on nothing; Application depends on Domain;
-Infrastructure and Api sit on top. The API is headless: the React apps in `../apps/` are the
+Each module has Domain, Application, Infrastructure and Api projects.
+Check the project references and architecture tests for dependency rules. The API is headless: the React apps in `../apps/` are the
 only UIs.
 
-Deep dives: [Architecture assessment](../docs/architecture/assessment.md) ·
+[Identity architecture](../docs/adr/0001-identity-behind-the-oidc-seam.md) ·
 [Module creation](../docs/architecture/module-creation.md)
 
 ## What's inside
@@ -46,10 +48,10 @@ Deep dives: [Architecture assessment](../docs/architecture/assessment.md) ·
 | Clean Architecture | Strict per-module dependency rules, verified by architecture tests |
 | Domain-Driven Design | Entities, value objects, domain events, bounded contexts |
 | CQRS | Command/query separation with Wolverine as the mediator |
-| Multi-tenancy | Row-level isolation via `TenantId` global query filters; tenant resolved from JWT claims, admin override via `X-Tenant-Id` |
-| Events | Wolverine in-memory integration events between modules |
-| Identity & RBAC | OpenIddict + ASP.NET Core Identity; roles granted per organization |
-| Real-time | SignalR push |
+| Multi-tenancy | Row-level isolation via `TenantId` global query filters, tenant resolved from JWT claims, global-admin or operator override via `X-Tenant-Id` |
+| Events | Wolverine in-process delivery with PostgreSQL message storage |
+| Identity & RBAC | OpenIddict + ASP.NET Core Identity with roles granted per organization |
+| Real-time | SignalR presence and server-sent events for notifications |
 | Observability | Serilog structured logging, OpenTelemetry tracing, [Grafana dashboards](../docs/operations/observability.md) |
 | Audit trail | Entity change auditing via Audit.NET |
 | Background jobs | `IJobScheduler` backed by Hangfire |
@@ -60,31 +62,37 @@ Deep dives: [Architecture assessment](../docs/architecture/assessment.md) ·
 |---------|------------|
 | Framework | .NET 11 |
 | Database | PostgreSQL 18 |
-| ORM | EF Core (writes tracked, reads `NoTracking` via `IReadDbContext<T>`) |
-| CQRS & messaging | Wolverine (in-memory) |
+| ORM | EF Core (module contexts default to `NoTracking`, with explicit tracking for updates) |
+| CQRS & messaging | Wolverine |
 | Caching | Valkey (Redis-compatible) |
 | Identity | OpenIddict + ASP.NET Core Identity |
-| Real-time | SignalR |
+| Real-time | SignalR and SSE |
 | Validation | FluentValidation |
 | Logging & tracing | Serilog, OpenTelemetry |
 | Testing | xUnit, Testcontainers, AwesomeAssertions |
 
 ## Running
 
-From the repo root:
+From the repository root, run `pnpm backend` to start the API and both React apps
+through Aspire. Aspire runs migrations and seeding before the API.
+
+To run the API separately, start the infrastructure and prepare the local database first.
 
 ```bash
-pnpm backend                              # Aspire AppHost: API + both React apps + migration + seeder
-pnpm backend:infra                        # infra only (Postgres, Valkey, GarageHQ, Mailpit, Grafana)
-dotnet run --project api/src/Wallow.Api   # the API alone → http://localhost:5001
+pnpm backend:infra
+dotnet run --project api/src/Wallow.MigrationService
+dotnet run --project api/src/Wallow.SeederService   # reads api/seed.json by default
+dotnet run --project api/src/Wallow.Api             # http://localhost:5001
 ```
 
-Day-to-day backend commands (seed, format, migrations) live in [`CLAUDE.md`](CLAUDE.md).
+Only the `Testing` environment applies migrations inside the API.
+See [database migrations](../docs/development/database-migrations.md) and
+[backend checks](AGENTS.md#checks).
 
 ## Testing
 
-There are 15 xUnit test assemblies under `tests/` covering unit, integration, and architecture
-tiers, plus the shared `Wallow.Tests.Common` helpers and a BenchmarkDotNet project.
+`tests/` contains xUnit suites for unit, integration and architecture checks,
+shared `Wallow.Tests.Common` helpers and a BenchmarkDotNet project.
 
 From the repo root:
 
@@ -94,18 +102,17 @@ From the repo root:
 ./scripts/run-tests.sh identity           # one module
 ```
 
-A bare run filters out `Category=Integration` and says so in its output. Only `all` (or
-`integration`) exercises the Wolverine handler-codegen guards and the Testcontainers suites.
-Always use the script rather than bare `dotnet test`; it applies
+A bare run excludes `Category=Integration`. Use `./scripts/run-tests.sh api integration`
+to run the API integration suite, including Wolverine handler compilation.
+The script applies
 `api/tests/coverage.runsettings`, which excludes generated code from coverage.
 
 Details: [Testing guide](../docs/development/testing.md)
 
 ## Configuration
 
-Backend configuration flows through standard .NET mechanisms, loaded in order:
-`appsettings.json` → `appsettings.{Environment}.json` → environment variables → user secrets
-(dev only). Any setting can be overridden with `Section__Key` environment variables.
+The API reads `appsettings.json` and `appsettings.{Environment}.json`. Use local user
+secrets for development credentials and `Section__Key` environment variables for overrides.
 
 | Area | What it controls |
 |------|------------------|
@@ -113,7 +120,5 @@ Backend configuration flows through standard .NET mechanisms, loaded in order:
 | Email | SMTP host, port, TLS, sender defaults |
 | Storage | S3 endpoint, bucket, ClamAV virus scanning |
 | Observability | OpenTelemetry OTLP endpoints, service name |
-| CORS | Allowed origins for API requests |
 
-Full reference with Docker and Kubernetes examples:
-[Configuration guide](../docs/getting-started/configuration.md)
+See the [configuration guide](../docs/getting-started/configuration.md) for environment settings.

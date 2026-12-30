@@ -133,7 +133,7 @@ the API touches `Database.MigrateAsync()`.
    own `SchemaName`. There is **no hand-maintained list of contexts or schema strings** in this
    project.
 3. Groups them into `CoreMigrationRunners` (`ModuleMigrations.CreateRunners(isCore: true, …)` — that
-   is Identity — plus the two auditing contexts) and `FeatureMigrationRunners`
+   is Identity — plus `AuthAuditDbContext`) and `FeatureMigrationRunners`
    (`CreateRunners(isCore: false, …)` — the other five modules).
 4. Runs `MigrationWorker`, which migrates core contexts **sequentially**, then all feature
    contexts **in parallel** via `Task.WhenAll`, and finally calls
@@ -238,16 +238,18 @@ dotnet ef migrations add AddSubmissionStatusField \
 
 ### "Table already exists" error
 
-The schema was created by `EnsureCreatedAsync()` but now you're trying to run migrations:
-- Drop the schema (dev) or fake the initial migration (prod)
+Stop retries and confirm the connection, schema and context. Compare the deployed schema and
+its `__EFMigrationsHistory` rows with the migrations for that release. A pre-existing table
+alone cannot tell you which migrations ran. For persistent data, verify a restorable backup
+and test the repair on a copy before changing the database. See
+[Updates and recovery](../operations/deployment.md#updates-and-recovery).
 
 ### "No migrations have been applied"
 
-Missing migrations folder or migration history table:
-- Run `dotnet ef migrations add InitialCreate` to generate migrations
-- Ensure the module's DI registration passes its `{Module}Module.Schema` constant to
-  `MigrationsHistoryTable()`, and that `SchemaName` on its `IWallowModule` returns the same constant
-  — the migration host derives its own history table from `SchemaName`
+First check the target database, selected context, existing migration files and per-schema
+history table. Compare the module's `MigrationsHistoryTable()` registration with the
+`SchemaName` exposed by `IWallowModule`. Generate an initial migration only for a new
+context that has no migrations. Never mark an unapplied migration as complete.
 
 ### "Could not load type for DbContext"
 
@@ -275,25 +277,14 @@ services start; app services depend on it with `condition: service_completed_suc
 
 ### How the Image Is Built
 
-There is **no Dockerfile** for the migration service. The image comes from the .NET SDK's
-built-in container support — `Wallow.MigrationService.csproj` declares:
+The .NET SDK builds the migration image with `PublishContainer`. Check
+`api/src/Wallow.MigrationService/Wallow.MigrationService.csproj` for the image repository
+and `ContainerBaseImage`. The SDK pin lives in `api/global.json` and the target framework in
+`api/Directory.Build.props`.
 
-```xml
-<ContainerRepository>wallow-migrations</ContainerRepository>
-<ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:10.0</ContainerBaseImage>
-```
-
-and `.github/workflows/deploy.yml` publishes it directly:
-
-```bash
-dotnet publish api/src/Wallow.MigrationService/Wallow.MigrationService.csproj \
-    -c Release --no-build /t:PublishContainer \
-    -p:ContainerImageTag=test \
-    -p:ContainerRuntimeIdentifier=linux-x64
-```
-
-The workflow repeats this for `linux-arm64`, then tags and pushes both architectures to
-`ghcr.io/<owner>/<repo>-migrations` and joins them into a multi-arch manifest.
+`.github/workflows/ci.yml` builds the Linux x64 and arm64 images.
+`.github/workflows/publish.yml` publishes validated CI artifacts. See
+[CI and publication](../operations/ci-publication.md) for selection and retry rules.
 
 ### Environments
 

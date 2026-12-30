@@ -80,7 +80,7 @@ whose only users have already migrated.
    module and one notification per admin. Persist before realtime delivery. Retire each unused
    command and handler in the same change as its final caller.
 5. **Close the migration.** Replace the temporary list with an unconditional empty assertion.
-   Update the save-before-dispatch example in `api/CLAUDE.md`. Verify no send command,
+   Update the backend save-before-dispatch guidance. Verify no send command,
    obsolete validator or bus mock remains for the migrated paths, then mark this plan completed.
 
 ## Acceptance checks for each channel

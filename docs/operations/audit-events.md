@@ -285,9 +285,8 @@ there is no registration call to write — but
 public concrete type only if it implements `IWolverineHandler`, carries `[WolverineHandler]`, or has
 a **type name ending in `Handler` or `Consumer`**. The name is the whole story: `AuthAuditEventHandlers`
 is plural, so it matches none of the three and needs the attribute, without which every method in it
-is silently unreachable and nothing is ever audited. Static-ness is not the problem — 29 `public
-static class …Handler` types elsewhere in `api/src` are discovered fine with no attribute, which is
-why `api/CLAUDE.md` can say static handlers need no registration.
+is silently unreachable and nothing is ever audited. Static handlers can also be discovered by convention.
+See [messaging](../architecture/messaging.md) for the discovery rules.
 
 If you name a handler class `…Handlers` (plural) and forget the attribute, nothing fails at startup
 and nothing logs — the messages simply go nowhere.
