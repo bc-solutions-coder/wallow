@@ -73,7 +73,7 @@ Identity and shared infrastructure · After R1 · tenant matrix
 
 Identity owner · After R1 · 39 event records
 
-- [ ] **I0.1** Capture the grant, consent, refresh, logout, key authentication and session revocation journeys. Save permission metadata, claim names, error codes, redirect behavior, issuer, cookie scope and seeded IDs. Include the separate Identity integration project.
+- [x] **I0.1** Capture the grant, consent, refresh, logout, key authentication and session revocation journeys. Save permission metadata, claim names, error codes, redirect behavior, issuer, cookie scope and seeded IDs. Include the separate Identity integration project.
 - [x] **I0.2** Trace current Identity messages to audit, email, branding, session and telemetry consumers. Save representative serialized jobs for session, OpenIddict-token and invitation pruning. Record existing code-generation, schema and error-catalog discovery.
 
 **Exit** — The route, tenant, message and database baselines are reproducible. Every known failure has a named test and owner.
@@ -326,6 +326,12 @@ Maintainers · After V1 · finish
 
 - **G1.1–3** · 322 architecture cases passed. The feature guard parses partial declarations and public action methods. It checks the 31 existing test locations and 18 explicit controller or integration methods. A shared test must still exist and be an executable Fact or Theory. Missing, skipped and misnamed examples fail. Direct service calls stay legal. The separate handler check includes static and instance consumers and the shared upload request.
 - The guards rejected the sibling implementation dependency, EF and MVC domain references, nested Wolverine dispatch, duplicate handlers and missing authorization. Keep the ASP.NET Identity exception limited to the user and role entities and still reject MVC. Formatting and analyzer fixes for the baseline, status change and branding tests are included. Roll back guard code together with its examples, retaining the four fixes. Next verify public catalog discovery.
+
+### Identity baseline and phase 1–2 exits
+
+- **I0.1** · 287 of 288 original Identity integration cases passed. The first audit check expired before the first buffered handler finished compiling. Explicit Wolverine tracking then exposed a missing email in the fixture's nonexistent user. Persisting a synthetic member and waiting for the consumer passed all five affected cases, including a single audit row, actor and tenant. No production timing change. The original baseline remains ddb4f94b.
+- The unchanged integration harness exercises PKCE, consent, redirects, refresh reuse, logout and token revocation. Keep `sub`, `org_id`, `scope`, `api_key_id` and `auth_method`, the configured OpenIddict issuer and the root-path HTTP-only Lax application cookie. The test domain is host-only. The compatibility dump retains roles, scopes, client IDs, an active cookie, a key and queued jobs. Never put those credentials in the repository.
+- **Phase 1** · 7 tasks covered by the ddb4f94b baseline, tenant tests at 62641567, Valkey reproduction and corrected audit fixture. **Phase 2** · 9 tasks covered by the individual fix results above. The corrected stack at 02af958b includes test-only CI corrections. Retain all four fixes for the remaining migration. The full candidate needs its own integration run. Next finish the event catalog and consumer checks.
 
 ## Pattern for a single operation
 

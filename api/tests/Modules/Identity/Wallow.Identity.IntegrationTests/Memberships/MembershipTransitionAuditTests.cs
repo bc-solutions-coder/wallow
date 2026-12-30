@@ -6,12 +6,14 @@ using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Shared.Infrastructure.Core.Auditing;
 using Wallow.Tests.Common.Factories;
+using Wolverine;
+using Wolverine.Tracking;
 
 namespace Wallow.Identity.IntegrationTests.Memberships;
 
 /// <summary>
 /// Checks persisted audit actors for approval, denial, suspension, reinstatement, and leaving.
-/// Poll for audit rows because buffered message handling can finish after the service call.
+/// Wait for the buffered consumer, including its first dynamic compilation, before reading the audit row.
 /// </summary>
 [Trait("Category", "Integration")]
 public class MembershipTransitionAuditTests(WallowApiFactory factory) : IdentityIntegrationTestBase(factory)
@@ -22,7 +24,7 @@ public class MembershipTransitionAuditTests(WallowApiFactory factory) : Identity
         (Guid orgId, Guid userId) = await GivenPendingRequestAsync();
         Guid actorId = Guid.NewGuid();
 
-        await ReviewService.ApproveAsync(orgId, userId, actorId, TestContext.Current.CancellationToken);
+        await RunTransitionAsync(() => ReviewService.ApproveAsync(orgId, userId, actorId, TestContext.Current.CancellationToken));
 
         await ThenAuditedAsync("MembershipApproved", orgId, userId, actorId);
     }
@@ -33,7 +35,7 @@ public class MembershipTransitionAuditTests(WallowApiFactory factory) : Identity
         (Guid orgId, Guid userId) = await GivenPendingRequestAsync();
         Guid actorId = Guid.NewGuid();
 
-        await ReviewService.DenyAsync(orgId, userId, actorId, TestContext.Current.CancellationToken);
+        await RunTransitionAsync(() => ReviewService.DenyAsync(orgId, userId, actorId, TestContext.Current.CancellationToken));
 
         await ThenAuditedAsync("MembershipDenied", orgId, userId, actorId);
     }
@@ -44,7 +46,7 @@ public class MembershipTransitionAuditTests(WallowApiFactory factory) : Identity
         (Guid orgId, Guid userId) = await GivenActiveMemberAsync();
         Guid actorId = Guid.NewGuid();
 
-        await ReviewService.SuspendAsync(orgId, userId, actorId, TestContext.Current.CancellationToken);
+        await RunTransitionAsync(() => ReviewService.SuspendAsync(orgId, userId, actorId, TestContext.Current.CancellationToken));
 
         await ThenAuditedAsync("MembershipSuspended", orgId, userId, actorId);
     }
@@ -54,9 +56,9 @@ public class MembershipTransitionAuditTests(WallowApiFactory factory) : Identity
     {
         (Guid orgId, Guid userId) = await GivenActiveMemberAsync();
         Guid actorId = Guid.NewGuid();
-        await ReviewService.SuspendAsync(orgId, userId, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        await RunTransitionAsync(() => ReviewService.SuspendAsync(orgId, userId, Guid.NewGuid(), TestContext.Current.CancellationToken));
 
-        await ReviewService.ReinstateAsync(orgId, userId, actorId, TestContext.Current.CancellationToken);
+        await RunTransitionAsync(() => ReviewService.ReinstateAsync(orgId, userId, actorId, TestContext.Current.CancellationToken));
 
         await ThenAuditedAsync("MembershipReinstated", orgId, userId, actorId);
     }
@@ -69,7 +71,7 @@ public class MembershipTransitionAuditTests(WallowApiFactory factory) : Identity
     {
         (Guid orgId, Guid userId) = await GivenActiveMemberAsync();
 
-        await ReviewService.LeaveAsync(orgId, userId, TestContext.Current.CancellationToken);
+        await RunTransitionAsync(() => ReviewService.LeaveAsync(orgId, userId, TestContext.Current.CancellationToken));
 
         await ThenAuditedAsync("MembershipLeft", orgId, userId, userId);
     }
@@ -112,28 +114,26 @@ public class MembershipTransitionAuditTests(WallowApiFactory factory) : Identity
             TimeProvider.System);
         dbContext.SetTenant(organization.TenantId);
         dbContext.Organizations.Add(organization);
+        WallowUser user = WallowUser.Create("Audit", "Member", $"audit-{Guid.NewGuid():N}@example.test", TimeProvider.System);
+        dbContext.Users.Add(user);
         await dbContext.SaveChangesAsync();
 
-        return (organization.Id.Value, Guid.NewGuid(), dbContext);
+        return (organization.Id.Value, user.Id, dbContext);
+    }
+
+    private async Task RunTransitionAsync(Func<Task> transition)
+    {
+        await Factory.Services.TrackActivity()
+            .Timeout(TimeSpan.FromSeconds(60))
+            .ExecuteAndWaitAsync(async Task (IMessageContext _) => await transition());
     }
 
     private async Task ThenAuditedAsync(string eventType, Guid orgId, Guid userId, Guid actorId)
     {
-        AuthAuditEntry? entry = null;
-
-        for (int attempt = 0; attempt < 50 && entry is null; attempt++)
-        {
-            using IServiceScope scope = Factory.Services.CreateScope();
-            AuthAuditDbContext auditContext = scope.ServiceProvider.GetRequiredService<AuthAuditDbContext>();
-
-            entry = await auditContext.AuthAuditEntries
-                .FirstOrDefaultAsync(e => e.UserId == userId && e.EventType == eventType);
-
-            if (entry is null)
-            {
-                await Task.Delay(TimeSpan.FromMilliseconds(100));
-            }
-        }
+        using IServiceScope scope = Factory.Services.CreateScope();
+        AuthAuditDbContext auditContext = scope.ServiceProvider.GetRequiredService<AuthAuditDbContext>();
+        AuthAuditEntry? entry = await auditContext.AuthAuditEntries
+            .SingleOrDefaultAsync(e => e.UserId == userId && e.EventType == eventType, TestContext.Current.CancellationToken);
 
         entry.Should().NotBeNull($"the {eventType} transition should have been audited");
         entry!.ActorId.Should().Be(actorId);
