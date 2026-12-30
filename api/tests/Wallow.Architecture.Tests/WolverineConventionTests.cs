@@ -1,4 +1,5 @@
 using System.Reflection;
+using Microsoft.AspNetCore.Authorization;
 using NetArchTest.Rules;
 using Wallow.Modules.Registry;
 using Wallow.Shared.Contracts;
@@ -22,18 +23,14 @@ public class WolverineConventionTests
     [MemberData(nameof(GetModuleNames))]
     public void Handlers_ShouldHave_HandleOrHandleAsyncMethod(string moduleName)
     {
-        Assembly applicationAssembly = ModuleLayout.Load(moduleName, "Application");
-
-        List<Type> handlerTypes = Types.InAssembly(applicationAssembly)
-            .That()
-            .HaveNameEndingWith("Handler")
-            .And()
-            .AreClasses()
-            .And()
-            .AreNotAbstract()
-            .GetTypes()
-            .Where(t => !t.IsNested)
-            .ToList();
+        // Scan the registered assemblies, including static consumers. ASP.NET Core's
+        // requirement handlers implement a different protocol in the same runtime.
+        Type[] handlerTypes = WallowModuleRegistry.All.Single(module => module.Name == moduleName)
+            .HandlerAssemblies.SelectMany(assembly => assembly.GetTypes())
+            .Where(type => type.IsClass && !type.IsNested && (!type.IsAbstract || type.IsSealed)
+                && type.Name.EndsWith("Handler", StringComparison.Ordinal)
+                && !typeof(IAuthorizationHandler).IsAssignableFrom(type))
+            .ToArray();
 
         foreach (Type handler in handlerTypes)
         {

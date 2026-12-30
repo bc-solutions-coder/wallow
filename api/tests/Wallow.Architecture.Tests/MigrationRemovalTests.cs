@@ -6,7 +6,7 @@ public sealed class MigrationRemovalTests
 
     private static readonly string[] _moduleExtensionFiles =
     [
-        "src/Modules/Identity/Wallow.Identity.Infrastructure/Extensions/IdentityModuleExtensions.cs",
+        "src/Modules/Identity/Wallow.Identity/Extensions/IdentityModuleExtensions.cs",
         "src/Modules/Branding/Wallow.Branding/Registration/BrandingModuleExtensions.cs",
         "src/Modules/Notifications/Wallow.Notifications/Registration/NotificationsModuleExtensions.cs",
         "src/Modules/Storage/Wallow.Storage/Registration/StorageModuleExtensions.cs",

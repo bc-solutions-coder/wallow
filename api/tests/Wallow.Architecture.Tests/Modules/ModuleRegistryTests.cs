@@ -49,6 +49,20 @@ public class ModuleRegistryTests
     }
 
     [Fact]
+    public void IdentityUsesOneCoreRuntimeForControllersHandlersAndPersistence()
+    {
+        IWallowModule identity = WallowModuleRegistry.All.Single(module => module.Name == "Identity");
+        Assembly runtime = identity.GetType().Assembly;
+
+        identity.IsCore.Should().BeTrue();
+        runtime.GetName().Name.Should().Be("Wallow.Identity");
+        identity.HandlerAssemblies.Should().Equal(runtime);
+        identity.DbContextTypes.Select(type => type.Assembly).Should().Equal(runtime);
+        runtime.GetType("Wallow.Identity.Api.Controllers.ApiKeysController").Should().NotBeNull();
+        runtime.GetType("Wallow.Identity.Api.Controllers.AuthorizationController").Should().NotBeNull();
+    }
+
+    [Fact]
     public void Registry_ContainsEachShippedModuleExactlyOnce()
     {
         IReadOnlyList<string> registeredTypeNames =

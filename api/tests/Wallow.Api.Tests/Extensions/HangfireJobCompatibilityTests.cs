@@ -1,5 +1,6 @@
 using Hangfire.Common;
 using Wallow.Api.Extensions;
+using Wallow.Identity.Infrastructure.Jobs;
 using Wallow.Notifications.Infrastructure.Jobs;
 using Wallow.Storage.Infrastructure.Jobs;
 
@@ -27,6 +28,18 @@ public sealed class HangfireJobCompatibilityTests
 
         job.Should().Be<OrphanedObjectSweepJob>();
         job.GetMethod("ExecuteAsync", [typeof(CancellationToken)])!.ReturnType.Should().Be<Task<int>>();
+        HangfireExtensions.SerializeJobType(job).Should().Be(original);
+        HangfireExtensions.ResolveJobType(TypeHelper.SimpleAssemblyTypeSerializer(job)).Should().Be(job);
+    }
+
+    [Theory]
+    [InlineData(typeof(ExpiredInvitationPruningJob), typeof(Task), "Wallow.Identity.Infrastructure.Jobs.ExpiredInvitationPruningJob, Wallow.Identity.Infrastructure")]
+    [InlineData(typeof(OpenIddictTokenPruningJob), typeof(Task), "Wallow.Identity.Infrastructure.Jobs.OpenIddictTokenPruningJob, Wallow.Identity.Infrastructure")]
+    [InlineData(typeof(SessionPruningJob), typeof(Task<int>), "Wallow.Identity.Infrastructure.Jobs.SessionPruningJob, Wallow.Identity.Infrastructure")]
+    public void IdentityPruningJobsKeepTheirPreviousWireNames(Type job, Type result, string original)
+    {
+        HangfireExtensions.ResolveJobType(original).Should().Be(job);
+        job.GetMethod("ExecuteAsync", Type.EmptyTypes)!.ReturnType.Should().Be(result);
         HangfireExtensions.SerializeJobType(job).Should().Be(original);
         HangfireExtensions.ResolveJobType(TypeHelper.SimpleAssemblyTypeSerializer(job)).Should().Be(job);
     }

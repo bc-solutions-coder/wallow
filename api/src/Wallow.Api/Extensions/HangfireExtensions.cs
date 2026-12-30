@@ -2,6 +2,7 @@ using Hangfire;
 using Hangfire.Common;
 using Hangfire.PostgreSql;
 using Wallow.Api.Middleware;
+using Wallow.Identity.Infrastructure.Jobs;
 using Wallow.Notifications.Infrastructure.Jobs;
 using Wallow.Storage.Infrastructure.Jobs;
 
@@ -16,9 +17,21 @@ internal static class HangfireExtensions
     private const string SweepJobName =
         "Wallow.Storage.Infrastructure.Jobs.OrphanedObjectSweepJob, Wallow.Storage.Infrastructure";
 
+    private const string ExpiredInvitationPruningJobName =
+        "Wallow.Identity.Infrastructure.Jobs.ExpiredInvitationPruningJob, Wallow.Identity.Infrastructure";
+
+    private const string OpenIddictTokenPruningJobName =
+        "Wallow.Identity.Infrastructure.Jobs.OpenIddictTokenPruningJob, Wallow.Identity.Infrastructure";
+
+    private const string SessionPruningJobName =
+        "Wallow.Identity.Infrastructure.Jobs.SessionPruningJob, Wallow.Identity.Infrastructure";
+
     internal static string SerializeJobType(Type type) =>
         type == typeof(RetryFailedEmailsJob) ? RetryJobName :
         type == typeof(OrphanedObjectSweepJob) ? SweepJobName :
+        type == typeof(ExpiredInvitationPruningJob) ? ExpiredInvitationPruningJobName :
+        type == typeof(OpenIddictTokenPruningJob) ? OpenIddictTokenPruningJobName :
+        type == typeof(SessionPruningJob) ? SessionPruningJobName :
         TypeHelper.SimpleAssemblyTypeSerializer(type);
 
     internal static Type ResolveJobType(string name) =>
@@ -26,6 +39,9 @@ internal static class HangfireExtensions
         {
             RetryJobName => typeof(RetryFailedEmailsJob),
             SweepJobName => typeof(OrphanedObjectSweepJob),
+            ExpiredInvitationPruningJobName => typeof(ExpiredInvitationPruningJob),
+            OpenIddictTokenPruningJobName => typeof(OpenIddictTokenPruningJob),
+            SessionPruningJobName => typeof(SessionPruningJob),
             _ => TypeHelper.DefaultTypeResolver(name)
         };
 

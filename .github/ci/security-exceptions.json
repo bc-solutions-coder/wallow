@@ -3,7 +3,7 @@
     {
       "scanner": "devskim",
       "id": "DS126858",
-      "scope": "api/src/Modules/Identity/Wallow.Identity.Infrastructure/Services/MfaService.cs",
+      "scope": "api/src/Modules/Identity/Wallow.Identity/Services/MfaService.cs",
       "owner": "bc-solutions-coder",
       "reason": "HMAC-SHA1 implements the existing TOTP enrollment contract; algorithm changes require matching prover and enrollment changes.",
       "tracking": "https://github.com/bc-solutions-coder/wallow/issues/281",
@@ -93,7 +93,7 @@
     {
       "scanner": "codeql",
       "id": "cs/user-controlled-bypass",
-      "scope": "api/src/Modules/Identity/Wallow.Identity.Api/Features/Account/CompleteExternalRegistration/AccountController.CompleteExternalRegistration.cs",
+      "scope": "api/src/Modules/Identity/Wallow.Identity/Features/Account/CompleteExternalRegistration/AccountController.CompleteExternalRegistration.cs",
       "primary_location_line_hash": "75ca4abef0f0e3ae:1",
       "message_sha256": "sha256:144caff75340103d793aef9aed833a3667cd51577dfe3454220b392a27735771",
       "owner": "bc-solutions-coder",

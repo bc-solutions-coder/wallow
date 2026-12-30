@@ -18,10 +18,7 @@
     <Project Path="src/Modules/Branding/Wallow.Branding/Wallow.Branding.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Identity/">
-    <Project Path="src/Modules/Identity/Wallow.Identity.Api/Wallow.Identity.Api.csproj" />
-    <Project Path="src/Modules/Identity/Wallow.Identity.Application/Wallow.Identity.Application.csproj" />
-    <Project Path="src/Modules/Identity/Wallow.Identity.Domain/Wallow.Identity.Domain.csproj" />
-    <Project Path="src/Modules/Identity/Wallow.Identity.Infrastructure/Wallow.Identity.Infrastructure.csproj" />
+    <Project Path="src/Modules/Identity/Wallow.Identity/Wallow.Identity.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Inquiries/">
     <Project Path="src/Modules/Inquiries/Wallow.Inquiries.Contracts/Wallow.Inquiries.Contracts.csproj" />

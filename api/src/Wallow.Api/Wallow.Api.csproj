@@ -89,12 +89,11 @@
     <ProjectReference Include="..\Modules\Inquiries\Wallow.Inquiries.Contracts\Wallow.Inquiries.Contracts.csproj" />
     <ProjectReference Include="..\Modules\Branding\Wallow.Branding\Wallow.Branding.csproj" />
     <ProjectReference Include="..\Modules\Notifications\Wallow.Notifications\Wallow.Notifications.csproj" />
-    <ProjectReference Include="..\Modules\Identity\Wallow.Identity.Api\Wallow.Identity.Api.csproj" />
+    <ProjectReference Include="..\Modules\Identity\Wallow.Identity\Wallow.Identity.csproj" />
     <ProjectReference Include="..\Modules\Storage\Wallow.Storage\Wallow.Storage.csproj" />
     <ProjectReference Include="..\Modules\Inquiries\Wallow.Inquiries\Wallow.Inquiries.csproj" />
 
     <!-- Module Infrastructure projects -->
-    <ProjectReference Include="..\Modules\Identity\Wallow.Identity.Infrastructure\Wallow.Identity.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>

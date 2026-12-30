@@ -2,7 +2,6 @@ using System.Reflection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Wallow.Identity.Application.Commands.BootstrapAdmin;
 using Wallow.Identity.Infrastructure.Extensions;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Shared.Infrastructure.Modules;
@@ -10,7 +9,7 @@ using Wallow.Shared.Infrastructure.Modules;
 namespace Wallow.Identity.Infrastructure.Modules;
 
 /// <summary>
-/// Required Identity module with handlers in both Application and Infrastructure.
+/// Core Identity module, including API key authentication and the OpenIddict adapters.
 /// </summary>
 public sealed class IdentityModule : IWallowModule
 {
@@ -26,7 +25,6 @@ public sealed class IdentityModule : IWallowModule
 
     public IReadOnlyList<Assembly> HandlerAssemblies =>
     [
-        typeof(BootstrapAdminHandler).Assembly,
         typeof(IdentityModule).Assembly,
     ];
 

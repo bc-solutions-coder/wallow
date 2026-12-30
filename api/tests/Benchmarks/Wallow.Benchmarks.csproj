@@ -20,7 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\Notifications\Wallow.Notifications\Wallow.Notifications.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Identity\Wallow.Identity.Infrastructure\Wallow.Identity.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Identity\Wallow.Identity\Wallow.Identity.csproj" />
     <ProjectReference Include="..\..\src\Modules\Storage\Wallow.Storage\Wallow.Storage.csproj" />
   </ItemGroup>
 </Project>

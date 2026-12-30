@@ -14,10 +14,10 @@ public class ApplicationExtensionsTests
 
         services.AddIdentityApplication();
 
-        ServiceProvider provider = services.BuildServiceProvider();
-        IValidator<BootstrapAdminCommand> validator =
-            provider.GetRequiredService<IValidator<BootstrapAdminCommand>>();
+        using ServiceProvider provider = services.BuildServiceProvider();
+        IEnumerable<IValidator<BootstrapAdminCommand>> validators =
+            provider.GetServices<IValidator<BootstrapAdminCommand>>();
 
-        validator.Should().BeOfType<BootstrapAdminValidator>();
+        validators.Should().ContainSingle().Which.Should().BeOfType<BootstrapAdminValidator>();
     }
 }
