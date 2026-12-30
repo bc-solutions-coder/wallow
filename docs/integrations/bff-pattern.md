@@ -265,7 +265,9 @@ revocation of that session’s tokens and notifies participating clients.
 The API checks token entries even before access tokens expire.
 
 Wallow can load registered front-channel URLs in hidden iframes before
-redirecting to the post-logout destination. The SDK’s `GET /bff/frontchannel-logout`
+redirecting to the post-logout destination. Only this response permits frames from
+the registered HTTP or HTTPS origins for the current session. The browser policy
+excludes query strings, paths and session identifiers. The SDK’s `GET /bff/frontchannel-logout`
 only clears the local session when `iss` and `sid` match its issuer and
 session. A mismatch or absent session is a silent `200`. A browser may block
 iframe cookies or skip this page, leaving stale local state. The organization

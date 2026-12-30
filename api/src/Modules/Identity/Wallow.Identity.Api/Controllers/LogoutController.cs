@@ -83,6 +83,7 @@ public sealed partial class LogoutController(
             if (notificationUris.Count > 0)
             {
                 LogLogoutNotifyingClients(notificationUris.Count, sid);
+                HttpContext.Features.Set(new LogoutFrameSources(notificationUris));
                 Response.Headers.CacheControl = "no-store";
                 return Content(BuildNotificationPage(notificationUris), "text/html; charset=utf-8");
             }

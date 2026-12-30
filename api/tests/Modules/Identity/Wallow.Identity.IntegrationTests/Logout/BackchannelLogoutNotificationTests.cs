@@ -83,6 +83,8 @@ public sealed class BackchannelLogoutNotificationTests(BackchannelLogoutTestFact
         // Back-channel delivery must coexist with the front-channel notification page.
         RpRequests(seed).Should().ContainSingle();
         page.Should().Contain("<iframe").And.Contain(frontchannelUri);
+        logout.Headers.GetValues("Content-Security-Policy").Should().ContainSingle()
+            .Which.Should().EndWith("; frame-src https://rp.example.com");
     }
 
     /// <summary>Reads the issuer and signing keys the discovery document actually advertises.</summary>

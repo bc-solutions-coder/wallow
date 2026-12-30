@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Wallow.Api.Middleware;
+using Wallow.Identity.Api.Controllers;
 
 namespace Wallow.Api.Tests.Middleware;
 
@@ -138,6 +139,38 @@ public sealed class SecurityHeadersMiddlewareTests
     }
 
     [Fact]
+    public async Task LogoutAllowsOnlyDistinctRegisteredWebOriginsWithoutSessionDetails()
+    {
+        LogoutFrameSources targets = new([
+            new Uri("https://rp.example/logout?sid=private"),
+            new Uri("https://rp.example/other"),
+            new Uri("http://localhost:3003/bff/frontchannel-logout"),
+            new Uri("https://user@another.example/logout"),
+            new Uri("file:///tmp/ignored"),
+            new Uri("/relative", UriKind.Relative)
+        ]);
+
+        IHeaderDictionary headers = await InvokeAndGetHeaders("Development", "/connect/logout", targets);
+
+        headers["Content-Security-Policy"].ToString()
+            .Should().EndWith("; frame-src https://rp.example http://localhost:3003");
+        headers["X-Frame-Options"].ToString().Should().Be("DENY");
+    }
+
+    [Theory]
+    [InlineData("/connect/logout", false)]
+    [InlineData("/connect/authorize", true)]
+    [InlineData("/connect/logout/other", true)]
+    [InlineData("/v1/inquiries", true)]
+    public async Task OtherResponsesNeverReceiveTheLogoutFramePolicy(string path, bool hasTargets)
+    {
+        LogoutFrameSources? targets = hasTargets ? new([new Uri("https://rp.example/logout")]) : null;
+        IHeaderDictionary headers = await InvokeAndGetHeaders("Production", path, targets);
+
+        headers["Content-Security-Policy"].ToString().Should().NotContain("frame-src").And.NotContain("rp.example");
+    }
+
+    [Fact]
     public async Task InvokeAsync_ForDefaultPath_UsesStrictCsp()
     {
         IHeaderDictionary headers = await InvokeAndGetHeaders("Development", "/api/some-endpoint");
@@ -151,7 +184,8 @@ public sealed class SecurityHeadersMiddlewareTests
         return InvokeAndGetHeaders(environmentName, "/");
     }
 
-    private async Task<IHeaderDictionary> InvokeAndGetHeaders(string environmentName, string path)
+    private async Task<IHeaderDictionary> InvokeAndGetHeaders(
+        string environmentName, string path, LogoutFrameSources? targets = null)
     {
         _environment.EnvironmentName.Returns(environmentName);
         CallbackCapturingResponseFeature responseFeature = new();
@@ -159,6 +193,7 @@ public sealed class SecurityHeadersMiddlewareTests
         features.Set<IHttpResponseFeature>(responseFeature);
         features.Set<IHttpResponseBodyFeature>(new StreamResponseBodyFeature(Stream.Null));
         features.Set<IHttpRequestFeature>(new HttpRequestFeature { Path = path });
+        features.Set(targets);
         DefaultHttpContext httpContext = new(features);
 
         SecurityHeadersMiddleware sut = new(_ => Task.CompletedTask, _environment);
