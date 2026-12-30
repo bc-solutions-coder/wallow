@@ -18,7 +18,7 @@ import { configDefaults, defineConfig } from "vitest/config";
  * lifecycle (`visibilitychange`, `pagehide`) and `navigator.sendBeacon`, which
  * is the path a terminal flush takes and the one place "logs vanish on tab
  * close" hides. Everything else — buffering, level filtering, redaction, the
- * ingest guards, the OTLP payload — is `fetch` and plain values, and runs on
+ * ingest guards, custom sinks — is `fetch` and plain values, and runs on
  * node.
  */
 export default defineConfig({

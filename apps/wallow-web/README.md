@@ -201,3 +201,9 @@ Use `./scripts/e2e.sh` to provision and tear down the disposable stack for all
 suites, including the external login journey. That journey exercises the
 minimal app and the explicitly configured consent flow for its seeded client.
 See the [Playwright guide](../../docs/development/testing-e2e.md) for individual runs.
+
+## Observability
+
+See the [fork telemetry guide](../../docs/development/telemetry-contract.md) for the server provider, same-origin relay, configuration and tests. The app uses a single worker provider and drains it through the Nitro close hook. Keep collector credentials on the server.
+
+[Trace a local inquiry](../../docs/getting-started/observability.md) with direct OTLP/HTTP, or use the four registered server settings for browser capture. The relay uses the configured public origin or OIDC redirect origin and the same-origin `/bff/telemetry` route under the app base. Forward trace context only to configured owned destinations. Keep the API URL fixed in server configuration.

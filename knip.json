@@ -15,6 +15,7 @@
         "scripts/docs-review.test.mjs",
         "scripts/external-consumer.mjs",
         "scripts/telemetry-consumer.mjs",
+        "scripts/ci/observability-receiver.mjs",
         "scripts/browser-telemetry-consumer.mjs"
       ]
     },
@@ -22,6 +23,7 @@
       "entry": [
         "src/app/router.tsx",
         "src/app/start.ts",
+        "server/plugins/*.ts",
         "src/app/routes/**/*.{ts,tsx}",
         "src/shared/lib/log.ts"
       ],
@@ -31,7 +33,12 @@
       "entry": ["src/routes/**/*.{ts,tsx}"]
     },
     "packages/telemetry": {
-      "entry": ["scripts/browser-consumer.mjs", "scripts/sustained-consumer.mjs"]
+      "entry": [
+        "scripts/browser-consumer.mjs",
+        "scripts/sustained-consumer.mjs",
+        "scripts/fork-example.mjs",
+        "scripts/check-fork-example.mjs"
+      ]
     },
     "packages/sdk": {
       "entry": ["scripts/generate.ts"]

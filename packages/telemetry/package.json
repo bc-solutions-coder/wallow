@@ -44,14 +44,30 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
+  "dependencies": {
+    "@opentelemetry/api": "catalog:telemetry",
+    "@opentelemetry/api-logs": "catalog:telemetry",
+    "@opentelemetry/context-async-hooks": "catalog:telemetry",
+    "@opentelemetry/core": "catalog:telemetry",
+    "@opentelemetry/otlp-transformer": "catalog:telemetry",
+    "@opentelemetry/resources": "catalog:telemetry",
+    "@opentelemetry/sdk-logs": "catalog:telemetry",
+    "@opentelemetry/sdk-metrics": "catalog:telemetry",
+    "@opentelemetry/sdk-trace": "catalog:telemetry"
+  },
   "devDependencies": {
     "@bc-solutions-coder/config": "workspace:*",
     "@bc-solutions-coder/logger": "workspace:*",
     "@bc-solutions-coder/testing": "workspace:*",
     "@grafana/faro-web-sdk": "2.18.0",
+    "@opentelemetry/exporter-logs-otlp-proto": "catalog:telemetry",
+    "@opentelemetry/exporter-metrics-otlp-proto": "catalog:telemetry",
+    "@opentelemetry/exporter-trace-otlp-proto": "catalog:telemetry",
+    "@opentelemetry/sdk-node": "catalog:telemetry",
     "@types/node": "^24.0.0",
     "@vitest/browser-playwright": "^5.1.2",
     "playwright": "^1.66.1",
+    "protobufjs": "8.8.1",
     "typescript": "catalog:tooling",
     "vite": "^8.1.7",
     "vitest": "^5.1.2"

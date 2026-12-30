@@ -58,10 +58,10 @@ IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource> api = builder.AddD
 // Resolve the API address through Aspire endpoint discovery.
 EndpointReference apiEndpoint = api.GetEndpoint("http");
 
-// Node log ingestion sends OTLP/JSON to the dev infrastructure Alloy HTTP receiver.
+// Node sends traces, metrics and logs over OTLP/HTTP protobuf to the dev infrastructure Alloy HTTP receiver.
 // This external collector is supplied by pnpm backend:infra, not this AppHost.
 const string otlpHttpEndpoint = "http://localhost:4318";
-const string otlpHttpProtocol = "http/json";
+const string otlpHttpProtocol = "http/protobuf";
 
 // Node proxy configuration consumes WALLOW_API_INTERNAL_URL, not Aspire service-discovery variables.
 builder.AddJavaScriptApp("wallow-auth", wallowAuthDir, "dev")
@@ -70,6 +70,9 @@ builder.AddJavaScriptApp("wallow-auth", wallowAuthDir, "dev")
     .WithReference(valkey, connectionName: "Redis")
     .WithReference(api)
     .WithEnvironment("WALLOW_API_INTERNAL_URL", apiEndpoint)
+    .WithEnvironment("OTEL_SERVICE_NAME", "wallow-auth")
+    .WithEnvironment("OTEL_RESOURCE_ATTRIBUTES", "service.namespace=wallow,service.version=local,deployment.environment.name=development")
+    .WithEnvironment("OTEL_TRACES_SAMPLER_ARG", "1")
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", otlpHttpEndpoint)
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", otlpHttpProtocol)
     .WaitFor(api)
@@ -94,6 +97,9 @@ builder.AddJavaScriptApp("wallow-web", wallowWebDir, "dev")
     .WithEnvironment("COOKIE_SECURE", "false")
     // The BFF selects its Redis session store through REDIS_URL.
     .WithEnvironment("REDIS_URL", valkey.Resource.UriExpression)
+    .WithEnvironment("OTEL_SERVICE_NAME", "wallow-web")
+    .WithEnvironment("OTEL_RESOURCE_ATTRIBUTES", "service.namespace=wallow,service.version=local,deployment.environment.name=development")
+    .WithEnvironment("OTEL_TRACES_SAMPLER_ARG", "1")
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", otlpHttpEndpoint)
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", otlpHttpProtocol)
     .WaitFor(api)

@@ -84,30 +84,19 @@ An id nobody can read is an id nobody will quote. In the shared UI, `FailureBann
 ## Finding the trace in Grafana
 
 Local Grafana runs at <http://localhost:3001> (admin password from `GF_ADMIN_PASSWORD` in
-`docker/.env`). See [Observability](observability.md) for the stack as a whole.
+`docker/.env`). See [Trace your first inquiry](../getting-started/observability.md) for a direct-export walkthrough. With default Aspire wiring the API trace is in Aspire. For a registered inquiry the expected path is browser → Web server → Web client → API server, followed by module, database and message work. A Caddy route directly to the API omits both Web spans. A public peer cannot force sampling. Only allow a BFF that enforces the same policy in `WALLOW_OTLP_TRUSTED_PROXIES`.
 
-**With a `traceId`** — the direct route:
+1. Open **Explore** and select **Tempo**.
+2. Paste the 32 hexadecimal characters of the trace ID. For a W3C traceparent, take the second field between the hyphens.
+3. Inspect the sampled server and dependency spans. Check the request time and selected service if a trace is absent.
 
-1. Open <http://localhost:3001> and go to **Explore**.
-2. Select the **Tempo** data source.
-3. Search by **Trace ID** and paste the `traceId` verbatim.
-4. The span tree is the whole request: the endpoint, the handler, every database call and
-   outbound dependency, with timings and the exception that ended it.
-
-To find the log lines for the same request, switch to the **Loki** data source:
+To find associated logs, select **Loki** and use the trace ID as structured metadata.
 
 ```logql
-{service_name="Wallow"} | json | TraceId="00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+{service_name="wallow-api"} | trace_id="4bf92f3577b34da6a3ce929d0e0e4736"
 ```
 
-**With only a `requestId`** — the failure never produced a backend trace, which is itself
-the finding. A request id without a trace id means the request died in the BFF: the CSRF
-check rejected it, the session could not authenticate, or the API was unreachable. Look in
-the **BFF process logs**, not Tempo; the proxy logs the forwarded headers, the status, and
-the error code under `wallow-bff: forward failed`. The request id is in those headers.
-
-If a request id *is* accompanied by a trace id, prefer the trace id — it is what Tempo
-indexes.
+With only a request ID, check the BFF's local request logs and response status. It may have rejected the request before an API call. Missing telemetry can also result from a sampling decision, a disabled exporter or a delivery failure.
 
 ## Extending correlation on the backend
 

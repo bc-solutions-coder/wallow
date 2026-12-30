@@ -121,4 +121,4 @@ echo
 echo "Then bring the stack up from docker/, with ONE edge profile — 'direct'"
 echo "(Caddy on :80/:443) or 'pangolin' (newt tunnel, needs the PANGOLIN_* /"
 echo "NEWT_* values in .env.production):"
-echo "  docker compose -f docker-compose.production.yml --env-file .env.production --profile direct up -d --no-build"
+echo "  docker compose --env-file .env.production --profile direct up -d --no-build"

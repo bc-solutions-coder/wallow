@@ -82,3 +82,11 @@ for addresses and [backend checks](../../AGENTS.md#checks) for tests.
 
 The host exposes health checks at `/health`, `/health/ready`, `/health/live` and
 `/health/startup`, the real-time hub at `/hubs/realtime` and server-sent events at `/events`.
+
+## Observability
+
+Aspire supplies the API's telemetry endpoint. For a standalone API,
+[configure a collector](../../../docs/getting-started/observability.md) with
+`OTEL_SERVICE_NAME` and `OTEL_EXPORTER_OTLP_ENDPOINT`, or use the complete registered
+`Telemetry__Export__*` block. [Check trusted hops](../../../docs/development/telemetry-contract.md#trace-trust-and-privacy)
+before accepting a proxy parent.

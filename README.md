@@ -61,6 +61,10 @@ React apps in one command. If you want to run processes individually, choose
 See [local services](docs/getting-started/developer-guide.md#local-services) for ports,
 the development account and how to check your first sign-in.
 
+[Trace your first inquiry](docs/getting-started/observability.md) to see the API, Web
+and Auth together in Grafana or connect an existing collector. For a packaged deployment,
+choose [disabled, bundled or centralized telemetry](docs/operations/deployment.md#choose-an-observability-mode).
+
 ## Testing and quality gates
 
 ```bash
@@ -74,7 +78,6 @@ Backend detail (tiers, coverage, the integration category) is in
 [`api/README.md`](api/README.md); the full picture is in the
 [testing guide](docs/development/testing.md).
 
-
 ## Documentation
 
 | Guide | Description |
@@ -86,6 +89,7 @@ Backend detail (tiers, coverage, the integration category) is in
 | [Module creation](docs/architecture/module-creation.md) | Adding new modules |
 | [Deployment](docs/operations/deployment.md) | CI/CD, Docker, and production setup |
 | [Versioning](docs/operations/versioning.md) | Conventional Commits and release-please |
+| [Signal catalog](docs/development/telemetry-contract.md#signal-catalog-v1) | Extend a module with logs, metrics and spans |
 | [Observability](docs/operations/observability.md) | Logging, tracing, and dashboards |
 | [Frontend setup](docs/development/frontend-setup.md) | The pnpm workspace, Vite, and TanStack Start |
 | [Component library](docs/development/component-library.md) | The shared `@bc-solutions-coder/ui` catalog |

@@ -72,6 +72,14 @@ public sealed class InstrumentedDistributedCache : IDistributedCache
     private static string ExtractPrefix(string key)
     {
         int separatorIndex = key.IndexOf(':', StringComparison.Ordinal);
-        return separatorIndex > 0 ? key[..separatorIndex] : key;
+        if (separatorIndex <= 0) { return "other"; }
+        return key.AsSpan(0, separatorIndex) switch
+        {
+            "apikey" or "apikeys" => "apikey",
+            "mfa" or "pwdless" or "consent_token_redeemed" or "allowed_redirect_origins" or "identity" => "identity",
+            "presence" => "presence",
+            "settings" => "settings",
+            _ => "other",
+        };
     }
 }

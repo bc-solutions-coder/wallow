@@ -15,11 +15,20 @@
  * text belongs in the attribute bag; the ingest route rejects a batch whose event
  * name is not a dotted low-cardinality name.
  */
-import { createLogger, type Logger } from "@bc-solutions-coder/logger";
+import { initializeBrowserTelemetry } from "@bc-solutions-coder/telemetry";
+import { createLogger } from "@bc-solutions-coder/logger";
 
 import { toAppHref } from "./base-path";
 
-export const log: Logger = createLogger({
-  service: "wallow-auth",
-  endpoint: toAppHref("/logs"),
-});
+// Only the server-selected, same-origin relay can activate Faro.
+export const browserTelemetry =
+  typeof document !== "undefined" &&
+  document.querySelector('meta[name="wallow-telemetry"]') !== null
+    ? initializeBrowserTelemetry({ relayPath: toAppHref("/telemetry") })
+    : undefined;
+export const log =
+  browserTelemetry?.logger ??
+  createLogger({
+    service: "wallow-auth",
+    endpoint: toAppHref("/logs"),
+  });

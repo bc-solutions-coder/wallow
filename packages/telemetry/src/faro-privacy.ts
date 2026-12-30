@@ -31,7 +31,9 @@ function list(value: unknown): unknown[] {
   return Array.isArray(value) ? value.slice(START, BROWSER_LIMITS.events) : [];
 }
 function name(value: unknown, fallback: string): string {
-  return typeof value === "string" && /^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$/u.test(value)
+  return typeof value === "string" &&
+    !/\b(?:\d{1,3}\.){3}\d{1,3}\b/u.test(value) &&
+    /^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$/u.test(value)
     ? value
     : fallback;
 }
@@ -44,10 +46,12 @@ function timestamp(value: unknown): string {
 }
 function context(value: unknown): Record<string, string> {
   return Object.fromEntries(
-    Object.entries(sanitizeAttributes(value)).map(([key, item]) => {
-      const text = typeof item === "string" ? item : JSON.stringify(item);
-      return [key, encoder.encode(text).byteLength <= LIMITS.valueBytes ? text : "[oversize]"];
-    }),
+    Object.entries(sanitizeAttributes(value))
+      .filter(([key]) => key !== "http.route")
+      .map(([key, item]) => {
+        const text = typeof item === "string" ? item : JSON.stringify(item);
+        return [key, encoder.encode(text).byteLength <= LIMITS.valueBytes ? text : "[oversize]"];
+      }),
   );
 }
 
@@ -177,7 +181,11 @@ export function sanitizeFaroBatch(input: unknown, onDrop?: (count: number) => vo
       trace: traceContext(log.trace),
     })),
     exceptions: bounded(source.exceptions, onDrop, (error) => ({
-      type: name(error.type, "Error"),
+      type:
+        typeof error.type === "string" &&
+        /^(?:Type|Range|Syntax|Reference|URI|Eval|Abort|Timeout|Network)?Error$/u.test(error.type)
+          ? error.type
+          : "Error",
       value: "Unexpected application error",
       timestamp: timestamp(error.timestamp),
       stacktrace: { frames: frames(error.stacktrace) },

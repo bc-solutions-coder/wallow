@@ -70,6 +70,8 @@ try
 
     WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
+    // Serilog owns console output and forwards through the registered ILogger providers once.
+    builder.Logging.ClearProviders();
     builder.AddServiceDefaults();
 
     // Set the cooperative shutdown timeout.
@@ -125,10 +127,6 @@ try
             .WriteTo.Console(new Serilog.Templates.ExpressionTemplate(
                 "[{@t:HH:mm:ss} {@l:u3}]" +
                 " [M:\x1b[38;5;178m{Module}\x1b[0m]" +
-                "{#if TenantName is not null} [T:\x1b[35m{TenantName}\x1b[0m]" +
-                "{#else if TenantId is not null} [T:\x1b[35m{TenantId}\x1b[0m]{#end}" +
-                "{#if ClientId is not null} [C:\x1b[36m{ClientId}\x1b[0m]{#end}" +
-                "{#if UserId is not null} [U:\x1b[33m{UserId}\x1b[0m]{#end}" +
                 "{#if RequestProtocol is not null} [{#if RequestProtocol = 'SSE'}\x1b[38;5;208mSSE\x1b[0m{#else}HTTP{#end}]{#end}" +
                 "{#if RequestMethod is not null} {#if RequestMethod = 'GET'}\x1b[32m{RequestMethod}\x1b[0m" +
                 "{#else if RequestMethod = 'POST'}\x1b[33m{RequestMethod}\x1b[0m" +
@@ -141,33 +139,8 @@ try
                 "{#else if StatusCode >= 400 and StatusCode < 500}\x1b[33m{StatusCode}\x1b[0m" +
                 "{#else if StatusCode >= 500}\x1b[31m{StatusCode}\x1b[0m" +
                 "{#else}{StatusCode}{#end}{#end}" +
-                " {@m}\n{@x}"));
-
-
-        IndependentTelemetry? independent = services.GetService<IndependentTelemetry>();
-        if (independent is not null)
-        {
-            configuration.WriteTo.Sink(new IndependentTelemetrySink(independent));
-        }
-
-        else if (context.Configuration.GetValue<bool>("OpenTelemetry:EnableLogging", false))
-        {
-            string otlpEndpoint = context.Configuration["OpenTelemetry:OtlpEndpoint"]!;
-            string serviceName = context.Configuration["OpenTelemetry:ServiceName"]
-                ?? "Wallow";
-
-            configuration.WriteTo.OpenTelemetry(options =>
-            {
-                options.Endpoint = otlpEndpoint + "/v1/logs";
-                options.ResourceAttributes = new Dictionary<string, object>
-                {
-                    ["service.name"] = serviceName,
-                    ["service.namespace"] = context.Configuration["Logging:NamespacePrefix"] ?? "Wallow",
-                    ["deployment.environment"] = context.HostingEnvironment.EnvironmentName
-                };
-            });
-        }
-    });
+                " {@m}\n"));
+    }, writeToProviders: true);
 
     // Register Redis before modules that resolve it during service registration.
     builder.Services.AddSingleton<IConnectionMultiplexer>(sp =>
@@ -198,6 +171,10 @@ try
     // Manual extension discovery below requires explicit runtime-compiler registration.
     builder.Host.UseWolverine(opts =>
     {
+        opts.EnableRelayOfUserName = false;
+        opts.Tracking.RecordExceptionsOnSpans = false;
+        opts.InvokeTracing = InvokeTracingMode.Full;
+
         // Images ship without generated handlers. Compile the enabled modules in memory,
         // including in Production where Wolverine 7 otherwise requires prebuilt types.
         opts.CodeGeneration.TypeLoadMode = JasperFx.CodeGeneration.TypeLoadMode.Dynamic;
@@ -394,6 +371,7 @@ try
     builder.Services.AddFeatureManagement();
 
     WebApplication app = builder.Build();
+    Log.Information("{Telemetry}", app.Services.GetRequiredService<TelemetryOptions>().Summary);
 
     // Validate duplicate error codes at startup, before any document request.
     _ = app.Services.GetRequiredService<ErrorCatalog>();
@@ -432,38 +410,11 @@ try
     app.UseStatusCodePages();
     app.UseSerilogRequestLogging(options =>
     {
-        options.MessageTemplate = "{RequestPath} in {Elapsed:0.0000} ms";
-        options.EnrichDiagnosticContext = (diagnosticContext, httpContext) =>
-        {
-            diagnosticContext.Set("RequestHost", httpContext.Request.Host.Value);
-            diagnosticContext.Set("UserAgent", httpContext.Request.Headers.UserAgent.ToString());
-            string? clientId = httpContext.User.GetClientId();
-            if (clientId is not null)
-            {
-                diagnosticContext.Set("ClientId", clientId);
-            }
-            string? userId = httpContext.User.GetUserId();
-            if (userId is not null)
-            {
-                diagnosticContext.Set("UserId", userId);
-            }
-            if (httpContext.Items.TryGetValue("TenantId", out object? tenantId) && tenantId is string tenantIdStr)
-            {
-                diagnosticContext.Set("TenantId", tenantIdStr);
-            }
-            if (httpContext.Items.TryGetValue("TenantName", out object? tenantName) && tenantName is string tenantNameStr
-                && !string.IsNullOrEmpty(tenantNameStr))
-            {
-                diagnosticContext.Set("TenantName", tenantNameStr);
-            }
-
-
-            bool isSse = string.Equals(
-                httpContext.Response.ContentType,
-                "text/event-stream",
-                StringComparison.OrdinalIgnoreCase);
-            diagnosticContext.Set("RequestProtocol", isSse ? "SSE" : "HTTP");
-        };
+        options.MessageTemplate = "HTTP request completed in {Elapsed:0.0000} ms";
+        // The exception handler owns classification and the single canonical exception record.
+        options.GetLevel = static (_, _, error) => error is null
+            ? Serilog.Events.LogEventLevel.Information
+            : Serilog.Events.LogEventLevel.Verbose;
     });
 
 

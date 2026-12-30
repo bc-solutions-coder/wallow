@@ -114,3 +114,7 @@ secrets for development credentials and `Section__Key` environment variables for
 | Observability | OpenTelemetry OTLP endpoints, service name |
 
 See the [configuration guide](../docs/getting-started/configuration.md) for environment settings.
+
+## Telemetry in a fork
+
+Follow [Trace your first inquiry](../docs/getting-started/observability.md) to run migrations and seeding, select a direct collector and verify a renamed API. ServiceDefaults owns the SDK providers. Modules can follow [the inquiry example](../docs/development/telemetry-contract.md#extend-the-inquiry-example) without registering a new provider or collector route.

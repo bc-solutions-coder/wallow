@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Accelerated Tempo retention on disposable tmpfs, never the observability data directory."""
 import json
+import argparse
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -10,6 +12,25 @@ import urllib.request
 import uuid
 
 root = Path(__file__).resolve().parent.parent
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--configuration-only", action="store_true")
+args = parser.parse_args()
+# Keep the declared retention windows visible separately from accelerated deletion.
+directory = root / "observability"
+windows = {}
+for store, file, pattern in [
+    ("tempo", "tempo.yml", r"(?m)^ +block_retention: *([0-9]+h)"),
+    ("loki", "loki.yml", r"(?m)^ +retention_period: *([0-9]+h)"),
+    ("prometheus", "compose.yml", r"--storage.tsdb.retention.time=([0-9]+d)"),
+]:
+    match = re.search(pattern, (directory / file).read_text())
+    if not match:
+        raise RuntimeError(f"Missing retention setting for {store}")
+    windows[store] = match[1]
+assert windows == dict(tempo="168h", loki="336h", prometheus="30d"), windows
+print(json.dumps({"configured": windows, "deletion_verified": False}), flush=True)
+if args.configuration_only:
+    raise SystemExit(0)
 name = 'wallow-retention-' + uuid.uuid4().hex[:12]
 image = 'grafana/tempo:2.10.8@sha256:f0561deb1c68ec44d6e6e7e4487f30106c4e5e768642077695b37958b105812a'
 configuration = '''server:

@@ -434,27 +434,16 @@ OIDC redirect URIs are registered separately for each client.
 
 ### OpenTelemetry (Observability)
 
-```json
-{
-  "OpenTelemetry": {
-    "EnableLogging": false,
-    "ServiceName": "Wallow",
-    "OtlpEndpoint": "http://localhost:4318",
-    "OtlpGrpcEndpoint": "http://localhost:4317",
-    "TraceSamplingRatio": 1.0
-  }
-}
+[Trace your first inquiry](observability.md) includes the development environment files and separate launch commands. Migrate `OpenTelemetry:ServiceName` to the process variable `OTEL_SERVICE_NAME`. The API still reads `OpenTelemetry:TraceSamplingRatio` when `OTEL_TRACES_SAMPLER_ARG` is absent. Keep `Logging:NamespacePrefix` for module scopes. Never expose server credentials through Vite.
+
+Choose a single export destination for each server. Without one, console logging continues locally. Direct OTLP/HTTP uses a base URL and adds the signal path. The API also supports explicit gRPC. The [telemetry contract](../development/telemetry-contract.md) covers sampling, registered credentials and private header files. For Docker see [deployment modes](../operations/deployment.md#choose-an-observability-mode).
+
+```dotenv
+OTEL_SERVICE_NAME=wallow-api
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+OTEL_TRACES_SAMPLER_ARG=1
 ```
-
-| Key | Default | Description |
-|-----|---------|-------------|
-| `EnableLogging` | `false` | Enable OpenTelemetry logging export |
-| `ServiceName` | `Wallow` | Service name for traces and metrics |
-| `OtlpEndpoint` | `http://localhost:4318` | OTLP HTTP endpoint |
-| `OtlpGrpcEndpoint` | `http://localhost:4317` | OTLP gRPC endpoint (used for traces/metrics) |
-| `TraceSamplingRatio` | `1.0` | Fraction of traces sampled — `1.0` records everything, which is the shipped default because local development wants complete traces |
-
-**Note**: The application currently uses `OtlpGrpcEndpoint` for exporting traces and metrics.
 
 ### Storage Module
 
@@ -663,9 +652,7 @@ dotnet run --environment Production
       "Microsoft.EntityFrameworkCore": "Information"
     }
   },
-  "OpenTelemetry": {
-    "EnableLogging": true
-  }
+  "OTEL_EXPORTER_OTLP_ENDPOINT": "http://localhost:4318"
 }
 ```
 
@@ -724,8 +711,8 @@ export Storage__S3__SecretKey="your-secret-key"
 export Storage__S3__BucketName="my-production-bucket"
 
 # OpenTelemetry
-export OpenTelemetry__ServiceName="Wallow"
-export OpenTelemetry__OtlpGrpcEndpoint="http://otel-collector:4317"
+export OTEL_SERVICE_NAME="wallow-api"
+export OTEL_EXPORTER_OTLP_ENDPOINT="https://otel-collector:4318"
 ```
 
 ### Docker/Kubernetes
@@ -757,7 +744,7 @@ metadata:
 data:
   ASPNETCORE_ENVIRONMENT: "Production"
   Storage__Provider: "S3"
-  OpenTelemetry__OtlpGrpcEndpoint: "http://otel-collector:4317"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "https://otel-collector:4318"
 ---
 apiVersion: v1
 kind: Secret

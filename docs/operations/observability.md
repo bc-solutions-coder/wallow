@@ -1,67 +1,16 @@
 # Observability Guide
 
-This guide covers logging, tracing, and metrics in Wallow using the observability stack: Serilog, OpenTelemetry, and Grafana LGTM.
+Start with [Trace your first inquiry](../getting-started/observability.md) and the [versioned signal catalog](../development/telemetry-contract.md#signal-catalog-v1). For an installation, choose a [Docker mode](deployment.md#choose-an-observability-mode). For a fork, start with the [server and browser contract](../development/telemetry-contract.md).
 
 ## Overview
 
-Wallow uses a modern observability stack that provides three pillars of observability:
-
-| Pillar | Technology | Backend |
-|--------|------------|---------|
-| **Logging** | Serilog | Loki (via OTLP) |
-| **Tracing** | OpenTelemetry | Tempo |
-| **Metrics** | OpenTelemetry | Prometheus |
-
-All telemetry is exported via OpenTelemetry Protocol (OTLP) to a Grafana LGTM (Loki, Grafana, Tempo, Mimir/Prometheus) stack, providing unified observability with correlated logs, traces, and metrics.
-
-### Architecture
-
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│  Wallow API                                                        │
-│  ┌─────────────┐  ┌─────────────────┐  ┌────────────────────────┐  │
-│  │  Serilog    │  │  OpenTelemetry  │  │  OpenTelemetry         │  │
-│  │  (Logging)  │  │  (Tracing)      │  │  (Metrics)             │  │
-│  └──────┬──────┘  └────────┬────────┘  └───────────┬────────────┘  │
-│         │                  │                       │                │
-│         └──────────────────┴───────────────────────┘                │
-│                            │                                        │
-│                      OTLP Export                                    │
-└────────────────────────────┼────────────────────────────────────────┘
-                             │
-                             ▼
-              ┌──────────────────────────┐
-              │  Grafana Alloy           │
-              │  (OTLP Collector)        │
-              │  gRPC :4317 / HTTP :4318 │
-              └────────────┬─────────────┘
-                           │
-                           ▼
-              ┌──────────────────────────────┐
-              │  Grafana LGTM                │
-              │  ┌────────┐ ┌─────┐ ┌─────┐  │
-              │  │  Loki  │ │Tempo│ │Prom │  │
-              │  │ (Logs) │ │(Tr.)│ │(Met)│  │
-              │  └────────┘ └─────┘ └─────┘  │
-              │           │                  │
-              │     ┌─────▼──────┐           │
-              │     │  Grafana   │           │
-              │     │  UI :3001  │           │
-              │     └────────────┘           │
-              └──────────────────────────────┘
-```
+The API and both Node hosts send logs, traces and metrics via the OpenTelemetry SDKs. With a bundled receiver, Alloy forwards to Loki, Tempo and Prometheus inside LGTM. An existing collector can receive the same signals directly. Registered integrations send through the authenticated gateway and can enable browser telemetry via a same-origin relay.
 
 ## Structured Logging with Serilog
 
-Wallow uses Serilog for structured logging with rich context enrichment.
-
 ### Configuration
 
-Serilog is configured in `Program.cs` with:
-
-- **Enrichment**: `FromLogContext()`, `ModuleEnricher` (extracts module name from namespace), `PiiDestructuringPolicy`, and an `Application` property from `Logging:NamespacePrefix`.
-- **Console output**: Uses `ExpressionTemplate` with color-coded output showing module, tenant, user, client, HTTP method/status, and request protocol.
-- **OTLP export**: When `OpenTelemetry:EnableLogging` is `true`, logs are shipped via OTLP HTTP to `{OtlpEndpoint}/v1/logs` with `service.name`, `service.namespace`, and `deployment.environment` resource attributes.
+Serilog handles API bootstrap and console formatting. The official OpenTelemetry logging provider exports approved `ILogger` records. Use a stable named EventId and typed fields. Do not add a second exporter in Serilog.
 
 ### Log Level Configuration
 
@@ -82,199 +31,25 @@ Log levels are configured in `appsettings.json` (base) and `appsettings.Developm
 }
 ```
 
-In Development, the `Logging:LogLevel:Default` is set to `Debug` and OpenTelemetry logging is enabled by default. For production, configure log levels via environment variables (e.g., `Serilog__MinimumLevel__Default=Warning`).
-
-### Module Enricher
-
-The `ModuleEnricher` (at `api/src/Wallow.Api/Logging/ModuleEnricher.cs`) automatically tags logs with the module name extracted from the `SourceContext` namespace using the pattern `{NamespacePrefix}.{ModuleName}.*`. The prefix defaults to `"Wallow"` but can be overridden via `Logging:NamespacePrefix` configuration, supporting fork customization.
-
-This produces log output like:
-```
-[14:32:15 INF] [Storage] File document.pdf uploaded for tenant acme-corp
-[14:32:16 INF] [Notifications] Sending upload notification to customer@example.com
-[14:32:17 INF] [Notifications] Push notification queued for user usr_abc123
-```
-
-### Request Logging
-
-Serilog request logging is configured in `Program.cs` with a custom message template (`{RequestPath} in {Elapsed:0.0000} ms`) and enrichment for `RequestHost` and `UserAgent`.
-
-### Writing Effective Log Messages
-
-Wallow uses the `[LoggerMessage]` source generator pattern for all logging. Never call `logger.LogInformation(...)` or the other `ILogger` extension methods directly — they allocate on every call and trigger the CA1848/CA1873 analyzers.
-
-The pattern:
-
-- Mark the class `partial` so the generator can emit the logging implementations.
-- Inject `ILogger<T>` via the primary constructor.
-- Add `using Microsoft.Extensions.Logging;`.
-- Define `private partial void` methods decorated with `[LoggerMessage]` at the bottom of the class.
-
-```csharp
-[LoggerMessage(Level = LogLevel.Information, Message = "Something happened for {EntityId} by user {UserId}")]
-private partial void LogSomethingHappened(Guid entityId, string? userId);
-```
-
-Applied to real messages:
-
-```csharp
-[LoggerMessage(Level = LogLevel.Information, Message = "File {FileId} uploaded for tenant {TenantId}")]
-private partial void LogFileUploaded(Guid fileId, Guid tenantId);
-
-[LoggerMessage(Level = LogLevel.Warning, Message = "Upload retry {Attempt} of {MaxAttempts} for file {FileId}")]
-private partial void LogUploadRetry(int attempt, int maxAttempts, Guid fileId);
-```
+Development defaults to Debug for `Logging:LogLevel:Default`. Export requires a configured destination. Check the logging provider level separately from the Serilog console level. Use named events with safe typed fields. Request IDs and trace IDs have different roles in [request correlation](request-correlation.md).
 
 ## OpenTelemetry Tracing
 
-OpenTelemetry provides distributed tracing across HTTP requests, database operations, and message processing.
-
 ### Configuration
 
-Tracing and metrics are configured in one place: `ConfigureOpenTelemetry` in
-`api/src/Wallow.ServiceDefaults/Extensions.cs`, called from `AddServiceDefaults()` in the API's
-`Program.cs`.
-
-```csharp
-builder.Services.AddOpenTelemetry()
-    .WithTracing(tracing =>
-    {
-        tracing
-            .SetSampler(new ParentBasedSampler(new TraceIdRatioBasedSampler(samplingRatio)))
-            .AddAspNetCoreInstrumentation()
-            .AddHttpClientInstrumentation()
-            .AddSource(namespacePrefix, moduleNamespaces);
-    })
-    .WithMetrics(metrics =>
-    {
-        metrics
-            .AddAspNetCoreInstrumentation()
-            .AddHttpClientInstrumentation()
-            .AddProcessInstrumentation()
-            .AddRuntimeInstrumentation()
-            .AddMeter(namespacePrefix, moduleNamespaces);
-    });
-```
-
-Key aspects:
-- **Export**: `UseOtlpExporter()` is added only when the standard `OTEL_EXPORTER_OTLP_ENDPOINT`
-  environment variable is set. Aspire sets it automatically for `pnpm backend`; the production
-  compose file sets it to `http://alloy:4317`. With no endpoint configured, traces and metrics
-  stay in-process and nothing leaves the host.
-- **Sampling**: `ConfigureOpenTelemetry` installs a `ParentBased(TraceIdRatioBased(ratio))` sampler.
-  The ratio comes from `OpenTelemetry:TraceSamplingRatio` and defaults to `1.0`, so local
-  development keeps full-fidelity traces. Wrapping the ratio sampler in `ParentBased` means a trace
-  already sampled upstream stays sampled through our services, so a request is never traced in
-  fragments.
-- **Source and meter registration**: the SDK collects only what is explicitly registered, so
-  `ConfigureOpenTelemetry` registers the fork's telemetry namespace on both sides —
-  `AddSource`/`AddMeter` with the bare prefix plus the `prefix.*` wildcard, where the prefix comes
-  from `Logging:NamespacePrefix`. See
-  [Exporting custom instruments](#exporting-custom-instruments).
+Use one parent-based sampler and the resolver in ServiceDefaults. For the signal selection and release settings see [Telemetry for a fork](../development/telemetry-contract.md).
 
 ### Auto-Instrumentation
 
-The following are automatically instrumented:
-
-| Component | What's Traced |
-|-----------|--------------|
-| **ASP.NET Core** | HTTP requests, responses, status codes, route patterns |
-| **HttpClient** | Outbound HTTP requests to external services |
-
-Entity Framework Core and Wolverine **tracing** instrumentation are **not** registered. Database
-calls appear inside the ASP.NET Core server span rather than as their own spans, and Wolverine
-message handling produces no dedicated spans (see [Message flow](#tracing-message-flow)). Wolverine
-**metrics** are the exception: its runtime meter is exported (see
-[Wolverine runtime metrics](#wolverine-runtime-metrics)).
+ASP.NET Core and HttpClient produce HTTP spans. Npgsql supplies database spans. Wolverine supplies processing spans. Use the ActivitySource prefix for module operations. Avoid a second EF Core database span around the same query.
 
 ### Trace Propagation
 
-Traces propagate across HTTP boundaries via W3C Trace Context (`traceparent`, `tracestate`), which
-the ASP.NET Core and HttpClient instrumentation handle on both ends.
-
-Wolverine messaging is in-memory, so there is no wire format to propagate. What Wallow does instead
-is enrich whatever activity is already current when a message is handled:
-`WolverineModuleTaggingMiddleware` (at
-`api/src/Shared/Wallow.Shared.Infrastructure.Core/Middleware/WolverineModuleTaggingMiddleware.cs`)
-tags `Activity.Current` with `wallow.module` (derived from the message's namespace) and
-`wallow.tenant_id` (from the `X-Tenant-Id` envelope header). When a message is handled inline on the
-request thread those tags land on the ASP.NET Core server span; when it is handled off a background
-queue there may be no current activity, and the tags are simply skipped.
+Use W3C trace context for trusted internal hops. ServiceDefaults filters inbound context before the server activity starts and checks the configured destination on outbound hops. Use trusted application configuration for those addresses. Never use an arbitrary incoming Host header as an allowlist.
 
 ### Adding Custom Spans
 
-Use `Diagnostics.CreateActivitySource()` from `Wallow.Shared.Kernel` to create module-scoped activity
-sources. Creating the source is only half the job — register it with the tracer provider as well, or
-its spans go nowhere (see [Exporting custom instruments](#exporting-custom-instruments)).
-
-```csharp
-using System.Diagnostics;
-using Wallow.Shared.Kernel;
-
-public class NotificationDispatcher
-{
-    private static readonly ActivitySource ActivitySource =
-        Diagnostics.CreateActivitySource("Notifications"); // creates "Wallow.Notifications"
-
-    public async Task<DispatchResult> DispatchAsync(NotificationRequest request)
-    {
-        using Activity? activity = ActivitySource.StartActivity("DispatchNotification");
-        activity?.SetTag("notification.channel", request.Channel);
-        activity?.SetTag("notification.recipient", request.RecipientId);
-
-        try
-        {
-            DispatchResult result = await _sender.SendAsync(request);
-            activity?.SetTag("notification.status", result.Status);
-            return result;
-        }
-        catch (Exception ex)
-        {
-            activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
-            throw;
-        }
-    }
-}
-```
-
-### Correlating Errors with Traces
-
-The shared problem customizer (`ProblemContract.Customize` in `Wallow.Shared.Api.Problems`) includes trace IDs in all error responses, not only the ones `GlobalExceptionHandler` raises. It takes the trace ID from the current `Activity` or falls back to `HttpContext.TraceIdentifier`, then writes it into the Problem Details body:
-
-```json
-{
-  "type": "about:blank",
-  "title": "Internal Server Error",
-  "status": 500,
-  "detail": "Something went wrong. Try again later.",
-  "code": "Server.Error",
-  "traceId": "00-abc123def456...-01"
-}
-```
-
-## Metrics
-
-OpenTelemetry collects runtime and application metrics.
-
-### Built-in Metrics
-
-These come from the four metrics instrumentations registered in `ConfigureOpenTelemetry` (ASP.NET
-Core, HttpClient, process, and runtime) and are the only metrics the pre-configured dashboards query.
-Names are shown in OpenTelemetry form; Prometheus replaces the dots with underscores and appends a
-unit and type suffix, so `dotnet.gc.collections` is queried as `dotnet_gc_collections_total`.
-
-**ASP.NET Core / HttpClient:**
-- `http.server.request.duration` — server request duration histogram
-- `http.server.active_requests` — in-flight server requests
-- `http.client.request.duration` — outbound HttpClient request duration
-
-**Runtime and process:**
-- `dotnet.gc.collections` — GC collections by generation
-- `dotnet.gc.pause.time` — total GC pause time
-- `dotnet.thread_pool.thread.count` — thread pool size
-- `dotnet.exceptions` — exceptions thrown
-- `dotnet.assembly.count` — loaded assemblies
-- `dotnet.process.cpu.time` — process CPU time
+Use [the inquiry module example](../development/telemetry-contract.md#extend-the-inquiry-example). A source created by a module under the configured prefix is already subscribed. A missing activity is normal for an unsampled operation. Keep measuring attempts even when the activity is absent.
 
 ### Wolverine Runtime Metrics
 
@@ -325,10 +100,11 @@ Instrumentation primitives live in the static `Diagnostics` class at
 - `Diagnostics.Initialize(prefix)` — lets a fork swap `"Wallow"` for its own prefix; must be called
   before any telemetry is emitted, and it rebuilds the messaging instruments under the new prefix
 
-Every custom instrument that exists in `api/src` today:
+Selected standard module instruments with the default prefix include the following.
 
 | Instrument | Kind | Meter | Recorded by |
 |-----------|------|-------|-------------|
+| `inquiry.submissions` | Counter | `Wallow.Inquiries` | `InquiryTelemetry.Complete` |
 | `wallow.messaging.messages_total` | Counter | `Wallow.Messaging` | `WolverineModuleTaggingMiddleware` |
 | `wallow.messaging.message_duration` | Histogram (ms) | `Wallow.Messaging` | `WolverineModuleTaggingMiddleware` |
 | `wallow.messaging.domain_events_published_total` | Counter | `Wallow.Messaging` | `WolverineModuleTaggingMiddleware` |
@@ -345,54 +121,7 @@ implementing `IDomainEvent`, tagged with `event_type`.
 
 ### Exporting Custom Instruments
 
-The OpenTelemetry SDK only collects from instruments it has been told about, so
-`ConfigureOpenTelemetry` in `api/src/Wallow.ServiceDefaults/Extensions.cs` registers the custom
-meters and activity sources alongside the instrumentation libraries:
-
-```csharp
-string namespacePrefix = builder.Configuration["Logging:NamespacePrefix"] ?? "Wallow";
-string moduleNamespaces = $"{namespacePrefix}.*";
-
-builder.Services.AddOpenTelemetry()
-    .WithTracing(tracing =>
-    {
-        tracing
-            .AddAspNetCoreInstrumentation()
-            .AddHttpClientInstrumentation()
-            .AddSource(namespacePrefix, moduleNamespaces);
-    })
-    .WithMetrics(metrics =>
-    {
-        metrics
-            .AddAspNetCoreInstrumentation()
-            .AddHttpClientInstrumentation()
-            .AddProcessInstrumentation()
-            .AddRuntimeInstrumentation()
-            .AddMeter(namespacePrefix, moduleNamespaces, "Wolverine:*");
-    });
-```
-
-Both sides register the namespace prefix and its wildcard pattern because `AddMeter` and `AddSource`
-treat `*` as a suffix wildcard: `Wallow.*` covers every module-scoped name — `Wallow.Messaging`,
-`Wallow.Cache`, `Wallow.Identity`, `Wallow.Health`, `Wallow.Notifications.Email` — but not the bare
-`Wallow` name returned by `Diagnostics.Meter` and `Diagnostics.ActivitySource`, so the prefix itself
-is registered too. The metrics side additionally registers `Wolverine:*` to export Wolverine's
-built-in runtime meter (named `Wolverine:{ServiceName}`), which carries the
-`wolverine-dead-letter-queue` counter and other instruments — the tracing side omits it because
-Wolverine's activity source is deliberately left unregistered (see [Tracing Message
-Flow](#tracing-message-flow)). A meter or source a module adds later is picked up by the wildcard
-with no change here.
-
-The prefix comes from configuration rather than from `Diagnostics`: `AddServiceDefaults()` runs
-before `Diagnostics.Initialize()`, so the static state is not readable yet at registration time.
-Both read the same `Logging:NamespacePrefix` key, so a fork that sets it to `Contoso` gets
-`Contoso` and `Contoso.*` registered without touching any code. Registration deliberately stays
-scoped to that prefix — a blanket `AddMeter("*")` would subscribe to every third-party meter in the
-process and flood the collector.
-
-`api/tests/Wallow.Architecture.Tests/CustomInstrumentExportTests.cs` guards this: it builds a host
-through `AddServiceDefaults`, records on each meter, and asserts the metrics reach a reader (and
-that activity sources produce non-null spans), under both the default and a configured prefix.
+The prefix and its wildcard are already registered in `Wallow.ServiceDefaults/Extensions.cs`. Add a meter view with approved dimensions alongside the producer. Verify a decoded export and the resulting Prometheus names. Do not add a second provider.
 
 ## Local Development
 
@@ -400,9 +129,10 @@ that activity sources produce non-null spans), under both the default and a conf
 
 Use the [developer guide](../getting-started/developer-guide.md#optional-telemetry)
 to start Alloy and Grafana for your local mode. Check [local services](../getting-started/developer-guide.md#local-services)
-for the receivers and sign-in details. The Node log exporter sends HTTP requests
-to Alloy. For the API, check the active OTLP environment settings before assuming
-it exports traces to the same collector.
+for the receivers and sign-in details. Aspire routes the API to its dashboard and
+Web and Auth to Alloy. To send all three servers to one destination, follow
+[Trace your first inquiry](../getting-started/observability.md). A standalone
+server without a destination keeps local logging.
 
 ### Accessing Grafana
 
@@ -416,10 +146,10 @@ Wallow includes four pre-configured dashboards in `docker/grafana/dashboards/`, 
 
 | File | Dashboard | What it shows |
 |------|-----------|---------------|
-| `aspnetcore-otel.json` | ASP.NET Core OTel | Request rate and duration, error rate, active connections, unhandled exceptions, HTTP protocol and scheme breakdowns |
-| `dotnet-runtime.json` | .NET Runtime | GC collections, pause time, heap size and fragmentation, thread pool, JIT, CPU, loaded assemblies |
-| `module-overview.json` | Module Overview | Request rate, 5xx rate, and P95 latency grouped per module, plus a recent-traces panel |
-| `slo-monitoring.json` | SLO Monitoring | Availability and latency objectives (P99 < 500ms API, P95 < 2000ms transactions, P99 < 1000ms SSO login) |
+| `aspnetcore-otel.json` | ASP.NET Core | Request rate and duration, error rate, active connections, unhandled exceptions, HTTP protocol and scheme breakdowns |
+| `dotnet-runtime.json` | Dotnet Runtime Metrics | GC collections, pause time, heap size and fragmentation, thread pool, JIT, CPU, loaded assemblies |
+| `module-overview.json` | Wallow - Module Overview | Request rate, 5xx rate, and P95 latency grouped per module, plus a recent-traces panel |
+| `slo-monitoring.json` | Wallow SLO Monitoring | Availability and latency objectives (P99 < 500ms API, P95 < 2000ms transactions, P99 < 1000ms SSO login) |
 
 All four query only the built-in ASP.NET Core and .NET runtime metrics — none depends on a custom
 Wallow instrument. Module Overview in particular does not read the `wallow.module` span tag; it
@@ -434,427 +164,69 @@ Access dashboards at: **Dashboards** > **Browse** > Select dashboard
 1. Go to **Explore** > Select **Tempo**
 2. Search options:
    - **By Trace ID**: Paste a trace ID from logs or error responses
-   - **By Service**: Filter by `service.name = "Wallow"`
+   - **By Service**: Filter by `service.name = "wallow-api"`
    - **By Span Name**: Search for specific operations
 
 Example TraceQL query:
 ```
-{ resource.service.name = "Wallow" && span.http.status_code >= 500 }
+{ resource.service.name = "wallow-api" && span.http.response.status_code >= 500 }
 ```
 
 ### Exploring Logs in Loki
 
-1. Go to **Explore** > Select **Loki**
-2. Use LogQL queries:
+Use a service label to find the API and restrict the window. For a trace lookup replace the example with the 32-character trace ID.
 
 ```logql
-# All logs from Storage module
-{service_name="Wallow"} | json | Module="Storage"
-
-# Errors only
-{service_name="Wallow"} |= "error" or |= "Error"
-
-# Logs for a specific trace
-{service_name="Wallow"} | json | TraceId="00-abc123..."
+{service_name="wallow-api"} | trace_id="0123456789abcdef0123456789abcdef"
 ```
 
 ### Correlating Logs and Traces
 
-1. Find an error in logs with a trace ID
-2. Copy the trace ID
-3. Switch to Tempo and search by trace ID
-4. View the full request flow with timing
+A sampled active span supplies both IDs on exported records. In the independent stack use Grafana's derived trace link from a matching log and the Loki link in Tempo. A sampled-out trace may still have associated log records.
 
 ## Production Configuration
 
 ### OTLP Endpoints
 
-Logs and traces/metrics are exported through two independent paths, configured separately.
-
-**Traces and metrics** use the standard OpenTelemetry environment variables, read by the SDK itself.
-`UseOtlpExporter()` is only registered when `OTEL_EXPORTER_OTLP_ENDPOINT` has a value, so leaving it
-unset disables trace and metric export entirely:
-
-```bash
-OTEL_EXPORTER_OTLP_ENDPOINT=http://alloy:4317
-OTEL_SERVICE_NAME=wallow-api
-```
-
-`docker/docker-compose.production.yml` sets exactly these for the API container, pointing at the
-bundled Alloy collector. The two Node containers (`wallow-auth`, `wallow-web`) also set
-`OTEL_EXPORTER_OTLP_ENDPOINT`, but at **`http://alloy:4318`** — `@bc-solutions-coder/logger` POSTs
-OTLP/JSON over HTTP and has no gRPC transport. Same variable, different port, and 4317 there fails
-silently.
-
-**Logs** are shipped by Serilog, gated on the `OpenTelemetry` configuration section:
-
-```bash
-OpenTelemetry__EnableLogging=true
-OpenTelemetry__ServiceName=Wallow
-OpenTelemetry__OtlpEndpoint=https://otel-collector.yourcompany.com
-```
-
-When `EnableLogging` is `true`, Serilog posts to `{OtlpEndpoint}/v1/logs` over HTTP. `EnableLogging`
-defaults to `false` in `appsettings.json` and is turned on in `appsettings.Development.json`.
-
-> **Note:** the `OpenTelemetry:OtlpGrpcEndpoint` key still present in `appsettings.json` is not read
-> by any code. Trace and metric export is driven solely by `OTEL_EXPORTER_OTLP_ENDPOINT`.
+See [deployment modes and rollback](deployment.md#choose-an-observability-mode). The bundled collector accepts HTTP/protobuf on the private network. Existing collectors require the operator's ingestion URL, protocol and credentials. Never direct ingestion at the Grafana UI.
 
 ### Performance Considerations
 
-1. **Sampling**: `OpenTelemetry:TraceSamplingRatio` sets the fraction of traces recorded and
-   exported, through a `ParentBased`/`TraceIdRatioBased` sampler. It defaults to `1.0` (every trace)
-   for local development; `docker-compose.production.yml` lowers it to `0.1` via
-   `OpenTelemetry__TraceSamplingRatio`, tunable with the `OTEL_TRACE_SAMPLING_RATIO` variable in
-   `.env.production`. On a busy deployment this is the first knob to reach for. A value that is
-   unparseable or outside `[0,1]` falls back to full sampling or is clamped rather than failing
-   startup, so an env-var typo cannot take the host down.
+Use `OTEL_TRACES_SAMPLER_ARG` for root probability. Compare HTTP rates and failures per service using duration histogram counts. Sampled spans cannot provide a request denominator. Inspect queue age, losses and TSDB series before changing limits.
 
-2. **Log Levels**: Use Warning or higher in production to reduce log volume.
+### Independent stack
 
-3. **Batch Export**: OTLP exporters batch by default. The defaults are suitable for most workloads.
+Use `docker/observability/README.md` for preparation and registration. In that directory run `python3 setup.py --project NAME --provision-freshness` after query and ingestion are healthy. Run the `freshness` service with its profile. The one-shot check is `docker compose -p NAME --env-file .env -f compose.yml run --rm --no-deps -T freshness --once`. Keep the management file exclusive to provisioning. Long-lived probes have only their ingestion credential and private store access.
 
-## Debugging with Traces
+| Symptom | First action |
+|---|---|
+| No traffic on one service, other canaries fresh | Check the producer mode, service identity, last request and private process counters. Missing telemetry alone does not establish zero traffic. |
+| Queue bytes or oldest age rising | Check timeouts, 429s and collector capacity. Inspect accepted, rejected, dropped and unknown counts by signal. |
+| Authorization failures or pending revocations | Check environment, release, activation and credential rotation. Inspect reconciliation lag. Oldest observed revision age is a lower bound after a restart. |
+| Collector queue above 80% for five minutes or sustained drops | Check backend readiness, disk and downstream refusal counters before increasing queue size. Inspect the separate Faro writer. |
+| Three consecutive failed one-minute canaries | Check the probe scrape first. Then compare each affected backend's readiness and time to query. Missing probe input is unknown. |
+| Storage above 80% or 90% | Check mount and per-service quota, WAL and compaction. At 90% reduce ingestion and arrange space. Never remove a live WAL. |
 
-### Finding Slow Requests
-
-1. In Grafana, go to **Explore** > **Tempo**
-2. Query for slow requests:
-   ```
-   { resource.service.name = "Wallow" && duration > 1s }
-   ```
-3. Click on a trace to see the span breakdown
-4. Identify slow spans (database queries, external calls)
-
-### Tracing Message Flow
-
-Wolverine handling produces **no spans of its own** — Wolverine ships an `ActivitySource` (named
-bare `Wolverine`), but this repo deliberately leaves it unregistered. A message handled inline during a request is folded into that
-request's ASP.NET Core server span, carrying the `wallow.module` and `wallow.tenant_id` tags that
-`WolverineModuleTaggingMiddleware` adds; a message handled off a background queue produces no trace
-at all.
-
-The metrics are the reliable signal for message flow. `wallow.messaging.messages_total` and
-`wallow.messaging.message_duration` are recorded for every message with `message_type`, `module`, and
-`status` tags, and `wallow.messaging.domain_events_published_total` counts domain events by
-`event_type`. Both require the `Wallow.Messaging` meter to be registered before they reach Prometheus
-— see [Exporting custom instruments](#exporting-custom-instruments).
-
-To follow a message end to end today:
-
-1. Find the trace ID in the producer logs
-2. Search for that trace in Tempo to see the originating HTTP request
-3. Correlate handler-side logs by trace ID and message type, since the handler has no span
-
-For the messaging model itself, see the [Messaging Guide](../architecture/messaging.md).
-
-### Common Debugging Scenarios
-
-**Slow API Response:**
-1. Get trace ID from response headers or logs
-2. View trace in Tempo
-3. Check span durations for the ASP.NET Core server span and any HttpClient child spans. Database
-   and message-handling time is not broken out — it is absorbed into the server span, so a server
-   span that is slow with no slow HTTP child usually points at a query or a handler. Fall back to
-   Serilog's request log and the EF Core logs to narrow it down.
-
-**Failed Background Job:**
-1. Check Hangfire dashboard for failed job ID
-2. Search logs for that job ID
-3. Use trace ID from logs to view full execution trace
-
-**Message Processing Issues:**
-1. Search logs for the message type
-2. Check the Wolverine envelope tables for stuck or errored messages — the `wolverine-dlq` entry
-   on `/health` and the `wallow.messaging.dead_letter_queue.depth` gauge surface the dead-letter
-   count without a database session
-3. Use trace ID from logs to view full execution trace
-
-## Adding Observability to New Code
-
-### When to Add Custom Telemetry
-
-Add custom telemetry for:
-
-- **Business-critical operations**: Inquiry submission, file upload
-- **External integrations**: Third-party API calls, webhook processing
-- **Long-running operations**: Batch processing, data migrations
-- **Resource-intensive operations**: Report generation, file processing
-
-### Naming Conventions
-
-**Activity Sources (Tracing):**
-```csharp
-// Use Diagnostics.CreateActivitySource() — produces "Wallow.{ModuleName}"
-private static readonly ActivitySource ActivitySource = Diagnostics.CreateActivitySource("Notifications");
-private static readonly ActivitySource ActivitySource = Diagnostics.CreateActivitySource("Storage");
-```
-
-**Metrics:**
-
-Format is `wallow.{module}.{metric_name}` in snake_case, with `_total` on counters and an explicit
-`unit` on histograms. The instruments already in the codebase follow it:
-
-```csharp
-// Wallow.Cache meter — InstrumentedDistributedCache
-Meter cacheMeter = Diagnostics.CreateMeter("Cache");
-Counter<long> hits = cacheMeter.CreateCounter<long>(
-    "wallow.cache.hits_total",
-    description: "Total number of cache hits");
-
-// Wallow.Messaging meter — Diagnostics
-Histogram<double> duration = messagingMeter.CreateHistogram<double>(
-    "wallow.messaging.message_duration",
-    unit: "ms",
-    description: "Duration of message processing in milliseconds");
-```
-
-**Log Message Properties:**
-Use PascalCase for property names. Include IDs, counts, durations, and statuses.
-
-```csharp
-[LoggerMessage(Level = LogLevel.Information,
-    Message = "Order {OrderId} processed in {DurationMs}ms with {ItemCount} items. Status: {Status}")]
-private partial void LogOrderProcessed(Guid orderId, double durationMs, int itemCount, string status);
-```
-
-### Complete Example: Adding Observability to a Service
-
-This example shows the three pillars (traces, metrics, logging) combined in a single service. Note the
-use of the `[LoggerMessage]` source generator for logging and `Diagnostics.CreateActivitySource()` for
-tracing.
-
-> The service and the `wallow.notifications.dispatched_total` counter below are **illustrative** — a
-> sketch of code you would write, not something that exists in `api/src`. For the instruments that do
-> exist, see [Custom instruments in the codebase](#custom-instruments-in-the-codebase).
-
-```csharp
-using System.Diagnostics;
-using System.Diagnostics.Metrics;
-using Wallow.Shared.Kernel;
-
-public sealed partial class NotificationDispatchService(
-    ILogger<NotificationDispatchService> logger,
-    INotificationRepository repository)
-{
-    private static readonly ActivitySource ActivitySource =
-        Diagnostics.CreateActivitySource("Notifications");
-
-    private static readonly Counter<long> NotificationsDispatched =
-        Diagnostics.Meter.CreateCounter<long>(
-            "wallow.notifications.dispatched_total",
-            description: "Number of notifications dispatched");
-
-    public async Task<DispatchResult> DispatchNotificationAsync(
-        NotificationRequest request, CancellationToken ct)
-    {
-        using Activity? activity = ActivitySource.StartActivity("DispatchNotification");
-        activity?.SetTag("notification.recipient_id", request.RecipientId.ToString());
-        activity?.SetTag("notification.channel", request.Channel);
-
-        try
-        {
-            DispatchResult result = await repository.DispatchAsync(request, ct);
-            activity?.SetTag("notification.success", result.IsSuccess);
-
-            if (result.IsSuccess)
-            {
-                NotificationsDispatched.Add(1,
-                    new KeyValuePair<string, object?>("channel", request.Channel));
-                LogNotificationDispatched(result.NotificationId, request.RecipientId);
-            }
-
-            return result;
-        }
-        catch (Exception ex)
-        {
-            activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
-            activity?.AddException(ex);
-            LogNotificationError(request.RecipientId, ex);
-            throw;
-        }
-    }
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Notification {NotificationId} dispatched to recipient {RecipientId}")]
-    private partial void LogNotificationDispatched(Guid notificationId, Guid recipientId);
-
-    [LoggerMessage(Level = LogLevel.Error, Message = "Error dispatching notification for recipient {RecipientId}")]
-    private partial void LogNotificationError(Guid recipientId, Exception ex);
-}
-```
-
-No registration step is needed for this. `ConfigureOpenTelemetry` already registers the prefix and
-the `Wallow.*` wildcard on both sides, so `Wallow.Notifications` and the shared `Wallow` meter are
-picked up as they are — see [Exporting custom instruments](#exporting-custom-instruments). Only an
-instrument named outside that prefix would need a registration of its own.
+These are initial operator thresholds. Validate missing input, sustained failure and recovery before enabling notifications. See [capacity and recovery checks](observability-validation.md).
 
 ## Troubleshooting
 
-### Logs Not Appearing in Loki
+Start with one fresh synthetic request. Compare the server's configured destination, its local acknowledgement counts and an independent query. Inspect safe counters privately. Keep request bodies, header files and raw logs out of tickets.
 
-1. Verify `OpenTelemetry:EnableLogging` is `true`
-2. Check the OTLP endpoint is reachable
-3. Verify Grafana LGTM container is running: `docker ps | grep lgtm`
-4. Check container logs: `docker logs wallow-grafana-lgtm`
-
-### Traces Not Appearing in Tempo
-
-1. Confirm `OTEL_EXPORTER_OTLP_ENDPOINT` is set — without it `UseOtlpExporter()` is never
-   registered and nothing is exported, however healthy the collector is
-2. Verify the collector is reachable on the gRPC port (4317)
-3. Confirm the activity source's name starts with the configured prefix. `ConfigureOpenTelemetry`
-   registers `Wallow` and `Wallow.*` with `AddSource`; a source named outside that prefix is not
-   subscribed to, and an unsubscribed source produces no spans at all
-
-### Metrics Not Appearing in Prometheus
-
-1. Confirm `OTEL_EXPORTER_OTLP_ENDPOINT` is set
-2. Confirm the meter's name starts with the configured prefix. `ConfigureOpenTelemetry` registers
-   `Wallow` and `Wallow.*` with `AddMeter`, so a module meter created through
-   `Diagnostics.CreateMeter` is already covered — a meter constructed by hand under some other name
-   is not. See [Exporting custom instruments](#exporting-custom-instruments)
-3. Remember the name translation: `wallow.cache.hits_total` is queried as `wallow_cache_hits_total`
-4. Ensure the code path recording the metric actually ran
-
-### Correlation Issues
-
-If logs and traces aren't correlating:
-
-1. Ensure `Enrich.FromLogContext()` is configured
-2. Verify the request has an active `Activity` (trace context)
-3. Check that trace ID property is being logged
+| Symptom | Check and recovery |
+|---|---|
+| No signal or only console output | Confirm the startup mode, service, signal selectors and receiver base. Check DNS, TLS trust, delivery stats, the SDK shutdown hook and the receiver response. A disabled exporter needs an explicit destination. |
+| Logs missing | Check the named event and the provider level. Filter by the actual service and expand the time window. The bootstrap console is separate. |
+| Trace missing | Check the root probability and trusted parent decision. Search Tempo by ID. For a split trace check the actual proxy peer, owned origin and redirect policy. |
+| Empty filters or missing histogram | Reset to **All**, then compare the last hour with the request time. Inspect raw counts before rates. Bundled metrics use `job`, private metrics use `service_namespace` and `service_name`. Look for the matched route and an enabled meter. No series means unknown. |
+| HTTP 401 or 403 | Verify the selected destination, credential scope, registration activation, environment, rotation deadline and relay origin. Reissue a lost credential through the UI. Avoid retrying a permanent denial. |
+| HTTP 413 | Check the encoded payload. The registered server limit is 1 MiB and browser batches are 48 KiB. Reduce fields or batch size. Split on record boundaries and investigate oversized single items. |
+| HTTP 429 | Check quota, concurrent sends and other producers. Respect `Retry-After`, reduce load and watch drops and queue age. Never replay a partially accepted batch. |
+| Acknowledged but unavailable in storage | Run the private freshness probe or query the selected destination. Inspect Alloy queue occupancy, store readiness, failed writes, quota, WAL space and retention. Restore service and verify a new marker plus a historical one. |
 
 ## Adding Custom Business Metrics
 
-Wallow centralizes instrumentation primitives in `Wallow.Shared.Kernel.Diagnostics`. Use this to add metrics and traces without creating your own `Meter` or `ActivitySource` instances.
-
-### Available Primitives
-
-```csharp
-using Wallow.Shared.Kernel;
-
-// Shared meter, named "Wallow"
-Diagnostics.Meter
-
-// Module-scoped meter and activity source
-Diagnostics.CreateMeter("MyModule")            // creates "Wallow.MyModule"
-Diagnostics.CreateActivitySource("MyModule")   // creates "Wallow.MyModule"
-```
-
-Prefer a module-scoped meter over the shared `Diagnostics.Meter`: it keeps a fork's
-`Diagnostics.Initialize(prefix)` rename coherent and lets a single `AddMeter("Wallow.*")` pick up
-every module at once.
-
-### Naming Convention
-
-| Type | Format | Example (real) |
-|------|--------|----------------|
-| **Metrics** | `wallow.{module}.{metric_name}` | `wallow.messaging.messages_total` |
-| **Activity Sources** | `Wallow.{Module}` | `Wallow.Identity` |
-
-Use snake_case for metric names. Append `_total` to counters and include a `unit` parameter on
-histograms where applicable.
-
-### Adding Metrics to a Handler or Service
-
-Declare instruments as `static readonly` fields on a module telemetry class, then record values where
-the work happens. `IdentityModuleTelemetry` (at
-`api/src/Modules/Identity/Wallow.Identity.Application/Telemetry/IdentityModuleTelemetry.cs`) is the
-smallest real example:
-
-```csharp
-using System.Diagnostics;
-using System.Diagnostics.Metrics;
-using Wallow.Shared.Kernel;
-
-namespace Wallow.Identity.Application.Telemetry;
-
-public static class IdentityModuleTelemetry
-{
-    public static readonly ActivitySource ActivitySource = Diagnostics.CreateActivitySource("Identity");
-    private static readonly Meter _meter = Diagnostics.CreateMeter("Identity");
-
-    public static readonly Counter<long> RequestsAuthenticatedTotal =
-        _meter.CreateCounter<long>("wallow.requests_authenticated_total",
-            description: "Total authenticated requests");
-}
-```
-
-For a tagged counter and histogram recorded together, `WolverineModuleTaggingMiddleware` builds one
-tag array and reuses it for both instruments:
-
-```csharp
-KeyValuePair<string, object?>[] tags =
-[
-    new("message_type", messageType.Name),
-    new("module", module),
-    new("status", status)
-];
-
-Diagnostics.MessagesTotal.Add(1, tags);
-
-double elapsedMs = Stopwatch.GetElapsedTime(startTimestamp).TotalMilliseconds;
-Diagnostics.MessageDuration.Record(elapsedMs, tags);
-```
-
-Keep tag cardinality low. `message_type`, `module`, and `status` are all bounded sets; a tenant ID or
-user ID is not, and will multiply your time series.
-
-### Adding Custom Traces
-
-Use `Diagnostics.CreateActivitySource` for module-scoped tracing. From `SmtpEmailProvider`, the one
-place in the codebase that opens a custom span:
-
-```csharp
-using Activity? activity = EmailModuleTelemetry.ActivitySource.StartActivity();
-```
-
-`StartActivity()` with no arguments names the span after the calling method. Pass an explicit name
-when you want something stable:
-
-```csharp
-private static readonly ActivitySource StorageActivitySource =
-    Diagnostics.CreateActivitySource("Storage");
-
-// Inside the method:
-using Activity? activity = StorageActivitySource.StartActivity("Storage.GetFiles");
-activity?.SetTag("storage.tenant_id", query.TenantId.ToString());
-// ... perform work ...
-activity?.SetTag("storage.file_count", fileList.Count);
-```
-
-`StartActivity` returns `null` when no listener is subscribed to the source, or when sampling
-declines the trace. `Wallow.*` sources *are* subscribed — `ConfigureOpenTelemetry` registers the
-wildcard — but a null return is still ordinary: it happens whenever tracing is off, no exporter is
-configured, or the sampler drops the trace. The null-conditional calls are not optional defensive
-style.
-
-### Creating Grafana Dashboard Panels
-
-Once the meters are registered and metrics are flowing to Prometheus, build panels with PromQL.
-Prometheus converts dots to underscores, so `wallow.messaging.messages_total` is queried as
-`wallow_messaging_messages_total`, and a histogram named `wallow.messaging.message_duration` exposes
-`wallow_messaging_message_duration_bucket`, `_sum`, and `_count` series.
-
-| Panel | PromQL |
-|-------|--------|
-| Message throughput by module | `sum by (module) (rate(wallow_messaging_messages_total[5m]))` |
-| Message failure rate | `sum(rate(wallow_messaging_messages_total{status!="success"}[5m])) / sum(rate(wallow_messaging_messages_total[5m]))` |
-| Message duration P95 | `histogram_quantile(0.95, sum by (le, module) (rate(wallow_messaging_message_duration_bucket[5m])))` |
-| Domain events published | `sum by (event_type) (rate(wallow_messaging_domain_events_published_total[5m]))` |
-| Cache hit ratio | `sum(rate(wallow_cache_hits_total[5m])) / (sum(rate(wallow_cache_hits_total[5m])) + sum(rate(wallow_cache_misses_total[5m])))` |
-| Authenticated request rate | `rate(wallow_requests_authenticated_total[5m])` |
-
-`wallow.messaging.message_duration` is recorded in **milliseconds** (`unit: "ms"`), so the P95 panel
-above is already in milliseconds — do not multiply by 1000 the way the HTTP-duration panels in
-`slo-monitoring.json` do, since those source metrics are in seconds.
-
-To add a panel: **Grafana** > **Dashboards** > **New Dashboard** > **Add visualization** > select the
-**Prometheus** data source > enter the PromQL query > choose a visualization (Stat for counters, Time
-Series for rates, Heatmap for histograms).
-
-> **Current modules:** Identity, Storage, Notifications, Inquiries, ApiKeys, Branding.
-> Use these module names in your metrics and traces.
+Use the [executable extension](../development/telemetry-contract.md#extend-the-inquiry-example). Keep one counter per outcome set. Compare the default and filtered series in Explore before saving a panel. In the independent installation check the project-specific [validation and recovery guide](observability-validation.md) for the supported workload tests.
 
 ## Related Documentation
 

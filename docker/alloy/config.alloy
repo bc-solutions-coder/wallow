@@ -7,20 +7,86 @@ otelcol.receiver.otlp "default" {
   }
   http {
     endpoint = "0.0.0.0:4318"
+    max_request_body_size = "1MiB"
   }
 
   output {
-    metrics = [otelcol.exporter.otlp.backend.input]
-    logs    = [otelcol.exporter.otlp.backend.input]
-    traces  = [otelcol.exporter.otlp.backend.input]
+    metrics = [otelcol.processor.memory_limiter.bounded.input]
+    logs    = [otelcol.processor.memory_limiter.bounded.input]
+    traces  = [otelcol.processor.memory_limiter.bounded.input]
   }
 }
 
-otelcol.exporter.otlp "backend" {
+otelcol.processor.memory_limiter "bounded" {
+  check_interval = "1s"
+  limit = "850MiB"
+  spike_limit = "150MiB"
+  output {
+    metrics = [otelcol.processor.transform.privacy.input]
+    logs    = [otelcol.processor.transform.privacy.input]
+    traces  = [otelcol.processor.transform.privacy.input]
+  }
+}
+
+// This private receiver trusts the application's resource identity only.
+// Producers must classify fields before export, including free text.
+otelcol.processor.transform "privacy" {
+  error_mode = "propagate"
+  trace_statements {
+    context = "span"
+    statements = [
+      `keep_keys(resource.attributes, ["service.namespace", "service.name", "service.instance.id", "service.version", "deployment.environment.name", "telemetry.sdk.name", "telemetry.sdk.language", "telemetry.sdk.version"])`,
+      `set(status.message, "")`,
+      `delete_matching_keys(attributes, "(?i)^(authorization|cookie|password|credential|token|secret|baggage|user_agent|client.address|network.peer|url.full|url.query|url.path|http.request.header|http.response.header|http.target|http.url|db.statement|db.query.text|exception.message|exception.stacktrace|enduser|host|process.command|process.executable)")`,
+      `truncate_all(attributes, 1024)`,
+    ]
+  }
+  trace_statements {
+    context = "spanevent"
+    statements = [
+      `delete_matching_keys(attributes, "(?i)^(authorization|cookie|password|credential|token|secret|baggage|user_agent|client.address|network.peer|url.full|url.query|url.path|http.request.header|http.response.header|http.target|http.url|db.statement|db.query.text|exception.message|exception.stacktrace|enduser|host|process.command|process.executable)")`,
+      `truncate_all(attributes, 1024)`,
+    ]
+  }
+  log_statements {
+    context = "log"
+    statements = [
+      `keep_keys(resource.attributes, ["service.namespace", "service.name", "service.instance.id", "service.version", "deployment.environment.name", "telemetry.sdk.name", "telemetry.sdk.language", "telemetry.sdk.version"])`,
+      `delete_matching_keys(attributes, "(?i)^(authorization|cookie|password|credential|token|secret|baggage|user_agent|client.address|network.peer|url.full|url.query|url.path|http.request.header|http.response.header|http.target|http.url|db.statement|db.query.text|exception.message|exception.stacktrace|enduser|host|process.command|process.executable)")`,
+      `truncate_all(attributes, 1024)`,
+    ]
+  }
+  metric_statements {
+    context = "datapoint"
+    statements = [
+      `keep_keys(resource.attributes, ["service.namespace", "service.name", "service.instance.id", "service.version", "deployment.environment.name", "telemetry.sdk.name", "telemetry.sdk.language", "telemetry.sdk.version"])`,
+      `delete_matching_keys(attributes, "(?i)^(user|tenant|organization|session|request.id|trace|span|instance|service.instance|http.request.id|client.ip|job$)")`,
+      `delete_matching_keys(attributes, "(?i)^(authorization|cookie|password|credential|token|secret|baggage|user_agent|client.address|network.peer|url.full|url.query|url.path|http.request.header|http.response.header|http.target|http.url|db.statement|db.query.text|exception.message|exception.stacktrace|enduser|host|process.command|process.executable)")`,
+      `truncate_all(attributes, 1024)`,
+    ]
+  }
+  output {
+    metrics = [otelcol.exporter.otlphttp.backend.input]
+    logs    = [otelcol.exporter.otlphttp.backend.input]
+    traces  = [otelcol.exporter.otlphttp.backend.input]
+  }
+}
+
+otelcol.exporter.otlphttp "backend" {
   client {
-    endpoint = "grafana-lgtm:4317"
-    tls {
-      insecure = true
-    }
+    endpoint = "http://grafana-lgtm:4318"
+    timeout = "5s"
+  }
+  sending_queue {
+    enabled = true
+    sizer = "bytes"
+    queue_size = 67108864
+    num_consumers = 2
+    block_on_overflow = false
+  }
+  retry_on_failure {
+    initial_interval = "500ms"
+    max_interval = "5s"
+    max_elapsed_time = "30s"
   }
 }

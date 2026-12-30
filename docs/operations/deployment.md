@@ -45,8 +45,8 @@ starts dependencies, runs migrations and seeding, and waits for health checks.
 Restrict public access until you complete first-admin setup.
 
 Use `WALLOW_EDGE=direct` for automatic HTTPS, `external` for your own reverse
-proxy on the host, or `pangolin` for a tunnel. Set `WALLOW_OBSERVABILITY=true`
-to include Alloy and Grafana. The CLI applies these profiles. With raw Compose,
+proxy on the host, or `pangolin` for a tunnel. Choose `OBSERVABILITY_MODE` separately in
+`docker/.env.production`. The CLI applies the selected override. With raw Compose,
 set VERSION and pass the corresponding profiles manually. For subdomains, set
 both prefixes empty and configure public URLs and Pangolin settings as described
 below. Keep the seed callback URLs aligned with WEB_PUBLIC_URL.
@@ -120,21 +120,55 @@ container, and in pangolin mode nothing listens externally at all (newt only dia
 | `wallow-seeder` | Seeds roles, API scopes, the bootstrap admin, and OIDC clients. Runs after migrations complete. |
 | `api-cert-init` | `chown`s the `api_certs` volume to UID 1654 so the non-root API container can write its OpenIddict certificates. |
 
-**Optional observability** — enabled with `--profile observability`:
+### Choose an observability mode
 
-| Service | Purpose |
-|---------|---------|
-| `alloy` | Grafana Alloy OTLP collector on the compose network — gRPC `http://alloy:4317` (the .NET API), HTTP `http://alloy:4318` (the Node apps' logger) |
-| `grafana-lgtm` | `grafana/otel-lgtm` dashboards, published on `127.0.0.1:3001` only |
+For local development see [Trace your first inquiry](../getting-started/observability.md). For release sign-off record the [telemetry checks](ci-publication.md#telemetry-release-evidence).
 
-```bash
-# profiles stack — keep your edge profile (direct or pangolin) on the command
-docker compose -f docker-compose.production.yml --env-file .env.production \
-  --profile direct --profile observability up -d --no-build
+Keep the three selector lines together in `docker/.env.production`. Set the mode before the derived file list. Both the CLI and native Compose use the same app images. The ingress profile is independent.
+
+```dotenv
+OBSERVABILITY_MODE=disabled
+COMPOSE_PATH_SEPARATOR=:
+COMPOSE_FILE=docker-compose.production.yml:compose.${OBSERVABILITY_MODE}.yml
 ```
 
-The API, auth, and web containers always set `OTEL_EXPORTER_OTLP_ENDPOINT`; without the profile
-there is simply no collector listening, and the exporter fails silently.
+| Mode | Services and required values |
+|---|---|
+| `centralized` | Use an existing collector when available. Set `OTEL_EXPORTER_OTLP_ENDPOINT=https://collector.example.org:4318`. Supply authentication and tenant headers per service. No bundled stack starts. |
+| `bundled` | Alloy and Grafana LGTM run on the private network. The generator creates a unique `GF_ADMIN_PASSWORD`. Sign in as `admin` on `127.0.0.1:3001`, or use the configured `GRAFANA_PORT`. Anonymous dashboard access is disabled. |
+| `disabled` | The default. No exporters or bundled services. Console logging continues. |
+
+When upgrading, remove `WALLOW_OBSERVABILITY` and its old profile. Map true to bundled and false to disabled. Copy the new selector lines and telemetry options from the example. Keep the old environment and release files protected for rollback. Run `./wallow check` from the repository root. With raw Compose, use the following from `docker/` after setting the release, domain and secrets. Use `pangolin` for a tunnel or omit the profile for external ingress.
+
+```sh
+docker compose --env-file .env.production --profile direct config --quiet
+docker compose --env-file .env.production --profile direct up -d --no-build
+```
+
+Passing only `-f docker-compose.production.yml` bypasses the selector. Do not print rendered configuration into shared logs. Shell variables can override the env file with raw Compose.
+
+For a private central receiver, put separate header maps in `docker/otlp-secrets/` or outside the checkout. Set `API_OTLP_HEADERS_FILE`, `AUTH_OTLP_HEADERS_FILE` and `WEB_OTLP_HEADERS_FILE` to paths relative to `docker/` or absolute host paths. Give just the matching container UID read access. Each map is mounted read-only at `/run/secrets/otlp-headers.json`. An unset path mounts an empty map. Example file content is `{"Authorization":"Bearer <token>","X-Scope-OrgID":"<tenant>"}`. Bind the token to that destination and use a trusted CA. Use a private upstream collector for conversion if a vendor does not ingest OTLP/HTTP protobuf. A central Wallow gateway needs a separate registration, bearer, `X-Wallow-Environment` and `X-Wallow-Release` for each service. For a registered browser relay use the complete registered host configuration without a direct override on that host.
+
+For a logs-only destination set `OTEL_LOGS_EXPORTER=otlp`, `OTEL_TRACES_EXPORTER=none` and `OTEL_METRICS_EXPORTER=none` in centralized mode. Infrastructure container log collection is separate. If enabled externally, select only infrastructure services and redact sensitive fields. Do not also tail application events sent via OTLP.
+
+#### Change the destination at the same release
+
+Validate the next receiver with a synthetic request. Save the old environment, release and Compose files. Edit the mode and run preflight. Start the bundled pair first if selected. Apply only the three app services with healthy dependencies. A restart may interrupt requests.
+
+```sh
+# From docker/, only when switching into bundled
+docker compose --env-file .env.production up -d --wait --no-deps grafana-lgtm alloy
+# All modes
+docker compose --env-file .env.production up -d --wait --no-deps --no-build wallow-api wallow-auth wallow-web
+```
+
+Query a new synthetic request at the selected destination. Confirm the previous receiver gets no new requests after queues drain. When leaving bundled, stop only the old pair in the same project using the previous override and its password.
+
+```sh
+docker compose --env-file .env.production -f docker-compose.production.yml -f compose.bundled.yml stop alloy grafana-lgtm
+```
+
+Restore the previous settings and repeat the apply and probe to reverse the change. Avoid orphan removal and volume deletion. History stays at its original destination. Bundled LGTM is for evaluation. Recreation can discard its data and local UI changes. Use the independent storage project for persistent central operation.
 
 **Persistent volumes:** `postgres_data`, `postgres_replica_data`, `valkey_data`, `garage_meta`,
 `garage_data`, `api_certs`. The OpenIddict signing/encryption certificates live in `api_certs`
@@ -372,12 +406,9 @@ whenever you use that profile.
 | **Ingress (direct)** | `CADDYFILE_HOST_PATH`, `INGRESS_HTTP_PORT`, `INGRESS_HTTPS_PORT` |
 | **Ingress (pangolin)** | `PANGOLIN_ENDPOINT`, `PANGOLIN_RESOURCE_DOMAIN`, `PANGOLIN_API_DOMAIN`, `PANGOLIN_AUTH_DOMAIN`, `NEWT_ID`, `NEWT_SECRET` |
 | **Ports** | `API_PORT`, `AUTH_PORT`, `WEB_PORT` (all bound to `127.0.0.1`) |
-| **Observability** | `GF_ADMIN_PASSWORD`, `OTEL_TRACE_SAMPLING_RATIO` |
+| **Observability** | `OBSERVABILITY_MODE`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_TRACES_SAMPLER_ARG`, `GF_ADMIN_PASSWORD` |
 
-`OTEL_TRACE_SAMPLING_RATIO` defaults to `0.1`, so nine out of ten traces are dropped before they
-reach the collector. That is deliberate — see
-[Performance Considerations](observability.md#performance-considerations) — but it surprises
-anyone who goes looking for a specific request in Tempo and does not find it.
+Both direct overrides default to a root sampling probability of 0.1. Use 1 for a short validation window. The sampling decision does not change HTTP metric counts.
 
 ### Three variables worth calling out
 

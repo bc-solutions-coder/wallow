@@ -166,16 +166,20 @@ to an anonymous browser even in development. For machine access, follow
 
 ### Optional telemetry
 
-The AppHost points Node logs at the Alloy HTTP receiver but doesn't start it.
+The AppHost sends API telemetry to Aspire. It configures Web and Auth to send
+logs, metrics and traces to Alloy at `http://localhost:4318` using OTLP/HTTP
+with Protobuf. It leaves the receiver for you to start.
 To add Grafana to Aspire or the smaller Compose setup, prepare `docker/.env`
 as in [manual Compose](#manual-compose), then run only the telemetry services.
 
 ```bash
-docker compose -f docker/docker-compose.yml up -d alloy grafana-lgtm
+docker compose -f docker/docker-compose.yml up -d --wait alloy grafana-lgtm
 ```
 
-Sign in to Grafana as `admin` with `GF_ADMIN_PASSWORD`. See
-[observability](../operations/observability.md#local-development) for dashboards and queries.
+Sign in to [Grafana](http://localhost:3001) as `admin` with `GF_ADMIN_PASSWORD`.
+See [observability](../operations/observability.md#local-development) for dashboards and queries.
+To send all three servers to Grafana or your existing collector, use the standalone
+processes in [Trace your first inquiry](observability.md).
 
 ### Stop or switch
 

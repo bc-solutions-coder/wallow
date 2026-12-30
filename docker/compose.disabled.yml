@@ -1,0 +1,10 @@
+services:
+  wallow-api:
+    environment:
+      OTEL_SDK_DISABLED: "true"
+  wallow-auth:
+    environment:
+      OTEL_SDK_DISABLED: "true"
+  wallow-web:
+    environment:
+      OTEL_SDK_DISABLED: "true"

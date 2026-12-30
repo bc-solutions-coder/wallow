@@ -1,7 +1,8 @@
 # Independent observability storage and queries
 
 This independent Compose project runs Garage, Loki, Tempo, Prometheus and Grafana.
-The application gateway, collector and Pangolin integration are separate implementation slices.
+The optional ingestion profile adds the registered application gateway and Alloy.
+Use it for a shared deployment where ingestion must continue when Wallow stops.
 All service ports remain private. Grafana anonymous access and account signup are disabled.
 
 Provision and mount the telemetry disk on the Debian VM first. Choose a parent directory
@@ -140,8 +141,9 @@ collector credential. Neither management nor collector credentials belong in app
 configuration. Setup still starts the storage/query profile by default; the ingestion
 profile adds the gateway and Alloy. Include both profiles when stopping the entire project.
 
-The gateway has two listeners, neither published on the host:
+The gateway has three private listeners. None is published on the host.
 
+- `gateway:8083/metrics` exposes operator metrics and the enabled service catalog to Prometheus.
 - `gateway:8081` accepts authenticated `PUT /control/v1/registrations/{registrationId}`.
 - `gateway:8080` accepts authenticated `POST /faro`, `/v1/logs`, `/v1/traces` and `/v1/metrics`.
 
@@ -167,12 +169,22 @@ It never forwards application credentials to Alloy. OTLP supports JSON and proto
 Faro supports JSON. Compression is rejected. Limits are 1 MiB per ingestion body,
 64 KiB per control body, 16 concurrent forwards, 10 batches/second per registration with
 burst 20, and 50 batches/second globally with burst 100. A body-read/export budget is five
-seconds. Overload returns 429 and collector outages return 503.
+seconds. The gateway checks size again after rewriting Faro metadata.
+Overload returns 429. A timeout waiting for the collector returns 503.
+
+The gateway reads OTLP acknowledgements up to 64 KiB with generated upstream
+protobuf definitions. It preserves the signal's rejected-item count and indicates
+warnings with generic text so backend diagnostics stay private. An empty protobuf
+response is valid. A malformed success or unexpected redirect returns 500. Treat
+delivery as unknown and do not repeat that batch. A transient 429, 502, 503 or
+504 can carry a Retry-After delay of up to one day. Abandon the retry if its delay
+exceeds the remaining export deadline. An accepted request can still be waiting
+in an Alloy queue, so confirm storage by reading back the signal.
 
 SQLite registration state, credential verifiers, rotation deadlines and deletion records
 live beneath the gateway data directory. Established ingestion uses only that local registry
-and the independent collector/storage services. Registration UI, durable Wallow outbox,
-SDK initialization and Pangolin routing are subsequent integration work.
+and the independent collector/storage services. See the registration instructions below
+for the Wallow control plane and outbox.
 
 ### Gateway verification
 
@@ -213,8 +225,75 @@ Backend behavior checks:
 
 They exercise HTTP listeners and real SQLite files, including retry after restart,
 conflicts, persisted deletion, revocation, rotation deadlines across restart, unsupported
-protocols, oversized bodies, credential separation, and one registration exhausting its
+protocols, oversized bodies, credential separation, typed OTLP acknowledgements,
+partial acceptance, redirects, retry hints and one registration exhausting its
 rate allowance while another remains admitted.
+
+## Optional private freshness checks
+
+Run these commands from `docker/` after setup and ingestion are ready. When using
+another project name, pass `--project NAME` to setup and `--project-name NAME`
+to both Compose commands. Reserve the application `wallow-operations` and service
+`wallow-freshness` for this synthetic traffic.
+
+```sh
+python3 observability/setup.py --provision-freshness
+docker compose --env-file observability/.env -f observability/compose.yml \
+  run --rm --no-deps -T freshness --once
+docker compose --env-file observability/.env -f observability/compose.yml \
+  --profile query --profile ingestion --profile freshness up -d
+```
+
+Setup preserves a random registration and ingestion credential in
+`freshness.local` (mode 600). Provisioning uses `gateway.local` for a single
+management request on the storage network and can be repeated. The running
+probe has only its own ingestion credential. Protect both files, keep them out of
+images and do not share a checkout between environments. The profile runs the
+probe as UID 65534, so the mounted Python script must be readable by that UID.
+
+Once a minute the probe sends one log, span and gauge through the gateway.
+It checks Loki by trace ID, Tempo by trace ID and Prometheus by the latest
+gauge value for up to 40 seconds. The trace ID never becomes a metric label.
+The one-shot command prints seconds per signal, or a failure stage and a
+nonzero exit. The daemon exposes age, consecutive misses and time to query
+on private `freshness:9091/metrics`. Prometheus discovers it through Compose DNS.
+Allow a discovery cycle after startup. Include all three profiles when bringing
+the project down. To stop only the probe, use `docker compose --env-file
+observability/.env -f observability/compose.yml --profile freshness stop freshness`.
+
+## Read the dashboards
+
+Start at deployment overview to compare HTTP traffic, 5xx fraction and duration
+by application, service and environment. The service catalog comes directly from
+the gateway registry, so a quiet or browser-only application can still be selected.
+Use the investigation dashboard for an individual service and Stack health for
+delivery. No data means unknown. The synthetic series describes only the shared
+pipeline. A healthy probe cannot confirm an application's SDK is exporting.
+
+The following are operator checks. Alert rules and notifications are disabled
+until a deployment has measured its usual traffic and selected recipients.
+
+| Observation | First action |
+| --- | --- |
+| Missing scrape or missing expected probe | Check Compose profiles, service health and Prometheus targets before drawing conclusions from blank panels. |
+| Three consecutive missed checks | Run the one-shot command. For write failures check gateway and credentials. For read failures inspect the affected store's readiness and Alloy failures. |
+| Probe healthy, one service silent | Verify environment and service selection, application activity and that process's own queue and loss counters. |
+| Rising 401, 413 or 429 | Check registration and environment for 401, reduce batch size for 413 and stagger exports for 429. Do not replay a partially accepted batch. |
+| Gateway collector status zero or invalid acknowledgement | Check network reachability, collector health, media type and request budget. The gateway received no complete acknowledgement. |
+| Export queue above 80% for five minutes or sustained drops for five minutes | Check downstream availability and disk first. Reduce traffic before increasing the memory budget. Compare dropped items per signal with receiver refusals. |
+| Faro writer retries or drops | Check Loki readiness and limits. Native Faro logs use a separate writer from the OTLP queues. |
+| Pending revocations or rising oldest revision age | Restore the Wallow outbox worker's private control connection and confirm acknowledgement. If Wallow is down the backlog is unknown. |
+| Filesystem usage reaches 80% or 90% | At 80% check mount, quotas, WAL growth and retention. The [Loki 3.7.7 WAL](https://github.com/grafana/loki/blob/v3.7.7/pkg/ingester/wal.go) throttles writes at 90% by default. An ingester can refuse writes while its readiness endpoint still passes. Restore headroom, then confirm a new log through the probe. Never delete active WAL files. |
+
+The gateway reports declared Content-Length separately from the bytes actually
+forwarded. A downstream status of zero means no HTTP response headers arrived.
+Alloy checks memory before transforming trusted metadata. Its soft and hard
+limits are 700 and 850 MiB. Each OTLP signal uses a 64 MiB queue, two workers,
+a five-second send timeout and a 30-second retry budget. Keep a distinct
+`service.instance.id` for every process lifetime. Prometheus translates it to
+`instance`. The verification fixture checks separate replica and restart series.
+Loki keeps this attribute out of its index. Use the trusted namespace when
+filtering applications and keep credentials and personal data out of payloads.
 
 ## Connect Wallow registration
 
@@ -247,3 +326,7 @@ Deleting a client or its organization stores a versioned tombstone and delivers 
 the same durable path. The independent gateway refuses later resurrection of that
 registration. Suspension leaves telemetry access intact. None of these operations deletes
 historical logs, traces or metrics before their configured retention expires.
+
+## Disposable checks for maintainers
+
+Run [the recovery and registered load exercises](../../docs/operations/observability-validation.md#disposable-ci-workloads) from the repository root. The runner creates a separate project and temporary credentials. It needs Docker-accessible scratch space, including an extra copy for a cold restore. It never needs the operator's production environment file. Use the [consumer guide](../../docs/getting-started/observability.md#register-a-server-and-browser) for client enrollment and the [release checklist](../../docs/operations/ci-publication.md#telemetry-release-evidence) for a published version.

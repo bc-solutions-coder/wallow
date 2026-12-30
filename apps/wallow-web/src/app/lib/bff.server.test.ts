@@ -116,6 +116,7 @@ describe("the wallow-web BFF host", () => {
 
     expect(mocks.createClient).not.toHaveBeenCalled();
     expect(buildOptions()).not.toHaveProperty("redisClient");
+    expect(buildOptions().fetch).toBeTypeOf("function");
   });
 
   it("connects a redis client and hands it to the preset when REDIS_URL is set", async () => {

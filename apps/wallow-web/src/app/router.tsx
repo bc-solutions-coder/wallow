@@ -6,6 +6,7 @@ import { getGlobalStartContext } from "@tanstack/react-start";
 
 import { reportUnhandledFailure } from "@shared/lib/unhandled-failure";
 
+import { browserTelemetry } from "@shared/lib/log";
 import { routeTree } from "./routeTree.gen";
 import { RootErrorBoundary } from "./routes/__root";
 
@@ -15,6 +16,24 @@ import { RootErrorBoundary } from "./routes/__root";
  * SDK's `WALLOW_API_MOUNT`, which ships on the Node-only `./server` entry.
  */
 const API_MOUNT = "/api";
+
+// The inquiry API is same-origin and never redirects. Other calls preserve
+// their redirect behavior and receive no browser trace headers.
+const browserTransport: typeof fetch = (input, init) => {
+  if (!browserTelemetry) {
+    return globalThis.fetch(input, init);
+  }
+  const request = input instanceof Request ? input : new Request(input, init);
+  const url = new URL(request.url);
+  if (
+    url.origin === location.origin &&
+    url.pathname === "/api/v1/inquiries" &&
+    request.method === "POST"
+  ) {
+    return browserTelemetry.fetch(request, { redirect: "error" });
+  }
+  return browserTelemetry.fetch(input, init);
+};
 
 /**
  * The request's SDK off Start's global context, or `undefined` when there is no
@@ -78,7 +97,10 @@ export function getRouter() {
   });
   const sdk: WallowSdk =
     readRequestSdk() ??
-    createWallowSdk({ baseUrl: `${globalThis.location?.origin ?? ""}${API_MOUNT}` });
+    createWallowSdk({
+      fetch: browserTransport,
+      baseUrl: `${globalThis.location?.origin ?? ""}${API_MOUNT}`,
+    });
 
   const router = createTanStackRouter({
     routeTree,

@@ -65,7 +65,7 @@ export default defineConfig({
       router: { routeFileIgnorePattern: String.raw`\.(test|spec)\.(ts|tsx)$` },
     }),
     react(),
-    nitro(),
+    nitro({ plugins: ["./server/plugins/telemetry.ts"] }),
     ...wallowStyles(),
   ],
 });

@@ -10,7 +10,7 @@ const TRACE_BYTES = 16;
 const SPAN_BYTES = 8;
 const OK = 200;
 const NO_FAILURES = 0;
-const MIN_EXPORTS = 4;
+const ONE_RECORD = 1;
 const CRASH_EXIT = 1;
 const EXPECTED_ERRORS = 2;
 const QUERY_BUDGET_MS = 90_000;
@@ -20,6 +20,7 @@ const registration = randomUUID();
 const credentialId = randomUUID();
 const secret = randomBytes(SECRET_BYTES).toString("base64url");
 const options = {
+  allowHttp: true,
   endpoint: "http://gateway:8080",
   credential: `${credentialId}.${secret}`,
   environment: "test",
@@ -59,7 +60,7 @@ const handler = telemetry.instrument(
     });
     throw new Error("EXCEPTION-MARKER");
   },
-  { route: "/external" },
+  { route: "/external", parent: "trusted" },
 );
 await assert.rejects(
   handler(
@@ -71,7 +72,10 @@ await assert.rejects(
 );
 await telemetry.shutdown();
 assert.equal(telemetry.stats().failed, NO_FAILURES);
-assert.ok(telemetry.stats().exported >= MIN_EXPORTS);
+const { logs: logStats, traces, metrics } = telemetry.stats().signals;
+assert.equal(logStats.accepted, EXPECTED_ERRORS);
+assert.equal(traces.accepted, ONE_RECORD);
+assert.equal(metrics.accepted, ONE_RECORD);
 
 const crash = spawn(
   process.execPath,
@@ -122,11 +126,10 @@ async function verifyBackends() {
     assert.ok(trace.includes(registration));
     const metric = JSON.stringify(
       await json(
-        `http://prometheus:9090/api/v1/query?query=${encodeURIComponent(`wallow_request_duration_milliseconds{service_name="external-node",service_namespace="${registration}"}`)}`,
+        `http://prometheus:9090/api/v1/query?query=${encodeURIComponent(`http_server_request_duration_seconds_count{service_name="external-node",service_namespace="${registration}"}`)}`,
       ),
     );
     assert.ok(metric.includes(registration));
-    return;
   } catch (error) {
     if (Date.now() >= deadline) {
       throw error;

@@ -15,6 +15,7 @@
  * Built ONCE at module scope — the rate limiter is state that must live across
  * requests.
  */
+import { telemetry } from "./telemetry.server";
 import { createLogIngestHandler, type LogIngestHandler } from "@bc-solutions-coder/logger/server";
 import {
   createClientAddressResolver,
@@ -36,9 +37,6 @@ const clientAddressFor: (request: PeerRequest) => string | undefined = createCli
 );
 const requestOriginFor: (request: PeerRequest) => string = createRequestOriginResolver(process.env);
 
-/** Collector base URL. Unset — the default outside the compose stacks — logs to stdout. */
-const otlpEndpoint: string = (process.env.OTEL_EXPORTER_OTLP_ENDPOINT ?? "").trim();
-
 /**
  * The bound ingest handler.
  *
@@ -59,7 +57,7 @@ const ingest: LogIngestHandler = createLogIngestHandler({
   service: SERVICE,
   allowedOrigins: (request: PeerRequest): string[] => [requestOriginFor(request)],
   clientAddress: clientAddressFor,
-  ...(otlpEndpoint === "" ? {} : { otlpEndpoint }),
+  sink: telemetry.sink,
 });
 
 /**

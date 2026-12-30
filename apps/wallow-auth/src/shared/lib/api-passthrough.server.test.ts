@@ -90,6 +90,7 @@ describe("handleApiPassthrough", () => {
     await handleApiPassthrough(peerRequest("198.51.100.5"));
 
     expect(mocks.createApiPassthrough).toHaveBeenCalledTimes(1);
+    expect(mocks.createApiPassthrough).toHaveBeenCalledWith({ fetch: expect.any(Function) });
   });
 });
 

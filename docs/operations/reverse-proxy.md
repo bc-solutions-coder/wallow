@@ -7,6 +7,8 @@ subdomain routing.
 
 ---
 
+For tracing, [follow the request across the actual hops](request-correlation.md#finding-the-trace-in-grafana). In production, forward only the same-origin relay path to the app and keep OTLP, Faro ingestion, administrative endpoints and data stores private. A direct API route and a Web BFF route have different parents. Verify the socket peer before configuring any trusted proxy address.
+
 ## Table of Contents
 
 1. [Routing Overview](#1-routing-overview)
@@ -109,7 +111,10 @@ PORT=8080
 WALLOW_API_INTERNAL_URL=http://wallow-api:8080
 # Where browser log batches go. UNSET IS NOT AN ERROR: the /logs route still answers 204 and the
 # records go to this container's stdout instead of the collector, so the loss is silent.
+# Only for the isolated bundled network
 OTEL_EXPORTER_OTLP_ENDPOINT=http://alloy:4318
+OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+WALLOW_OTLP_ALLOW_HTTP=true
 # Optional — the fork's outbound links for THIS deployment. Unset falls back to
 # packages/styles/branding.json, so a fork that edited that file need set neither.
 WALLOW_REPOSITORY_URL=https://github.com/your-org/your-fork

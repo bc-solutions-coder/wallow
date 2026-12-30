@@ -7,6 +7,7 @@ import { getGlobalStartContext } from "@tanstack/react-start";
 
 import { BASE_PATH } from "@shared/lib/base-path";
 import { requestWebAppUrl } from "@shared/lib/web-app-url.request";
+import { browserTelemetry } from "@shared/lib/log";
 import { routeTree } from "./routeTree.gen";
 
 /**
@@ -40,6 +41,7 @@ export function getRouter() {
     // `csrf: false` for the same reason as `start.ts`: a passthrough origin has
     // no CSRF token of its own for the interceptor to stamp.
     createWallowSdk({
+      fetch: browserTelemetry?.fetch,
       baseUrl: withBasePath(globalThis.location.origin, BASE_PATH),
       csrf: false,
     });

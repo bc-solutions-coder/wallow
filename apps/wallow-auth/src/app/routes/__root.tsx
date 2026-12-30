@@ -119,6 +119,7 @@ function RootDocument({ children }: { readonly children: ReactNode }): ReactElem
         <ThemeScript defaultMode={branding.defaultMode} />
         <script>{forkLinksScript(requestForkLinks() ?? forkLinks())}</script>
         <script>{webAppUrlScript(requestWebAppUrl())}</script>
+        {browserRelayEnabled() && <meta name="wallow-telemetry" content="enabled" />}
       </head>
       <body>
         <FocusOnNavigate headingSelector="main h2" />
@@ -294,3 +295,15 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   notFoundComponent: RootNotFound,
   pendingComponent: RootPending,
 });
+
+function browserRelayEnabled(): boolean {
+  if (typeof document !== "undefined") {
+    return document.querySelector('meta[name="wallow-telemetry"]') !== null;
+  }
+  try {
+    return getGlobalStartContext()?.browserTelemetry === true;
+  } catch {
+    // Static error documents can be rendered outside a Start request.
+    return false;
+  }
+}

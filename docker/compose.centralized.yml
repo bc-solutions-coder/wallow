@@ -1,0 +1,47 @@
+x-telemetry: &telemetry
+  OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+  OTEL_TRACES_SAMPLER: parentbased_traceidratio
+  OTEL_TRACES_SAMPLER_ARG: "${OTEL_TRACES_SAMPLER_ARG:-0.1}"
+  OTEL_RESOURCE_ATTRIBUTES: "service.namespace=wallow,service.version=${VERSION:?Set VERSION},deployment.environment.name=${OTEL_DEPLOYMENT_ENVIRONMENT:-production}"
+  OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:?Set a central OTLP HTTP base URL}
+  OTEL_LOGS_EXPORTER: ${OTEL_LOGS_EXPORTER:-otlp}
+  OTEL_METRICS_EXPORTER: ${OTEL_METRICS_EXPORTER:-otlp}
+  OTEL_TRACES_EXPORTER: ${OTEL_TRACES_EXPORTER:-otlp}
+  WALLOW_OTLP_ALLOW_HTTP: "${WALLOW_OTLP_ALLOW_HTTP:-false}"
+  WALLOW_OTLP_HEADERS_FILE: /run/secrets/otlp-headers.json
+services:
+  wallow-api:
+    environment:
+      <<: *telemetry
+      OTEL_SERVICE_NAME: wallow-api
+      WALLOW_OTLP_OWNED_ORIGINS: "${WEB_PUBLIC_URL}"
+      WALLOW_OTLP_TRUSTED_PROXIES: "${WALLOW_OTLP_TRUSTED_PROXIES:-}"
+    volumes:
+      - type: bind
+        source: ${API_OTLP_HEADERS_FILE:-./alloy/no-headers.json}
+        target: /run/secrets/otlp-headers.json
+        read_only: true
+        bind:
+          create_host_path: false
+  wallow-auth:
+    environment:
+      <<: *telemetry
+      OTEL_SERVICE_NAME: wallow-auth
+    volumes:
+      - type: bind
+        source: ${AUTH_OTLP_HEADERS_FILE:-./alloy/no-headers.json}
+        target: /run/secrets/otlp-headers.json
+        read_only: true
+        bind:
+          create_host_path: false
+  wallow-web:
+    environment:
+      <<: *telemetry
+      OTEL_SERVICE_NAME: wallow-web
+    volumes:
+      - type: bind
+        source: ${WEB_OTLP_HEADERS_FILE:-./alloy/no-headers.json}
+        target: /run/secrets/otlp-headers.json
+        read_only: true
+        bind:
+          create_host_path: false

@@ -51,7 +51,18 @@
           "color": {
             "mode": "thresholds"
           },
-          "mappings": [],
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "Unknown",
+                  "color": "#8994A5"
+                }
+              }
+            }
+          ],
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -72,26 +83,25 @@
           "unit": "percent",
           "min": 99,
           "max": 100,
-          "decimals": 3
+          "decimals": 3,
+          "noValue": "Unknown"
         },
         "overrides": []
       },
       "gridPos": {
         "h": 5,
-        "w": 6,
+        "w": 5,
         "x": 0,
         "y": 1
       },
       "id": 1,
       "options": {
-        "colorMode": "background",
-        "graphMode": "area",
+        "colorMode": "value",
+        "graphMode": "none",
         "justifyMode": "center",
         "orientation": "auto",
         "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
+          "calcs": ["last"],
           "fields": "",
           "values": false
         },
@@ -106,14 +116,16 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "100 * (1 - sum(rate(http_server_request_duration_seconds_count{http_response_status_code=~\"5..\"}[$__rate_interval])) / sum(rate(http_server_request_duration_seconds_count[$__rate_interval])))",
-          "legendFormat": "API Availability",
-          "range": true,
-          "refId": "A"
+          "expr": "100 * (1 - ((sum(rate(http_server_request_duration_seconds_count{job=~\"$job\", deployment_environment_name=~\"$environment\", http_response_status_code=~\"5..\"}[$__rate_interval])) or vector(0)) / (sum(rate(http_server_request_duration_seconds_count{job=~\"$job\", deployment_environment_name=~\"$environment\"}[$__rate_interval])) > 0)))",
+          "legendFormat": "Target 99.9%",
+          "range": false,
+          "refId": "A",
+          "instant": true
         }
       ],
-      "title": "API Availability (target: 99.9%)",
-      "type": "stat"
+      "title": "API availability",
+      "type": "stat",
+      "description": "Successful share of requests (all except 5xx). With no observed traffic availability is unknown."
     },
     {
       "datasource": {
@@ -125,7 +137,18 @@
           "color": {
             "mode": "thresholds"
           },
-          "mappings": [],
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "Unknown",
+                  "color": "#8994A5"
+                }
+              }
+            }
+          ],
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -144,26 +167,25 @@
             ]
           },
           "unit": "ms",
-          "decimals": 0
+          "decimals": 0,
+          "noValue": "Unknown"
         },
         "overrides": []
       },
       "gridPos": {
         "h": 5,
-        "w": 6,
-        "x": 6,
+        "w": 5,
+        "x": 5,
         "y": 1
       },
       "id": 2,
       "options": {
-        "colorMode": "background",
-        "graphMode": "area",
+        "colorMode": "value",
+        "graphMode": "none",
         "justifyMode": "center",
         "orientation": "auto",
         "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
+          "calcs": ["last"],
           "fields": "",
           "values": false
         },
@@ -178,13 +200,14 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.99, sum(rate(http_server_request_duration_seconds_bucket[$__rate_interval])) by (le)) * 1000",
-          "legendFormat": "API P99 Latency",
-          "range": true,
-          "refId": "A"
+          "expr": "histogram_quantile(0.99, sum(rate(http_server_request_duration_seconds_bucket{job=~\"$job\", deployment_environment_name=~\"$environment\"}[$__rate_interval])) by (le)) * 1000",
+          "legendFormat": "Target 500 ms",
+          "range": false,
+          "refId": "A",
+          "instant": true
         }
       ],
-      "title": "API Latency P99 (target: 500ms)",
+      "title": "API latency p99",
       "type": "stat"
     },
     {
@@ -197,7 +220,18 @@
           "color": {
             "mode": "thresholds"
           },
-          "mappings": [],
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "Unknown",
+                  "color": "#8994A5"
+                }
+              }
+            }
+          ],
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -216,26 +250,25 @@
             ]
           },
           "unit": "ms",
-          "decimals": 0
+          "decimals": 0,
+          "noValue": "Unknown"
         },
         "overrides": []
       },
       "gridPos": {
         "h": 5,
-        "w": 6,
-        "x": 12,
+        "w": 5,
+        "x": 10,
         "y": 1
       },
       "id": 3,
       "options": {
-        "colorMode": "background",
-        "graphMode": "area",
+        "colorMode": "value",
+        "graphMode": "none",
         "justifyMode": "center",
         "orientation": "auto",
         "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
+          "calcs": ["last"],
           "fields": "",
           "values": false
         },
@@ -250,13 +283,14 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, sum(rate(http_server_request_duration_seconds_bucket{http_route=~\".*[Tt]ransaction.*\"}[$__rate_interval])) by (le)) * 1000",
-          "legendFormat": "Transaction P95",
-          "range": true,
-          "refId": "A"
+          "expr": "histogram_quantile(0.95, sum(rate(http_server_request_duration_seconds_bucket{job=~\"$job\", deployment_environment_name=~\"$environment\", http_route=~\".*[Tt]ransaction.*\"}[$__rate_interval])) by (le)) * 1000",
+          "legendFormat": "Target 2 s",
+          "range": false,
+          "refId": "A",
+          "instant": true
         }
       ],
-      "title": "Transaction P95 (target: 2000ms)",
+      "title": "Transaction p95",
       "type": "stat"
     },
     {
@@ -269,7 +303,18 @@
           "color": {
             "mode": "thresholds"
           },
-          "mappings": [],
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "Unknown",
+                  "color": "#8994A5"
+                }
+              }
+            }
+          ],
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -288,26 +333,25 @@
             ]
           },
           "unit": "ms",
-          "decimals": 0
+          "decimals": 0,
+          "noValue": "Unknown"
         },
         "overrides": []
       },
       "gridPos": {
         "h": 5,
-        "w": 6,
-        "x": 18,
+        "w": 5,
+        "x": 15,
         "y": 1
       },
       "id": 4,
       "options": {
-        "colorMode": "background",
-        "graphMode": "area",
+        "colorMode": "value",
+        "graphMode": "none",
         "justifyMode": "center",
         "orientation": "auto",
         "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
+          "calcs": ["last"],
           "fields": "",
           "values": false
         },
@@ -322,14 +366,83 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.99, sum(rate(http_server_request_duration_seconds_bucket{http_route=~\".*[Ss]so.*|.*[Ll]ogin.*\"}[$__rate_interval])) by (le)) * 1000",
-          "legendFormat": "SSO Login P99",
-          "range": true,
-          "refId": "A"
+          "expr": "histogram_quantile(0.99, sum(rate(http_server_request_duration_seconds_bucket{job=~\"$job\", deployment_environment_name=~\"$environment\", http_route=~\".*[Ss]so.*|.*[Ll]ogin.*\"}[$__rate_interval])) by (le)) * 1000",
+          "legendFormat": "Target 1 s",
+          "range": false,
+          "refId": "A",
+          "instant": true
         }
       ],
-      "title": "SSO Login P99 (target: 1000ms)",
+      "title": "SSO login p99",
       "type": "stat"
+    },
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "HTTP activity",
+      "description": "A recent OTLP target heartbeat and two request counter samples are required. Idle means zero observed requests. Unknown means insufficient or stale telemetry.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 20,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Idle",
+                  "color": "blue"
+                },
+                "1": {
+                  "text": "Active",
+                  "color": "green"
+                }
+              }
+            },
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "Unknown",
+                  "color": "#8994A5"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": ["last"],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(sum(rate(http_server_request_duration_seconds_count{job=~\"$job\", deployment_environment_name=~\"$environment\"}[$__rate_interval]) and on(job, instance) (timestamp(target_info{job=~\"$job\", deployment_environment_name=~\"$environment\"}) > time() - 120)) > bool 0)",
+          "instant": true,
+          "range": false
+        }
+      ]
     },
     {
       "collapsed": false,
@@ -413,11 +526,7 @@
       "id": 5,
       "options": {
         "legend": {
-          "calcs": [
-            "lastNotNull",
-            "mean",
-            "max"
-          ],
+          "calcs": ["lastNotNull", "mean", "max"],
           "displayMode": "table",
           "placement": "right",
           "showLegend": true
@@ -434,7 +543,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.50, sum(rate(http_server_request_duration_seconds_bucket[$__rate_interval])) by (le)) * 1000",
+          "expr": "histogram_quantile(0.50, sum(rate(http_server_request_duration_seconds_bucket{job=~\"$job\", deployment_environment_name=~\"$environment\"}[$__rate_interval])) by (le)) * 1000",
           "legendFormat": "P50",
           "range": true,
           "refId": "p50"
@@ -445,7 +554,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, sum(rate(http_server_request_duration_seconds_bucket[$__rate_interval])) by (le)) * 1000",
+          "expr": "histogram_quantile(0.95, sum(rate(http_server_request_duration_seconds_bucket{job=~\"$job\", deployment_environment_name=~\"$environment\"}[$__rate_interval])) by (le)) * 1000",
           "hide": false,
           "legendFormat": "P95",
           "range": true,
@@ -457,7 +566,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.99, sum(rate(http_server_request_duration_seconds_bucket[$__rate_interval])) by (le)) * 1000",
+          "expr": "histogram_quantile(0.99, sum(rate(http_server_request_duration_seconds_bucket{job=~\"$job\", deployment_environment_name=~\"$environment\"}[$__rate_interval])) by (le)) * 1000",
           "hide": false,
           "legendFormat": "P99",
           "range": true,
@@ -537,11 +646,7 @@
       "id": 6,
       "options": {
         "legend": {
-          "calcs": [
-            "lastNotNull",
-            "mean",
-            "max"
-          ],
+          "calcs": ["lastNotNull", "mean", "max"],
           "displayMode": "table",
           "placement": "right",
           "showLegend": true
@@ -558,7 +663,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.99, sum(rate(http_server_request_duration_seconds_bucket[$__rate_interval])) by (le, http_route)) * 1000",
+          "expr": "histogram_quantile(0.99, sum(rate(http_server_request_duration_seconds_bucket{job=~\"$job\", deployment_environment_name=~\"$environment\"}[$__rate_interval])) by (le, http_route)) * 1000",
           "legendFormat": "{{http_route}}",
           "range": true,
           "refId": "A"
@@ -651,11 +756,7 @@
       "id": 7,
       "options": {
         "legend": {
-          "calcs": [
-            "lastNotNull",
-            "min",
-            "mean"
-          ],
+          "calcs": ["lastNotNull", "min", "mean"],
           "displayMode": "table",
           "placement": "right",
           "showLegend": true
@@ -672,14 +773,15 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "100 * (1 - sum(rate(http_server_request_duration_seconds_count{http_response_status_code=~\"5..\"}[$__rate_interval])) / sum(rate(http_server_request_duration_seconds_count[$__rate_interval])))",
+          "expr": "100 * (1 - ((sum(rate(http_server_request_duration_seconds_count{job=~\"$job\", deployment_environment_name=~\"$environment\", http_response_status_code=~\"5..\"}[$__rate_interval])) or vector(0)) / (sum(rate(http_server_request_duration_seconds_count{job=~\"$job\", deployment_environment_name=~\"$environment\"}[$__rate_interval])) > 0)))",
           "legendFormat": "Availability",
           "range": true,
           "refId": "A"
         }
       ],
       "title": "API Availability (SLO: 99.9%)",
-      "type": "timeseries"
+      "type": "timeseries",
+      "description": "Successful share of requests (all except 5xx). With no observed traffic availability is unknown."
     },
     {
       "datasource": {
@@ -753,11 +855,7 @@
       "id": 8,
       "options": {
         "legend": {
-          "calcs": [
-            "lastNotNull",
-            "mean",
-            "max"
-          ],
+          "calcs": ["lastNotNull", "mean", "max"],
           "displayMode": "table",
           "placement": "right",
           "showLegend": true
@@ -774,7 +872,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "(sum(rate(http_server_request_duration_seconds_count{http_response_status_code=~\"5..\"}[1h])) / sum(rate(http_server_request_duration_seconds_count[1h]))) / (1 - 0.999)",
+          "expr": "((sum(rate(http_server_request_duration_seconds_count{job=~\"$job\", deployment_environment_name=~\"$environment\", http_response_status_code=~\"5..\"}[1h])) or vector(0)) / (sum(rate(http_server_request_duration_seconds_count{job=~\"$job\", deployment_environment_name=~\"$environment\"}[1h])) > 0)) / (1 - 0.999)",
           "legendFormat": "1h burn rate",
           "range": true,
           "refId": "fast"
@@ -785,7 +883,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "(sum(rate(http_server_request_duration_seconds_count{http_response_status_code=~\"5..\"}[6h])) / sum(rate(http_server_request_duration_seconds_count[6h]))) / (1 - 0.999)",
+          "expr": "((sum(rate(http_server_request_duration_seconds_count{job=~\"$job\", deployment_environment_name=~\"$environment\", http_response_status_code=~\"5..\"}[6h])) or vector(0)) / (sum(rate(http_server_request_duration_seconds_count{job=~\"$job\", deployment_environment_name=~\"$environment\"}[6h])) > 0)) / (1 - 0.999)",
           "hide": false,
           "legendFormat": "6h burn rate",
           "range": true,
@@ -877,11 +975,7 @@
       "id": 9,
       "options": {
         "legend": {
-          "calcs": [
-            "lastNotNull",
-            "mean",
-            "max"
-          ],
+          "calcs": ["lastNotNull", "mean", "max"],
           "displayMode": "table",
           "placement": "right",
           "showLegend": true
@@ -898,7 +992,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.50, sum(rate(http_server_request_duration_seconds_bucket{http_route=~\".*[Tt]ransaction.*\"}[$__rate_interval])) by (le)) * 1000",
+          "expr": "histogram_quantile(0.50, sum(rate(http_server_request_duration_seconds_bucket{job=~\"$job\", deployment_environment_name=~\"$environment\", http_route=~\".*[Tt]ransaction.*\"}[$__rate_interval])) by (le)) * 1000",
           "legendFormat": "P50",
           "range": true,
           "refId": "p50"
@@ -909,7 +1003,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, sum(rate(http_server_request_duration_seconds_bucket{http_route=~\".*[Tt]ransaction.*\"}[$__rate_interval])) by (le)) * 1000",
+          "expr": "histogram_quantile(0.95, sum(rate(http_server_request_duration_seconds_bucket{job=~\"$job\", deployment_environment_name=~\"$environment\", http_route=~\".*[Tt]ransaction.*\"}[$__rate_interval])) by (le)) * 1000",
           "hide": false,
           "legendFormat": "P95",
           "range": true,
@@ -921,7 +1015,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.99, sum(rate(http_server_request_duration_seconds_bucket{http_route=~\".*[Tt]ransaction.*\"}[$__rate_interval])) by (le)) * 1000",
+          "expr": "histogram_quantile(0.99, sum(rate(http_server_request_duration_seconds_bucket{job=~\"$job\", deployment_environment_name=~\"$environment\", http_route=~\".*[Tt]ransaction.*\"}[$__rate_interval])) by (le)) * 1000",
           "hide": false,
           "legendFormat": "P99",
           "range": true,
@@ -1001,11 +1095,7 @@
       "id": 10,
       "options": {
         "legend": {
-          "calcs": [
-            "lastNotNull",
-            "mean",
-            "max"
-          ],
+          "calcs": ["lastNotNull", "mean", "max"],
           "displayMode": "table",
           "placement": "right",
           "showLegend": true
@@ -1022,7 +1112,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.50, sum(rate(http_server_request_duration_seconds_bucket{http_route=~\".*[Ss]so.*|.*[Ll]ogin.*\"}[$__rate_interval])) by (le)) * 1000",
+          "expr": "histogram_quantile(0.50, sum(rate(http_server_request_duration_seconds_bucket{job=~\"$job\", deployment_environment_name=~\"$environment\", http_route=~\".*[Ss]so.*|.*[Ll]ogin.*\"}[$__rate_interval])) by (le)) * 1000",
           "legendFormat": "P50",
           "range": true,
           "refId": "p50"
@@ -1033,7 +1123,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, sum(rate(http_server_request_duration_seconds_bucket{http_route=~\".*[Ss]so.*|.*[Ll]ogin.*\"}[$__rate_interval])) by (le)) * 1000",
+          "expr": "histogram_quantile(0.95, sum(rate(http_server_request_duration_seconds_bucket{job=~\"$job\", deployment_environment_name=~\"$environment\", http_route=~\".*[Ss]so.*|.*[Ll]ogin.*\"}[$__rate_interval])) by (le)) * 1000",
           "hide": false,
           "legendFormat": "P95",
           "range": true,
@@ -1045,7 +1135,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.99, sum(rate(http_server_request_duration_seconds_bucket{http_route=~\".*[Ss]so.*|.*[Ll]ogin.*\"}[$__rate_interval])) by (le)) * 1000",
+          "expr": "histogram_quantile(0.99, sum(rate(http_server_request_duration_seconds_bucket{job=~\"$job\", deployment_environment_name=~\"$environment\", http_route=~\".*[Ss]so.*|.*[Ll]ogin.*\"}[$__rate_interval])) by (le)) * 1000",
           "hide": false,
           "legendFormat": "P99",
           "range": true,
@@ -1059,29 +1149,53 @@
   "refresh": "30s",
   "revision": 1,
   "schemaVersion": 38,
-  "tags": [
-    "wallow",
-    "slo",
-    "observability"
-  ],
+  "tags": ["wallow", "slo", "observability"],
   "templating": {
-    "list": []
+    "list": [
+      {
+        "name": "job",
+        "label": "Service (job)",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": "label_values(http_server_request_duration_seconds_count, job)",
+        "refresh": 2,
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "environment",
+        "label": "Environment",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": "label_values(http_server_request_duration_seconds_count, deployment_environment_name)",
+        "refresh": 2,
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      }
+    ]
   },
   "time": {
     "from": "now-1h",
     "to": "now"
   },
   "timepicker": {
-    "refresh_intervals": [
-      "5s",
-      "10s",
-      "30s",
-      "1m",
-      "5m",
-      "15m",
-      "30m",
-      "1h"
-    ]
+    "refresh_intervals": ["5s", "10s", "30s", "1m", "5m", "15m", "30m", "1h"]
   },
   "timezone": "",
   "title": "Wallow SLO Monitoring",
