@@ -118,7 +118,8 @@ public class UploadFileHandlerTests
             command.ContentType,
             Arg.Any<CancellationToken>());
 
-        _fileRepository.Received(1).Add(Arg.Any<StoredFile>());
+        _fileRepository.Received(1).Add(Arg.Is<StoredFile>(file =>
+            file.Id.Value == result.Value.FileId && file.TenantId.Value == command.TenantId && file.UploadedBy == command.UserId));
         await _fileRepository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 

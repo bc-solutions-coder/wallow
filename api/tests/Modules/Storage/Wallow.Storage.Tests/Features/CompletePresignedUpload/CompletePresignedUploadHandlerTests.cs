@@ -62,6 +62,32 @@ public class CompletePresignedUploadHandlerTests
     }
 
     [Fact]
+    public async Task Handle_WhenProviderReadFails_LeavesFilePendingForRetry()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        StoredFile file = CreatePendingFile();
+        _fileRepository.GetByIdAsync(file.Id, ct).Returns(file);
+        _storageProvider.ExistsAsync(file.StorageKey, ct).Returns(true);
+        _storageProvider.DownloadAsync(file.StorageKey, ct)
+            .Returns(Task.FromException<Stream>(new IOException("Read failed")));
+        CompletePresignedUploadCommand command = new(file.Id.Value);
+
+        Func<Task> complete = () => _handler.Handle(command, ct);
+        await complete.Should().ThrowAsync<IOException>();
+
+        file.Status.Should().Be(FileStatus.PendingValidation);
+        await _fileScanner.DidNotReceive().ScanAsync(Arg.Any<Stream>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _fileRepository.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+
+        _storageProvider.DownloadAsync(file.StorageKey, ct).Returns(_ => new MemoryStream([1, 2, 3]));
+        _fileScanner.ScanAsync(Arg.Any<Stream>(), file.FileName, ct).Returns(FileScanResult.Clean());
+        Result<CompletePresignedUploadResult> retry = await _handler.Handle(command, ct);
+
+        retry.Value.Status.Should().Be(FileStatus.Available);
+        await _fileRepository.Received(1).SaveChangesAsync(ct);
+    }
+
+    [Fact]
     public async Task Handle_WhenScanIsClean_MarksFileAsAvailable()
     {
         StoredFile file = CreatePendingFile();
