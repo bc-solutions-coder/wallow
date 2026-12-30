@@ -1,9 +1,9 @@
 # AsyncAPI Event Catalog
 
 The development API generates an [AsyncAPI 3.0](https://www.asyncapi.com/) catalog
-from reflected event contracts and a subset of handler methods. Use it to examine
-schemas and trace likely consumers. Verify delivery in code or tests, especially
-for instance handlers.
+from public event contracts and the enabled handler assemblies. Use it to examine
+schemas and trace consumers. Check actual publication and delivery with the
+[event inventory and integration tests](../architecture/messaging.md#event-catalog).
 
 ## Accessing the Event Catalog
 
@@ -52,7 +52,8 @@ curl http://localhost:5001/asyncapi/v1.json | jq .
 
 At startup, [MapAsyncApiEndpoints](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.Api/Extensions/AsyncApiEndpointExtensions.cs)
 takes the API host, `Wallow.Shared.Infrastructure` and each enabled module's handler
-assemblies. It also scans `Wallow.Shared.Contracts` and `Wallow.Inquiries.Contracts`.
+assemblies. [PublicEventContracts](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.Modules.Registry/PublicEventContracts.cs)
+supplies declarations from `Wallow.Shared.Contracts` and `Wallow.Inquiries.Contracts` separately.
 A disabled module contributes no handler assemblies, but its event contracts can still appear.
 
 [EventFlowDiscovery](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Shared/Wallow.Shared.Infrastructure/AsyncApi/EventFlowDiscovery.cs)
@@ -61,9 +62,12 @@ uses these rules.
 - Each concrete `IIntegrationEvent` type contributes an event. The namespace
   `Wallow.Shared.Contracts.Inquiries.Events` supplies the source label `Inquiries`.
   This label does not prove a specific code path publishes the event.
-- An ordinary consumer needs a public **static** `Handle` or `HandleAsync`
+- An ordinary consumer needs a public static or instance `Handle` or `HandleAsync`
   method with that exact event type as the first parameter. The generator gets
-  the consumer label from the handler namespace.
+  the consumer label from the handler namespace. Wallow uses the singular `Handler`
+  or `Consumer` suffix, the `IWolverineHandler` marker, or `[WolverineHandler]`.
+  Plural names such as `EmailChangeHandlers` need explicit registration.
+  The scanner omits classes and methods marked `[WolverineIgnore]`.
 - For sagas, the scanner also checks public static `Start` and public instance
   `Handle` and `HandleAsync` methods.
 
@@ -86,8 +90,8 @@ intended consumer.
 - **An event is missing.** Check that its assembly is included and that it is a
   concrete implementation of `IIntegrationEvent`. Restart after changing contracts.
 - **A consumer is missing.** Check module flags, `HandlerAssemblies` and the
-  method signature. Wolverine can run ordinary instance handlers such as Branding's
-  `ClientRegisteredHandler` even though this scanner omits them. Check
-  [handler discovery](../architecture/messaging.md#handlers) before changing a handler.
+  method signature. For example, `ClientBrandingUpdatedEvent` should have two Identity
+  consumers, `AuthAuditEventHandlers.Handle` and `ClientBrandingUpdatedHandler.HandleAsync`.
+  Compare with [handler discovery](../architecture/messaging.md#handlers) before changing a handler.
 - **The viewer is blank.** Check whether the browser can load the React component
   from `unpkg.com` and fetch `/asyncapi/v1.json` at the site root.
