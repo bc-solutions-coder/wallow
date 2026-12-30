@@ -7,8 +7,7 @@ import { Textarea } from "./textarea";
 
 /*
  * WHY `data-disabled` IS ASSERTED HERE: the catalog styles state off Base UI's
- * `data-*` attributes rather than the `:disabled` pseudo-class
- * (packages/ui/CLAUDE.md), and the inherited recipe carries
+ * `data-*` attributes. The inherited recipe carries
  * `data-[disabled]:opacity-50`. Base UI ships no textarea part to stamp that
  * attribute, so this component must stamp it itself; without it the inherited
  * utility is dead and a disabled Textarea would not dim while a disabled Input

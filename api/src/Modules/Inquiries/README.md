@@ -11,7 +11,7 @@ The module follows Clean Architecture with CQRS patterns, using Wolverine for co
 - **Inquiry Submission**: Capture name, email, phone, company, project type, budget, timeline, and message
 - **Status Workflow**: Inquiries progress through New, Reviewed, Contacted, and Closed states
 - **Comments**: Internal (staff-only) and external comments on inquiries
-- **Submitter Linking**: Automatically links anonymous inquiries to user accounts when their email is verified (via `EmailVerifiedEvent`)
+- **Submitter Linking**: Automatically links unassociated inquiries to user accounts when their email is verified (via `EmailVerifiedEvent`)
 - **Rate Limiting**: Valkey-backed rate limiting (5 requests per 15 minutes per key)
 - **Multi-tenancy**: Automatic tenant isolation via EF Core query filters
 - **Event-Driven**: Domain events bridged to integration events for cross-module communication
@@ -93,7 +93,7 @@ Published via Wolverine in-memory messaging for cross-module communication. Defi
 
 | Event | Handler | Purpose |
 |-------|---------|---------|
-| `EmailVerifiedEvent` | `EmailVerifiedInquiryLinkHandler` | Links unlinked inquiries to a user when their email is verified |
+| `EmailVerifiedEvent` | `EmailVerifiedInquiryLinkHandler` | Associates previously unlinked inquiries with a user when their email is verified |
 
 ## API Endpoints
 
@@ -145,6 +145,5 @@ dotnet ef migrations add MigrationName \
 
 ## Related Documentation
 
-- Agent guide for this module: [`CLAUDE.md`](CLAUDE.md)
-- Backend conventions and commands: [`api/CLAUDE.md`](../../../CLAUDE.md)
+- [Backend development and testing](../../../README.md)
 - Integration event catalogue: [`Wallow.Shared.Contracts/README.md`](../../Shared/Wallow.Shared.Contracts/README.md)

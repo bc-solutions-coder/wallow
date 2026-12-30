@@ -98,7 +98,6 @@ docker/.env.pangolin
 # plan paths as their justification, and a fresh clone needs to be able to read them.
 docs/specs/
 docs/superpowers/
-docs/claude/
 docs/audits/
 
 

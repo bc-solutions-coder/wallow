@@ -18,6 +18,12 @@ src/Modules/Notifications/
 
 **Database Schema**: `notifications` (PostgreSQL)
 
+Integration event handlers in `Wallow.Notifications.Application/EventHandlers/` select
+recipients and delegate delivery to channel services. Email and SMS check preferences
+when the request includes both a user ID and a notification type. In-app delivery saves
+before sending the realtime update. Push queues one `DeliverPushCommand` per eligible
+device and schedules retries independently.
+
 ## Notification Channels
 
 ### Email
@@ -27,7 +33,7 @@ src/Modules/Notifications/
 - **Value Objects**: `EmailAddress` (validated format), `EmailContent` (subject + body).
 - **Status**: `Pending -> Sent | Failed` (failed messages can be retried up to 3 times).
 - **Provider**: Configurable via `Notifications:Email:Provider` (defaults to SMTP). Uses Polly resilience pipeline.
-- **Background Job**: `RetryFailedEmailsJob` retries failed emails that haven't exceeded the retry limit.
+- **Background Job**: The [API host](../../Wallow.Api/Program.cs) schedules `RetryFailedEmailsJob` every five minutes when Notifications is enabled.
 
 ### SMS
 
@@ -70,7 +76,7 @@ This module handles events from other modules via Wolverine. All event types are
 
 | Source Module | Events |
 |---------------|--------|
-| Identity | `EmailVerificationRequestedEvent`, `EmailVerifiedEvent`, `UserRegisteredEvent`, `PasswordChangedEvent`, `PasswordResetRequestedEvent`, `UserRoleChangedEvent`, `OrganizationCreatedEvent`, `OrganizationMemberAddedEvent`, `OrganizationMemberRemovedEvent`, `InvitationCreatedEvent`, `MagicLinkRequestedEvent`, `OtpCodeRequestedEvent`, `AccessRequestedEvent` |
+| Identity | `EmailVerificationRequestedEvent`, `EmailVerifiedEvent`, `UserRegisteredEvent`, `PasswordChangedEvent`, `PasswordResetRequestedEvent`, `UserRoleChangedEvent`, `OrganizationCreatedEvent`, `OrganizationMemberAddedEvent`, `OrganizationMemberRemovedEvent`, `InvitationCreatedEvent`, `MagicLinkRequestedEvent`, `OtpCodeRequestedEvent`, `AccessRequestedEvent`, `ClientSuspendedByPlatformEvent`, `OrganizationSuspendedByPlatformEvent`, `OrganizationDeletedEvent` |
 | Inquiries | `InquirySubmittedEvent`, `InquiryCommentAddedEvent`, `InquiryStatusChangedEvent` |
 
 ## API Endpoints
@@ -166,6 +172,5 @@ dotnet ef migrations add MigrationName \
 
 ## Related Documentation
 
-- Agent guide for this module: [`CLAUDE.md`](CLAUDE.md)
-- Backend conventions and commands: [`api/CLAUDE.md`](../../../CLAUDE.md)
+- [Backend development and testing](../../../README.md)
 - Integration event catalogue: [`Wallow.Shared.Contracts/README.md`](../../Shared/Wallow.Shared.Contracts/README.md)

@@ -10,7 +10,7 @@ import { buttonRecipe, type ButtonRecipeProps } from "./button.styles";
 /*
  * 1. Runs in the vitest BROWSER project — real headless Chromium, real Base UI,
  *      real DOM. `*.test.tsx` under src/ is collected there automatically; no
- *      environment pragma, and never jsdom/happy-dom (.claude/rules/TESTING.md).
+ *      environment pragma is needed.
  *   2. NOTHING is mocked. packages/ui specs render the actual Base UI part and
  *      read the actual rendered attributes.
  *   3. The COMPONENT is what proves the recipe reaches the DOM: the forwarding

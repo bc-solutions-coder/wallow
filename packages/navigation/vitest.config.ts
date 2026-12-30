@@ -23,7 +23,7 @@ import { defineConfig } from "vitest/config";
  * optimisation — it is required. Left to on-the-fly discovery, Vite pre-bundles
  * a Base UI subpath into a chunk carrying its own copy of React and the first
  * spec that renders the part dies on `Cannot read properties of null (reading
- * 'useRef')` (see packages/ui/CLAUDE.md).
+ * 'useRef')`.
  *
  * One glob, which Vite expands against Base UI's own `exports` keys.
  */

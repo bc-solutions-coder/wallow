@@ -162,7 +162,7 @@ export default async function warmUpAppUnderTest(config: FullConfig): Promise<vo
     for (const path of WARMUP_PATHS) {
       // eslint-disable-next-line no-await-in-loop
       await page.goto(new URL(path, baseURL).href);
-      // The same readiness marker every spec waits on (.claude/rules/E2E.md), so
+      // Wait for the same readiness marker as the route checks so
       // the warm-up proves precisely the condition the suite goes on to assume.
       // eslint-disable-next-line no-await-in-loop
       await page

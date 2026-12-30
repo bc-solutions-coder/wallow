@@ -134,7 +134,7 @@ describe("ListRow", () => {
 
     // The DOM's own click: the browser project loads no Tailwind, so a
     // recipe-only box can measure 0x0 and Playwright's actionability check
-    // would hang (packages/ui/CLAUDE.md).
+    // would hang.
     rootOf(container).click();
 
     expect(onClick).toHaveBeenCalledTimes(1);

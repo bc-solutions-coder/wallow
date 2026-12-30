@@ -4,11 +4,9 @@ import { defineRule } from "@oxlint/plugins";
 const BANNED: ReadonlySet<string> = new Set(["fs", "fs/promises", "node:fs", "node:fs/promises"]);
 
 const MESSAGE: string =
-  "A spec does not read the filesystem. Reading source as text constrains how code is written, " +
-  "which is a lint rule's job (`packages/lint/CLAUDE.md`) — and most of these constraints are " +
-  "better deleted than relocated, per `.claude/rules/TESTING.md`. Import the module and assert " +
-  "what it DOES; read a `vite.config.ts` as an imported object rather than as text; leave " +
-  "manifests and `dist/` layout to `pnpm check:exports`.";
+  "Avoid filesystem imports in tests. Import the module and check its behavior. " +
+  "Use the resolved Vite config for configuration checks and pnpm check:exports " +
+  "for the packed package layout.";
 
 /** A spec file, which is the only place this rule has anything to say. */
 function isSpec(filename: string): boolean {

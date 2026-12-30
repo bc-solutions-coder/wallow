@@ -82,7 +82,8 @@ The entries it covers are:
 | `seed.json` | Bootstrap tenant, roles, and admin (`api/seed.json`) |
 | `docker/seed.production.json` | The committed, secret-less production seed |
 
-These files keep your fork's version during upstream merges. Anything outside this list -- including `CLAUDE.md` and `.claude/**` -- merges normally, so expect to resolve conflicts there yourself.
+Check the merge attributes for each path. Files outside this list use normal Git merge
+behavior, including agent instructions. Resolve conflicts against your fork's current setup.
 
 #### The protection is unconditional -- diff these files after every sync
 

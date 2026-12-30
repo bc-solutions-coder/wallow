@@ -224,7 +224,7 @@ migrations before the API starts; if you run `Wallow.Api` on its own you must ru
 | Docs site (DocFX) | http://localhost:5004 — `./scripts/docs-serve.sh` |
 | Developer Guide | [developer-guide.md](developer-guide.md) |
 | Frontend Setup | [../development/frontend-setup.md](../development/frontend-setup.md) |
-| Architecture Assessment | [../architecture/assessment.md](../architecture/assessment.md) |
+| Identity architecture | [Why Identity stays in process](../adr/0001-identity-behind-the-oidc-seam.md) |
 | Deployment Guide | [../operations/deployment.md](../operations/deployment.md) |
 
 ---
