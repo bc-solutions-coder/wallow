@@ -70,9 +70,27 @@ Use a single resolver per runtime. Infer the destination from complete settings 
 | Registered | Node `WALLOW_TELEMETRY_{ENDPOINT,CREDENTIAL,ENVIRONMENT,RELEASE}` or .NET `Telemetry__Export__{Endpoint,Credential,Environment,Release}` | All three server signals use the authenticated gateway. The browser has only a relay path. Full root capture by default. |
 
 - [ ] Resolve explicit disablement first. Validate effective base and per-signal overrides, destination, protocol and authentication together. Reject conflicting or partial destinations before creating exporters. In optional host integration disable export with one safe diagnostic on configuration failure. Provide a strict configuration check for CI. A collector outage must never block application startup or a registration transaction.
-- [ ] Update `Wallow.Api/Program.cs`, `appsettings*.json`, `Wallow.AppHost/Program.cs`, `packages/telemetry/src/configuration.ts`, both Compose files and their environment examples. Remove obsolete Serilog endpoint switches when step 5 lands. Move production Alloy addresses out of unconditional service environments into an observability override used with the profile. Test rendered Compose with and without the override. Never depend on a private DNS name in disabled mode.
+- [ ] Update `Wallow.Api/Program.cs`, `appsettings*.json`, `Wallow.AppHost/Program.cs`, `packages/telemetry/src/configuration.ts`, both Compose files and their environment examples. Remove obsolete Serilog endpoint switches when step 5 lands. Move production Alloy addresses out of unconditional service environments into the bundled override. Test rendered Compose with and without the override. Never depend on a private DNS name in disabled mode.
 - [ ] Keep explicit environment and release in deployed examples. Apply `service.name`, `service.namespace`, `service.version`, `deployment.environment.name` and one opaque `service.instance.id` per server process to every signal. Registered application, service and registration values come from the gateway. Validate environment membership and release syntax. Generate a fresh instance ID on restart and exclude machine, username and path metadata from automatic resource detection.
 - [ ] Print a safe startup summary of mode, protocol, service, environment, release and sampler. Test disabled, direct, Aspire, registered, conflicting, incomplete and unreachable combinations against a real receiver. Verify one intended delivery path per signal and no secret output.
+
+### Choose the Docker deployment independently of the application
+
+Provide a single Compose invocation after initial environment setup. Use the full Wallow application Compose file as the base with one selected override. Keep the choice of Caddy or Pangolin independent of telemetry. Document the files in the deployment guide, pair configuration with examples and extend `scripts/check-env.sh`. Run the same application images in each case.
+
+| Deployment | Starts beside Wallow | Routing |
+|---|---|---|
+| Existing central collector | No local observability services by default | Use an operator-supplied OTLP ingestion endpoint, TLS and server-side credentials. Prefer this when available. Provide an optional local Alloy forwarder only for protocol, authorization or filtering needs. |
+| Bundled evaluation | Alloy and Grafana LGTM on the private Compose network | Automatically connect the apps, provision data sources and Wallow dashboards, and publish Grafana on loopback only. Use an explicit unique password and disable anonymous access. |
+| Disabled | Neither service | Remove exporter settings. Local console logging remains available. |
+| Wallow-managed central installation | Separate, persistent Compose project | Keep `docker/observability/compose.yml`, storage preparation, operator controls, registration and authenticated gateway independent of each app's lifecycle. |
+
+A Grafana dashboard URL cannot receive OTLP. Document the required protocol, supported signals, tenant headers and authentication. A logs-only backend needs an explicit route for each remaining signal or an explicit decision to disable it. Make infrastructure container logs a separate opt-in source with redaction and deduplication. Never tail the same application event already exported through OTLP. Never fall back to another destination on network failure.
+
+- [ ] Validate the rendered service list, endpoints, dashboard mounts and authentication for each mode. Run the entire app against a new bundled project and against a separately running collector, including an authenticated destination. Verify a fresh request by querying the selected stores. Switch modes using the same application images and verify that no new data reaches the old destination. Stop stale profile containers explicitly. Preserve external data and document local retention and restart behavior.
+- [ ] Use a functioning readiness probe for the pinned Alloy image. Its current production check uses unavailable `wget` and `/ready` returns HTML. Test `/-/ready` from inside the container, verify Grafana rejects anonymous access and check data retrieval independently of process health. Include internal Compose names in proxy exclusions where needed.
+
+A disposable check at `9d6e807` with a temporary bundled override verified both services healthy, four Wallow dashboards provisioned, HTTP 401 for anonymous dashboard search and a synthetic log, trace and metric queried through Grafana. An external override rendered without local observability services. The complete app, authenticated central destination and live switch remain acceptance tests.
 
 ### Trace decisions and privacy
 
