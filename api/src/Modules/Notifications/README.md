@@ -19,8 +19,12 @@ The host preserves the previous Hangfire type name for queued email retries.
 
 Integration event handlers in `Wallow.Notifications/EventHandlers/` select
 recipients and delegate delivery to channel services. Email and SMS check preferences
-when the request includes both a user ID and a notification type. In-app delivery saves
-before sending the realtime update. Push queues one `DeliverPushCommand` per eligible
+when the request includes both a user ID and a notification type. A public inquiry reply
+uses the linked submitter’s ID and the `InquiryComment` setting in the inquiry tenant.
+Muting email globally (`*`) or for that type prevents both storage and sending. Guests
+receive email without an account lookup. Internal comments create no email or in-app
+notification. In-app delivery saves before sending the realtime update to the specified
+user in the resolved tenant. Push queues one `DeliverPushCommand` per eligible
 device and schedules retries independently.
 
 ## Notification Channels
