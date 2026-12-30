@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Time.Testing;
-using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Domain.Entities;
+using Wallow.Identity.Domain.Identity;
 using Wallow.Shared.Kernel.Domain;
 using Wallow.Shared.Kernel.Identity;
 

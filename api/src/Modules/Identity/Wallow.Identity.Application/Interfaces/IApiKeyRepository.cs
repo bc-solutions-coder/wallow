@@ -1,5 +1,5 @@
-using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Domain.Entities;
+using Wallow.Identity.Domain.Identity;
 
 namespace Wallow.Identity.Application.Interfaces;
 
