@@ -94,9 +94,11 @@ public class InquiriesControllerTests
     [InlineData(false, "rejected")]
     public async Task Submit_EmitsOneSafeTerminalOutcome(bool accepted, string expected)
     {
+        // Register the source before the listener enumerates sources on a cold start.
+        ActivitySource inquirySource = InquiryTelemetry.ActivitySource;
         using ActivityListener listener = new()
         {
-            ShouldListenTo = source => source == InquiryTelemetry.ActivitySource,
+            ShouldListenTo = source => source == inquirySource,
             Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
         };
         ActivitySource.AddActivityListener(listener);
