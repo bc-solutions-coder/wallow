@@ -1,5 +1,6 @@
 import { ensureCurrentUser } from "@bc-solutions-coder/auth";
-import { forkBranding } from "@bc-solutions-coder/styles";
+import { forkBranding, forkResolvedBranding } from "@bc-solutions-coder/styles";
+import { useTheme } from "@bc-solutions-coder/ui";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
 import { PublicLayout } from "@shared/components/PublicLayout";
@@ -38,14 +39,22 @@ import { LandingPage } from "@features/landing";
  * the `PublicLayout` navbar/footer chrome.
  */
 function HomeComponent() {
+  const { mode } = useTheme();
+
   return (
     <PublicLayout>
+      <meta name="theme-color" content={forkResolvedBranding.cssVars[mode]["--background"]} />
       <LandingPage />
     </PublicLayout>
   );
 }
 
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+    ],
+  }),
   beforeLoad: async ({ context }) => {
     const user = await ensureCurrentUser({
       queryClient: context.queryClient,
