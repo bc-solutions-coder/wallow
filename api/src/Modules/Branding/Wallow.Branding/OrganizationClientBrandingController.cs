@@ -4,7 +4,9 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Wallow.Branding.Application;
 using Wallow.Branding.Application.Interfaces;
 using Wallow.Shared.Contracts.Branding.Events;
 using Wallow.Shared.Contracts.Identity;
@@ -35,7 +37,8 @@ public partial class OrganizationClientBrandingController(
     IOrganizationClientDirectory clientDirectory,
     ITenantContext tenantContext,
     IOptions<ForkBrandingOptions> forkBranding,
-    TimeProvider timeProvider) : ControllerBase
+    TimeProvider timeProvider,
+    ILogger<OrganizationClientBrandingController> logger) : ControllerBase
 {
     private static readonly HashSet<string> _allowedImageTypes = ["image/png", "image/jpeg", "image/webp"];
     private static readonly Dictionary<string, byte[]> _magicBytes = new()
@@ -89,6 +92,47 @@ public partial class OrganizationClientBrandingController(
             DisplayName = displayName,
             IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString(),
         };
+
+    // A transport error can follow a successful commit. Never infer rollback from an exception
+    // or trust the tracked row, which already contains the proposed key in both cases.
+    private async Task ReconcileLogosAsync(string clientId, string? previous, string? staged)
+    {
+        string? committed;
+        try
+        {
+            if (previous is null && staged is null)
+            {
+                return;
+            }
+
+            using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(5));
+            committed = await repository.FindCommittedLogoAsync(clientId, timeout.Token);
+        }
+        catch (Exception ex)
+        {
+            // Preserve both files if the primary cannot establish the outcome.
+            LogUnknownCommit(logger, ex, clientId, previous, staged);
+            return;
+        }
+        finally
+        {
+            brandingService.InvalidateCache(clientId);
+        }
+
+        if (staged != committed)
+        {
+            await LogoCleanup.DeleteAsync(storageProvider, staged, logger);
+        }
+
+        if (previous != committed && previous != staged)
+        {
+            await LogoCleanup.DeleteAsync(storageProvider, previous, logger);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Could not verify branding commit for {ClientId}, keeping {Previous} and {Staged}")]
+    private static partial void LogUnknownCommit(
+        ILogger logger, Exception exception, string clientId, string? previous, string? staged);
 
     private static async Task<string?> ValidateLogoAsync(IFormFile logo)
     {

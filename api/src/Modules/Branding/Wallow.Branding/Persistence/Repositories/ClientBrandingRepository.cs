@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -63,27 +64,74 @@ public sealed class ClientBrandingRepository(
     public Task SaveChangesAsync(CancellationToken ct = default) =>
         SaveWithTypedExceptionsAsync(() => context.SaveChangesAsync(ct));
 
-    public async Task SaveChangesAndPublishAsync(IIntegrationEvent @event, CancellationToken ct = default)
+    public async Task<string?> FindCommittedLogoAsync(string clientId, CancellationToken ct)
+    {
+        // During failure recovery this standalone statement waits out an in-flight COMMIT,
+        // including an insert where there is no visible row to lock. Read in a fresh snapshot.
+        if (context.Database.IsNpgsql())
+        {
+            await context.Database.ExecuteSqlAsync(
+                $"SELECT pg_advisory_xact_lock(hashtextextended('branding:' || {clientId}, 0))", ct);
+        }
+
+        return await context.ClientBrandings.IgnoreQueryFilters()
+            .Where(row => row.ClientId == clientId)
+            .Select(row => row.LogoStorageKey)
+            .SingleOrDefaultAsync(ct);
+    }
+
+    public async Task<string?> SaveChangesAndPublishAsync(IIntegrationEvent @event, CancellationToken ct = default)
     {
         // Save before enqueueing so rejected writes publish nothing. The event and rows commit
-        // together, then delivery flushes. Ambiguous-commit retries can redeliver; consumers
-        // must be idempotent.
+        // together, then delivery flushes.
+        EntityEntry<ClientBranding>? write = context.ChangeTracker.Entries<ClientBranding>()
+            .SingleOrDefault(entry => entry.State is EntityState.Added or EntityState.Modified);
+        bool changingLogo = write is not null && (write.State == EntityState.Added
+            ? write.Entity.LogoStorageKey is not null
+            : write.Property(row => row.LogoStorageKey).IsModified);
+        string? replacedKey = null;
         outbox.Enroll(context);
         await SaveWithTypedExceptionsAsync(async () =>
         {
             IExecutionStrategy strategy = context.Database.CreateExecutionStrategy();
+            ExceptionDispatchInfo? uncertainCommit = null;
             await strategy.ExecuteAsync(
                 ct,
                 async token =>
                 {
                     await using IDbContextTransaction transaction =
                         await context.Database.BeginTransactionAsync(token);
-                    await context.SaveChangesAsync(token);
+                    if (changingLogo)
+                    {
+                        // Serialize writers for this client. The key read before staging can be
+                        // stale or already cleaned by another request by the time we save.
+                        replacedKey = await FindCommittedLogoAsync(write!.Entity.ClientId, token);
+                    }
+
+                    await context.SaveChangesAsync(acceptAllChangesOnSuccess: false, token);
                     await outbox.PublishAsync(@event);
-                    await transaction.CommitAsync(token);
+                    try
+                    {
+                        await transaction.CommitAsync(token);
+                    }
+                    catch (Exception ex)
+                    {
+                        // Delay rethrow until outside the retry strategy. A later writer can have
+                        // replaced and removed our logo before a lost acknowledgement reaches us.
+                        uncertainCommit = ExceptionDispatchInfo.Capture(ex);
+                    }
                 });
+            uncertainCommit?.Throw();
         });
+        context.ChangeTracker.AcceptAllChanges();
+        if (write is not null)
+        {
+            // The response reload must not cache a stale tracked key after a concurrent update.
+            write.State = EntityState.Detached;
+        }
+
         await outbox.FlushOutgoingMessagesAsync();
+        return replacedKey == write?.Entity.LogoStorageKey ? null : replacedKey;
     }
 
     private async Task SaveWithTypedExceptionsAsync(Func<Task> save)

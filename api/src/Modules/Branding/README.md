@@ -77,6 +77,17 @@ Controller writes use `SaveChangesAndPublishAsync` to commit the change and outb
 together, then invalidate the client's entry in `BrandingCache`. For a new row,
 `UseTenant` sets the repository context to the owning organization before `Add`.
 
+A replacement stages a unique object before saving. A PostgreSQL transaction advisory lock
+serializes logo changes by client ID so the writer can identify the key it actually replaced.
+Uploads and deletions run outside that lock. After commit, Branding evicts the cache entry
+before deleting the displaced object. Deleting a logo clears the stored key first.
+
+If the commit acknowledgement is lost, Branding waits for any pending logo transaction
+and reads the current key from the primary database. If that check also fails, both objects
+stay in storage. Unused keys get two bounded delete attempts. Persistent failures are logged
+with the key for manual cleanup. Confirm the key is unreferenced before removal. Storage's
+tenant file sweep deliberately excludes `client-logos/`.
+
 Published:
 
 | Event | Consumers |
@@ -100,6 +111,7 @@ Uses the shared `DefaultConnection` connection string. No additional configurati
 
 ```bash
 ./scripts/run-tests.sh branding
+./scripts/run-tests.sh branding integration
 ```
 
 ## EF Core Migrations

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Wallow.Branding.Api.Contracts.Requests;
+using Wallow.Branding.Application;
 using Wallow.Branding.Application.DTOs;
 using Wallow.Branding.Application.Exceptions;
 using Wallow.Branding.Domain.Entities;
@@ -102,88 +103,74 @@ public partial class OrganizationClientBrandingController
         }
 
         ClientBranding? existing = await repository.GetByClientIdAsync(clientId, ct);
-        if (existing is not null)
-        {
-            await ApplyRequestAsync(existing);
-        }
-        else
-        {
-            // Create a missing row under the owning organization, including when registration
-            // has not finished or the caller belongs to another tenant.
-            repository.UseTenant(TenantId.Create(orgId));
-            ClientBranding branding = ClientBranding.Create(
-                clientId,
-                displayName,
-                tagline,
-                logoStorageKey,
-                themeJson,
-                timeProvider);
-            repository.Add(branding);
-        }
-
-        // Upload before saving the new key so a successful save references an uploaded object.
         if (logo is not null && logoStorageKey is not null)
         {
-            await using Stream stream = logo.OpenReadStream();
-            await storageProvider.UploadAsync(stream, logoStorageKey, logo.ContentType, ct);
-        }
-
-        // Save and event commit together through the outbox; a rejected save publishes nothing.
-        ClientBrandingUpdatedEvent updated = UpdatedEvent(clientId, orgId, actorId, displayName);
-        try
-        {
-            await repository.SaveChangesAndPublishAsync(updated, ct);
-        }
-        catch (DuplicateClientBrandingException)
-        {
-            // A concurrent insert won. The repository detached our insert; apply this PUT
-            // to the winning row so explicit branding overrides the registration default.
-            ClientBranding? winner = await repository.GetByClientIdAsync(clientId, ct);
-            if (winner is null)
-            {
-                return await VanishedAsync();
-            }
-
-            await ApplyRequestAsync(winner);
             try
             {
-                await repository.SaveChangesAndPublishAsync(updated, ct);
+                await using Stream stream = logo.OpenReadStream();
+                await storageProvider.UploadAsync(stream, logoStorageKey, logo.ContentType, ct);
             }
-            catch (ClientBrandingConcurrentlyDeletedException)
+            catch
             {
-                return await VanishedAsync();
+                // The provider can write partial bytes before reporting failure.
+                await LogoCleanup.DeleteAsync(storageProvider, logoStorageKey, logger);
+                throw;
             }
         }
-        brandingService.InvalidateCache(clientId);
 
+        string? previous = logo is null ? null : existing?.LogoStorageKey;
+        string? displaced;
+        try
+        {
+            if (existing is not null)
+            {
+                ApplyRequest(existing);
+            }
+            else
+            {
+                // Registration may still be in progress. Always create under the owning tenant.
+                repository.UseTenant(TenantId.Create(orgId));
+                repository.Add(ClientBranding.Create(
+                    clientId, displayName, tagline, logoStorageKey, themeJson, timeProvider));
+            }
+
+            ClientBrandingUpdatedEvent updated = UpdatedEvent(clientId, orgId, actorId, displayName);
+            try
+            {
+                displaced = await repository.SaveChangesAndPublishAsync(updated, ct);
+            }
+            catch (DuplicateClientBrandingException)
+            {
+                // The losing insert is detached. Retry once against registration's winning row.
+                existing = await repository.GetByClientIdAsync(clientId, ct);
+                if (existing is null)
+                {
+                    await LogoCleanup.DeleteAsync(storageProvider, logoStorageKey, logger);
+                    return NotFound();
+                }
+
+                previous = logo is null ? null : existing.LogoStorageKey;
+                ApplyRequest(existing);
+                displaced = await repository.SaveChangesAndPublishAsync(updated, ct);
+            }
+        }
+        catch (ClientBrandingConcurrentlyDeletedException)
+        {
+            await LogoCleanup.DeleteAsync(storageProvider, logoStorageKey, logger);
+            return NotFound();
+        }
+        catch
+        {
+            await ReconcileLogosAsync(clientId, previous, logoStorageKey);
+            throw;
+        }
+
+        brandingService.InvalidateCache(clientId);
+        await LogoCleanup.DeleteAsync(storageProvider, displaced, logger);
         ClientBrandingDto? result = await brandingService.GetBrandingAsync(clientId, ct);
         return Ok(result);
 
-        // Apply identical replacement rules on the initial write and duplicate-insert retry.
-        async Task ApplyRequestAsync(ClientBranding target)
-        {
-            if (logo is not null && !string.IsNullOrEmpty(target.LogoStorageKey))
-            {
-                await storageProvider.DeleteAsync(target.LogoStorageKey, ct);
-            }
-
-            target.Update(
-                displayName,
-                tagline,
-                logo is not null ? logoStorageKey : target.LogoStorageKey,
-                themeJson,
-                timeProvider);
-        }
-
-        // A concurrent deletion leaves no branding row; remove the new upload before 404.
-        async Task<ActionResult<ClientBrandingDto>> VanishedAsync()
-        {
-            if (logoStorageKey is not null)
-            {
-                await storageProvider.DeleteAsync(logoStorageKey, ct);
-            }
-
-            return NotFound();
-        }
+        void ApplyRequest(ClientBranding target) =>
+            target.Update(displayName, tagline, logoStorageKey ?? target.LogoStorageKey, themeJson, timeProvider);
     }
 }

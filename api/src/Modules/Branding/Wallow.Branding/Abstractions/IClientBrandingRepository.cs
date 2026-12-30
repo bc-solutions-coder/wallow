@@ -21,6 +21,11 @@ public interface IClientBrandingRepository
     void UseTenant(TenantId tenantId);
 
     /// <summary>
+    /// Waits for a pending logo commit and reads the primary store, bypassing EF tracking and the cache.
+    /// </summary>
+    Task<string?> FindCommittedLogoAsync(string clientId, CancellationToken ct);
+
+    /// <summary>
     /// Lists tracked rows for the addressed tenant. Call <see cref="UseTenant"/> first
     /// when acting for another organization.
     /// </summary>
@@ -42,5 +47,6 @@ public interface IClientBrandingRepository
     /// publish nothing, so retries may reuse the event. Use from controllers/services only.
     /// Wolverine handler chains already supply their own transaction, outbox and save.
     /// </summary>
-    Task SaveChangesAndPublishAsync(IIntegrationEvent @event, CancellationToken ct = default);
+    /// <returns>The logo key displaced by this commit, if any.</returns>
+    Task<string?> SaveChangesAndPublishAsync(IIntegrationEvent @event, CancellationToken ct = default);
 }

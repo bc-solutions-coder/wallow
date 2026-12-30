@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Wallow.Branding.Application;
 using Wallow.Branding.Domain.Entities;
 
 namespace Wallow.Branding.Api.Controllers;
@@ -40,12 +41,22 @@ public partial class OrganizationClientBrandingController
 
         Guid actorId = ActorId();
 
-        await storageProvider.DeleteAsync(existing.LogoStorageKey, ct);
+        string previous = existing.LogoStorageKey;
         existing.ClearLogo(timeProvider);
-        await repository.SaveChangesAndPublishAsync(
-            UpdatedEvent(clientId, orgId, actorId, existing.DisplayName), ct);
-        brandingService.InvalidateCache(clientId);
+        string? displaced;
+        try
+        {
+            displaced = await repository.SaveChangesAndPublishAsync(
+                UpdatedEvent(clientId, orgId, actorId, existing.DisplayName), ct);
+        }
+        catch
+        {
+            await ReconcileLogosAsync(clientId, previous, null);
+            throw;
+        }
 
+        brandingService.InvalidateCache(clientId);
+        await LogoCleanup.DeleteAsync(storageProvider, displaced, logger);
         return NoContent();
     }
 }

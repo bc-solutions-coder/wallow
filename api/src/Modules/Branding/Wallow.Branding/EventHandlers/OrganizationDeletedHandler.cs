@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Wallow.Branding.Application;
 using Wallow.Branding.Application.Interfaces;
 using Wallow.Branding.Domain.Entities;
 using Wallow.Shared.Contracts.Identity.Events;
@@ -41,16 +42,12 @@ public sealed partial class OrganizationDeletedHandler(
 
         foreach (ClientBranding branding in rows)
         {
-            if (branding.LogoStorageKey is not null)
-            {
-                await storageProvider.DeleteAsync(branding.LogoStorageKey, ct);
-            }
+            brandingService.InvalidateCache(branding.ClientId);
         }
 
-        // Clear cached branding after deletion.
         foreach (ClientBranding branding in rows)
         {
-            brandingService.InvalidateCache(branding.ClientId);
+            await LogoCleanup.DeleteAsync(storageProvider, branding.LogoStorageKey, logger);
         }
 
         LogTenantBrandingsDeleted(rows.Count, message.OrganizationId);
