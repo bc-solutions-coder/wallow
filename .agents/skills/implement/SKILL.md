@@ -10,6 +10,7 @@ Use /tdd where possible, at pre-agreed seams.
 
 Run typechecking regularly, single test files regularly, and the full test suite once at the end.
 
-Once done, use /code-review to review the work.
-
-Commit your work to the current branch.
+Before committing, use the `code-review` skill in pending-work mode with the
+original request and any intended new files. If part of the change is already
+committed, include the branch base and use mixed mode. Address verified findings
+and rerun affected checks. Commit only within the requested scope.

@@ -23,7 +23,7 @@
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/engineering/code-review/SKILL.md",
-      "computedHash": "caa9a086baaf9e0f7cd71f64edfa83da6821c05e826b083221f3d02e3d6a1905"
+      "computedHash": "3f9c966bede2b932e1a07c992f9aa3dd8ac7f5a507fdd1e7301df61a81caf4d7"
     },
     "codebase-design": {
       "source": "mattpocock/skills",
@@ -71,7 +71,7 @@
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/engineering/implement/SKILL.md",
-      "computedHash": "2139cfedf24791adbc839aaab6019cff158af1e28bfead020ec6e0ce01b3e74d"
+      "computedHash": "bb84c0b8bc6c6a1d393bc7c4c6adea7e388fe33fc6302e5a8c3c9755eb1185b7"
     },
     "implement-spec": {
       "source": "mattpocock/skills",
