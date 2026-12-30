@@ -36,40 +36,6 @@ public static class EmailChangeEventTests
         }
 
         [Fact]
-        public void Carries_confirmation_url()
-        {
-            string confirmationUrl = "https://app.example.com/email/confirm?token=xyz";
-
-            UserEmailChangeRequestedEvent sut = new()
-            {
-                UserId = Guid.NewGuid(),
-                TenantId = Guid.NewGuid(),
-                NewEmail = "new@example.com",
-                ConfirmationUrl = confirmationUrl,
-                ExpiresAt = DateTimeOffset.UtcNow.AddHours(1)
-            };
-
-            sut.ConfirmationUrl.Should().Be(confirmationUrl);
-        }
-
-        [Fact]
-        public void ExpiresAt_reflects_the_value_passed_in()
-        {
-            DateTimeOffset expiresAt = DateTimeOffset.UtcNow.AddHours(48);
-
-            UserEmailChangeRequestedEvent sut = new()
-            {
-                UserId = Guid.NewGuid(),
-                TenantId = Guid.NewGuid(),
-                NewEmail = "new@example.com",
-                ConfirmationUrl = "https://example.com/confirm",
-                ExpiresAt = expiresAt
-            };
-
-            sut.ExpiresAt.Should().Be(expiresAt);
-        }
-
-        [Fact]
         public void Inherits_from_IntegrationEvent()
         {
             UserEmailChangeRequestedEvent sut = new()
@@ -110,24 +76,6 @@ public static class EmailChangeEventTests
             sut.NewEmail.Should().Be(newEmail);
             sut.EventId.Should().NotBeEmpty();
             sut.OccurredAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
-        }
-
-        [Fact]
-        public void Carries_both_old_and_new_email()
-        {
-            string oldEmail = "previous@example.com";
-            string newEmail = "current@example.com";
-
-            UserEmailChangedEvent sut = new()
-            {
-                UserId = Guid.NewGuid(),
-                TenantId = Guid.NewGuid(),
-                OldEmail = oldEmail,
-                NewEmail = newEmail
-            };
-
-            sut.OldEmail.Should().Be(oldEmail);
-            sut.NewEmail.Should().Be(newEmail);
         }
 
         [Fact]

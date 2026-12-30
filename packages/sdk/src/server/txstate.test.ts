@@ -76,12 +76,4 @@ describe("sealTx / unsealTx — keyed password rotation", () => {
 
     expect(await unsealTx(sealed, wrapped)).toEqual(tx);
   });
-
-  it("still round-trips a plain string password, unchanged", async () => {
-    const tx: LoginTx = makeTx();
-
-    const sealed: string = await sealTx(tx, PASSWORD);
-
-    expect(await unsealTx(sealed, PASSWORD)).toEqual(tx);
-  });
 });

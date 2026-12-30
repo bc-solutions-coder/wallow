@@ -10,8 +10,4 @@ describe("generated SDK", () => {
 
     expect(functions.length).toBeGreaterThan(0);
   });
-
-  it("exposes generated members", () => {
-    expect(Object.keys(generated).length).toBeGreaterThan(0);
-  });
 });

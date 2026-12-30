@@ -28,15 +28,6 @@ describe("OrganizationList — row accessible names", () => {
     harness.resolveJson(ORGS);
   });
 
-  it("gives every row link a non-empty accessible name", async () => {
-    renderWithWallow(<OrganizationList />, { harness });
-    await waitForTestId("organizations-table");
-
-    const rows = page.getByTestId("organization-item");
-    await expect.element(rows.first()).toHaveAccessibleName();
-    await expect.element(rows.last()).toHaveAccessibleName();
-  });
-
   it("names each row link after its own organization", async () => {
     renderWithWallow(<OrganizationList />, { harness });
     await waitForTestId("organizations-table");

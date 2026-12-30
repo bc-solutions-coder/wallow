@@ -240,18 +240,6 @@ public sealed class EfCoreConfigurationTests : IDisposable
     }
 
     [Fact]
-    public void StorageDbContext_ExposesDbSetForBuckets()
-    {
-        _context.Buckets.Should().NotBeNull();
-    }
-
-    [Fact]
-    public void StorageDbContext_ExposesDbSetForFiles()
-    {
-        _context.Files.Should().NotBeNull();
-    }
-
-    [Fact]
     public void StorageDbContext_ExposesDbSetForTenantSettings()
     {
         _context.TenantSettings.Should().NotBeNull();

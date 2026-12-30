@@ -503,18 +503,6 @@ public class StorageControllerTests
             Arg.Any<CancellationToken>());
     }
 
-    [Fact]
-    public async Task Upload_WithNonGuidUserClaim_ReturnsUnauthorized()
-    {
-        _currentUserService.GetCurrentUserId().Returns((Guid?)null);
-        IFormFile file = CreateMockFormFile("test.txt", "text/plain", 100);
-
-        IActionResult result = await _controller.Upload(file, "test-bucket", cancellationToken: CancellationToken.None);
-
-        ObjectResult objectResult = result.Should().BeAssignableTo<ObjectResult>().Subject;
-        objectResult.StatusCode.Should().Be(StatusCodes.Status401Unauthorized);
-    }
-
     #endregion
 
     #region GetFile

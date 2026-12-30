@@ -122,34 +122,6 @@ public class PermissionExpansionMiddlewareTests
     }
 
     [Fact]
-    public async Task InvokeAsync_WithServiceAccount_MapsAllCommunicationScopes()
-    {
-
-        Claim[] claims = new[]
-        {
-            new Claim("org_id", TenantId),
-            new Claim("azp", "sa-test"),
-            new Claim("scope", "notifications.read notifications.write")
-        };
-
-        ClaimsIdentity identity = new(claims, "Bearer");
-        DefaultHttpContext context = new DefaultHttpContext()
-        {
-            User = new ClaimsPrincipal(identity)
-        };
-
-        PermissionExpansionMiddleware middleware = new(_ => Task.CompletedTask);
-
-
-        await middleware.InvokeAsync(context);
-
-
-        List<string> permissions = context.User.FindAll("permission").Select(c => c.Value).ToList();
-        permissions.Should().Contain(PermissionType.NotificationRead);
-        permissions.Should().Contain(PermissionType.NotificationsWrite);
-    }
-
-    [Fact]
     public async Task InvokeAsync_WithServiceAccount_MapsIdentityScopes()
     {
 

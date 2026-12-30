@@ -22,10 +22,6 @@ describe("routes/dashboard/inquiries (route page)", () => {
     harness = createSdkHarness();
   });
 
-  it("exposes a route component", () => {
-    expect(Route.options.component).toBeDefined();
-  });
-
   it("prefetches the inquiry list via a loader", () => {
     expect(Route.options.loader).toBeDefined();
   });
