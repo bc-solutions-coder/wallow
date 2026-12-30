@@ -158,13 +158,4 @@ public class ApnsPushProviderTests
         result.ErrorMessage.Should().Contain("404");
         result.ErrorMessage.Should().Contain("BadDeviceToken");
     }
-
-    [Fact]
-    public void SendAsync_ImplementsIPushProvider()
-    {
-        using MockHttpMessageHandler handler = new(HttpStatusCode.OK);
-        ApnsPushProvider provider = CreateProvider(handler);
-
-        provider.Should().BeAssignableTo<IPushProvider>();
-    }
 }

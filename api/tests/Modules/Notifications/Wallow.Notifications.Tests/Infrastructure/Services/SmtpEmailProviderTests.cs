@@ -256,16 +256,23 @@ public sealed class SmtpEmailProviderTests
         result.ErrorMessage.Should().NotBeNullOrEmpty();
     }
 
+    private static ActivityListener CreateEmailListener(List<Activity> activities)
+    {
+        // Resolve the source before registration so the callback cannot re-enter its initializer.
+        string sourceName = EmailModuleTelemetry.ActivitySource.Name;
+        return new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == sourceName,
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = activities.Add
+        };
+    }
+
     [Fact]
     public async Task SendAsync_WhenFails_SetsActivityStatusToError()
     {
         List<Activity> activities = [];
-        using ActivityListener listener = new()
-        {
-            ShouldListenTo = source => source.Name == EmailModuleTelemetry.ActivitySource.Name,
-            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
-            ActivityStopped = activity => activities.Add(activity)
-        };
+        using ActivityListener listener = CreateEmailListener(activities);
         ActivitySource.AddActivityListener(listener);
 
         SmtpEmailProvider sut = CreateSut();
@@ -274,24 +281,17 @@ public sealed class SmtpEmailProviderTests
         EmailDeliveryResult result = await sut.SendAsync(request, TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
-        if (activities.Count > 0)
-        {
-            Activity activity = activities[0];
-            activity.Status.Should().Be(ActivityStatusCode.Error);
-            activity.Events.Should().Contain(e => e.Name == "exception");
-        }
+        activities.Should().NotBeEmpty();
+        Activity activity = activities[0];
+        activity.Status.Should().Be(ActivityStatusCode.Error);
+        activity.Events.Should().Contain(e => e.Name == "exception");
     }
 
     [Fact]
     public async Task SendAsync_WhenFails_SetsActivityTags()
     {
         List<Activity> activities = [];
-        using ActivityListener listener = new()
-        {
-            ShouldListenTo = source => source.Name == EmailModuleTelemetry.ActivitySource.Name,
-            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
-            ActivityStopped = activity => activities.Add(activity)
-        };
+        using ActivityListener listener = CreateEmailListener(activities);
         ActivitySource.AddActivityListener(listener);
 
         SmtpEmailProvider sut = CreateSut();
@@ -299,12 +299,10 @@ public sealed class SmtpEmailProviderTests
 
         await sut.SendAsync(request, TestContext.Current.CancellationToken);
 
-        if (activities.Count > 0)
-        {
-            Activity activity = activities[0];
-            activity.GetTagItem("email.to").Should().NotBeNull();
-            activity.GetTagItem("email.template").Should().Be("Tagged Subject");
-        }
+        activities.Should().NotBeEmpty();
+        Activity activity = activities[0];
+        activity.GetTagItem("email.to").Should().NotBeNull();
+        activity.GetTagItem("email.template").Should().Be("Tagged Subject");
     }
 
     [Fact]

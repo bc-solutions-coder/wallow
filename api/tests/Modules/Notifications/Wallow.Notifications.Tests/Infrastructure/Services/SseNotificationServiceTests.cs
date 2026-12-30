@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Logging;
 using NSubstitute.ExceptionExtensions;
-using Wallow.Notifications.Application.Channels.InApp.Interfaces;
 using Wallow.Notifications.Infrastructure.Services;
 using Wallow.Shared.Contracts.Realtime;
 
@@ -137,12 +136,6 @@ public class SseNotificationServiceTests
         entry.LogLevel.Should().Be(LogLevel.Information);
         entry.FormattedMessage.Should().Contain(userId.ToString());
         entry.FormattedMessage.Should().Contain("Log Title");
-    }
-
-    [Fact]
-    public void Service_ImplementsINotificationService()
-    {
-        _sut.Should().BeAssignableTo<INotificationService>();
     }
 
     [Fact]

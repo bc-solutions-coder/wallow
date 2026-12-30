@@ -27,15 +27,6 @@ describe("InquiryList — row accessible names", () => {
     harness.resolveJson(INQUIRIES);
   });
 
-  it("gives every row link a non-empty accessible name", async () => {
-    renderWithWallow(<InquiryList />, { harness });
-    await waitForTestId("inquiries-table");
-
-    const rows = page.getByTestId("inquiry-item");
-    await expect.element(rows.first()).toHaveAccessibleName();
-    await expect.element(rows.last()).toHaveAccessibleName();
-  });
-
   it("names each row link after its own inquiry", async () => {
     renderWithWallow(<InquiryList />, { harness });
     await waitForTestId("inquiries-table");

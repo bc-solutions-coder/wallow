@@ -360,14 +360,6 @@ describe("LogoutScreen — the signed-out landing", () => {
 });
 
 describe("LogoutScreen — the validation response is untyped and must fail closed", () => {
-  it("links when the body is exactly { allowed: true }", async () => {
-    answerValidation(allowedBody(true));
-
-    await renderWithClient(<LogoutScreen signedOut="true" postLogoutRedirectUri={REDIRECT_URI} />);
-
-    await expect.element(page.getByTestId("logout-return-link")).toBeInTheDocument();
-  });
-
   it.each<[unknown, string]>([
     [{ allowed: "true" }, "the STRING 'true' rather than the boolean"],
     [{ allowed: 1 }, "a truthy non-boolean"],

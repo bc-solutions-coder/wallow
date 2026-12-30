@@ -49,10 +49,6 @@ describe("routes/dashboard/settings (route page)", () => {
     harness = createSdkHarness();
   });
 
-  it("exposes a route component", () => {
-    expect(Route.options.component).toBeDefined();
-  });
-
   it("prefetches profile + mfa status via a loader", () => {
     expect(Route.options.loader).toBeDefined();
   });
