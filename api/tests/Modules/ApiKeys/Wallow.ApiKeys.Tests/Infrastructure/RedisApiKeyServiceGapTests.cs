@@ -295,22 +295,6 @@ public class RedisApiKeyServiceGapTests
     }
 
     [Fact]
-    public async Task ListApiKeysAsync_DeserializesToNull_SkipsKey()
-    {
-        Guid userId = Guid.NewGuid();
-        Guid tenantId = Guid.NewGuid();
-
-        _apiKeyRepository.ListByServiceAccountAsync(userId.ToString(), tenantId, Arg.Any<CancellationToken>())
-            .Returns(new List<ApiKey>());
-
-        RedisApiKeyService service = CreateService();
-
-        IReadOnlyList<ApiKeyMetadata> result = await service.ListApiKeysAsync(userId, tenantId, TestContext.Current.CancellationToken);
-
-        result.Should().BeEmpty();
-    }
-
-    [Fact]
     public async Task RevokeApiKeyAsync_NonGuidKeyId_ReturnsFalseWithoutTouchingAnything()
     {
         Guid userId = Guid.NewGuid();

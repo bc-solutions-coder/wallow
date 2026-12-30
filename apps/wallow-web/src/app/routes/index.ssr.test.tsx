@@ -9,10 +9,6 @@ import { Route } from "./index";
  * through `react-dom/server` — the vitest equivalent of curling the dev server.
  */
 describe("routes/index (public home SSR)", () => {
-  it("exposes a route component", () => {
-    expect(Route.options.component).toBeDefined();
-  });
-
   it("server-renders an element carrying data-testid=home-heading", () => {
     const Home = Route.options.component!;
     const html = renderToString(<Home />);

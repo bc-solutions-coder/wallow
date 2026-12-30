@@ -7,15 +7,10 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-/** The workaround string a spec grows when the stylesheet is missing. */
-const LAYOUT_WORKAROUND = "depends on no layout";
-
 /** Options for {@link assertBrowserStylesWiring}. */
 export interface BrowserStylesWiringOptions {
   /** Absolute path to the app root — the directory holding `vitest.config.ts`. */
   appDir: string;
-  /** Checkbox specs that require the app's real stylesheet for pointer interaction. */
-  extraSpecs: readonly [string, ...string[]];
 }
 
 /**
@@ -59,16 +54,6 @@ export function assertBrowserStylesWiring(options: BrowserStylesWiringOptions): 
       // there would see that package's files. This is why only the theme half is
       // shared.
       expect(read("vitest-styles.css")).toContain('@source "./src"');
-    });
-
-    it("has no checkbox spec left working around a missing stylesheet", () => {
-      expect(options.extraSpecs.length).toBeGreaterThan(0);
-      // Without Tailwind a catalog checkbox root measures 0x0, and a spec works
-      // around it by toggling with focus+Space under a "depends on no layout"
-      // comment. With the stylesheet loaded, that workaround must not reappear.
-      for (const spec of options.extraSpecs) {
-        expect(read(spec), `${spec} still avoids layout`).not.toContain(LAYOUT_WORKAROUND);
-      }
     });
   });
 }

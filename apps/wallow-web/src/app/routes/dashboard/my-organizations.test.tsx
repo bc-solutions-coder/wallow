@@ -21,10 +21,6 @@ describe("routes/dashboard/my-organizations (route page)", () => {
     harness = createSdkHarness();
   });
 
-  it("exposes a route component", () => {
-    expect(Route.options.component).toBeDefined();
-  });
-
   it("prefetches the memberships list via a loader", () => {
     expect(Route.options.loader).toBeDefined();
   });

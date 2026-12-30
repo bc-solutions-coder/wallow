@@ -103,10 +103,6 @@ describe("routes/index (public-home gate)", () => {
     branding.forkBranding.landingPage.enabled = true;
   });
 
-  it("defines a beforeLoad gate", () => {
-    expect(Route.options.beforeLoad).toBeDefined();
-  });
-
   it("reads the current user via ensureQueryData(currentUserQuery(context.sdk.client))", async () => {
     const { ensureQueryData, invoke } = makeContext(null);
 

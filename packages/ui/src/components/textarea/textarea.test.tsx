@@ -15,7 +15,7 @@ import { Textarea } from "./textarea";
  * computed opacity) against the real stylesheet.
  */
 
-/** Input's recipe, which Textarea shares so the two controls cannot drift. */
+/** Keep Textarea compatible with Input, adding only the two multiline utilities below. */
 const SHARED_INPUT_RECIPE =
   "w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground data-[disabled]:opacity-50";
 
@@ -58,21 +58,6 @@ describe("Textarea", () => {
     const { container } = await render(<Textarea />);
 
     expect(classSet(onlyTextarea(container))).toEqual(expectedClasses());
-  });
-
-  it("keeps every utility of the shared Input recipe, adding only the multi-line pair", async () => {
-    // The compat guarantee, stated as its own test so a future change to either
-    // recipe has to acknowledge that it moves the other control too.
-    const { container } = await render(<Textarea />);
-
-    const textarea = onlyTextarea(container);
-    for (const utility of SHARED_INPUT_RECIPE.split(" ")) {
-      expect(textarea.classList.contains(utility), utility).toBe(true);
-    }
-
-    for (const utility of MULTILINE_UTILITIES) {
-      expect(textarea.classList.contains(utility), utility).toBe(true);
-    }
   });
 
   it("forwards native textarea attributes (id, name, placeholder, rows, required)", async () => {

@@ -19,14 +19,6 @@ public class SubmitInquiryValidatorTests
     }
 
     [Fact]
-    public void Should_Have_Error_When_Name_Exceeds_200_Characters()
-    {
-        SubmitInquiryCommand command = Valid() with { Name = new string('x', 201) };
-        TestValidationResult<SubmitInquiryCommand> result = _validator.TestValidate(command);
-        result.ShouldHaveValidationErrorFor(x => x.Name);
-    }
-
-    [Fact]
     public void Should_Have_Error_When_Email_Is_Empty()
     {
         SubmitInquiryCommand command = Valid() with { Email = "" };

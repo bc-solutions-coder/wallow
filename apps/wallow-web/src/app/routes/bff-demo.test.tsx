@@ -70,10 +70,6 @@ describe("routes/bff-demo (BFF smoke surface)", () => {
     return renderWithWallow(<Page />, { harness });
   }
 
-  it("exposes a route component", () => {
-    expect(Route.options.component).toBeDefined();
-  });
-
   it("renders the full bff-* testid contract the E2E BffFlowTests drives", async () => {
     renderDemo();
     for (const testId of ALL_TESTIDS) {

@@ -17,15 +17,9 @@ Wallow uses **Valkey** as its distributed caching and real-time infrastructure l
 
 ### Connection String
 
-Configure the Valkey connection in `appsettings.json`:
-
-```json
-{
-  "ConnectionStrings": {
-    "Redis": "localhost:6379,abortConnect=false"
-  }
-}
-```
+The API reads `ConnectionStrings:Redis`. Aspire injects it. For a standalone API,
+follow the [manual Compose procedure](../getting-started/developer-guide.md#manual-compose)
+so the API and Web use the same authenticated Valkey instance.
 
 Common connection options:
 
@@ -38,35 +32,12 @@ Common connection options:
 | `ssl` | Enable TLS | `true` |
 | `allowAdmin` | Enable admin commands (tests only) | `true` |
 
-### Docker Container (Local Development)
+### Local persistence
 
-The `docker-compose.yml` includes a Valkey container with append-only persistence, authentication, and LRU eviction:
-
-```yaml
-valkey:
-  image: valkey/valkey:9.2.2-alpine
-  container_name: ${COMPOSE_PROJECT_NAME:-wallow}-valkey
-  command: valkey-server --appendonly yes --requirepass ${VALKEY_PASSWORD} --maxmemory ${VALKEY_MAXMEMORY:-256mb} --maxmemory-policy allkeys-lru
-  ports:
-    - "127.0.0.1:6379:6379"
-  volumes:
-    - valkey_data:/data
-  environment:
-    REDISCLI_AUTH: ${VALKEY_PASSWORD}
-  healthcheck:
-    test: ["CMD", "valkey-cli", "ping"]
-    interval: 10s
-    timeout: 5s
-    retries: 5
-```
-
-Start the infrastructure:
-
-```bash
-pnpm backend:infra
-```
-
-That wraps the Compose invocation from the repository root; `pnpm backend:infra:down` stops it again.
+The [local Compose service](https://github.com/bc-solutions-coder/wallow/blob/main/docker/docker-compose.yml)
+uses append-only persistence, password authentication and `allkeys-lru` eviction at
+`VALKEY_MAXMEMORY`. See [local services](../getting-started/developer-guide.md#local-services)
+for endpoint discovery in each mode.
 
 ### Registration
 

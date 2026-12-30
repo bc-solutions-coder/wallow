@@ -7,9 +7,14 @@ packed `@bc-solutions-coder/sdk` and `@bc-solutions-coder/styles` tarballs
 installs from there — so the app consumes the packages the way a
 fork consumes the published ones, not through a workspace symlink.
 
-Run it with `./scripts/fork-smoke.sh`; the script's header comment explains the
-steps and the env knobs. CI runs the same script in the `fork-smoke` job of
-`.github/workflows/ci.yml`.
+Run `./scripts/fork-smoke.sh` from the repository root. In CI, the
+[JS validation workflow](../../.github/workflows/js.yml) runs it in the
+`Verify fork consumer` step using the tarballs packed earlier in the job.
+
+After building the app, the script runs `tsc --noEmit`. The
+[SDK type fixture](src/sdk-types.ts) re-exports the required browser and server
+types from their public package paths. A missing declaration fails the check
+even when the runtime JavaScript still loads.
 
 Every route here earns its place by pulling in one export subpath the tarballs
 declare, so a broken `exports` map fails the build:

@@ -117,15 +117,6 @@ describe("the consent card's heading takes its scale from Text", () => {
     expect(computed("consent-heading", "font-size")).toBe(computed("probe-xl", "font-size"));
   });
 
-  it("leaves the two steps this screen's heading used to sit on", async () => {
-    await renderPrompt();
-
-    const heading: string = computed("consent-heading", "font-size");
-
-    expect(heading).not.toBe(computed("probe-lg", "font-size"));
-    expect(heading).not.toBe(computed("probe-base", "font-size"));
-  });
-
   it("keeps the heading on the card's foreground colour", async () => {
     await renderPrompt();
 

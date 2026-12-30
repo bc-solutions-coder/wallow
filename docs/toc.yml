@@ -2,12 +2,12 @@
   href: index.md
 - name: Getting Started
   items:
-    - name: Fork Guide
-      href: getting-started/fork-guide.md
     - name: Developer Guide
       href: getting-started/developer-guide.md
     - name: Onboarding
       href: getting-started/onboarding.md
+    - name: Fork Guide
+      href: getting-started/fork-guide.md
     - name: Configuration
       href: getting-started/configuration.md
 - name: Architecture

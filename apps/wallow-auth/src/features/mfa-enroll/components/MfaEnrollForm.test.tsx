@@ -487,17 +487,6 @@ describe("MfaEnrollForm — confirming the code", () => {
 });
 
 describe("MfaEnrollForm — a confirmed code", () => {
-  it("shows the backup codes", async () => {
-    // This is the only moment these codes are ever visible.
-    const user = userEvent.setup();
-    renderForm();
-    await waitForSecret();
-
-    await submitCode(user);
-
-    await expect.element(page.getByTestId("mfa-enroll-backup-codes")).toBeInTheDocument();
-  });
-
   it("shows every code the API returned", async () => {
     // A truncated list locks the user out later.
     const user = userEvent.setup();

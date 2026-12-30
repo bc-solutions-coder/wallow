@@ -1,4 +1,4 @@
-import { forkBranding, forkRepositoryUrl } from "@bc-solutions-coder/styles";
+import { forkBranding, forkDocsUrl, forkRepositoryUrl } from "@bc-solutions-coder/styles";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { describe, expect, it } from "vitest";
@@ -37,11 +37,7 @@ const featureTitles: readonly string[] = [
   "Identity & OAuth",
 ];
 
-const stepTitles: readonly string[] = [
-  "Install dependencies",
-  "Start infrastructure",
-  "Run the stack",
-];
+const stepTitles: readonly string[] = ["Install dependencies", "Start with Aspire"];
 
 /** Every `data-testid` match's text, in document order. */
 function textsOf(testId: string): (string | null)[] {
@@ -96,13 +92,18 @@ describe("LandingPage", () => {
     expect(textsOf("home-feature-title")).toEqual(featureTitles);
   });
 
-  it("walks through the three quick-start steps in order", async () => {
+  it("links to setup and starts Aspire without a separate Compose stack", async () => {
     await render(<LandingPage />);
 
+    await expect
+      .element(page.getByRole("link", { name: "developer guide" }))
+      .toHaveAttribute(
+        "href",
+        `${forkDocsUrl.replace(/\/$/u, "")}/getting-started/developer-guide.html`,
+      );
     expect(textsOf("home-step-title")).toEqual(stepTitles);
     expect(Array.from(document.querySelectorAll("code"), (node) => node.textContent)).toEqual([
-      "pnpm install",
-      "pnpm backend:infra",
+      "pnpm install --frozen-lockfile",
       "pnpm backend",
     ]);
   });

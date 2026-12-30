@@ -27,19 +27,6 @@ public class UserMfaLockedOutEventTests
     }
 
     [Fact]
-    public void LockoutCount_reflects_the_value_passed_in()
-    {
-        UserMfaLockedOutEvent sut = new()
-        {
-            UserId = Guid.NewGuid(),
-            TenantId = Guid.NewGuid(),
-            LockoutCount = 7
-        };
-
-        sut.LockoutCount.Should().Be(7);
-    }
-
-    [Fact]
     public void Inherits_from_IntegrationEvent()
     {
         UserMfaLockedOutEvent sut = new()

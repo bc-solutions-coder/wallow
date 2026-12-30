@@ -1,5 +1,6 @@
 
-# Fork-owned files — keep fork version on upstream merge
+# Configure merge.ours.driver locally to keep the current file during content merges.
+# One-sided upstream edits still apply. See docs/getting-started/fork-guide.md.
 appsettings*.json merge=ours
 branding.json merge=ours
 docker/.env merge=ours

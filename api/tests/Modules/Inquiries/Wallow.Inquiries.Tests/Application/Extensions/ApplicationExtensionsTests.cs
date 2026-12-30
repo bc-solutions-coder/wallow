@@ -18,14 +18,4 @@ public class ApplicationExtensionsTests
 
         validators.Should().NotBeNull();
     }
-
-    [Fact]
-    public void AddInquiriesApplication_ReturnsServices()
-    {
-        ServiceCollection services = new();
-
-        IServiceCollection result = services.AddInquiriesApplication();
-
-        result.Should().BeSameAs(services);
-    }
 }

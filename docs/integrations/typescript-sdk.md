@@ -1191,17 +1191,19 @@ the `Wallow` organization:
 | Post-logout redirect URI | `http://localhost:3003/`                                                                                          |
 | Scopes                   | `openid email profile roles offline_access inquiries.read inquiries.write notifications.read notifications.write` |
 
-Point your BFF at it with a local `.env` (adjust the API/issuer origins to your
-running stack):
+For the [local development stack](../getting-started/developer-guide.md#local-services),
+use Auth as the issuer and the API as the upstream. Set these values in the BFF
+server environment. Use the public sample credentials only for local testing.
 
 ```ini
-OIDC_ISSUER=http://localhost:5001
+OIDC_ISSUER=http://localhost:3002
 OIDC_CLIENT_ID=bff-example-client
 OIDC_CLIENT_SECRET=bff-example-secret
 OIDC_REDIRECT_URI=http://localhost:3003/bff/callback
 OIDC_POST_LOGOUT_REDIRECT_URI=http://localhost:3003/
 BFF_API_BASE_URL=http://localhost:5001
 COOKIE_PASSWORD=dev-only-change-me-to-a-long-random-string
+COOKIE_SECURE=false
 ```
 
 The redirect and post-logout URIs must match the seeded client exactly, so keep

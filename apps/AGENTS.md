@@ -1,7 +1,8 @@
 # Working on the apps
 
-Run commands from the repository root. After `pnpm install`, `pnpm backend` starts the API,
-Auth and Web through Aspire. Use `pnpm dev` only if you start the API separately.
+Run commands from the repository root. Follow the
+[developer guide](../docs/getting-started/developer-guide.md#getting-started) for setup.
+Aspire owns both dev servers. Start them yourself only with a separately running API.
 Workspace packages resolve to source, so the apps need no package build first.
 Keep `--configLoader runner` on Vite and Vitest scripts that load workspace TypeScript.
 
