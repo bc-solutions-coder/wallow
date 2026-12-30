@@ -51,7 +51,7 @@ const createQueryKey = <TOptions extends Options>(id: string, options?: TOptions
  * including expired keys that have not been revoked. The response contains metadata only and never returns
  * plaintext keys.
  */
-export const apiKeysListApiKeysQueryKey = (options?: Options<ApiKeysListApiKeysData>) => createQueryKey('apiKeysListApiKeys', options, false, ['ApiKeys']);
+export const apiKeysListApiKeysQueryKey = (options?: Options<ApiKeysListApiKeysData>) => createQueryKey('apiKeysListApiKeys', options, false, ['Identity']);
 
 /**
  * List the current user's unrevoked API keys.
@@ -77,10 +77,9 @@ export const apiKeysListApiKeysOptions = (options?: Options<ApiKeysListApiKeysDa
  *
  * Builds TanStack Query mutation options. Calling the mutation sends the request; this factory does not.
  *
- * Requires ApiKeyManage and an organization tenant. Requested scopes must be recognized and covered by the
- * caller's permissions; service accounts must also stay within their permitted scopes. Creation is subject
- * to the configured per-user key limit. The response returns the full key once; retain it securely because
- * subsequent reads return metadata only.
+ * Requires a user ID, ApiKeyManage and an organization tenant. Requested scopes must be
+ * recognized and covered by the caller's permissions. The per-user limit counts active keys
+ * across organizations. Store the secret securely. Subsequent reads return metadata only.
  */
 export const apiKeysCreateApiKeyMutation = (options?: Partial<Options<ApiKeysCreateApiKeyData>>): UseMutationOptions<ApiKeysCreateApiKeyResponse, ApiKeysCreateApiKeyError, Options<ApiKeysCreateApiKeyData>> => {
     const mutationOptions: UseMutationOptions<ApiKeysCreateApiKeyResponse, ApiKeysCreateApiKeyError, Options<ApiKeysCreateApiKeyData>> = {

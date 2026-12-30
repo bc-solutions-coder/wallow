@@ -57,7 +57,9 @@ For an API write, pass the generated `{operation}Mutation({ client })` result as
 `mutation`. Variables default to `{ body: values }`; use `toVariables` to add
 path parameters or reshape the body. `mutation` takes precedence over `onSubmit`.
 
-Server errors match keys in `defaultValues`; unmatched messages remain banner
+Both submission paths split rejected errors. A callback that catches an error
+and returns normally resolves successfully and can trigger `onSuccess`.
+Server errors match keys in `defaultValues`. Unmatched messages remain banner
 context. The hook marks its mutation handled to avoid duplicate failure reports.
 `form.wallow.reset()` clears mutation and server-error state without changing
 values. `form.reset()` resets form values. `AppForm` clears server errors before

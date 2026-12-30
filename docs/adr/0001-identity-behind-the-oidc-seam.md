@@ -14,47 +14,38 @@ redirect flow, with each relying party running its own confidential-client BFF (
 The question arose whether to extract Identity into a separate application now, "for a
 scalable future," so the platform would merely receive and verify tokens issued elsewhere.
 
-Two facts decide it:
-
-1. **OIDC already decouples verification from issuance.** Identity issues signed JWTs; every
-   resource server validates them locally against the published JWKS. No runtime call to the
-   identity system sits on the request hot path, whether the issuer runs in-process or on
-   another continent. The scalability property extraction promises exists today.
-2. **Physical extraction has real costs and no live need.** A second deployable, a second
-   datastore (or shared-database coupling), doubled local-dev and e2e orchestration — and it
-   breaks the platform's core premise that a fork ships one product with identity included,
-   rather than a sidecar IdP (RFC 9700 and RFC 10017 recommend the architecture Wallow
-   already has: embedded OP + per-RP BFF).
+Extracting Identity would add a separate deployment, persistence boundary and
+development stack to every fork. OIDC already gives relying parties a public
+protocol for sign-in. That leaves the choice of where to run the provider open.
 
 ## Decision
 
-Identity remains an in-process module of the monolith. What we protect instead is the
-**seam**: every consumer of identity — internal apps included — integrates through the
-standard OIDC surface, never through in-process shortcuts.
+Keep Identity in the monolith. Preserve the boundary between issuing credentials,
+validating them and consuming the resulting identity.
 
-1. **Everything consumes Identity through the OIDC front door.** Wallow's own apps
-   authenticate exactly like an external client would: authorization-code flow with PKCE,
-   tokens, and local JWT validation against JWKS. No module reaches into Identity's services
-   to mint, inspect, or trust a session by any other route.
-2. **No other module touches Identity's persistence.** Cross-module needs are met by token
-   claims or an explicit public contract, never by referencing Identity's tables or EF model.
-3. **Identity's public surface stays small and standard.** Anything Identity exposes beyond
-   the OIDC/OAuth endpoints and its own admin APIs is a seam leak; prefer expressing the need
-   as a claim, scope, or documented contract.
+1. Relying parties use OIDC authorization code with PKCE. Other modules use the
+   authenticated principal or a documented contract. They must not mint sessions
+   through internal Identity services.
+2. Identity owns its persistence. Other modules must not read its tables or depend
+   on its EF model.
+3. Prefer claims, scopes and explicit public contracts for cross-module needs.
+   Keep provider-specific code in Identity and its sign-in UI.
 
 ## Consequences
 
-Holding the seam keeps three futures equally cheap, and forks may pick any of them:
+**Current implementation.** Web and the minimal example are relying parties.
+Auth is Wallow’s sign-in UI and proxy. The API hosts both the provider and the
+resource server. In `IdentityInfrastructureExtensions.cs`, OpenIddict validation
+uses `UseLocalServer()`, expects the `wallow-api` audience and enables
+`EnableTokenEntryValidation()`. The API checks token state in the local store
+so revoked access tokens can be rejected before expiry. Validating a JWT signature
+against published keys alone cannot provide that revocation check.
 
-- **Use Wallow's IdP as shipped** — the default; nothing to do.
-- **Migrate to a different OP** (Keycloak, FusionAuth, a corporate IdP): point consumers at
-  the new issuer's discovery document and re-register clients. Because consumers depend only
-  on the spec surface, no application code changes.
-- **Extract Wallow's Identity module into its own host**: lift the module out, change the
-  issuer URL in configuration. A deployment decision, not a rewrite — but one we defer until
-  a real scaling or product need sends the bill.
+**Changing the provider.** A move to another host or provider would require
+an explicit validation and revocation strategy. Check discovery, issuer, audience,
+client registrations, organization and role claims, scope mappings, enrollment
+and logout notifications. Test the sign-in UI and clients against that contract.
+An issuer URL change alone would leave these dependencies unresolved.
 
-The price is discipline: in-process shortcuts into Identity are forbidden even where they
-would be convenient, and new cross-module features must be designed as claims or contracts.
-`api/tests/Wallow.Architecture.Tests` is the natural home for enforcing rules 1–2
-mechanically; add coverage there as violations become expressible.
+See [Authorization](../architecture/authorization.md) for permission expansion
+and the [BFF guide](../integrations/bff-pattern.md) for session handling.

@@ -2,7 +2,6 @@ using System.Reflection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Wallow.ApiKeys.Infrastructure.Modules;
 using Wallow.Identity.Infrastructure.Modules;
 using Wallow.Modules.Registry;
 using Wallow.Notifications.Infrastructure.Modules;
@@ -19,18 +18,18 @@ public sealed class WallowModulesModuleEnablementTests
     [Fact]
     public void IsModuleEnabled_IsTrue_WhenTheModuleIsInTheEnabledSet()
     {
-        IReadOnlyList<IWallowModule> enabledModules = [new StorageModule(), new ApiKeysModule()];
+        IReadOnlyList<IWallowModule> enabledModules = [new StorageModule(), new NotificationsModule()];
 
-        enabledModules.IsModuleEnabled<ApiKeysModule>().Should().BeTrue(
+        enabledModules.IsModuleEnabled<NotificationsModule>().Should().BeTrue(
             "the gate must answer yes for a module AddWallowModules actually registered");
     }
 
     [Fact]
     public void IsModuleEnabled_IsFalse_WhenTheModuleIsNotInTheEnabledSet()
     {
-        IReadOnlyList<IWallowModule> enabledModules = [new StorageModule(), new NotificationsModule()];
+        IReadOnlyList<IWallowModule> enabledModules = [new StorageModule()];
 
-        enabledModules.IsModuleEnabled<ApiKeysModule>().Should().BeFalse(
+        enabledModules.IsModuleEnabled<NotificationsModule>().Should().BeFalse(
             "a module the host did not register must read as disabled, whatever its flag says");
     }
 

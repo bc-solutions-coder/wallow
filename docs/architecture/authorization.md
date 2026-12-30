@@ -8,30 +8,15 @@ Wallow uses role-based access control (RBAC) with permission expansion. ASP.NET 
 
 ## How It Works
 
-```
-JWT with role claims
-        │
-        ▼
-┌─────────────────────────────┐
-│ PermissionExpansionMiddleware │
-│ Reads roles from token       │
-│ Expands to permission claims │
-└─────────────┬───────────────┘
-              ▼
-┌─────────────────────────────┐
-│ [HasPermission] attribute   │
-│ Checks permission claims    │
-└─────────────────────────────┘
-```
-
-1. User authenticates through an OIDC client. A third-party client is bound to one organization; a first-party client names one through the `organization` authorize parameter, or falls back to the user's single membership — either way the same enrollment policy decides admission (see [Authentication § Organization context](authentication.md#organization-context))
-2. The token carries the roles that user holds **in that organization** (e.g., `admin`, `manager`, `user`), plus its `org_id`. A first-party token issued without a hint to a user with several (or no) memberships carries no `org_id`: it holds no roles, and `TenantResolutionMiddleware` answers `403` on every tenant-scoped endpoint, letting through only actions marked `[AllowWithoutOrganization]` (profile, my organizations, create organization, accept invitation)
-3. `PermissionExpansionMiddleware` reads the roles and adds permission claims to the request identity
-4. Controller actions decorated with `[HasPermission]` check for specific permissions
-
-A role earns nothing outside the organization that granted it: on a cross-tenant request (a global-admin or operator override via `X-Tenant-Id`) the middleware expands no role and no scope, so the only grant that crosses an organization boundary is the seeded global-admin flag.
-
----
+1. Wallow resolves [organization context](authentication.md#organization-context)
+   during authorization. Only active memberships supply tenant roles. A
+   first-party sign-in can yield an organization-less token. Such a token can
+   reach actions marked `[AllowWithoutOrganization]`, including the caller’s profile.
+2. `TenantResolutionMiddleware` resolves the tenant for the request.
+3. `PermissionExpansionMiddleware` adds `permission` claims to the request identity
+   using the [client and scope rules below](#service-account-permissions).
+4. `[HasPermission]` checks the required permission. Selecting a tenant alone
+   grants no permission there.
 
 ## Adding Permissions to Routes
 
@@ -92,7 +77,10 @@ You can apply `[HasPermission]` at the controller level (all actions) or individ
 
 ### Step 1: Define the Role
 
-Add the role through the Identity module's role management API or seed it in a database migration.
+Register the role in `Wallow.Identity.Infrastructure/Data/DefaultRoleSeeder.cs`
+and run the Identity seed process. `RolesController` exposes read-only catalog
+and permission lookups at `GET /v1/identity/roles` and
+`GET /v1/identity/roles/{roleName}/permissions`. Both require `RolesRead`.
 
 ### Step 2: Map Permissions to the Role
 
@@ -100,29 +88,38 @@ Add the role to `RolePermissionMapping.cs` with an explicit array of `Permission
 
 ### Step 3: Assign the Role in an Organization
 
-Roles are assigned per membership, so an assignment names both the user and the organization:
-`IUserManagementService.AssignRoleAsync(userId, organizationId, roleName)` and its `RemoveRoleAsync`
-counterpart. The organization comes from the caller's own tenant context, so an admin grants roles
-only where they are an admin. A user with no active membership in that organization cannot be
-granted a role there.
-
----
+`UsersController` assigns and removes roles through `IUserManagementService`,
+passing the user ID, resolved organization ID, role name, actor ID and cancellation
+token. The actions require `RolesUpdate` and operate on an organization membership.
 
 ## Service Account Permissions
 
-Service accounts (machine-to-machine) and API keys use OAuth2 scopes instead of roles. The middleware detects service accounts by the `client_id` prefix (`sa-` for operator service accounts, `app-` for developer apps) and maps their scopes to permissions.
+`PermissionExpansionMiddleware` selects its expansion path from the authenticated
+principal. It checks the client ID prefix case-sensitively.
 
-Scope-to-permission mapping is defined in:
+| Identity | Source of permissions within the token’s organization |
+|----------|-----------------------------------------------------|
+| `sa-` or `app-` client ID, or `api_key` authentication | Mapped scopes only, including when an `app-` client signed in a user |
+| Other user token | Membership roles plus mapped scopes |
 
-```
-api/src/Shared/Wallow.Shared.Kernel/Identity/Authorization/ScopePermissionMapper.cs
-```
+A missing token organization or an override to another organization suppresses
+both role and scope expansion. The `is_global_admin` claim adds the admin
+permission set independently. The `is_operator` claim alone adds no permissions.
 
-**Scope naming convention**: `{domain}.{action}` — e.g., `inquiries.read`, `inquiries.write`.
+`ScopePermissionMapper.cs` maps each recognized scope to **one permission**.
+Check this mapping and the target action before requesting scopes. The names
+are case-sensitive and imply no other grants.
 
-For regular user tokens, the middleware first expands roles to permissions, then supplements with any granted OAuth2 scopes (covering cases where role claims are absent from the token).
+| Domain | `.read` | `.write` | `.manage` |
+|--------|---------|----------|-----------|
+| `users` | `UsersRead` | `UsersUpdate` | `UsersDelete` |
+| `roles` | `RolesRead` | `RolesUpdate` | `RolesDelete` |
+| `organizations` | `OrganizationsRead` | `OrganizationsUpdate` | `OrganizationsManageMembers` |
 
----
+For example, `users.write` cannot grant `UsersCreate`, and no mapped scope
+grants `OrganizationsDelete`. `GET /v1/identity/users/me` needs authentication
+only. Listing users requires `UsersRead`. The set of scopes an organization can
+grant at registration may be smaller than the mapper’s full set.
 
 ## Quick Reference
 
@@ -142,17 +139,16 @@ holds which entry is a property of the membership, not of the user.
 
 | Role | Description |
 |------|-------------|
-| `admin` | All permissions (explicitly listed) |
-| `manager` | User read, organization management, API keys, configuration, inquiries read |
-| `user` | Organization read, messaging, notifications, storage, API key read/create, inquiries write |
+| `admin` | Explicit admin grants in `RolePermissionMapping.cs` |
+| `manager` | User and organization read, membership and client management, scope read, API key CRUD, configuration management, inquiries read |
+| `user` | Organization and notification read, email preferences, storage read/write, API key read/create, inquiries write |
 
-> **Note:** `PermissionType` is a static class with string constants (not a numeric enum). Permissions are grouped by domain area. The current active modules are: Identity, Storage, Notifications, Inquiries, ApiKeys, and Branding.
-
----
+Use `RolePermissionMapping.cs` for the exact grants and `PermissionType.cs` for
+their string values.
 
 ## Multi-Tenancy Authorization
 
-Wallow uses JWT claims for multi-tenancy. The `TenantResolutionMiddleware` extracts the tenant ID from standard JWT claims (via `ClaimsPrincipalExtensions.GetTenantId()`) and populates `ITenantContext`.
+Wallow uses JWT claims for multi-tenancy. The `TenantResolutionMiddleware` extracts the tenant ID from Wallow’s organization claims (via `ClaimsPrincipalExtensions.GetTenantId()`) and populates `ITenantContext`.
 
 ### How Tenant Resolution Works
 
@@ -183,24 +179,10 @@ curl -H "Authorization: Bearer $TOKEN" \
      http://localhost:5001/v1/inquiries
 ```
 
-This allows global admins and platform operators to view data across tenants for support scenarios. The `admin` **role** does not qualify: it is granted tenant-side by one organization, so it must never reach another tenant — `TenantResolutionMiddleware` ignores the header for role-holders. The `sa-`/`app-` client-ID prefixes play no part here either; prefix detection belongs only to the scope-to-permission mapping in `PermissionExpansionMiddleware`.
-
-### Accessing Tenant Context in Code
-
-Inject `ITenantContext` to access the current tenant:
-
-```csharp
-public class InvoiceService(ITenantContext tenantContext)
-{
-    public async Task<List<Invoice>> GetInvoicesAsync()
-    {
-        // TenantId is already set by middleware
-        // EF Core global query filters handle filtering automatically
-    }
-}
-```
-
----
+Only the two platform claims above enable the override. A tenant `admin` role
+or a client ID prefix is insufficient. The example selects a tenant, and
+`InquiriesRead` still applies. The global-admin grant can satisfy that check
+across tenants.
 
 ## MFA Lockout
 
@@ -247,23 +229,19 @@ A lockout triggers after **5 consecutive failed MFA attempts**. `WallowUser.Reco
 | 7th | 16 hours |
 | 8th+ | 24 hours (the cap; the doubling would give 32 hours) |
 
-The `MfaLockoutCount` on the user record tracks how many times the user has been locked out. It is only reset by an admin clear (not by a successful login), so repeat offenders accumulate progressively longer lockouts.
+`MfaLockoutCount` tracks escalation. `AccountController` calls
+`MfaLockoutService.ResetAsync` after successful MFA verification. That reset
+also clears the escalation counter.
 
 ### Error Response
 
-When a user is locked out, the API returns HTTP **423 Locked**:
-
-```json
-{ "succeeded": false, "error": "mfa_locked_out" }
-```
-
-The lockout end time is not included in the response body — clients should display a generic "too many attempts" message and not expose the exact unlock time to callers.
-
-A `UserMfaLockedOutEvent` is published on the Wolverine bus when a lockout occurs, allowing the Notifications module to email the user.
+`AccountController` returns **423 Locked** with Problem Details `code`
+`Mfa.LockedOut` and publishes `UserMfaLockedOutEvent`. Show a generic retry
+message. The response does not include an unlock time.
 
 ### Relationship to Password Lockout
 
-ASP.NET Core Identity's built-in password lockout (failed `SignInManager.PasswordSignInAsync` calls) operates independently of MFA lockout:
+ASP.NET Core Identity's built-in password lockout (failed `SignInManager.CheckPasswordSignInAsync` calls) operates independently of MFA lockout:
 
 - **Password lockout** triggers during the password step and uses Identity's `LockoutEnd` / `AccessFailedCount` fields.
 - **MFA lockout** triggers during the MFA step and uses `MfaLockoutEnd` / `MfaFailedAttempts` fields on `WallowUser`.
@@ -272,69 +250,23 @@ A user could be subject to both simultaneously. The admin clear-lockout endpoint
 
 ### Admin Clear-Lockout Endpoint
 
-Admins can clear all lockout state for a user — both password lockout and MFA lockout — via:
-
-```
-POST /v1/identity/mfa/admin/{userId}/clear-lockout
-```
-
-Requires: `Authorization: Bearer <admin-token>` (caller must have the `admin` role).
-
-**What it clears:**
-- `LockoutEnd` and `AccessFailedCount` (Identity password lockout)
-- `MfaLockoutEnd`, `MfaFailedAttempts`, and `MfaLockoutCount` (MFA lockout, including the escalation counter)
-- The Valkey cache entry for the MFA lockout
-
-A `UserMfaLockoutClearedEvent` is published after a successful clear, recording which admin performed the action.
-
-**Example:**
-
-```bash
-curl -X POST \
-  -H "Authorization: Bearer $ADMIN_TOKEN" \
-  http://localhost:5001/v1/identity/mfa/admin/550e8400-e29b-41d4-a716-446655440000/clear-lockout
-```
-
-**Response:**
-
-```json
-{ "succeeded": true }
-```
-
-**Troubleshooting MFA lockout**
-- `423` on MFA submit but lockout time has passed — the Valkey cache entry may outlive the DB record in edge cases; an admin clear resolves this
-- Admin clear returns `404` — verify the user ID is correct; the endpoint looks up by Identity user ID (GUID), not email
-
----
+`MfaController.AdminClearLockout` resets password failures and lockout, calls
+`MfaLockoutService.ResetAsync` and records the actor in
+`UserMfaLockoutClearedEvent`. Check the controller’s authorization metadata
+when reviewing access. The route name alone does not establish a role policy.
 
 ## Access Token Format
 
-Access tokens are **plain signed JWTs, not encrypted ones**. OpenIddict
-encrypts access tokens into JWEs by default; Wallow deliberately turns that off
-(`DisableAccessTokenEncryption()` in `IdentityInfrastructureExtensions`).
+`IdentityInfrastructureExtensions.cs` disables OpenIddict access token
+encryption. Access tokens are signed JWTs. Anyone holding one can read its
+claims, so omit secrets and keep live tokens out of logs and third-party
+decoders. Authorization codes and refresh tokens remain encrypted. See
+[Key Rotation](../operations/key-rotation.md).
 
-This is a considered trade, not an omission:
-
-- **Why it is safe today:** the only resource server is the API itself — the
-  same process that issued the token. Encryption would protect claims from a
-  resource server that should not read them, and no such party exists. Under
-  the BFF pattern the browser never holds the token at all.
-- **What it buys:** tokens are debuggable (`jwt.io`, as the troubleshooting
-  sections here assume), and a fork that adds a separate resource server can
-  validate tokens with nothing but the public JWKS — encrypted tokens would
-  force it to share the private encryption certificate with every resource
-  server.
-- **What it costs:** any holder of a token can read its claims. Claims are
-  therefore **not a place for secrets** — nothing may go into a token claim
-  that the authenticated client itself must not see.
-- **When to revisit:** if tokens ever start carrying claims that some audience
-  must not read, re-enable encryption for those audiences rather than trying
-  to scrub claims per-client.
-
-Refresh tokens and authorization codes remain encrypted with the OpenIddict
-encryption certificate — see [Key Rotation](../operations/key-rotation.md).
-
----
+The API uses local OpenIddict validation, checks the `wallow-api` audience and
+enables token-entry validation against the store. A valid signature alone
+does not establish that a token is still active. See
+[ADR 0001](../adr/0001-identity-behind-the-oidc-seam.md).
 
 ## Middleware Pipeline Order
 
@@ -384,7 +316,7 @@ in a route's `beforeLoad`. Check `packages/auth/src/index.ts` for the exported h
 - Check the membership is active; a pending one grants nothing
 - Check `RolePermissionMapping` includes the permission for that role
 - Verify the role name matches (comparison is case-insensitive)
-- Check the JWT contains the role claim (decode at jwt.io)
+- Check which client issued the request. An `app-` client uses mapped scopes even when roles are visible.
 
 **Permission not being checked**
 - Ensure `[Authorize]` is on the controller (authentication required first)
@@ -398,7 +330,7 @@ in a route's `beforeLoad`. Check `packages/auth/src/index.ts` for the exported h
 
 **A control renders but the request is refused**
 - Check the casing: `hasPermission` is case-sensitive and must match the `PermissionType` constant exactly
-- Confirm the permission actually reached the token — `PermissionExpansionMiddleware` expands role claims, so a permission granted by no role never appears
+- Check the current-user API response for effective permissions. The middleware expands roles and scopes at request time.
 
 ---
 

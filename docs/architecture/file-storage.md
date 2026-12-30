@@ -40,8 +40,8 @@ The core abstraction is defined in `api/src/Shared/Wallow.Shared.Contracts/Stora
 
 ### Implementations
 
-- **`LocalStorageProvider`** (`api/src/Modules/Storage/Wallow.Storage.Infrastructure/Providers/LocalStorageProvider.cs`) — stores files on the local filesystem. Used in development.
-- **`S3StorageProvider`** (`api/src/Modules/Storage/Wallow.Storage.Infrastructure/Providers/S3StorageProvider.cs`) — uses any S3-compatible backend. Used in production.
+- **`LocalStorageProvider`** (`api/src/Modules/Storage/Wallow.Storage.Infrastructure/Providers/LocalStorageProvider.cs`) — stores files on the local filesystem. Selected by `appsettings.Testing.json`.
+- **`S3StorageProvider`** (`api/src/Modules/Storage/Wallow.Storage.Infrastructure/Providers/S3StorageProvider.cs`) — uses the AWS S3 client. Both Development and production select S3, with Garage in the bundled stacks.
 
 ## Configuration
 
@@ -71,19 +71,20 @@ Storage options are defined in `api/src/Modules/Storage/Wallow.Storage.Infrastru
 
 Set `Provider` to `"Local"` or `"S3"`. The S3 options also support `RegionBuckets` — a dictionary of region-specific bucket overrides that falls back to `BucketName`.
 
-### Supported S3-Compatible Backends
+### Garage and other S3-compatible stores
 
-| Backend | `UsePathStyle` | Notes |
-|---------|----------------|-------|
-| AWS S3 | `false` | Standard AWS configuration |
-| GarageHQ | `true` | Self-hosted, lightweight (used in local dev) |
-| MinIO | `true` | Self-hosted, feature-rich |
-| Cloudflare R2 | `false` | No egress fees |
-| DigitalOcean Spaces | `false` | Regional endpoints |
+Production Compose sets `Storage__S3__Endpoint=http://garage:3900` and
+`UsePathStyle=true` on the private bridge. `S3StorageProvider` asks the same
+S3 client to sign direct URLs. Internet clients generally cannot resolve
+`garage`. Verify uploads and downloads from the actual client network.
+For public presigned access provision a client-reachable HTTPS S3 endpoint,
+configure signing against that endpoint and verify the HTTP method, host,
+path, expiry and browser access policy. Rewriting the signed host can break
+the signature. Keep Garage admin and RPC listeners private.
 
 ### File Scanning (ClamAV)
 
-Virus scanning is optional and disabled by default. When enabled, uploaded files are scanned via ClamAV before being stored. When disabled, a `NoOpFileScanner` is used instead.
+Scanning is optional and disabled by default. ClamAV scans multipart files before storage and presigned uploads at completion. When disabled, `NoOpFileScanner` is used.
 
 ```json
 {
@@ -119,7 +120,8 @@ On top of that transport cap, both upload paths (multipart and presigned) enforc
 
 ## API Endpoints
 
-All storage endpoints are versioned and require authorization, except the local presigned
+Check methods, parameters and response shapes in the [v1 OpenAPI contract](https://github.com/bc-solutions-coder/wallow/blob/main/packages/sdk/openapi/v1.json).
+Storage endpoints require authorization, except the local presigned
 endpoints below, where the URL's signature is itself the authorization. The base path is
 `/v1/storage`.
 
@@ -189,7 +191,13 @@ All files are stored with tenant prefixes:
 tenant-{tenantId}/{bucket}/{path}/{fileId}{extension}
 ```
 
-The `StoredFile` entity (`api/src/Modules/Storage/Wallow.Storage.Domain/Entities/StoredFile.cs`) implements `ITenantScoped`. EF Core applies a `TenantSaveChangesInterceptor` to enforce tenant isolation on all queries.
+`StoredFile` and `StorageBucket` implement `ITenantScoped`. `StorageDbContext`
+applies the [tenant query filters](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Shared/Wallow.Shared.Infrastructure.Core/Persistence/TenantAwareDbContext.cs)
+to EF queries. With a resolved tenant, the
+[save interceptor](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Shared/Wallow.Shared.Kernel/MultiTenancy/TenantSaveChangesInterceptor.cs)
+sets tenant IDs on added rows and suppresses changes to that property on
+modified rows. Object store access uses separate credentials. Treat each
+presigned URL as a temporary bearer credential and keep it out of logs.
 
 ### Bucket Validation
 
@@ -197,15 +205,19 @@ Storage buckets (`api/src/Modules/Storage/Wallow.Storage.Domain/Entities/Storage
 
 ## Troubleshooting
 
-**File upload fails with "Bucket not found"**: Ensure the bucket exists. Create it first via `POST /v1/storage/buckets`.
-
-**S3 upload fails with connection error**: Verify `Storage:S3:Endpoint` is correct. For self-hosted backends (GarageHQ, MinIO), ensure `UsePathStyle: true`.
-
-**Presigned URLs expire immediately**: Check server and S3 time synchronization.
-
-**File rejected by scanner**: If ClamAV is enabled and rejects a file, check ClamAV logs. Ensure virus definitions are up to date.
-
-**Debug logging**: Set `"Wallow.Storage": "Debug"` in `Logging:LogLevel` for detailed storage operation logs.
+- **Bucket missing.** Check the tenant's logical bucket and the physical
+  S3 bucket selected for its region. Creating a logical bucket through the
+  API does not provision an object store.
+- **Garage refuses startup.** An existing named key with a different ID
+  stops the [entrypoint](https://github.com/bc-solutions-coder/wallow/blob/main/docker/images/garage/entrypoint.sh).
+  Verify the deployment, both Garage volumes and the original matching
+  credentials. A matching ID alone does not verify the secret. Changing the
+  name or regenerating credentials does not grant access to an existing bucket.
+  See [recovery](../operations/deployment.md#updates-and-recovery).
+- **Signed URL fails.** Check client reachability, clock skew, expiry and the
+  exact signed URL. Local URLs also depend on the signing API process.
+- **Scan failure.** Check scanner settings, reachability and definitions.
+  Keep rejected and pending files isolated during investigation.
 
 ## Related Documentation
 

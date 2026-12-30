@@ -22,7 +22,13 @@ the affected recommendations and retain their original source links in #433.
   Retire the old plugin setting and duplicate skill links. Keep the Playwright suites.
 - Remove the platform-specific handoff and Git hook installers. Keep the portable
   handoff and both search skills. Reconcile local skill edits with the lockfile.
-  Review other optional bundles separately using the original 39-skill baseline.
+  Keep 18 imported skills and two local skills discoverable. Restore optional tools
+  from [the pinned inventory](../../agents/skills.md) only when required.
+- Identity owns API key management, validation, storage and organization cleanup.
+  Use a fresh Identity schema without importing previous credentials. Keep the HTTP
+  routes and operation IDs, and update generated clients, module forms and tests.
+- The [security policy](../../../SECURITY.md) covers only the current release of
+  each component. The [license](../../../LICENSE) is MIT.
 - Validate each role's name, description and instructions, guides and relative links,
   retained skill names and hashes, GitHub issue references, DocFX output and relevant
   automated tests. Check a read-only review and each specialist's remit before

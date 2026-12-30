@@ -1,9 +1,7 @@
 # Integration cookbook: add an app inside a Wallow fork
 
-A start-to-finish recipe for standing up a new TanStack Start frontend against Wallow —
-from `npm install` to a working feature reading and writing module data through the BFF.
-
-This page is the connective tissue between guides that each own one piece:
+Use this recipe for a TanStack Start app in the workspace. It follows the
+minimal app’s route layout and Web’s SDK and Query integration.
 
 | For…                                                  | Read                                                                                                          |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
@@ -29,11 +27,12 @@ The remaining steps use private workspace packages and apply to apps inside a Wa
 
 ## 2. Add `tanstackStart()` to `vite.config.ts`
 
-One config serves dev and builds production; there is no `server.ts`, no `dev-server.ts`, and
-no second SSR config. Compose the plugins in this order and set the port explicitly, because
-`vite dev` binds 3000 whenever `PORT` is unset:
+Use `wallowAppConfig` for dev and production builds. Choose a free port
+and register that origin for the BFF. This example keeps routes under
+`src/routes`, as in `apps/minimal-app`.
 
 ```ts
+import { wallowAppConfig } from "@bc-solutions-coder/config/vite/app";
 import { wallowStyles } from "@bc-solutions-coder/styles/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
@@ -41,7 +40,7 @@ import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
 
 export default defineConfig({
-  server: { port: Number(process.env.PORT ?? 3010) },
+  ...wallowAppConfig({ defaultPort: 3010 }),
   plugins: [
     tanstackStart({
       // Specs are co-located, so a *.test.tsx under src/routes/ would otherwise
@@ -55,19 +54,10 @@ export default defineConfig({
 });
 ```
 
-The `routeFileIgnorePattern` is the part not to drop: without it, every co-located spec file
-under `src/routes/` is compiled in as a route. `wallowStyles()` returns an array of plugins and
-is **spread**, not nested — Vite flattens either form, but every app in this repository spreads it.
-
-`src/routeTree.gen.ts` regenerates as a side effect of `vite dev` and `vite build` — never
-hand-edit it, and do not add a `routes:generate` script. The complete config, including the
-`copyPublicDir` workaround Nitro needs, is in
-[Frontend Setup → Vite config](../development/frontend-setup.md#3-vite-config-viteconfigts).
-
-For workspace apps, prefer `wallowAppConfig({ defaultPort })` from
-`@bc-solutions-coder/config/vite/app`; see the [frontend setup guide](../development/frontend-setup.md).
-The expanded config above shows the pieces it supplies. Both the config and styles
-packages are private workspace dependencies.
+Use `routeFileIgnorePattern` for co-located specs. Start regenerates
+`src/routeTree.gen.ts` during dev and build. For the `src/app` layout,
+`srcDirectory` and import protection, follow `apps/wallow-web/vite.config.ts`
+and the [frontend setup guide](../development/frontend-setup.md).
 
 ## 3. Mount the splat server routes
 
@@ -78,7 +68,16 @@ Pick the topology first, because it decides which SDK preset sits behind your ro
 | **BFF tunnel**       | `createWallowBffServer()` (`@bc-solutions-coder/sdk/server`)            | The app signs users in and calls the API on their behalf. Owns an OIDC session; mounts `/bff/**` and `/api/**`                                             |
 | **Pure passthrough** | `createApiPassthrough()` (`@bc-solutions-coder/sdk/server/passthrough`) | The app only needs the API on its own origin with no session of its own — an auth frontend, for example. Mounts `/v1/**`, `/connect/**`, `/.well-known/**` |
 
-Either way, each prefix is one splat route with a **single `ANY` handler**. A method map
+For this cookbook, use the BFF. [Register an application](bff-pattern.md#1-register-an-oauth-application-in-wallow)
+with `/bff/callback` on your app origin and a post-logout URL. Request
+`openid profile email offline_access` plus `inquiries.read` and
+`inquiries.write` for the example below. Use the
+[origin table](bff-pattern.md#the-issuer-differs-per-environment) to select
+the public issuer, server discovery URL and API upstream. Set a distinct
+`BFF_APP_ID` for apps sharing a cookie host or Valkey. Use `REDIS_URL` in
+production to enable per-session revocation.
+
+For either topology, each prefix is one splat route with a **single `ANY` handler**. A method map
 would swallow the preset's own method policy (a bare `GET /bff/logout` answers `405` with
 `Allow: POST`) as a local 404:
 
@@ -97,6 +96,13 @@ export const Route = createFileRoute("/bff/$")({
 });
 ```
 
+Mount `/api/$` the same way with `handleApiRequest`. Pass the original
+request through to preserve peer information. See the two routes in
+`apps/minimal-app/src/routes`. In browser code use `loginRedirect("/").href`
+for sign-in and call `logout()` from a button handler. The SDK reads the
+CSRF cookie on each mutation and sends `POST /bff/logout`. Handle failed
+requests and [the no-session case](bff-pattern.md#bff-initiated-logout).
+
 Build the preset **lazily and memoise it at module scope** so importing a route module does
 not construct it, and so a config throw cannot take down SSR at bundle-evaluation time.
 `apps/wallow-web/src/app/lib/bff.server.ts` (BFF) and `apps/wallow-auth/src/shared/lib/api-passthrough.server.ts`
@@ -113,15 +119,16 @@ constructor arguments to `createWallowSdk()`:
 ```ts
 // src/start.ts
 import { createWallowSdk, type WallowSdk } from "@bc-solutions-coder/sdk";
+import { createRequestOriginResolver } from "@bc-solutions-coder/sdk/server/forwarded";
 import { createMiddleware, createStart } from "@tanstack/react-start";
 
 const sdkMiddleware = createMiddleware().server(({ next, request }) => {
-  const origin: string = new URL(request.url).origin;
+  const origin = createRequestOriginResolver(process.env)(request);
 
   const sdk: WallowSdk = createWallowSdk({
     baseUrl: `${origin}/api`,
     cookieHeader: request.headers.get("cookie") ?? undefined,
-    internalOrigin: process.env.WALLOW_WEB_INTERNAL_URL,
+    internalOrigin: `http://localhost:${process.env.PORT ?? "3010"}`,
   });
 
   return next({ context: { sdk } });
@@ -139,18 +146,17 @@ const sdk: WallowSdk = readRequestSdk() ?? createWallowSdk({ baseUrl: "/api" });
 const router = createTanStackRouter({ routeTree, context: { queryClient, sdk } });
 ```
 
-Per **request**, never per module. A module-global client is safe in a browser — one document,
-one session — and wrong on a server, where concurrent renders share the module graph: the last
-request to configure it wins, and its cookie leaks into another user's render. That is why the
-old `configureBffClient()` / `configureSsrClient()` / `client` exports are deleted outright
-rather than deprecated, and why reaching for one is now a lint error (see
-[step 6](#6-the-patterns-that-are-gone)).
+`readRequestSdk` is an app helper. See `apps/minimal-app/src/router.tsx`
+for `getGlobalStartContext` and the fallback when there is no request.
+A server-side SDK instance belongs to one request because it carries that
+caller’s cookies. Point `internalOrigin` to your app’s own listener so
+server requests still pass through its BFF.
 
-`src/start.ts` lands in **both** module graphs — Start aliases it as the client entry too — so
-keep `@bc-solutions-coder/sdk/server` and every other Node-only import out of it. Read
-`process.env` inside the server callback, which the browser never runs.
-`apps/wallow-web/src/app/start.ts` is the reference, including the `internalOrigin` resolution a
-containerised deployment needs.
+Start also imports `src/start.ts` in the browser bundle. The
+`@bc-solutions-coder/sdk/server/forwarded` entry is safe in both graphs.
+Keep Node-only imports in server modules and read environment variables
+inside the server callback. See `apps/wallow-web/src/app/start.ts` for a
+memoized origin resolver and [trusted proxy handling](typescript-sdk.md#client-addresses-behind-a-proxy).
 
 ## 5. The first feature: `src/features/<name>/api.ts`
 
@@ -160,7 +166,7 @@ Backend-facing code lives in a **feature folder**, and each one owns exactly one
 src/features/inquiries/
 ├── api.ts                    # the ONLY file importing @bc-solutions-coder/sdk/query
 └── components/
-    ├── InquiryList.tsx
+    ├── useInquiries.ts
     └── CreateInquiryForm.tsx
 ```
 
@@ -178,23 +184,15 @@ export {
 } from "@bc-solutions-coder/sdk/query";
 ```
 
-The seam earns its keep by being a **list**, not a layer. It makes one feature's backend
-surface reviewable in a single file, gives every component in the folder one import path
-(`./api`) that survives an operation being renamed upstream, and keeps `@bc-solutions-coder/sdk/query`
-out of component files, where a wildcard import would quietly widen that surface again. What
-it must never do is re-declare: a seam that wraps rather than re-exports doubles the surface
-and silently forks the cache. `apps/wallow-web/src/features/*/api.ts` are all this shape, and
-each has a co-located spec asserting re-export identity.
-
-There is **no `types.ts`** in a feature folder. Request and response types are generated from
-the OpenAPI document — import them from the SDK rather than restating them, or a hand-written
-copy will drift from the schema without anything failing.
+See `apps/wallow-web/src/features/inquiries/api.ts` for the complete
+inquiries exports. Import request and response types from the SDK to keep
+them aligned with the OpenAPI document.
 
 Components then read the request-scoped client off the router context and call the generated
 factories:
 
 ```tsx
-// src/features/inquiries/components/InquiryList.tsx
+// src/features/inquiries/components/useInquiries.ts
 import { useMutation, useQuery, useQueryClient } from "@bc-solutions-coder/query";
 import { useRouteContext } from "@tanstack/react-router";
 
@@ -205,7 +203,7 @@ import {
   queriesForOperation,
 } from "../api";
 
-export function InquiryList(): React.ReactElement {
+export function useInquiries() {
   const { sdk } = useRouteContext({ from: "__root__" });
   const queryClient = useQueryClient();
 
@@ -220,26 +218,15 @@ export function InquiryList(): React.ReactElement {
     },
   });
 
-  return (
-    <ul>
-      {data?.map((inquiry) => (
-        <li key={inquiry.id}>{inquiry.name}</li>
-      ))}
-    </ul>
-  );
+  return { inquiries: data, submit };
 }
 ```
 
-Three properties of this code are load-bearing, and all three are covered in full by
-[Frontend State](../development/frontend-state.md):
-
-- **`data` is the response body.** Operations are generated with `responseStyle: "data"` and
-  `throwOnError: true`, so there is no `{ data, error }` envelope to unwrap and every failure
-  arrives as a thrown `ApiFailure` from `@bc-solutions-coder/api-errors`.
-- **Keys are flat and generated.** A key is `[{ _id, baseUrl, tags, ...args }]` — a single
-  object, with no prefix that sweeps a subtree. Never write a `queryKey` literal.
-- **Invalidation lives at the call site.** Sweep with `queriesForOperation(key)` for one
-  operation, or `queriesWithTag("Inquiries")` for everything one backend controller serves.
+The hook returns the response body and a mutation. Submit through
+`submit.mutate({ body })`. API failures arrive as `ApiFailure`.
+Generated query keys are flat. Use `queriesForOperation(key)` for one
+operation or `queriesWithTag("Inquiries")` for a controller. See
+[Frontend State](../development/frontend-state.md).
 
 Adding an endpoint is a backend change plus a regen — see
 [TypeScript SDK → Generated OpenAPI client](typescript-sdk.md#calling-module-endpoints-the-tanstack-query-layer).
@@ -255,23 +242,11 @@ in real headless Chromium, never jsdom — see [Testing](../development/testing.
 
 ## 6. The patterns that are gone
 
-The collapse of the hand-written SDK surface deleted these outright — no deprecation window,
-no re-export stub. Root `.oxlintrc.json` carries `no-restricted-imports` entries so each one
-fails `pnpm lint` with a message naming its replacement, rather than resurfacing in a fork:
-
-| Don't                                                                                  | Do instead                                                                         |
-| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `configureBffClient()`, `configureWallowClient()`, importing `client`                  | `createWallowSdk({ baseUrl })` per request; pass `{ client: sdk.client }`          |
-| `configureSsrClient()`, `setSsrRequestContextResolver()`, `wireSsrCookieInterceptor()` | `createWallowSdk({ baseUrl, cookieHeader, internalOrigin })` in request middleware |
-| `createAuthClient()`, `createMfaClient()`, `unwrap()`                                  | The generated operations; failures already arrive as `ApiFailure`                  |
-| `queryKeys`, `organizationsQueries`, `mfaQueries`, and the other slices                | The generated `{op}Options()` / `{op}Mutation()` / `{op}QueryKey()`                |
-| `registerQueryBootstrap()`, `ensureQueryBootstrapped()`                                | Nothing — pass `{ client }` explicitly; there is no module state to bootstrap      |
-| A `src/lib/wallow-sdk.ts` facade singleton                                             | `useRouteContext({ from: "__root__" }).sdk`                                        |
-| Deep-importing `@bc-solutions-coder/sdk/dist/**` or `/src/**`                          | The published entries: `.`, `/server`, `/server/passthrough`, `/query`             |
-
-The last row is the one worth internalising even in a greenfield fork: `dist/` and `src/`
-layouts are internals, not contract, and an import that reaches past the exports map breaks on
-an SDK release that reorganises them.
+Use the SDK’s [published entry points](typescript-sdk.md#overview) and
+the workspace package exports. Keep request-specific state out of module
+singletons. Pass `sdk.client` explicitly to generated operations, query
+options and mutations. Check the repository’s `.oxlintrc.json` for
+the imports lint actually restricts.
 
 ## See also
 

@@ -25,7 +25,6 @@ public class ModuleRegistryTests
         ["FeatureManagement:Modules.Branding"] = "true",
         ["FeatureManagement:Modules.Notifications"] = "true",
         ["FeatureManagement:Modules.Storage"] = "true",
-        ["FeatureManagement:Modules.ApiKeys"] = "true",
         ["FeatureManagement:Modules.Inquiries"] = "true",
         ["ConnectionStrings:DefaultConnection"] = "Host=localhost;Database=test",
     };
@@ -50,7 +49,7 @@ public class ModuleRegistryTests
     }
 
     [Fact]
-    public void Registry_ShouldContain_ExactlySixModules_OnePerModuleType()
+    public void Registry_ContainsEachShippedModuleExactlyOnce()
     {
         IReadOnlyList<string> registeredTypeNames =
             [.. WallowModuleRegistry.All.Select(module => module.GetType().Name)];
@@ -61,10 +60,9 @@ public class ModuleRegistryTests
                 "BrandingModule",
                 "NotificationsModule",
                 "StorageModule",
-                "ApiKeysModule",
                 "InquiriesModule",
             ],
-            "the registry is the platform's one list of modules, so it must name all six exactly once");
+            "the registry is the platform's one list of modules, so it must name each shipped module exactly once");
     }
 
     [Fact]

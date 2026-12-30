@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Wallow.ApiKeys.Api.Controllers;
+using Wallow.Notifications.Api.Controllers;
 using Wallow.Shared.Infrastructure.Modules;
 using Wallow.Storage.Api.Controllers;
 
@@ -14,7 +14,7 @@ namespace Wallow.Api.Tests;
 /// </summary>
 public sealed class WallowModulesApplicationPartsTests
 {
-    private static readonly Assembly _apiKeysApiAssembly = typeof(ApiKeysController).Assembly;
+    private static readonly Assembly _notificationsApiAssembly = typeof(NotificationsController).Assembly;
     private static readonly Assembly _storageApiAssembly = typeof(StorageController).Assembly;
     private static readonly Assembly _hostAssembly = typeof(WallowModules).Assembly;
 
@@ -22,20 +22,20 @@ public sealed class WallowModulesApplicationPartsTests
     public void RemoveDisabledModuleApiParts_RemovesTheApiAssemblyPartOfADisabledModule()
     {
         ApplicationPartManager manager = CreateManagerWithParts(
-            _apiKeysApiAssembly, _storageApiAssembly);
+            _notificationsApiAssembly, _storageApiAssembly);
 
         WallowModules.RemoveDisabledModuleApiParts(manager, [new StubModule("Storage")]);
 
         AssembliesOf(manager).Should().NotContain(
-            _apiKeysApiAssembly,
-            "ApiKeys is not in the enabled set, so its controllers must not reach the route table at all");
+            _notificationsApiAssembly,
+            "Notifications is not in the enabled set, so its controllers must not reach the route table at all");
     }
 
     [Fact]
     public void RemoveDisabledModuleApiParts_KeepsTheApiAssemblyPartOfAnEnabledModule()
     {
         ApplicationPartManager manager = CreateManagerWithParts(
-            _apiKeysApiAssembly, _storageApiAssembly);
+            _notificationsApiAssembly, _storageApiAssembly);
 
         WallowModules.RemoveDisabledModuleApiParts(manager, [new StubModule("Storage")]);
 
@@ -61,7 +61,7 @@ public sealed class WallowModulesApplicationPartsTests
     public void RemoveDisabledModuleApiParts_RemovesEveryOptionalModulePartWhenNothingIsEnabled()
     {
         ApplicationPartManager manager = CreateManagerWithParts(
-            _apiKeysApiAssembly, _storageApiAssembly);
+            _notificationsApiAssembly, _storageApiAssembly);
 
         WallowModules.RemoveDisabledModuleApiParts(manager, []);
 

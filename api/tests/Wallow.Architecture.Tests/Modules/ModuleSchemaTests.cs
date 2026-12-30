@@ -320,7 +320,6 @@ public sealed class ModuleSchemaHostsFixture : IDisposable
         ["FeatureManagement:Modules.Branding"] = "true",
         ["FeatureManagement:Modules.Notifications"] = "true",
         ["FeatureManagement:Modules.Storage"] = "true",
-        ["FeatureManagement:Modules.ApiKeys"] = "true",
         ["FeatureManagement:Modules.Inquiries"] = "true",
         ["ConnectionStrings:DefaultConnection"] = UnreachableConnectionString,
     };

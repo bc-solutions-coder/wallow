@@ -11,6 +11,11 @@
 - Commit implementation plans under `docs/plans/<YYYY-MM-DD>/<HHmm>-<name>.md`.
   Start with `**status: active**`. Mark completed or superseded plans in place.
   Record issue-specific findings in the issue.
+- Run `python3 scripts/ci/docs_check.py` with PyYAML installed to compare the
+  sidebar, workflow references, framework, issue forms, workspace commands and
+  repository links with the current tree. After building, run
+  `python3 scripts/ci/docs_check.py --site` to check local links and fragments
+  on rendered guide pages. Generated API pages have separate navigation.
 - From the root, restore workspace dependencies, run `dotnet restore api/Wallow.slnx`
   and `dotnet tool restore`, then `./scripts/docs-serve.sh --build-only`.
   With Playwright Chromium installed, run

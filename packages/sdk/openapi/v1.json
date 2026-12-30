@@ -12,10 +12,10 @@
     "/v1/identity/auth/keys": {
       "post": {
         "tags": [
-          "ApiKeys"
+          "Identity"
         ],
         "summary": "Create an API key for the current user.",
-        "description": "Requires ApiKeyManage and an organization tenant. Requested scopes must be recognized and covered by the\ncaller's permissions; service accounts must also stay within their permitted scopes. Creation is subject\nto the configured per-user key limit. The response returns the full key once; retain it securely because\nsubsequent reads return metadata only.",
+        "description": "Requires a user ID, ApiKeyManage and an organization tenant. Requested scopes must be\nrecognized and covered by the caller's permissions. The per-user limit counts active keys\nacross organizations. Store the secret securely. Subsequent reads return metadata only.",
         "operationId": "ApiKeysCreateApiKey",
         "requestBody": {
           "content": {
@@ -132,7 +132,7 @@
       },
       "get": {
         "tags": [
-          "ApiKeys"
+          "Identity"
         ],
         "summary": "List the current user's unrevoked API keys.",
         "description": "Requires ApiKeyManage. Returns keys owned by the current user in the current tenant, newest first,\nincluding expired keys that have not been revoked. The response contains metadata only and never returns\nplaintext keys.",
@@ -233,7 +233,7 @@
     "/v1/identity/auth/keys/{keyId}": {
       "delete": {
         "tags": [
-          "ApiKeys"
+          "Identity"
         ],
         "summary": "Revoke an API key.",
         "description": "Requires ApiKeyManage and ownership of the key in the current tenant. Revocation permanently prevents\nauthentication with the key; repeating a successful revocation returns no content. Returns 404 for an\ninvalid or unknown key ID or a key owned by another user.",
@@ -16638,7 +16638,7 @@
           "The API key does not exist or does not belong to you.",
           "You must belong to an organization to create API keys.",
           "A requested scope exceeds your current permissions.",
-          "Service account ID cannot be empty",
+          "API key owner ID cannot be empty",
           "The client id is not recognised.",
           "The sign-in did not include an email address.",
           "Confirm your email address before signing in.",

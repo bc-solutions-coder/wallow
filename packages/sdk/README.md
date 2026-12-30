@@ -113,7 +113,9 @@ pnpm --filter @bc-solutions-coder/sdk test
 
 Generation uses `openapi/v1.json`. To refresh it from a running development API,
 set `WALLOW_OPENAPI_URL` when running `tsx scripts/generate.ts` in this package.
-Commit the snapshot and generated files together; do not hand-edit them.
+Run `pnpm --filter @bc-solutions-coder/api-errors generate` from the repository
+root after refreshing the snapshot. Review and commit the snapshot and both
+generated trees together. See [contract generation](../../docs/integrations/typescript-sdk.md#keeping-the-sdk-in-step-with-the-api).
 
 The build emits JavaScript and declarations for all six entrypoints, then repairs
 missing TanStack symbol imports in query declarations. `pnpm check` verifies

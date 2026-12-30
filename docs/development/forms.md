@@ -19,41 +19,14 @@ else in this workspace: through `@bc-solutions-coder/query`, never `@tanstack/re
 directly — including in the samples below, and including inside `packages/forms` itself. See
 [Frontend State](frontend-state.md#the-query-facade).
 
-## Why it exists
+## Choosing the submission path
 
-Before it, each of the five forms in the two apps hand-rolled the same things and disagreed about
-half of them: the `preventDefault` + `stopPropagation` + `void form.handleSubmit()` trio, a
-per-field validator function, the `disabled={pending}` / `{pending ? "Sending..." : "Send"}` pair on
-every submit button, hand-written `data-testid` strings on every control **and** its message, and
-two different ways of showing a failure — some forms put per-field messages in an `ErrorBanner` that
-named no field, others put them under the input. The package replaces all of it with one shell, one
-hook and one catalog, and the testids it derives are byte-identical to the ones the Playwright
-suites already select.
-
-## What is on the layer
-
-Every form in both apps. Eleven screens were migrated onto it, largest first, one commit each:
-
-| Screen                           | App         | Notable                                                                          |
-| -------------------------------- | ----------- | -------------------------------------------------------------------------------- |
-| `register/RegisterForm`          | wallow-auth | Passwordless toggle hides the password block; the schema stays valid either way. |
-| `mfa-enroll/MfaEnrollForm`       | wallow-auth | Only the CONFIRM is a form; the start is a hook.                                 |
-| `mfa-challenge/MfaChallengeForm` | wallow-auth | Two testids for one field, branching on "use a backup code".                     |
-| `invitation/InvitationScreen`    | wallow-auth | —                                                                                |
-| `login/LoginScreen`              | wallow-auth | The shell; three sibling forms below it.                                         |
-| `accept-terms/AcceptTermsScreen` | wallow-auth | —                                                                                |
-| `mfa/MfaSettingsSection`         | wallow-web  | Its query wiring came out first, as `useMfaSettings`.                            |
-| `login/OtpLoginForm`             | wallow-auth | Two `<form>` elements in one component — request, then verify.                   |
-| `login/MagicLinkLoginForm`       | wallow-auth | Keeps its `useEffect`; it was already correct.                                   |
-| `mfa/MfaEnrollFlow`              | wallow-web  | —                                                                                |
-| `login/PasswordLoginForm`        | wallow-auth | Three local field wrappers collapsed to `TextField` / `CheckboxField`.           |
-
-The four wallow-auth login/MFA screens share a house pattern worth recognising before you copy one:
-a **rule-free** zod schema plus the plain-`onSubmit` escape hatch, because their endpoints answer
-with a bare `{ succeeded, error }` body rather than problem details, and because their blank-input
-guards report into a banner the surrounding SHELL owns — which a zod rule could not do, since it
-would abort `handleSubmit` before the callback ran. A form talking to an RFC 7807 endpoint should
-use `mutation` and put its rules in the schema, like `CreateInquiryForm`.
+Use the generated SDK mutation for an ordinary API write. Use a callback for
+a workflow that needs additional steps, such as a login method or password
+recovery. The [form hook](https://github.com/bc-solutions-coder/wallow/blob/main/packages/forms/src/form/use-app-form.ts)
+runs both through TanStack Query. A rejection reaches the same field and banner
+error handling. If the callback catches a failure and returns normally, the
+mutation resolves successfully.
 
 ## The surface
 
@@ -264,22 +237,13 @@ form uses `splitFieldErrors` and passes its `unmatched` result to the hook along
 
 ## The two escape hatches
 
-**A control the catalog does not have** stays on `form.AppField`'s render prop, which hands over the
-raw TanStack field object — it is still a real form field, just not a catalog one.
-`RegisterAppForm`'s scope multi-select does this:
+**A custom control** can use the field supplied by `form.AppField`. See the
+[registration wizard](https://github.com/bc-solutions-coder/wallow/blob/main/apps/wallow-web/src/features/organizations/components/RegisterClient.tsx)
+for an example that keeps scopes in form state while rendering a custom picker.
 
-```tsx
-<form.AppField name="scopes">
-  {(field) => <ScopeToggles value={field.state.value} onChange={field.handleChange} />}
-</form.AppField>
-```
-
-A child that is wired to no field at all (`RegisterAppForm`'s branding subsection) is simply a plain
-child of the shell.
-
-**A form that owns its own submit semantics** omits `mutation` and passes `onSubmit`. It still gets
-`pending`, the shell, and the fields; it just does not get the mutation-driven error split.
-`ForgotPasswordForm` uses this to swallow every failure for anti-enumeration:
+**A custom submit callback** can catch a failure when showing a different
+result would reveal private information. For example, `ForgotPasswordForm`
+presents the same response whether or not an account exists.
 
 ```tsx
 const form = useAppForm({
@@ -297,14 +261,12 @@ const form = useAppForm({
 });
 ```
 
-`ResetPasswordForm` is the same hatch one step further: its endpoint answers failures with a bare
-JSON object rather than problem details, so it keeps the banner text in its own `useState` and hands
-it to the shell as an explicit `serverError` prop, which `AppForm` prefers over
-`form.wallow.serverError`. `<FormError />` still derives the testid from the prefix.
-
-Note the hatch's one trap: an early `return` out of the `onSubmit` callback still **resolves** the
-internal mutation and therefore fires `onSuccess`. A form whose guards can bail early should do its
-navigation at the end of the callback rather than in `onSuccess`.
+[ResetPasswordForm](https://github.com/bc-solutions-coder/wallow/blob/main/apps/wallow-auth/src/features/reset-password/components/ResetPasswordForm.tsx)
+checks the recovery link and confirmation, catches a failed reset and uses
+`useFailureMessage` to resolve the problem. It supplies the guard message or
+resolved failure through `AppForm`'s `serverError` prop. Navigation happens at
+the end of the successful callback. An early return from a guard would also
+trigger an `onSuccess` handler.
 
 ## Gotchas
 
