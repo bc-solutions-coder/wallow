@@ -96,8 +96,8 @@ Notifications and API · After R2, I0 · review P1 and P3
 
 Notifications · After R2, I0 · review P2
 
-- [ ] **A2.1** Exercise a linked submitter through the actual comment handler, preference store and a fake mail provider. Test global mute, type mute, another tenant’s preference, enabled mail, disabled module and internal content.
-- [ ] **A2.2** Pass the linked user ID and the same notification type key that settings persist. Muted cases must produce zero provider calls and no pending email. The allowed case produces one send in a normal attempt. Test guests separately. Never infer an account from its email address.
+- [x] **A2.1** Exercise a linked submitter through the actual comment handler, preference store and a fake mail provider. Test global mute, type mute, another tenant’s preference, enabled mail, disabled module and internal content.
+- [x] **A2.2** Pass the linked user ID and the same notification type key that settings persist. Muted cases must produce zero provider calls and no pending email. The allowed case produces one send in a normal attempt. Test guests separately. Never infer an account from its email address.
 
 ### A3 · Prove transition consistency under contention
 
@@ -306,6 +306,11 @@ Maintainers · After V1 · finish
 
 - **R2.2, A1.1–3** · The authenticated Valkey run reproduced an overlapping heartbeat wait on the first payload, then a public comment arriving on B/U from A/U. Keep one pending timer and channel read, and select both tenant and user for the comment and the stored preview. The stream regression checks A/U, B/U, A/V, disconnect, unsubscribe and reconnect. A mismatched producer is rejected. Two real key tests passed at 62641567, including a forbidden scope and revocation.
 - A reader who is also the submitter retains the same internal HTTP and stream access as other authorized readers. Reader status alone cannot post. An ordinary submitter receives no internal content. No internal email or in-app preview. Nine delivery integration cases passed across A1 and A2, including the negative controls. See `InquiryHttpTests.Realtime.cs` and `InquiryHttpTests.Email.cs` in the API integration project. Keep e8982ac6 as the baseline, but disable affected delivery before any rollback to the known leak. Next verify stored mail preferences.
+
+### Stored email preferences at 0d3a686d
+
+- **A2.1–2** · Both the global and InquiryComment mutes initially called the fake provider once. On PostgreSQL with the linked ID and exact setting key they produced no pending mail and no provider call. Enabled delivery and another tenant's mute each allowed one normal send. Guest handling stays independent of any account with the same address. Disabled Notifications and internal comments send nothing.
+- The combined A1 and A2 runs passed 652 Notifications tests and 68 focused API tests, including handler compilation. The old reader also retrieved the committed inquiry and original session, and deserialized all three delayed jobs on restart. No claims, templates, schema or public event shapes changed. Preserve realtime isolation at 797e5ffe and pause mail if reverting this fix. Next verify contention.
 
 ## Pattern for a single operation
 
