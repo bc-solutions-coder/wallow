@@ -46,6 +46,16 @@ internal static class FeatureTestCoverage
                 ("Modules/Storage/Wallow.Storage.Tests/Api/Controllers/StorageSettingsControllerTests.cs", "UpsertTenantSetting_WithCodeDefinedKey_ReturnsNoContent"),
             ["StorageSettingsController.UpsertUserSetting"] =
                 ("Modules/Storage/Wallow.Storage.Tests/Api/Controllers/StorageSettingsControllerTests.cs", "UpsertUserSetting_WithCodeDefinedKey_ReturnsNoContent"),
+            ["OrganizationsController.Archive"] =
+                ("Modules/Identity/Wallow.Identity.IntegrationTests/Organizations/OrganizationArchiveRevocationTests.cs", "Archive_RevokesBoundClientAndMemberTokens_AndReactivateRestoresAccess"),
+            ["OrganizationsController.Delete"] =
+                ("Modules/Identity/Wallow.Identity.IntegrationTests/Organizations/OrganizationDeletionTests.cs", "Delete_EndsEveryCredential_RemovesEveryRow_AndLeavesMembersTheirAccounts"),
+            ["OrganizationsController.LiftPlatformSuspension"] =
+                ("Modules/Identity/Wallow.Identity.IntegrationTests/Organizations/OrganizationPlatformSuspensionTests.cs", "PlatformSuspension_KillsEveryTokenAndFreezesTheOrganization_UntilLifted"),
+            ["OrganizationsController.PlacePlatformSuspension"] =
+                ("Modules/Identity/Wallow.Identity.IntegrationTests/Organizations/OrganizationPlatformSuspensionTests.cs", "PlatformSuspension_RequiresAGlobalAdmin_AReason_AndRefusesARepeat"),
+            ["OrganizationsController.Reactivate"] =
+                ("Modules/Identity/Wallow.Identity.IntegrationTests/Organizations/OrganizationArchiveRevocationTests.cs", "Reactivate_RestoresOnlyClientsTheOrganizationDidNotSuspendItself"),
         };
 
     public static bool HasTest(string module, string feature, string action)
