@@ -45,6 +45,14 @@ flushes delivery. The three command handlers opt out of automatic transaction mi
 a second commit. Each mapper preserves the fact's event ID and occurrence time. The tenant travels
 in the Wolverine header and the comment fact also contains the tenant of its verified parent.
 
+If the commit acknowledgement times out, EF checks PostgreSQL’s transaction ID with
+`pg_xact_status` before deciding whether to retry. A confirmed commit proceeds to dispatch.
+After a rollback, the writer clears Wolverine’s buffered copies before retrying. An unknown
+outcome stops automatic replay because another attempt could insert a second row. Status
+changes read the transaction ID with the row lock. Submissions and comments use one extra
+scalar query per attempt. If the final dispatch fails, Wolverine can recover the durable
+envelopes without replaying the command. A second HTTP request is still a new command.
+
 [Contracts/Events](Wallow.Inquiries.Contracts/Events) owns the three public records. They keep
 the v1 namespace `Wallow.Shared.Contracts.Inquiries.Events`. When Notifications is enabled,
 submission has three handlers, status changes have two and comments have three. These counts

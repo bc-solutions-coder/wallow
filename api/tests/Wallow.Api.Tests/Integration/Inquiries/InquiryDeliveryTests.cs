@@ -8,6 +8,7 @@ using Wallow.Shared.Contracts.Inquiries.Events;
 using Wallow.Tests.Common.Factories;
 using Wolverine;
 using Wolverine.EntityFrameworkCore;
+using Wolverine.ErrorHandling;
 using Wolverine.Runtime;
 
 namespace Wallow.Api.Tests.Integration.Inquiries;
@@ -38,7 +39,8 @@ public sealed class InquiryDeliveryTests(WallowApiFactory factory)
             Func<Task> submit = async () => await SubmitInquiryHandler.HandleAsync(
                 new("Recovery", email, "555-0100", null, null, "Web", "Flexible", "June", "Test"),
                 db, interrupted, new ConfigurationBuilder().Build(), TimeProvider.System, ct);
-            await submit.Should().ThrowAsync<IOException>().WithMessage("Dispatch interrupted");
+            IOException failure = (await submit.Should().ThrowAsync<IOException>().WithMessage("Dispatch interrupted")).Which;
+            failure.Should().BeAssignableTo<ITerminalFailure>("Wolverine must recover the envelopes without rerunning the command");
         }
 
         using IServiceScope reader = factory.Services.CreateScope();

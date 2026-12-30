@@ -193,15 +193,105 @@ public sealed partial class InquiryHttpTests(WallowApiFactory factory)
     }
 
     [Fact]
-    public async Task HttpWritesPublishTheCommittedFactsInTheRequestTenant()
+    public Task HttpWritesPublishTheCommittedFactsInTheRequestTenant() => VerifyHttpWritesAsync(factory);
+
+    [Theory]
+    [InlineData(1, true)]  // Submit
+    [InlineData(2, true)]  // Status
+    [InlineData(3, true)]  // Comment
+    [InlineData(2, false)] // Status rolled back before commit
+    public async Task CommitTimeoutDoesNotDuplicateOrRejectSuccessfulWrites(int target, bool committed)
+    {
+        CommitTimeout fault = new(target, committed);
+        await using WebApplicationFactory<Program> host = factory.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services => services.ConfigureDbContext<InquiriesDbContext>(
+                options => options.AddInterceptors(fault), ServiceLifetime.Singleton)));
+
+        await VerifyHttpWritesAsync(host);
+        fault.Attempts.Should().Be(committed ? 3 : 4);
+    }
+
+    [Fact]
+    public async Task LostStatusAcknowledgementRecoversWithoutNotificationEnvelopes()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        CommitTimeout fault = new(2, committed: true);
+        await using WebApplicationFactory<Program> host = factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("FeatureManagement:Modules.Notifications", "false");
+            builder.ConfigureTestServices(services => services.ConfigureDbContext<InquiriesDbContext>(
+                options => options.AddInterceptors(fault), ServiceLifetime.Singleton));
+        });
+        Guid user = Guid.NewGuid();
+        using HttpClient client = Client(Guid.NewGuid(), user, "admin", host);
+        Guid id = await SubmitAsync(client, user, ct);
+        string path = $"{Root}/{id}/status";
+        UpdateInquiryStatusRequest change = new("Reviewed");
+
+        (await client.PatchAsJsonAsync(path, change, ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await client.PatchAsJsonAsync(path, change, ct)).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        fault.Attempts.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task UnavailableCommitProofDoesNotTriggerAnotherSubmission()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        CommitTimeout fault = new(1, committed: true);
+        await using WebApplicationFactory<Program> host = factory.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services => services.ConfigureDbContext<InquiriesDbContext>(
+                options => options.AddInterceptors(fault, new UnavailableCommitProof()), ServiceLifetime.Singleton)));
+        Guid user = Guid.NewGuid();
+        using HttpClient client = Client(Guid.NewGuid(), user, "user", host);
+        SubmitInquiryRequest body = new("Test", "test@example.com", "555-0100", null, "Web", "Flexible", "April", "Test request");
+
+        using HttpResponseMessage response = await client.PostAsJsonAsync(Root, body, ct);
+        response.IsSuccessStatusCode.Should().BeFalse();
+        (await client.GetFromJsonAsync<InquiryResponse[]>(Root + "/submitted", ct)).Should().ContainSingle();
+        fault.Attempts.Should().Be(1);
+    }
+
+    private sealed class UnavailableCommitProof : DbCommandInterceptor
+    {
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result,
+            CancellationToken cancellationToken = default) =>
+            command.CommandText.Contains("pg_xact_status(", StringComparison.Ordinal)
+                ? throw new InvalidOperationException("Commit verification unavailable")
+                : new(result);
+    }
+
+    private sealed class CommitTimeout(int target, bool committed) : DbTransactionInterceptor
+    {
+        public int Attempts { get; private set; }
+
+        public override ValueTask<InterceptionResult> TransactionCommittingAsync(
+            DbTransaction transaction, TransactionEventData eventData, InterceptionResult result,
+            CancellationToken cancellationToken = default)
+        {
+            // Ignore the host's schema migration transactions.
+            if (eventData.Context?.ChangeTracker.HasChanges() == true && ++Attempts == target && !committed)
+            {
+                throw new TimeoutException("Commit interrupted");
+            }
+
+            return new(result);
+        }
+
+        public override Task TransactionCommittedAsync(
+            DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken = default) =>
+            Attempts == target && committed ? throw new TimeoutException("Commit acknowledgement lost") : Task.CompletedTask;
+    }
+
+    private async Task VerifyHttpWritesAsync(WebApplicationFactory<Program> host)
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
         Guid tenant = Guid.NewGuid();
         Guid owner = Guid.NewGuid();
-        using HttpClient client = Client(tenant, owner, "user");
-        using HttpClient staff = Client(tenant, Guid.NewGuid(), "admin");
+        using HttpClient client = Client(tenant, owner, "user", host);
+        using HttpClient staff = Client(tenant, Guid.NewGuid(), "admin", host);
         Guid id = default;
-        ITrackedSession session = await factory.Services.TrackActivity()
+        ITrackedSession session = await host.Services.TrackActivity()
             .Timeout(TimeSpan.FromSeconds(60))
             .ExecuteAndWaitAsync(async Task (IMessageContext _) =>
             {
@@ -213,6 +303,10 @@ public sealed partial class InquiryHttpTests(WallowApiFactory factory)
                     $"{Root}/{id}/comments", new AddInquiryCommentRequest("Response", false), ct);
                 reply.EnsureSuccessStatusCode();
             });
+
+        (await client.GetFromJsonAsync<InquiryResponse[]>(Root + "/submitted", ct)).Should().HaveCount(1)
+            .And.ContainSingle(row => row.Id == id);
+        (await client.GetFromJsonAsync<InquiryCommentResponse[]>($"{Root}/{id}/comments", ct)).Should().ContainSingle();
 
         // A shared host can finish durable work from another HTTP test while this session is active.
         // Verify all eight envelopes for this inquiry, including their tenant headers.
@@ -235,7 +329,7 @@ public sealed partial class InquiryHttpTests(WallowApiFactory factory)
                 $"{delivery.Envelope.Destination} must restore the tenant that committed inquiry {id}");
         }
 
-        using IServiceScope scope = factory.Services.CreateScope();
+        using IServiceScope scope = host.Services.CreateScope();
         NotificationsDbContext notifications = scope.ServiceProvider.GetRequiredService<NotificationsDbContext>();
         Guid[] storedTenants = await notifications.Notifications.IgnoreQueryFilters()
             .Where(row => row.UserId == owner)

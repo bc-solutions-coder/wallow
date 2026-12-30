@@ -36,32 +36,38 @@ public static class UpdateInquiryStatusHandler
         InquiryStatus originalStatus = inquiry.Status;
         inquiry.TransitionTo(command.NewStatus, timeProvider);
         await InquiryEventWriter.CommitAsync(
-            db, outbox, inquiry, InquiryStatusChangedMapper.Map(inquiry), cancellationToken, beforeSave: VerifyStatusAsync);
+            db, outbox, inquiry, InquiryStatusChangedMapper.Map(inquiry), cancellationToken, lockAndGetTransactionId: VerifyStatusAsync);
 
         return Result.Success(inquiry.ToDto());
 
-        async Task VerifyStatusAsync(CancellationToken ct)
+        async Task<string?> VerifyStatusAsync(CancellationToken ct)
         {
             // Each retry must see the committed status and hold its row lock through the outbox commit.
-            InquiryStatus? current = await db.Inquiries
-                .FromSql($"""
-                    SELECT * FROM inquiries.inquiries
+            LockedInquiry? current = db.Database.IsNpgsql()
+                ? await db.Database.SqlQuery<LockedInquiry>($"""
+                    SELECT status AS "Status", pg_current_xact_id()::text AS "TransactionId"
+                    FROM inquiries.inquiries
                     WHERE tenant_id = {db.CurrentTenantId.Value} AND id = {inquiryId.Value}
                     FOR UPDATE
-                    """)
-                .AsNoTracking()
-                .Select(row => (InquiryStatus?)row.Status)
-                .SingleOrDefaultAsync(ct);
+                    """).SingleOrDefaultAsync(ct)
+                : await db.Inquiries.AsNoTracking()
+                    .Where(row => row.Id == inquiryId)
+                    .Select(row => new LockedInquiry(row.Status, null))
+                    .SingleOrDefaultAsync(ct);
 
             if (current is null)
             {
                 throw new EntityNotFoundException(InquiriesErrors.InquiryNotFound, inquiryId.Value);
             }
 
-            if (current.Value != originalStatus)
+            if (current.Status != originalStatus)
             {
-                throw new InvalidInquiryStatusTransitionException(current.Value.ToString(), command.NewStatus.ToString());
+                throw new InvalidInquiryStatusTransitionException(current.Status.ToString(), command.NewStatus.ToString());
             }
+
+            return current.TransactionId;
         }
     }
+
+    private sealed record LockedInquiry(InquiryStatus Status, string? TransactionId);
 }
