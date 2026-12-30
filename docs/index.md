@@ -15,7 +15,7 @@ Each section below is a curated starting point, not a full index — use the sid
 
 - [Module Creation](architecture/module-creation.md) — adding new modules
 - [Messaging](architecture/messaging.md) — Wolverine event patterns
-- [Architecture Assessment](architecture/assessment.md) — a point-in-time review of the shipped architecture
+- [Identity architecture](adr/0001-identity-behind-the-oidc-seam.md) — why Identity stays in process
 
 ## Development
 

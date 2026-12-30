@@ -9,7 +9,7 @@ OpenID Provider: `/connect/authorize`, `/connect/token`, `/connect/userinfo`,
 `/connect/logout`, discovery, and JWKS, with mandatory PKCE and a consent flow. External,
 cross-domain clients are served the same way internal apps are — via the standard OIDC
 redirect flow, with each relying party running its own confidential-client BFF (see
-`docs/plans/2026-08-29/1254-external-idp-research.md` for the full spec-cited analysis).
+[the original research](https://github.com/bc-solutions-coder/wallow/blob/6e1d5f164494ad9e87b083320f109a30459c9621/docs/plans/2026-08-29/1254-external-idp-research.md)).
 
 The question arose whether to extract Identity into a separate application now, "for a
 scalable future," so the platform would merely receive and verify tokens issued elsewhere.
