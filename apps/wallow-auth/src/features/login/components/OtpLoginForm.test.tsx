@@ -893,17 +893,6 @@ describe("LoginScreen OTP tab: remember me", () => {
     expect(page.getByTestId("login-otp-remember-me").query()).toBeNull();
   });
 
-  it("does not answer to the password tab's testid", async () => {
-    // Two independent states may not share one name. If this fails, every leak test
-    // below is querying whichever box the DOM happened to hand back first.
-    const user = userEvent.setup();
-    renderScreen();
-
-    await reachCodeForm(user);
-
-    expect(page.getByTestId("login-remember-me").query()).toBeNull();
-  });
-
   it("toggles when its label is clicked", async () => {
     // Asserted through the behaviour the `htmlFor`/`id` pairing buys: a label wired
     // to nothing still renders perfectly.

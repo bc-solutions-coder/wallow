@@ -43,34 +43,28 @@ public sealed class ApiScopeSeederTests : IDisposable
     }
 
     [Fact]
-    public async Task SeedAsync_WhenScopesAlreadyExist_DoesNotDuplicate()
+    public async Task SeedAsync_WhenAllScopesExist_PreservesScopeIdsAndMetadata()
     {
-        ILogger<ApiScopeSeeder> logger = Substitute.For<ILogger<ApiScopeSeeder>>();
-        ApiScopeSeeder seeder = new(logger);
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        ApiScopeSeeder seeder = new(Substitute.For<ILogger<ApiScopeSeeder>>());
+        ApiScope restrictedScope = ApiScope.Create("users.read", "Restricted users", "Identity", platformOnly: true);
+        _dbContext.ApiScopes.Add(restrictedScope);
+        await _dbContext.SaveChangesAsync(ct);
+        _dbContext.ChangeTracker.Clear();
+        await seeder.SeedAsync(_dbContext, ct);
 
+        IQueryable<ApiScope> catalog = _dbContext.ApiScopes.IgnoreQueryFilters().AsNoTracking();
+        List<ApiScope> before = await catalog.ToListAsync(ct);
 
-        await seeder.SeedAsync(_dbContext, TestContext.Current.CancellationToken);
-        int firstCount = await _dbContext.ApiScopes.IgnoreQueryFilters().CountAsync(cancellationToken: TestContext.Current.CancellationToken);
+        // Exercise the optional cancellation token by omitting it on the second run.
+        Func<Task> reseed = () => seeder.SeedAsync(_dbContext);
+        await reseed.Should().NotThrowAsync();
 
-        await seeder.SeedAsync(_dbContext, TestContext.Current.CancellationToken);
-        int secondCount = await _dbContext.ApiScopes.IgnoreQueryFilters().CountAsync(cancellationToken: TestContext.Current.CancellationToken);
-
-        secondCount.Should().Be(firstCount);
-    }
-
-    [Fact]
-    public async Task SeedAsync_WhenAllScopesExist_LogsAndReturnsEarly()
-    {
-        ILogger<ApiScopeSeeder> logger = Substitute.For<ILogger<ApiScopeSeeder>>();
-        ApiScopeSeeder seeder = new(logger);
-
-
-        await seeder.SeedAsync(_dbContext, TestContext.Current.CancellationToken);
-
-
-        Func<Task> act = () => seeder.SeedAsync(_dbContext);
-
-        await act.Should().NotThrowAsync();
+        List<ApiScope> after = await catalog.ToListAsync(ct);
+        after.Should().ContainSingle(scope => scope.Code == "users.read")
+            .Which.Should().BeEquivalentTo(restrictedScope, options => options.ComparingByMembers<ApiScope>());
+        // Entity equality compares only IDs. A reset of PlatformOnly or IsDefault must also fail.
+        after.Should().BeEquivalentTo(before, options => options.ComparingByMembers<ApiScope>());
     }
 
     [Fact]

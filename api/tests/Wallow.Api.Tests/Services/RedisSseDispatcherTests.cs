@@ -62,17 +62,51 @@ public class RedisSseDispatcherTests
     }
 
     [Fact]
-    public async Task SendToTenantRoleAsync_WithValidEnvelope_PublishesToTenantChannelWithRole()
+    public async Task SendToTenantRoleAsync_DeliversOnlyToSubscribedRoleInTargetTenant()
     {
-        string role = "Admin";
-        RealtimeEnvelope envelope = RealtimeEnvelope.Create("Identity", "RoleChanged", new { UserId = "u1" });
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        SseConnectionManager connections = new();
+        connections.AddConnection("eligible", "u1", _tenantId, ["Identity"], [], ["Auditor"]);
+        connections.AddConnection("wrong-role", "u2", _tenantId, ["Identity"], [], ["Member"]);
+        connections.AddConnection("wrong-module", "u3", _tenantId, ["Billing"], [], ["Auditor"]);
+        connections.AddConnection("wrong-tenant", "u4", Guid.NewGuid(), ["Identity"], [], ["Auditor"]);
 
-        await _sut.SendToTenantRoleAsync(_tenantId, role, envelope, TestContext.Current.CancellationToken);
+        using SseRedisSubscriber subscriber = new(_redis, connections, NullLogger<SseRedisSubscriber>.Instance);
+        try
+        {
+            Action<RedisChannel, RedisValue> deliver = await SubscribeToTenantMessagesAsync(subscriber, ct);
+            List<(RedisChannel Channel, RedisValue Message)> published = [];
+            _subscriber.PublishAsync(Arg.Any<RedisChannel>(), Arg.Any<RedisValue>(), Arg.Any<CommandFlags>())
+                .Returns(call =>
+                {
+                    published.Add((call.Arg<RedisChannel>(), call.Arg<RedisValue>()));
+                    return 1L;
+                });
 
-        await _subscriber.Received(1).PublishAsync(
-            Arg.Is<RedisChannel>(ch => ch == new RedisChannel($"sse:tenant:{_tenantId}", RedisChannel.PatternMode.Literal)),
-            Arg.Is<RedisValue>(val => JsonContainsRole(val, "Admin")),
-            Arg.Any<CommandFlags>());
+            RealtimeEnvelope envelope = RealtimeEnvelope.Create("Identity", "RoleChanged", new { UserId = "u1" });
+            ISseDispatcher dispatcher = _sut.Should().BeAssignableTo<ISseDispatcher>().Which;
+            await dispatcher.SendToTenantRoleAsync(_tenantId, "Auditor", envelope, ct);
+
+            (RedisChannel channel, RedisValue message) = published.Should().ContainSingle().Which;
+            channel.Should().Be(new RedisChannel($"sse:tenant:{_tenantId}", RedisChannel.PatternMode.Literal));
+            deliver(channel, message);
+
+            connections.GetReader("eligible")!.TryRead(out RealtimeEnvelope? received).Should().BeTrue();
+            received!.RequiredRole.Should().Be("Auditor");
+            received.Module.Should().Be(envelope.Module);
+            received.Type.Should().Be(envelope.Type);
+            connections.GetReader("wrong-role")!.TryRead(out _).Should().BeFalse();
+            connections.GetReader("wrong-module")!.TryRead(out _).Should().BeFalse();
+            connections.GetReader("wrong-tenant")!.TryRead(out _).Should().BeFalse();
+        }
+        finally
+        {
+            await subscriber.StopAsync(ct);
+            connections.RemoveConnection("eligible");
+            connections.RemoveConnection("wrong-role");
+            connections.RemoveConnection("wrong-module");
+            connections.RemoveConnection("wrong-tenant");
+        }
     }
 
     [Fact]
@@ -187,9 +221,16 @@ public class RedisSseDispatcherTests
         return json.Contains(permission, StringComparison.Ordinal);
     }
 
-    private static bool JsonContainsRole(RedisValue value, string role)
+    private async Task<Action<RedisChannel, RedisValue>> SubscribeToTenantMessagesAsync(
+        SseRedisSubscriber subscriber, CancellationToken ct)
     {
-        string json = value.ToString();
-        return json.Contains(role, StringComparison.Ordinal);
+        TaskCompletionSource<Action<RedisChannel, RedisValue>> ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _subscriber.SubscribeAsync(
+            Arg.Is<RedisChannel>(channel => channel.ToString() == "sse:tenant:*"),
+            Arg.Do<Action<RedisChannel, RedisValue>>(callback => ready.TrySetResult(callback)),
+            Arg.Any<CommandFlags>()).Returns(Task.CompletedTask);
+
+        await subscriber.StartAsync(ct);
+        return await ready.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
     }
 }

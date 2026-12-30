@@ -30,6 +30,25 @@ public class ModuleRegistryTests
         ["ConnectionStrings:DefaultConnection"] = "Host=localhost;Database=test",
     };
 
+    public static TheoryData<string> ModuleNames => new(WallowModuleRegistry.All.Select(module => module.Name));
+
+    [Theory]
+    [MemberData(nameof(ModuleNames))]
+    public void AddServices_ReturnsTheOriginalCollectionForChaining(string moduleName)
+    {
+        IWallowModule module = WallowModuleRegistry.All.Single(candidate => candidate.Name == moduleName);
+        ServiceCollection services = new();
+        services.AddSingleton(Substitute.For<IConnectionMultiplexer>());
+        IConfiguration configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(_allModuleFlagsEnabled)
+            .Build();
+        IHostEnvironment environment = new HostingEnvironment { EnvironmentName = Environments.Development };
+
+        IServiceCollection result = module.AddServices(services, configuration, environment);
+
+        result.Should().BeSameAs(services);
+    }
+
     [Fact]
     public void Registry_ShouldContain_ExactlySixModules_OnePerModuleType()
     {
