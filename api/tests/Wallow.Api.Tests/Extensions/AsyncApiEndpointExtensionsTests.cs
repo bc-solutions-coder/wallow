@@ -25,7 +25,7 @@ public class AsyncApiEndpointExtensionsTests
             .ToList();
     }
 
-    private static WebApplication CreateDevAppWithAsyncApi()
+    private static WebApplication CreateDevAppWithAsyncApi(bool notificationsEnabled = true)
     {
         WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -33,8 +33,30 @@ public class AsyncApiEndpointExtensionsTests
         });
         builder.WebHost.UseTestServer();
         WebApplication app = builder.Build();
-        app.MapAsyncApiEndpoints(_handlerAssemblies);
+        app.MapAsyncApiEndpoints(notificationsEnabled ? _handlerAssemblies : []);
         return app;
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task InquiryContractsAreDocumentedWithOnlyEnabledSubscriptions(bool notificationsEnabled)
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        await using WebApplication app = CreateDevAppWithAsyncApi(notificationsEnabled);
+        await app.StartAsync(ct);
+        using HttpClient client = app.GetTestClient();
+        string document = await client.GetStringAsync("/asyncapi/v1.json", ct);
+        string flows = await client.GetStringAsync("/asyncapi/v1/flows", ct);
+
+        foreach (string name in new[] { "InquirySubmitted", "InquiryStatusChanged", "InquiryCommentAdded" })
+        {
+            document.Should().Contain(name + "Event");
+            flows.Should().Contain(name + "Event");
+            document.Contains(name + "SseHandler", StringComparison.Ordinal).Should().Be(notificationsEnabled);
+            flows.Contains($"exchange -->|\"{name}Event\"| Notifications_cons", StringComparison.Ordinal)
+                .Should().Be(notificationsEnabled);
+        }
     }
 
     [Fact]

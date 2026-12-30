@@ -39,7 +39,7 @@ public class ModuleIsolationTests
 
             result.IsSuccessful.Should().BeTrue(
                 $"{sourceModule}.{sourceLayer} should not reference {targetModule}. " +
-                $"Modules must communicate only via Shared.Contracts events. " +
+                $"Use a public contract for cross-module communication. " +
                 $"Failing types: {string.Join(", ", result.FailingTypeNames ?? Array.Empty<string>())}");
         }
     }

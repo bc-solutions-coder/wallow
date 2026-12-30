@@ -1,7 +1,11 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Wallow.Inquiries.Api.Contracts;
 using Wallow.Inquiries.Domain.Errors;
+using Wallow.Notifications.Infrastructure.Persistence;
 using Wallow.Shared.Contracts.Inquiries.Events;
 using Wallow.Tests.Common.Factories;
 using Wolverine;
@@ -117,6 +121,42 @@ public sealed class InquiryHttpTests(WallowApiFactory factory)
         deliveries.Count(record => record.Message is InquiryStatusChangedEvent e && e.InquiryId == id).Should().Be(2);
         deliveries.Count(record => record.Message is InquiryCommentAddedEvent e && e.InquiryId == id &&
             e.TenantId == tenant && e.SubmitterUserId == owner && e.CommentContent == "Response").Should().Be(3);
+
+        deliveries.Where(record => record.Message is InquirySubmittedEvent or InquiryStatusChangedEvent or InquiryCommentAddedEvent)
+            .Should().OnlyContain(record => record.Envelope!.Headers["X-Tenant-Id"] == tenant.ToString());
+
+        using IServiceScope scope = factory.Services.CreateScope();
+        NotificationsDbContext notifications = scope.ServiceProvider.GetRequiredService<NotificationsDbContext>();
+        Guid[] storedTenants = await notifications.Notifications.IgnoreQueryFilters()
+            .Where(row => row.UserId == owner)
+            .Select(row => row.TenantId.Value)
+            .ToArrayAsync(ct);
+        storedTenants.Should().Equal(tenant);
+    }
+
+    [Fact]
+    public async Task DisablingInquiriesRemovesTheController()
+    {
+        using WebApplicationFactory<Program> host = factory.WithWebHostBuilder(builder =>
+            builder.UseSetting("FeatureManagement:Modules.Inquiries", "false"));
+        using HttpClient client = host.CreateClient();
+        client.DefaultRequestHeaders.Add("Authorization", "Bearer test-token");
+        using HttpResponseMessage response = await client.GetAsync(Root, TestContext.Current.CancellationToken);
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task SubmissionStillCommitsWithNotificationsDisabled()
+    {
+        using WebApplicationFactory<Program> host = factory.WithWebHostBuilder(builder =>
+            builder.UseSetting("FeatureManagement:Modules.Notifications", "false"));
+        using HttpClient client = host.CreateClient();
+        Guid user = Guid.NewGuid();
+        client.DefaultRequestHeaders.Add("Authorization", "Bearer test-token");
+        client.DefaultRequestHeaders.Add("X-Test-User-Id", user.ToString());
+        client.DefaultRequestHeaders.Add("X-Test-Roles", "user");
+        Guid id = await SubmitAsync(client, user, TestContext.Current.CancellationToken);
+        id.Should().NotBeEmpty();
     }
 
     private static async Task<Guid> SubmitAsync(HttpClient client, Guid user, CancellationToken ct)

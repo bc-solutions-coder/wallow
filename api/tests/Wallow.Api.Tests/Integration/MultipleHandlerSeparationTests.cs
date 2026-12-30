@@ -124,6 +124,30 @@ public sealed class MultipleHandlerSeparationTests(WallowApiFactory factory)
         AssertHandlersRanIndependently<InquiryStatusChangedEvent>(session, handlerCount: 2);
     }
 
+    [Fact]
+    public async Task ReplayingSubmissionAcrossScopesPersistsOneRowPerRecipient()
+    {
+        Guid first = Guid.NewGuid();
+        Guid second = Guid.NewGuid();
+        InquirySubmittedEvent submission = new()
+        {
+            InquiryId = Guid.NewGuid(),
+            Name = "Replay Probe",
+            Email = "probe@example.com",
+            Phone = "555-0100",
+            ProjectType = "Delivery",
+            Message = "Replay probe",
+            SubmittedAt = DateTime.UtcNow,
+            AdminEmail = "admin@example.com",
+            AdminUserIds = [first, second]
+        };
+
+        await PublishAndWaitAsync(submission);
+        await PublishAndWaitAsync(submission with { });
+        await AssertNotificationCountAsync(first, expected: 1);
+        await AssertNotificationCountAsync(second, expected: 1);
+    }
+
     private Task<ITrackedSession> PublishAndWaitAsync(object message) =>
         factory.Services.TrackActivity()
 

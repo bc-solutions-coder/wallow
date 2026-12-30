@@ -3,6 +3,7 @@ using Npgsql;
 using Wallow.Notifications.Application.Channels.InApp.Interfaces;
 using Wallow.Notifications.Domain.Channels.InApp.Entities;
 using Wallow.Notifications.Domain.Channels.InApp.Identity;
+using Wallow.Shared.Kernel.MultiTenancy;
 using Wallow.Shared.Kernel.Pagination;
 
 namespace Wallow.Notifications.Infrastructure.Persistence.Repositories;
@@ -12,6 +13,10 @@ public sealed class NotificationRepository(NotificationsDbContext context) : INo
 
     public async Task<bool> TryInsertAsync(Notification notification, CancellationToken cancellationToken)
     {
+        // Wolverine can construct the scoped context before tenant restoration.
+        // Delivery creates this row from the restored scope, never from a request body.
+        context.SetTenant(TenantScope.Require(notification.TenantId));
+
         // A prior recipient in the same batch can have committed before a later recipient failed.
         if (await context.Notifications.AnyAsync(row => row.Id == notification.Id, cancellationToken))
         {
