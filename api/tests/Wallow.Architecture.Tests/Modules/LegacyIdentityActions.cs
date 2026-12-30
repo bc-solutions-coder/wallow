@@ -100,12 +100,5 @@ internal static class LegacyIdentityActions
         "OrganizationsController.UploadBrandingLogo",
         "SessionController.ListSessions",
         "SessionController.RevokeSession",
-        "SetupController.CreateAdmin",
-        "SetupController.GetStatus",
-        "UsersController.ActivateUser",
-        "UsersController.AssignRole",
-        "UsersController.CreateUser",
-        "UsersController.DeactivateUser",
-        "UsersController.RemoveRole",
     };
 }
