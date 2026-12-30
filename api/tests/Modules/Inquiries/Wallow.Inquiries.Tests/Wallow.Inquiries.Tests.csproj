@@ -26,10 +26,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\..\src\Modules\Inquiries\Wallow.Inquiries.Domain\Wallow.Inquiries.Domain.csproj" />
-    <ProjectReference Include="..\..\..\..\src\Modules\Inquiries\Wallow.Inquiries.Application\Wallow.Inquiries.Application.csproj" />
-    <ProjectReference Include="..\..\..\..\src\Modules\Inquiries\Wallow.Inquiries.Infrastructure\Wallow.Inquiries.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\..\..\src\Modules\Inquiries\Wallow.Inquiries.Api\Wallow.Inquiries.Api.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Inquiries\Wallow.Inquiries\Wallow.Inquiries.csproj" />
     <ProjectReference Include="..\..\..\..\src\Shared\Wallow.Shared.Contracts\Wallow.Shared.Contracts.csproj" />
     <ProjectReference Include="..\..\..\..\src\Shared\Wallow.Shared.Api\Wallow.Shared.Api.csproj" />
     <ProjectReference Include="..\..\..\Wallow.Tests.Common\Wallow.Tests.Common.csproj" />

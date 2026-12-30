@@ -2,7 +2,6 @@ using System.Reflection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Wallow.Inquiries.Application.Commands.SubmitInquiry;
 using Wallow.Inquiries.Infrastructure.Extensions;
 using Wallow.Inquiries.Infrastructure.Persistence;
 using Wallow.Shared.Infrastructure.Modules;
@@ -21,11 +20,7 @@ public sealed class InquiriesModule : IWallowModule
 
     public bool IsCore => false;
 
-    public IReadOnlyList<Assembly> HandlerAssemblies =>
-    [
-        typeof(SubmitInquiryHandler).Assembly,
-        typeof(InquiriesModule).Assembly,
-    ];
+    public IReadOnlyList<Assembly> HandlerAssemblies => [typeof(InquiriesModule).Assembly];
 
     public IReadOnlyList<Type> DbContextTypes => [typeof(InquiriesDbContext)];
 

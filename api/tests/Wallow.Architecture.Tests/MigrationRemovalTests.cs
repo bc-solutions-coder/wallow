@@ -11,7 +11,7 @@ public sealed class MigrationRemovalTests
         "src/Modules/Notifications/Wallow.Notifications.Infrastructure/Extensions/NotificationsModuleExtensions.cs",
         "src/Modules/Storage/Wallow.Storage.Infrastructure/Extensions/StorageModuleExtensions.cs",
         "src/Modules/ApiKeys/Wallow.ApiKeys.Infrastructure/Extensions/ApiKeysModuleExtensions.cs",
-        "src/Modules/Inquiries/Wallow.Inquiries.Infrastructure/Extensions/InquiriesModuleExtensions.cs",
+        "src/Modules/Inquiries/Wallow.Inquiries/Registration/InquiriesModuleExtensions.cs",
     ];
 
     private static readonly string[] _auditingExtensionFiles =
