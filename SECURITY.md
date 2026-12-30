@@ -2,15 +2,21 @@
 
 ## Supported Versions
 
-| Component | Version | Supported          |
-| --------- | ------- | ------------------ |
-| Wallow platform | 4.x | :white_check_mark: |
-| Wallow platform | < 4.0 | :x:                |
-| `@bc-solutions-coder/sdk` | 0.2.x | :white_check_mark: |
+Only the current released version of each component receives security fixes.
+Older releases are unsupported. Components release independently. Use the
+[release history](https://github.com/bc-solutions-coder/wallow/releases) to find
+the latest release with the matching tag prefix.
 
-The TypeScript SDK is versioned as a separate release-please component and carries its own version
-line; see `.release-please-manifest.json` and
-[Versioning](docs/operations/versioning.md).
+| Component | Supported version | Release tag |
+| --- | --- | --- |
+| Wallow platform | Current release only | `vX.Y.Z` |
+| `@bc-solutions-coder/sdk` | Current release only | `sdk-vX.Y.Z` |
+| `@bc-solutions-coder/api-errors` | Current release only | `api-errors-vX.Y.Z` |
+| `@bc-solutions-coder/telemetry` | Current release only | `telemetry-vX.Y.Z` |
+
+The [version manifest](.release-please-manifest.json) records versions in the
+checkout. See [versioning](docs/operations/versioning.md) for the distinction
+between a release change and an available artifact.
 
 ## Reporting a Vulnerability
 
@@ -18,7 +24,9 @@ If you discover a security vulnerability in Wallow, please report it responsibly
 
 **Do NOT open a public GitHub issue for security vulnerabilities.**
 
-Instead, please email **BC@bcordes.dev** with:
+Email **BC@bcordes.dev** privately or use
+[GitHub private reporting](https://github.com/bc-solutions-coder/wallow/security/advisories/new)
+when available. Include the following information.
 
 - A description of the vulnerability
 - Steps to reproduce the issue

@@ -97,9 +97,9 @@ module is a member of the tree the **client** graph also imports:
 | Route              | File                       | Handler                                                                                                                                                               |
 | ------------------ | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /health`      | `src/app/routes/health.ts` | Liveness for the E2E stack — building the BFF server here is what validates OIDC config, so a misconfigured host fails its healthcheck instead of crashing at import. |
-| `/bff/login`       | `src/app/routes/bff/$.ts`  | Start OIDC login (PKCE), redirect to Wallow.Auth.                                                                                                                     |
+| `/bff/login`       | `src/app/routes/bff/$.ts`  | Start OIDC login with PKCE at the public issuer.                                                                                                                      |
 | `/bff/callback`    | `src/app/routes/bff/$.ts`  | OIDC redirect URI; exchanges the code and seals the session.                                                                                                          |
-| `GET /bff/user`    | `src/app/routes/bff/$.ts`  | Current user (`200` + claims, or `401` when anonymous).                                                                                                               |
+| `GET /bff/user`    | `src/app/routes/bff/$.ts`  | Cached session claims and CSRF token, or `401` when anonymous.                                                                                                        |
 | `POST /bff/logout` | `src/app/routes/bff/$.ts`  | Requires CSRF for an active session and returns its end-session URL as JSON. An absent session returns 204.                                                           |
 | `/api/**`          | `src/app/routes/api/$.ts`  | Reverse proxy to the Wallow API with a `Bearer` token + silent refresh. State-changing methods must carry the `x-csrf-token` header (see [CSRF](#csrf)).              |
 
@@ -115,18 +115,19 @@ resolve the sessions the login callback wrote. When `REDIS_URL` is set the app
 uses a `ValkeySessionStore` (opaque cookie reference, server-side revocation and
 a cross-instance refresh lock); otherwise it falls back to a
 `CookieSessionStore`, which seals the whole session into the cookie and needs no
-external store. Swapping stores is the one production knob.
+external store. Use Valkey for production [session revocation](../../docs/integrations/bff-pattern.md#choosing-a-session-store).
+Set a distinct `BFF_APP_ID` when sharing a host or Valkey with another BFF.
 
 ## CSRF
 
-The BFF **rejects any state-changing request** (`POST`/`PUT`/`PATCH`/`DELETE`)
-through `/api/**` that does not echo the session's CSRF token, with a `403`
-problem+json carrying `code: "Bff.CsrfInvalid"`. Safe methods (`GET`, `HEAD`) pass
-through untouched. This is what stops a cross-site form post from riding on the
-session cookie, which the browser would otherwise attach automatically.
+With an active session, `POST`, `PUT`, `PATCH` and `DELETE` through
+`/api/**` require a matching `x-csrf-token`. A missing or incorrect token
+returns `403 Bff.CsrfInvalid`. Without a session the proxy returns
+`401 Bff.SessionMissing`. [Local logout](../../docs/integrations/bff-pattern.md#bff-initiated-logout)
+clears cookies and returns `204` when there is no session.
 
-The token is minted at login, sealed inside the session, and handed to the browser
-two ways: in the `/bff/user` response body, and in a readable (non-`HttpOnly`)
+The BFF stores the token at login and makes it available to the browser
+in the `/bff/user` response body, and in a readable (non-`HttpOnly`)
 companion cookie named `${COOKIE_NAME}-csrf`. The session cookie itself stays
 `HttpOnly` — the companion cookie is not a credential on its own.
 

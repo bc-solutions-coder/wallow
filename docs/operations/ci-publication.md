@@ -15,6 +15,27 @@ Deleting a cache causes work to run again. Cache availability does not replace v
 Forks default to the `portable` security profile. Set repository variable `SECURITY_PROFILE=codeql` only when CodeQL is available for that repository.
 The portable profile still runs its declared security checks. Review retained scanner reports when a policy gate fails.
 
+### What CI validates
+
+[CI](https://github.com/bc-solutions-coder/wallow/blob/main/.github/workflows/ci.yml)
+handles pull requests targeting `main`, pushes to `main`, a weekly schedule and manual
+runs. The [change classifier](https://github.com/bc-solutions-coder/wallow/blob/main/scripts/ci/validation.py)
+selects the checks for the complete diff. Both sides of renames count.
+
+- **Documentation route.** Every changed path must be one of the root files
+  `README.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, or a Markdown
+  file or `docs/**/toc.yml` under `docs/`. Change classification, policy, DocFX and security
+  checks still run.
+- **Full route.** All other changes, including package READMEs, workflows and JS-only
+  edits, run those checks plus the .NET build, unit, integration and cross-tenant
+  tests, merged coverage, images, Playwright, JavaScript, OpenAPI and, for the
+  `codeql` profile, CodeQL. Scheduled and manual runs, empty diffs and failed
+  comparisons also take this route.
+
+`CI / required` checks for the expected successes and skips. Policy includes
+[PR title validation](versioning.md#commit-message-format). See
+[testing](../development/testing.md#ci) for coverage and suite details.
+
 ## Configure main Turbo caching
 
 1. Create the `production` environment.
@@ -39,7 +60,7 @@ The job reports remote hits, local hits, and misses separately. Restored GitHub 
 If the private cache is unavailable or its configuration is incomplete, validation falls back to local execution.
 
 Keep these secrets in `production`. Adding an environment does not make its secrets available to every job.
-Only jobs that request that environment receive its secrets. The main JS job requests `production`; the PR JS job does not.
+Only jobs that request that environment receive its secrets. Only the cache-enabled main-push JS job requests `production`. Other full runs use the local JS job.
 Local development can continue using local Turbo without the CI token.
 
 ## Configure publication destinations
@@ -55,15 +76,29 @@ Enable each repository variable with the literal value `true` after configuring 
 
 Package and image writers use job-scoped GitHub tokens. Pages uses its job token and OIDC. They do not need copies of production secrets or a repository `NODE_AUTH_TOKEN`.
 
-Publish verifies a successful main-push CI run from this repository, its exact attempt, required CI result and artifact identities. Downloads retain digest and safe-archive checks. Package lifecycle scripts do not run during publishing.
+### From CI to publication
 
-Release Please runs when the validated commit is still current main. Its token stays in `production`. Its release branch goes through normal secretless PR checks. After the release PR merges and main CI succeeds, Release Please creates releases, and publishers match the release tags to that validated commit. A release-event workflow also dispatches publication from the release commit’s successful CI run, so another merge advancing main cannot cause a release to be missed.
+1. [Publish](https://github.com/bc-solutions-coder/wallow/blob/main/.github/workflows/publish.yml)
+   runs after successful push CI on `main` in this repository, or by manual dispatch on
+   `main`. Authorizing a run requires its exact attempt, successful required check and
+   matching artifact identities. The preparation job verifies digests and archives.
+   Documentation-only builds supply the site and documentation image. Full builds also
+   supply the application and infrastructure images and packed libraries.
+2. When enabled and the validated commit is still current `main`, the reusable
+   [Release Please workflow](https://github.com/bc-solutions-coder/wallow/blob/main/.github/workflows/release-please.yml)
+   reconciles release PRs and releases. Release PRs pass through normal validation.
+   Review [component versions and tags](versioning.md#version-flow) before merging.
+3. The enabled publishers select releases pointing to the validated commit.
+   [Publish released version](https://github.com/bc-solutions-coder/wallow/blob/main/.github/workflows/release-publish.yml)
+   also handles a published GitHub Release by locating successful push CI for its commit
+   and dispatching Publish. This covers releases whose commit has since left the tip
+   of `main`. Neither a PR build nor a manually started CI build qualifies as a producer.
 
 ## Package and image tags
 
-`.github/ci/publication.json` lists components and destinations. Packages publish only when their release tag matches the validated commit and packed version. Internal dependencies must exist before dependent packages publish. Registry checks reject conflicting immutable bytes.
+The [publication catalog](https://github.com/bc-solutions-coder/wallow/blob/main/.github/ci/publication.json) lists components and destinations. Packages publish only when their release tag matches the validated commit and packed version. Internal dependencies must exist before dependent packages publish. Registry checks reject conflicting immutable bytes.
 
-Stable packages advance `latest`, `major-X` and `minor-X.Y`, in addition to retaining a content-derived staging tag. Images use immutable `sha-<full-commit>` tags; current main advances `nightly`. Platform releases also publish immutable version tags and stable `latest`, `X` and `X.Y` tags. Prereleases receive immutable versions without stable aliases.
+Stable packages advance `latest`, `major-X` and `minor-X.Y`, in addition to retaining a content-derived staging tag. Images use immutable `sha-<full-commit>` tags with all 40 hexadecimal digits. A current main build can advance `nightly`. Platform releases also publish immutable version tags and stable `latest`, `X` and `X.Y` tags. Prereleases receive immutable versions without stable aliases.
 
 Newer stable releases prevent older retries from moving stable tags backward. An older main build cannot advance `nightly` or deploy Pages. Existing mutable legacy tags can advance without a historical receipt migration. Conflicting immutable versions are never overwritten: investigate the conflict and publish a new version for changed content.
 
@@ -73,13 +108,16 @@ Read-only preparation validates and repackages the exact CI site archive. The Pa
 
 ## Retry publishing
 
-Open **Actions → Publish → Run workflow**. Supply the successful main CI run ID and exact attempt. Optionally supply a release ID whose tag points to that CI commit.
+Open **Actions → Publish → Run workflow** on `main`. Copy `run_id` and `run_attempt`
+from the successful **CI** push run that produced the artifacts. For a single release,
+supply its numeric GitHub `release_id` as well. Its tag must resolve to the same
+commit. Check the producer's artifact list and the destination flags above first.
 
 A retry checks the registry, reuses identical immutable outputs and publishes missing outputs. Publishing is serialized. Separate outputs are not one transaction; after a partial failure, inspect the failed job and rerun the same validated inputs.
 
 Logs and result artifacts provide diagnostics. Publication does not depend on custom receipts attached to Releases; existing receipt assets can remain as historical records.
 
-CI artifacts are retained for 30 days. After expiry, the workflow cannot retry those original bytes. Validate a new main commit and publish a new release version as needed. Historical build reconstruction is outside this pipeline.
+Publication inputs are retained for 30 days. After expiry, the workflow cannot retry those original bytes. Validate a new main commit and publish a new release version as needed. Historical build reconstruction is outside this pipeline.
 
 ## Fork configuration
 

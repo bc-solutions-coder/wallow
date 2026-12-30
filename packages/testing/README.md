@@ -38,7 +38,7 @@ All subpaths below start with `@bc-solutions-coder/testing`.
 | `/render-with-wallow`            | Browser tests   | Memory router, query cache, and SDK-backed rendering                 |
 | `/sdk-harness`                   | Node or browser | Isolated SDK with request recording and programmable responses       |
 | `/browser-deps`                  | Node tests      | Check browser dependency declarations and resolution                 |
-| `/browser-styles-wiring`         | Node tests      | Check consumer stylesheet configuration                              |
+| `/browser-styles-wiring`         | Node tests      | Read consumer setup and CSS files to check wiring                    |
 | `/browser-mode-smoke`            | Browser tests   | Check Chromium globals and real layout                               |
 | `/contrast`                      | Browser tests   | Read rendered colors and compare contrast                            |
 | `/locators`                      | Browser tests   | Find elements and assert DOM tags                                    |
@@ -56,6 +56,10 @@ Install the console, network, and navigation guards in each browser setup file.
 Assert their records are empty after each test, and consume records explicitly
 when a test expects that event. Each guard's editor documentation names its
 install, assertion, and consuming helpers.
+
+Use `/theme-wiring` to verify what the browser paints. The existing
+`/browser-styles-wiring` helper checks setup files directly. It cannot establish
+that styles are applied. Prefer rendered assertions for new interaction tests.
 
 ## Program an SDK response
 

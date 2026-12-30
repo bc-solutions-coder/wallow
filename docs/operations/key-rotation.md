@@ -1,112 +1,82 @@
-# Key Rotation
+# Key rotation
 
-Wallow's identity provider signs and encrypts tokens with two X.509
-certificates, seals cookies with ASP.NET Data Protection keys, and (on the BFF
-side) seals its own session cookies with `COOKIE_PASSWORD(S)`. Each has a
-different rotation story. This runbook covers what each key protects, what
-breaks when it changes, and the procedure for rotating it.
+First identify the affected key. Changing a password in
+`docker/.env.production` cannot re-encrypt an existing certificate file.
+Ingress TLS certificates have a separate lifecycle.
 
 ## The key inventory
 
-| Key | Where it lives | What it protects | Rotation |
-| --- | --- | --- | --- |
-| OpenIddict **signing** certificate | `signing.pfx` at `OpenIddict:SigningCertPath` (production: the `api_certs` volume, `/app/certs/signing.pfx`) | Signs access and identity tokens; its public key is published in the JWKS at `/.well-known/openid-configuration` → `jwks_uri` | Manual, swap-and-restart (below) |
-| OpenIddict **encryption** certificate | `encryption.pfx` at `OpenIddict:EncryptionCertPath` (production: `/app/certs/encryption.pfx`) | Encrypts refresh tokens and authorization codes (access tokens are deliberately not encrypted — see [Access Token Format](../architecture/authorization.md#access-token-format)) | Manual, swap-and-restart (below) |
-| `.pfx` passwords | `OPENIDDICT_SIGNING_CERT_PASSWORD` / `OPENIDDICT_ENCRYPTION_CERT_PASSWORD` in `.env.production` | Protect the certificate files at rest | Only together with a new certificate — the password is baked into the `.pfx` at generation time |
-| ASP.NET **Data Protection** keys | Valkey/Redis, key `DataProtection-Keys` | Seal the IdP's own session and antiforgery cookies | Automatic — ASP.NET rotates them (~90 days) and keeps old keys for unprotection; no operator action |
-| BFF **cookie seal password** | `COOKIE_PASSWORD` / `COOKIE_PASSWORDS` on each relying-party BFF | Seals the RP's session, transaction, and store-reference cookies | Keyed rotation without logging anyone out — see [Rotating the Cookie Password](../integrations/bff-pattern.md#rotating-the-cookie-password) |
+| Key | Location in production | Impact |
+| --- | --- | --- |
+| OpenIddict signing | `/app/certs/signing.pfx` and `OPENIDDICT_SIGNING_CERT_PASSWORD` | Signs tokens. Validators using only the new public key reject signatures made with the old one. |
+| OpenIddict encryption | `/app/certs/encryption.pfx` and `OPENIDDICT_ENCRYPTION_CERT_PASSWORD` | Protects refresh tokens and authorization codes. Old encrypted material may become unusable. Access tokens are [unencrypted](../architecture/authorization.md#access-token-format). |
+| ASP.NET Data Protection | `DataProtection-Keys` in Valkey | Seals identity and antiforgery cookies. ASP.NET rotates keys automatically and retains older keys to read existing cookies. Preserve the key ring. |
+| Web BFF cookie sealing | `BFF_COOKIE_PASSWORD` and optional `BFF_COOKIE_PASSWORDS` mapped to `COOKIE_PASSWORD` and `COOKIE_PASSWORDS` | Follow the [overlapping cookie key procedure](../integrations/bff-pattern.md#rotating-the-cookie-password) for planned rotation. Removing an active key can end sessions. |
 
-In development none of this applies: OpenIddict uses its ephemeral development
-certificates, regenerated per machine.
+In production the [API entrypoint](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.Api/entrypoint.sh)
+generates missing PKCS#12 files as separate self-signed RSA certificates
+(2048 bits, 3650 days). Compose mounts `api_certs` at `/app/certs`.
+[Identity registration](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Identity/Wallow.Identity.Infrastructure/Extensions/IdentityInfrastructureExtensions.cs)
+loads one certificate per role outside Development. Development uses OpenIddict
+development certificates.
 
-## How the certificates come to exist
+## Planned rotation of one certificate
 
-On first startup in a non-development environment, if the configured `.pfx`
-files are missing, the API **self-signs a 10-year 2048-bit RSA certificate for
-each role** and writes it to the configured path, protected by the configured
-password (`EnsureCertificateExists` in `IdentityInfrastructureExtensions`). In
-the production compose stack those paths sit on the persistent `api_certs`
-volume, so the certificates survive restarts and image upgrades.
+There is no configured overlap period for OpenIddict certificates. Schedule
+an interruption and warn clients that they may need to sign in again.
+Some validators may keep accepting the old key or reject the new key until
+their JWKS cache refreshes. A surviving identity cookie can help with SSO,
+but refresh and reauthentication depend on client and session state.
 
-Self-signed is correct here: nothing chains these certificates to a CA. Clients
-trust the *keys* via the discovery document's JWKS, not the certificate chain.
-
-## Rotating the signing or encryption certificate
-
-Wallow currently loads **one** certificate per role, so rotation is
-swap-and-restart: there is no overlap window where old and new keys are both
-live. Know the blast radius before you start.
-
-### Blast radius
-
-- **Rotating `signing.pfx`** invalidates every outstanding access and identity
-  token (default lifetimes: 15 and 10 minutes). API calls with an old access
-  token start failing signature validation immediately.
-- **Rotating `encryption.pfx`** invalidates every outstanding refresh token
-  (default lifetime: 7 days) and any in-flight authorization codes. Sessions
-  cannot silently refresh and must re-authenticate.
-- **What survives:** the IdP's own session cookie is sealed with Data
-  Protection keys in Valkey, not with these certificates. Because that session
-  survives, a relying party whose tokens just died is bounced through
-  `/connect/authorize`, gets silent SSO against the still-valid IdP session,
-  and lands back signed in — users see a redirect flicker, not a login form.
-- External relying parties that cache the JWKS re-fetch it when they see an
-  unknown `kid`, so ID-token validation recovers on its own.
-
-Practical consequence: rotating both certificates during quiet hours costs
-users one silent re-auth. It is disruptive on the order of seconds, not a
-log-everyone-out event.
-
-### Procedure
-
-1. Generate the replacement `.pfx` files. Easiest is to let the API regenerate
-   them: with the stack stopped, remove the old files from the volume, then
-   start the API. Update the password variables first if you are rotating those
-   too — the new password is baked into the newly generated files.
+1. Verify the Docker endpoint, deployment directory, `COMPOSE_PROJECT_NAME`,
+   `./wallow status` and current image. Inspect the running API's mounts,
+   limiting output to mount names and destinations. Confirm that
+   `/app/certs` is the expected `<project>_api_certs`. Check every replica.
+   Record the role, current public certificate fingerprint and signing key IDs.
+2. Prepare **only the affected role** as a password-protected PKCS#12 bundle
+   in a restricted workspace. Validate the private key, key usage, validity
+   interval, fingerprint and password offline. Use a secure prompt or secret
+   store. Keep passwords and private material out of command arguments and
+   logs. For a password-only change re-export the same key and certificate.
+3. Drain traffic and issuance. Take a [verified offline backup](deployment.md#confirm-the-target-and-take-a-backup)
+   including the original volume and matching environment file. `./wallow backup`
+   restarts running containers. Stop every API replica again before replacing
+   files. Keep writers stopped and block automatic restarts during the change.
+4. With the verified target still offline, stage the replacement alongside
+   the selected file in that volume. Set owner `1654:1654` for the bundled API
+   and mode `0600`. Atomically replace only the selected filename. Preserve
+   the other certificate. If the password changed, update only its matching
+   environment variable. All replicas need the identical certificate pair
+   and corresponding passwords before restart.
+5. Recreate the API containers at the original version to load updated
+   environment values. For the bundled single API in a clean deployment shell,
+   run from the same deployment root after confirming the pinned `VERSION`
+   in `docker/.env.production` and clearing unrelated Compose overrides.
 
    ```bash
-   docker compose -f docker/docker-compose.production.yml stop wallow-api
-   docker compose -f docker/docker-compose.production.yml run --rm --entrypoint sh wallow-api \
-     -c 'rm /app/certs/signing.pfx /app/certs/encryption.pfx'
-   docker compose -f docker/docker-compose.production.yml up -d wallow-api
+   docker compose --env-file docker/.env.production -f docker/docker-compose.production.yml \
+     up -d --no-deps --no-build --pull never --force-recreate wallow-api
+   ./wallow status
    ```
 
-   To bring your own key material instead, export a PKCS#12 bundle to the same
-   paths (`openssl pkcs12 -export ...`), protected by the passwords from
-   `.env.production`, before starting the API.
+6. Check API readiness and the certificate fingerprints on each replica.
+   Request `/.well-known/openid-configuration` under `AUTH_PUBLIC_URL`,
+   verify the issuer and follow its trusted `jwks_uri`. A signing key
+   replacement should publish the new key ID. Encryption-only rotation
+   should leave the signing IDs intact. Test a new login, protected call,
+   refresh and logout with a representative client before reopening traffic.
+   Check other relying parties for stale JWKS caches.
 
-2. Verify the new key is being served:
+**Failed planned change.** Keep traffic drained. Stop all API replicas,
+restore the original file and its matching password from the protected
+backup and recreate the same API version. Repeat the checks. Tokens issued
+during the change may need replacement. An image rollback alone leaves the
+changed volume in place.
 
-   ```bash
-   curl -s https://<host>/api/.well-known/openid-configuration | jq -r .jwks_uri
-   curl -s <jwks_uri> | jq '.keys[].kid'
-   ```
+## Suspected compromise
 
-3. Confirm a login round-trip works (any RP, or the auth app itself). Expired
-   BFF sessions self-heal through silent SSO; nothing else to clean up.
-
-### If a private key is compromised
-
-Rotate immediately as above, and additionally revoke standing grants: a stolen
-signing key mints arbitrary access tokens until the JWKS no longer carries it,
-so treat the rotation as the containment step and audit token issuance around
-the suspected window (see [Audit Events](audit-events.md)). Restart **all** API
-replicas together — a replica still holding the old signing key keeps minting
-tokens the others reject, and vice versa.
-
-## Multi-replica deployments
-
-All API replicas must load the **same** certificate files — share the
-`api_certs` volume or pre-provision identical `.pfx` files on every node. The
-first-boot auto-generation is per-filesystem: two replicas with separate empty
-volumes will each mint their own keys and reject each other's tokens.
-
-## Future enhancement (not built)
-
-Zero-flicker rotation needs the JWKS to publish the incoming signing key
-*before* it starts signing, and the outgoing key to stay valid for verification
-until the last old token expires. OpenIddict supports registering multiple
-signing credentials, so this is an additive config change
-(`OpenIddict:AdditionalSigningCertPaths` or similar) if the silent-SSO
-re-auth ever becomes too disruptive. Until then, swap-and-restart is the
-documented and supported path.
+Contain access and replace the affected material promptly. Do not restore a
+compromised key or keep it valid for convenience. Coordinate cache eviction
+with relying parties, revoke affected grants and sessions, rotate exposed
+secrets and investigate [audit events](audit-events.md) and access to backups.
+A cached public key may still validate forged signatures after a server change.

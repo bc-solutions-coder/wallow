@@ -158,11 +158,18 @@ Should return nothing.
 | `api/Directory.Build.props`, `api/Directory.Packages.props` | Any hardcoded product name or assembly prefix |
 | `.github/workflows/*.yml` | Database names, connection strings, deploy paths, image names |
 
-**There is no root `Dockerfile`.** The .NET images are produced by the .NET SDK container tooling -- `dotnet publish /t:PublishContainer` in `.github/workflows/ci.yml` and `deploy.yml` -- driven by the `<ContainerRepository>` properties in `api/src/Wallow.Api/Wallow.Api.csproj`, `Wallow.MigrationService.csproj`, and `Wallow.SeederService.csproj`. Rename those properties rather than editing a Dockerfile. The only Dockerfiles in the repository build the React apps (`apps/wallow-web/Dockerfile`, `apps/wallow-auth/Dockerfile`) and supporting infrastructure images (`docker/docs/`, `docker/images/*/`).
+The .NET SDK builds container images from the API, migration and seeder projects.
+Check their `ContainerRepository` properties and the image tags in
+[CI](https://github.com/bc-solutions-coder/wallow/blob/main/.github/workflows/ci.yml),
+Compose and the publication catalog together. The apps, including the minimal example,
+have their own Dockerfiles. Build them with the repository root as context.
 
 ### 6. Rename the frontend workspace (optional)
 
-Renaming the .NET namespaces does not touch the pnpm workspace. If you also want to re-scope the TypeScript packages, change the `name` fields in each `packages/*/package.json` and `apps/*/package.json` from `@bc-solutions-coder/*` to your own scope, update the matching `workspace:*` dependency keys, update `.npmrc` for your registry, and re-run `pnpm install` to regenerate the lockfile.
+For a new package scope, update workspace manifests and dependency keys, imports,
+registry mapping, filters in scripts and workflows, and the lockfile. Follow the
+[fork publication checklist](../operations/ci-publication.md#fork-configuration)
+before enabling any destination.
 
 ### 7. Handler discovery — nothing to rename
 
@@ -178,10 +185,13 @@ compile error, not a silently empty scan.
 ```bash
 dotnet restore api/YourProduct.slnx
 dotnet build api/YourProduct.slnx
-./scripts/run-tests.sh
+./scripts/run-tests.sh api/YourProduct.slnx all
+pnpm check
 ```
 
-Fix any remaining `Wallow` references the compiler surfaces.
+The full backend run needs Docker. Pass the renamed solution explicitly until you
+have updated the script's default solution and project aliases. Check CI and DocFX
+inputs for paths the compiler cannot verify.
 
 ### Silent Failure Checklist
 
@@ -299,7 +309,9 @@ If you operate a fork that processes personal data of EU residents, you are the 
 
 ## Configuring Modules
 
-Wallow ships with multiple modules. Most are enabled by default and can be toggled via feature flags -- no source code changes required. Identity is always registered (not behind a feature flag).
+The [module registry](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.Modules.Registry/WallowModuleRegistry.cs)
+lists five modules. Identity is required and owns API keys. Branding, Storage,
+Notifications and Inquiries are optional.
 
 ### Enabling and disabling modules
 
@@ -311,13 +323,12 @@ Modules are controlled by the `FeatureManagement` section in `appsettings.json`.
     "Modules.Branding": true,
     "Modules.Storage": true,
     "Modules.Notifications": true,
-    "Modules.Inquiries": true,
-    "Modules.ApiKeys": false
+    "Modules.Inquiries": true
   }
 }
 ```
 
-Only the five optional modules appear. Identity is a core module: it is always registered, so it has no flag and adding one would toggle nothing.
+Only the four optional modules have switches. Identity and its API keys are always registered.
 
 To disable a module, set its value to `false`:
 
@@ -562,7 +573,7 @@ git push origin feat/my-feature
 - [ ] `api/seed.json` configured with your bootstrap organization and admin
 - [ ] [Merge driver behavior](#merge-driver-setup) reviewed for this clone
 - [ ] `dotnet build api/Wallow.slnx` succeeds
-- [ ] `./scripts/run-tests.sh` passes
+- [ ] `./scripts/run-tests.sh all` and `pnpm check` pass
 - [ ] Upstream remote added for future syncing
 - [ ] Module toggles configured in `FeatureManagement` section
 
@@ -575,4 +586,4 @@ git push origin feat/my-feature
 - [ ] `<ContainerRepository>` properties updated in the three publishable projects
 - [ ] React app Dockerfiles checked (`apps/wallow-web/`, `apps/wallow-auth/`)
 - [ ] `dotnet build api/YourProduct.slnx` succeeds
-- [ ] `./scripts/run-tests.sh` passes
+- [ ] `./scripts/run-tests.sh api/YourProduct.slnx all` and `pnpm check` pass
