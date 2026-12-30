@@ -14,12 +14,6 @@
     <Project Path="src/Wallow.TelemetryGateway/Wallow.TelemetryGateway.csproj" />
   </Folder>
   <Folder Name="/src/Modules/" />
-  <Folder Name="/src/Modules/ApiKeys/">
-    <Project Path="src/Modules/ApiKeys/Wallow.ApiKeys.Api/Wallow.ApiKeys.Api.csproj" />
-    <Project Path="src/Modules/ApiKeys/Wallow.ApiKeys.Application/Wallow.ApiKeys.Application.csproj" />
-    <Project Path="src/Modules/ApiKeys/Wallow.ApiKeys.Domain/Wallow.ApiKeys.Domain.csproj" />
-    <Project Path="src/Modules/ApiKeys/Wallow.ApiKeys.Infrastructure/Wallow.ApiKeys.Infrastructure.csproj" />
-  </Folder>
   <Folder Name="/src/Modules/Branding/">
     <Project Path="src/Modules/Branding/Wallow.Branding/Wallow.Branding.csproj" />
   </Folder>
@@ -63,9 +57,6 @@
     <Project Path="tests/Benchmarks/Wallow.Benchmarks.csproj" />
   </Folder>
   <Folder Name="/tests/Modules/" />
-  <Folder Name="/tests/Modules/ApiKeys/">
-    <Project Path="tests/Modules/ApiKeys/Wallow.ApiKeys.Tests/Wallow.ApiKeys.Tests.csproj" />
-  </Folder>
   <Folder Name="/tests/Modules/Branding/">
     <Project Path="tests/Modules/Branding/Wallow.Branding.Tests/Wallow.Branding.Tests.csproj" />
   </Folder>

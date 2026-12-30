@@ -1,7 +1,8 @@
 # =============================================================================
 # Wallow reference ingress (Caddy)
 # =============================================================================
-# Copy to Caddyfile and edit, or point CADDYFILE_HOST_PATH at your own file:
+# Direct mode loads caddy/Caddyfile.production by default. This example serves
+# plain HTTP for local inspection. Set your HTTPS site before deploying a copy.
 #
 #   cd docker
 #   cp caddy/Caddyfile.example caddy/Caddyfile
@@ -53,8 +54,7 @@
 	# 	trusted_proxies static 10.0.0.0/8 172.16.0.0/12
 	# }
 
-	# This reference stack terminates plain HTTP on :80 so `up --build` is
-	# immediately reachable at http://localhost. For a real deployment, replace
+	# This example serves plain HTTP on :80. For a real deployment, replace
 	# the `:80` site address below with your domain (e.g. `wallow.dev`), drop
 	# this line, and Caddy provisions and renews TLS automatically.
 	auto_https off
@@ -64,20 +64,18 @@
 	encode zstd gzip
 
 	# --- API ------------------------------------------------------------------
-	# The prefix is deliberately NOT stripped: the API runs with PathBase=/api
-	# (API_PATH_BASE) and strips it itself, and its OIDC issuer is
-	# https://<host>/api, so discovery, authorize and end_session must all keep
-	# the prefix intact end to end.
+	# Keep the prefix. The API strips API_PATH_BASE=/api at runtime.
+	# This route bypasses the dashboard's /api/* BFF. For separate API and
+	# web entry points use the subdomain example below.
 	@api path /api /api/*
 	handle @api {
 		reverse_proxy wallow-api:8080
 	}
 
 	# --- AUTH -----------------------------------------------------------------
-	# Also NOT stripped. The wallow-auth image must be built with
-	# `--build-arg AUTH_BASE_PATH=/auth` for this route to resolve — Vite bakes
-	# the prefix into every emitted asset URL at build time, so a root-built
-	# image serves HTML here that points at /assets/* and 404s.
+	# Forward the full path to the prebuilt wallow-auth-path image,
+	# selected by AUTH_BASE_PATH=/auth. The issuer is AUTH_PUBLIC_URL
+	# (https://<host>/auth) and the auth app proxies discovery and /connect.
 	@auth path /auth /auth/*
 	handle @auth {
 		reverse_proxy wallow-auth:8080

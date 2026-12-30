@@ -1,38 +1,19 @@
 # API Development Guide
 
-This guide covers how to build APIs in Wallow, from controller patterns to error handling.
-Every example is taken from the Inquiries module (`api/src/Modules/Inquiries/`) unless noted,
-so you can open the real file next to the excerpt.
-
 ## Overview
 
-Wallow APIs follow a consistent architecture:
+Use the [Inquiries controller](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Inquiries/Wallow.Inquiries/InquiriesController.cs)
+to trace a command or query. The controller binds input, checks access, supplies
+the current user's identity and invokes Wolverine. A handler uses the module's scoped
+context and returns a `Result<T>`. The controller maps the result to an HTTP
+contract or a Problem Details response. Use a validator for command input and
+reserve exceptions for unexpected failures and domain rules that throw.
 
-```
-HTTP Request
-    ↓
-Controller (receives request, extracts user/tenant context)
-    ↓
-Command/Query (immutable record)
-    ↓
-Wolverine Handler (business logic, returns Result<T>)
-    ↓
-Result Extensions (maps Result to HTTP response)
-    ↓
-HTTP Response (JSON or ProblemDetails)
-```
-
-**Key principles:**
-
-- Controllers are thin -- they delegate to Wolverine handlers immediately
-- Commands/queries are immutable records
-- Handlers are normally **`public sealed class`es** taking dependencies through a primary
-  constructor; Wolverine also discovers **static** handlers (mostly event handlers). Either
-  shape is auto-discovered — no DI registration is required.
-- Handlers return `Result<T>` instead of throwing exceptions for expected failures
-- FluentValidation validates commands before handlers execute
-- Global exception handling catches unexpected errors
-- Routes are versioned: `v{version:apiVersion}/{resource}`
+Follow the owning feature's pattern. Branding calls services directly, as does
+[Identity key management](../getting-started/configuration.md#api-keys).
+Clients still list and create keys at `/v1/identity/auth/keys` and revoke them
+with `DELETE /v1/identity/auth/keys/{keyId}`. The controller, `IApiKeyService`
+and `IdentityDbContext` belong to Identity.
 
 ## Controller Patterns
 
@@ -63,7 +44,7 @@ See [Logging](#logging) below.
 
 ### Standard Attributes
 
-Every controller should include:
+Use these attributes for a protected, versioned JSON resource. Adjust the media type for uploads and check each endpoint’s authorization requirements.
 
 | Attribute                                     | Purpose                                        |
 | --------------------------------------------- | ---------------------------------------------- |
@@ -77,7 +58,7 @@ Every controller should include:
 
 ### Route Conventions
 
-Route templates start at the version segment. There is **no `api/` prefix** in any controller:
+For versioned resources, start with the version segment. The routes below are templates for direct API calls.
 
 ```
 GET    /v1/{resources}              List all
@@ -113,7 +94,7 @@ Controllers use primary constructors and inject:
 - `ITenantContext` -- resolved tenant for the current request
 - `ILogger<T>` -- required by the `[LoggerMessage]` source generator
 - `ICurrentUserService` -- when the endpoint needs the user ID as a `Guid`
-- Domain services directly when CQRS is not used (the Branding and ApiKeys modules)
+- Application services for direct calls, such as `IApiKeyService` in Identity
 
 ```csharp
 public partial class InquiriesController(
@@ -124,7 +105,7 @@ public partial class InquiriesController(
 
 ### Accessing Current User
 
-Never use raw `FindFirst` / `FindFirstValue` on `ClaimsPrincipal`. Two supported approaches:
+Use the shared claim helpers or the current user service for standard claims.
 
 **1. `ClaimsPrincipalExtensions` on `User`** (`Wallow.Shared.Kernel.Extensions`) -- returns the
 raw claim values:
@@ -165,8 +146,7 @@ reaching for `FindFirst`.
 
 ### Logging
 
-Controllers never call `logger.LogInformation(...)` directly. Declare `private partial void`
-methods with `[LoggerMessage]` at the bottom of the class and call those:
+Use `[LoggerMessage]` on partial logging methods. The source generator supplies the implementation.
 
 ```csharp
 if (result.IsSuccess)
@@ -558,11 +538,12 @@ Result.Failure<InquiryDto>(entry, "Inquiry 'abc' is already closed");
 
 #### Catalog ownership
 
-- **Each module owns exactly one static catalog** at
-  `Wallow.<Module>.Domain/Errors/<Module>Errors.cs`: a `public static class` whose members are
-  `public static readonly ErrorCatalogEntry` fields. Every code has exactly one owner; the
-  aggregate is resolved when the host starts, so two catalogs declaring the same code fail
-  startup in every environment.
+- **Each code has one owner.** Declare `public static readonly ErrorCatalogEntry`
+  fields in a public static class under `Wallow.<Module>.Domain/Errors/`. A module
+  can own multiple catalogs. Identity registers both `IdentityErrors` and
+  `ApiKeysErrors` in
+  [IdentityModuleExtensions](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Identity/Wallow.Identity.Infrastructure/Extensions/IdentityModuleExtensions.cs).
+  Duplicate codes in the aggregated catalog fail startup.
 - **`Wallow.Shared.Api` owns `SettingsErrors`** (`Settings.SystemKeyBlocked`,
   `Settings.UnknownKey`): the setting-key checks are one condition whichever module's settings
   endpoint reaches them, and `SettingKeyValidationResult.ToResult(key)` answers with them.
@@ -574,7 +555,7 @@ Result.Failure<InquiryDto>(entry, "Inquiry 'abc' is already closed");
   a tenant-owned operation, so it remains 403 rather than a validation error or a server fault.
   The guard accepts only the tenant id; entity type names never enter the problem's `detail`.
   Module-specific conditions belong in the module's catalog.
-- **`Add<Module>Module` registers the catalog** as its first statement:
+- **Register each catalog in `Add<Module>Module`** with a call such as
   `services.AddErrorCatalog(typeof(InquiriesErrors));`. The call validates the catalog eagerly
   and contributes it to the `ErrorCatalog` singleton the API aggregates.
   `ModuleErrorCatalogTests` checks each registry module in isolation against the catalogs
@@ -728,16 +709,11 @@ builder.Host.UseWolverine(opts =>
 });
 ```
 
-**`RegistrationBehavior.ExplicitRegistration` is load-bearing.** Each module already registers its
-own validators (`AddXApplication` → `AddValidatorsFromAssembly`), so Wolverine must not also scan
-for them: its scan appends registrations with a plain `IServiceCollection.Add`, leaving two
-`IValidator<T>` entries per command. Two registrations flip `FluentValidationPolicy` from
-`ExecuteOne(IValidator<T>)` to `ExecuteMany(IEnumerable<IValidator<T>>)`, and that enumerable is
-service-located from the root provider — which throws
-_"Cannot resolve scoped service 'IEnumerable<IValidator&lt;T&gt;>' from root provider"_ under
-Development scope validation. Drop the argument and the app fails to start.
-
-Each module registers its validators by assembly scan:
+Keep `RegistrationBehavior.ExplicitRegistration` when modules register their own
+validators. A second scan can register the same `IValidator<T>` twice and make
+Wolverine resolve scoped validators from the root provider, which fails Development
+scope validation. Identity, Inquiries, Storage and Notifications use
+`AddValidatorsFromAssembly`. Here is the Inquiries registration.
 
 ```csharp
 // api/src/Modules/Inquiries/Wallow.Inquiries/Registration/InquiriesApplicationExtensions.cs
@@ -958,44 +934,19 @@ record exists.
 
 ### Available Permissions
 
-Permissions are string constants in `PermissionType`
-(`Wallow.Shared.Kernel.Identity.Authorization`):
-
-```csharp
-public static class PermissionType
-{
-    public const string UsersRead = "UsersRead";
-    public const string UsersCreate = "UsersCreate";
-    public const string RolesUpdate = "RolesUpdate";
-    public const string StorageRead = "StorageRead";
-    public const string StorageWrite = "StorageWrite";
-    public const string InquiriesRead = "InquiriesRead";
-    public const string InquiriesWrite = "InquiriesWrite";
-    public const string AdminAccess = "AdminAccess";
-    // ... more permissions
-}
-```
-
-### How Authorization Works
-
-1. **JWT contains roles** -- OpenIddict issues a JWT with role claims
-2. **Permission expansion** -- `PermissionExpansionMiddleware` maps roles to permission claims
-3. **Authorization check** -- `PermissionAuthorizationHandler` checks the permission claim
-
-```
-JWT: { "roles": ["admin"] }
-    ↓
-PermissionExpansionMiddleware: admin → [UsersRead, UsersCreate, UsersUpdate, ...]
-    ↓
-[HasPermission(UsersCreate)] checks for "UsersCreate" claim
-```
+Use [PermissionType](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Shared/Wallow.Shared.Kernel/Identity/Authorization/PermissionType.cs)
+for permission constants and [ScopePermissionMapper](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Shared/Wallow.Shared.Kernel/Identity/Authorization/ScopePermissionMapper.cs)
+for scope mappings. Follow the [authorization guide](../architecture/authorization.md)
+to add a permission or change role mappings. Check both human and service-account
+access when a route supports both.
 
 ### Accessing Tenant Context
 
-For multi-tenant operations, inject `ITenantContext` via the primary constructor and read
-`tenantContext.TenantId.Value`. The tenant is resolved automatically from the JWT by
-`TenantResolutionMiddleware`, and each module's `DbContext` applies a tenant query filter, so
-handlers do not filter by tenant themselves.
+Inject `ITenantContext` for [tenant resolution](../architecture/authorization.md#multi-tenancy-authorization).
+Check the endpoint's required tenant scope before doing work. EF query filters apply
+to mapped `ITenantScoped` entities. Check [tenant predicates](database-development.md#tenant-and-transaction-boundaries)
+for raw SQL, bulk writes and any filter bypass. Test that a caller cannot read or
+mutate a different tenant's records.
 
 ## Adding a New Endpoint
 
@@ -1010,149 +961,26 @@ handlers do not filter by tenant themselves.
 
 ### Worked Example: "Add Comment to Inquiry"
 
-This is the real `POST /v1/inquiries/{id}/comments` vertical, top to bottom.
+Follow `POST /v1/inquiries/{id}/comments` through the shipped endpoint.
 
-**1. Request contract:**
-
-```csharp
-// api/src/Modules/Inquiries/Wallow.Inquiries/Features/AddInquiryComment/AddInquiryCommentRequest.cs
-namespace Wallow.Inquiries.Api.Contracts;
-
-public sealed record AddInquiryCommentRequest(
-    string Content,
-    bool IsInternal);
-```
-
-**2. Command** -- note it carries the author, which the request does not:
-
-```csharp
-// .../Features/AddInquiryComment/AddInquiryCommentCommand.cs
-using Wallow.Inquiries.Domain.Identity;
-
-namespace Wallow.Inquiries.Application.Commands.AddInquiryComment;
-
-public sealed record AddInquiryCommentCommand(
-    InquiryId InquiryId,
-    string AuthorId,
-    string AuthorName,
-    string Content,
-    bool IsInternal);
-```
-
-**3. Validator:**
-
-```csharp
-// .../Features/AddInquiryComment/AddInquiryCommentValidator.cs
-using FluentValidation;
-
-namespace Wallow.Inquiries.Application.Commands.AddInquiryComment;
-
-public sealed class AddInquiryCommentValidator : AbstractValidator<AddInquiryCommentCommand>
-{
-    public AddInquiryCommentValidator()
-    {
-        RuleFor(x => x.InquiryId)
-            .Must(id => id.Value != Guid.Empty).WithMessage("Inquiry ID is required");
-
-        RuleFor(x => x.AuthorId)
-            .NotEmpty().WithMessage("Author ID is required");
-
-        RuleFor(x => x.AuthorName)
-            .NotEmpty().WithMessage("Author name is required")
-            .MaximumLength(200).WithMessage("Author name must not exceed 200 characters");
-
-        RuleFor(x => x.Content)
-            .NotEmpty().WithMessage("Content is required")
-            .MaximumLength(5000).WithMessage("Content must not exceed 5000 characters");
-    }
-}
-```
-
-**4. Handler** checks the parent in the current tenant before writing the comment.
-
-```csharp
-// api/src/Modules/Inquiries/Wallow.Inquiries/Features/AddInquiryComment/AddInquiryCommentHandler.cs
-using Microsoft.EntityFrameworkCore;
-using Wallow.Inquiries.Domain.Entities;
-using Wallow.Inquiries.Domain.Errors;
-using Wallow.Inquiries.Domain.Identity;
-using Wallow.Inquiries.Infrastructure.Persistence;
-using Wallow.Inquiries.Messaging;
-using Wallow.Shared.Kernel.Results;
-using Wolverine.Attributes;
-using Wolverine.EntityFrameworkCore;
-
-namespace Wallow.Inquiries.Application.Commands.AddInquiryComment;
-
-[NonTransactional]
-public static class AddInquiryCommentHandler
-{
-    public static async Task<Result<InquiryCommentId>> HandleAsync(
-        AddInquiryCommentCommand command,
-        InquiriesDbContext db,
-        IDbContextOutbox outbox,
-        TimeProvider timeProvider,
-        CancellationToken cancellationToken)
-    {
-        Inquiry? parent = await db.Inquiries.AsNoTracking().SingleOrDefaultAsync(row => row.Id == command.InquiryId, cancellationToken);
-        if (parent is null)
-        {
-            return Result.Failure<InquiryCommentId>(InquiriesErrors.InquiryNotFound);
-        }
-
-        InquiryComment comment = InquiryComment.Create(
-            parent.TenantId,
-            parent.Id,
-            command.AuthorId,
-            command.AuthorName,
-            command.Content,
-            command.IsInternal,
-            timeProvider);
-
-        db.InquiryComments.Add(comment);
-        await InquiryEventWriter.CommitAsync(db, outbox, comment, InquiryCommentAddedMapper.Map(comment, parent), cancellationToken);
-
-        return Result.Success(comment.Id);
-    }
-}
-```
-
-**5. Controller endpoint:**
-
-```csharp
-[HttpPost("{id:guid}/comments")]
-[HasPermission(PermissionType.InquiriesWrite)]
-[ProducesResponseType(StatusCodes.Status201Created)]
-public async Task<IActionResult> AddComment(
-    Guid id,
-    [FromBody] AddInquiryCommentRequest request,
-    CancellationToken cancellationToken)
-{
-    string authorId = User.GetUserId() ?? string.Empty;
-    string authorName = User.GetDisplayName() ?? "Unknown";
-
-    AddInquiryCommentCommand command = new(
-        InquiryId.Create(id),
-        authorId,
-        authorName,
-        request.Content,
-        request.IsInternal);
-
-    Result<InquiryCommentId> result = await bus.InvokeAsync<Result<InquiryCommentId>>(command, cancellationToken);
-
-    if (result.IsFailure)
-    {
-        return result.ToActionResult();
-    }
-
-    return Created($"{id}/comments/{result.Value.Value}", new { Id = result.Value.Value });
-}
-```
+1. [InquiriesController.AddComment](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Inquiries/Wallow.Inquiries/Features/AddInquiryComment/InquiriesController.AddInquiryComment.cs)
+   requires `InquiriesWrite`. It maps the route ID, the caller's ID and display name,
+   and the request's `Content` and `IsInternal` to `AddInquiryCommentCommand`.
+2. [AddInquiryCommentValidator](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Inquiries/Wallow.Inquiries/Features/AddInquiryComment/AddInquiryCommentValidator.cs)
+   checks the inquiry ID and author fields and requires nonempty content of at
+   most 5,000 characters.
+3. [AddInquiryCommentHandler](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Inquiries/Wallow.Inquiries/Features/AddInquiryComment/AddInquiryCommentHandler.cs)
+   loads the parent in the current tenant, creates the comment with that tenant and
+   commits the row and its event using `InquiryEventWriter`. It returns a `Result<InquiryCommentId>`.
+4. The controller maps failure through `ToActionResult()`. On success it returns
+   HTTP 201 with a location and a typed `InquiryCommentCreatedResponse` containing
+   the new ID.
 
 ## File Upload Endpoints
 
-For file uploads, use `multipart/form-data`. From
-`api/src/Modules/Storage/Wallow.Storage/Features/UploadFile/StorageController.UploadFile.cs`:
+Storage supports multipart uploads and separate presigned uploads. This example
+uses the multipart action in `StorageController`, which finishes the upload in
+one request.
 
 ```csharp
 /// <summary>
@@ -1348,64 +1176,17 @@ public async Task<IActionResult> Download(Guid id, CancellationToken cancellatio
 
 ## Testing Endpoints
 
-See [testing.md](testing.md) for the full picture; the E2E layer is covered in
-[testing-e2e.md](testing-e2e.md). Run the backend suite with `./scripts/run-tests.sh inquiries`.
+Choose tests for the [behavior that can regress](testing.md#what-to-assert).
+For example, `InquiriesControllerAuthTests` checks that a caller who lacks
+`InquiriesRead` and does not own the inquiry gets a 404. For a comment, useful
+cases include invalid content, the resulting identifier and which readers can see
+an internal comment. Use a host test for behavior that depends on authorization
+middleware, the real database or Wolverine dispatch.
 
-Each layer of the vertical gets its own test class. **Validators** use FluentValidation's
-`TestHelper`:
-
-```csharp
-// api/tests/Modules/Inquiries/Wallow.Inquiries.Tests/Features/SubmitInquiry/SubmitInquiryValidatorTests.cs
-public class SubmitInquiryValidatorTests
-{
-    private readonly SubmitInquiryValidator _validator = new();
-
-    private static SubmitInquiryCommand Valid() =>
-        new("John Doe", "john@example.com", "555-0100", "Acme", null,
-            "Web Application", "$10k - $50k", "3 months", "We need help building our platform.");
-
-    [Fact]
-    public void Should_Have_Error_When_Email_Is_Invalid()
-    {
-        SubmitInquiryCommand command = Valid() with { Email = "not-an-email" };
-        TestValidationResult<SubmitInquiryCommand> result = _validator.TestValidate(command);
-        result.ShouldHaveValidationErrorFor(x => x.Email);
-    }
-}
-```
-
-For **handlers** with database effects, use `InquiryPersistenceTests` under
-`api/tests/Modules/Inquiries/Wallow.Inquiries.Tests/Infrastructure/Persistence/`.
-These tests exercise actual PostgreSQL translation and transaction rollback. The API
-suite's `InquiryHttpTests` follows the request through Wolverine to the subscribers.
-
-**Controllers** are tested against a substituted `IMessageBus`, which keeps the assertions on
-mapping and status codes rather than on business logic:
-
-```csharp
-// .../Api/Controllers/InquiriesControllerTests.cs
-[Fact]
-public async Task Submit_WithValidRequest_ReturnsOk()
-{
-    InquiryDto dto = CreateDto();
-    _bus.InvokeAsync<Result<InquiryDto>>(Arg.Any<SubmitInquiryCommand>(), Arg.Any<CancellationToken>())
-        .Returns(Result.Success(dto));
-
-    SubmitInquiryRequest request = new(
-        "John Doe", "john@example.com", "555-0100", "Acme",
-        "Website", "$10k", "3 months", "We need a website.");
-
-    IActionResult result = await _controller.Submit(request, CancellationToken.None);
-
-    OkObjectResult ok = result.Should().BeOfType<OkObjectResult>().Subject;
-    InquiryResponse response = ok.Value.Should().BeOfType<InquiryResponse>().Subject;
-    response.Email.Should().Be("john@example.com");
-}
-```
-
-Authorization branches deserve their own tests -- `InquiriesControllerAuthTests` seeds a
-`ClaimsPrincipal` with (and without) `InquiriesRead` to prove that a non-owner gets a 404 from
-`GetById`.
+Run `./scripts/run-tests.sh inquiries` for fast Inquiries coverage and
+`./scripts/run-tests.sh api integration` for Docker-backed API checks. See
+[testing](testing.md) for the full suite and [browser testing](testing-e2e.md)
+for user journeys.
 
 ## Related Documentation
 

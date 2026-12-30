@@ -17,11 +17,10 @@ README is the authoritative description; this page is an index, not a second cop
 
 Module registration is assembled in `Wallow.Api/WallowModules.cs`.
 
-## Dependency Rules
+## Dependency rules
 
-**Kernel**: Referenced by Domain, Application, and Infrastructure layers of all modules. Never references any module directly.
-
-**Contracts**: Referenced by Application (for integration event DTOs) and Infrastructure (for event consumers). Never references any module, Kernel, or external packages.
-
-**Cross-Module Communication**: Always via integration events through Wolverine. Never direct assembly references between modules. The canonical event catalogue is
-[`Wallow.Shared.Contracts/README.md`](Wallow.Shared.Contracts/README.md).
+Keep persistence and implementation references within a module. Share services,
+commands and integration events through [Contracts](Wallow.Shared.Contracts/README.md).
+Review [the architecture tests](../../tests/Wallow.Architecture.Tests/) for enforced
+boundaries and the [module guide](../../../docs/architecture/module-creation.md)
+for layout conventions and examples.

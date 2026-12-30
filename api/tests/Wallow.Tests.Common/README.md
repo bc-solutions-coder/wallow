@@ -7,7 +7,7 @@ Shared test infrastructure for Wallow integration tests.
 ### Fixtures
 
 - **DatabaseFixture** (`Fixtures/DatabaseFixture.cs`): PostgreSQL 18 container via Testcontainers. Implements `IAsyncLifetime`.
-- **RedisFixture** (`Fixtures/RedisFixture.cs`): Valkey 8 container via Testcontainers. Implements `IAsyncLifetime`.
+- **RedisFixture** (`Fixtures/RedisFixture.cs`): Valkey 9 container via Testcontainers. Implements `IAsyncLifetime`.
 - **PostgresContainerFixture** (`Fixtures/PostgresContainerFixture.cs`): Lower-level Postgres container fixture.
 
 ### Factories
@@ -16,10 +16,20 @@ Shared test infrastructure for Wallow integration tests.
 
 ### Helpers
 
-- **TestAuthHandler** (`Helpers/TestAuthHandler.cs`): Fake authentication handler. By default authenticates as admin. Supports customization via headers:
-  - `X-Test-User-Id` and `X-Test-Roles`: set a custom user identity
-  - `X-Test-Auth-Skip: true`: fail authentication (simulate unauthenticated request)
-  - Also parses `test-token:{userId}:{roles}` format from Bearer tokens (used by SignalR tests)
+[TestAuthHandler](Helpers/TestAuthHandler.cs) uses the Identity cookie when the
+request has neither an `Authorization` header nor an `access_token` query parameter.
+Use a fresh `Factory.CreateClient()` for anonymous or `X-Api-Key` requests.
+[WallowIntegrationTestBase](Bases/WallowIntegrationTestBase.cs) adds a synthetic
+bearer token to its shared client. Sending both credentials returns 401.
+
+- With a synthetic token, use `X-Test-User-Id` and `X-Test-Roles` to override
+  the encoded user and roles. The fallback identity is an administrator.
+- `X-Test-Tenant-Id` selects the organization. `X-Test-No-Organization: true`
+  omits its claim. `X-Test-Global-Admin: true` adds the global administrator claim.
+- `X-Test-Auth-Skip: true` delegates to real OpenIddict bearer validation.
+- [API key lifecycle tests](../Wallow.Api.Tests/Integration/ModuleGatedPipelineTests.cs)
+  exercise Identity's real PostgreSQL service.
+
 - **JwtTokenHelper** (`Helpers/JwtTokenHelper.cs`): Generates and parses test tokens in `test-token:{userId}:{roles}` format for `TestAuthHandler`.
 - **TestConstants** (`Helpers/TestConstants.cs`): Fixed GUIDs for `AdminUserId`, `TestOrgId`, and `TestTenantId`.
 - **LoggerAssertionExtensions** (`Helpers/LoggerAssertionExtensions.cs`): Assertion helpers for logger verification.
@@ -49,16 +59,7 @@ Shared test infrastructure for Wallow integration tests.
 
 ## Running Tests
 
-Always use the test script, never bare `dotnet test`.
-
-`Wallow.Tests.Common` is a helper library with no tests of its own and no `run-tests.sh`
-shorthand — `./scripts/run-tests.sh shared` resolves to a *different* assembly,
-`Wallow.Shared.Infrastructure.Tests`. To exercise these helpers, run the suites that consume them:
-
-```bash
-# Fast suites
-./scripts/run-tests.sh
-
-# A consumer, e.g. one module
-./scripts/run-tests.sh identity
-```
+This project provides helpers. The `shared` shorthand runs
+`Wallow.Shared.Infrastructure.Tests`. To exercise the API fixture, run
+`./scripts/run-tests.sh api integration` with Docker available. See the
+[testing guide](../../../docs/development/testing.md) for other suites and filters.

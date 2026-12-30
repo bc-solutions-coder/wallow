@@ -55,7 +55,9 @@ with your local origin and port.
 
 Select the API scopes the app needs. Include `openid profile email offline_access`
 for user sign-in and refresh, plus the allowed API scopes for your operations.
-For the example's current-user request, include `users.read`.
+The example’s `GET /v1/identity/users/me` requires only authentication.
+`users.read` grants directory access. Request it only if the app needs it.
+See [scope mapping](../architecture/authorization.md#service-account-permissions).
 
 Copy the one-time credential reveal and its environment block before leaving the page.
 The organization binding comes from registration; your app does not choose another
@@ -71,15 +73,11 @@ GitHub Packages access. Install `@bc-solutions-coder/sdk`,
 `@bc-solutions-coder/api-errors`, and the SDK's supported Redis peer, `redis@^6.4.0`.
 Pin the Wallow package versions and commit your app's lockfile.
 
-Before choosing versions, check the selected package's release and successful
-`package-publish.yml` run. A merge to Wallow's `main` branch, a platform Docker release,
-and a successful SDK publication are separate events. The version in a checkout's
-`package.json` does not prove that its current source has been published.
-
-The SDK depends on `api-errors`; that dependency must be available too. Maintainers
-must resolve generated-contract drift, merge the relevant release changes, and verify
-package publication before telling consumers to install a new version. See
-[package release stages](../operations/versioning.md#a-published-package-releases-in-two-stages).
+Check the [component releases](../operations/versioning.md#version-flow) and the
+successful package job in [Publish](../operations/ci-publication.md#package-and-image-tags).
+Verify that the SDK and its API errors dependency are both available in the registry
+using your own credentials. A platform release or a version recorded in the checkout
+does not establish that the corresponding package is available.
 
 ### Choose packages by capability
 
@@ -204,8 +202,13 @@ can copy unchanged. Wallow's `auth`, `ui`, `styles`, `query`, `env`, and `testin
 workspace packages are also private. External apps use the public SDK and API-errors
 packages with their own framework and UI dependencies.
 
-Keep CSRF enabled. The SDK handles the token for its browser-to-BFF mutations and
-logout. Custom server routes and server functions still need their own authorization,
+Keep CSRF enabled. The SDK reads the CSRF cookie on each browser mutation.
+Call `logout()` from an event handler. It posts to `/bff/logout` and
+navigates to the returned issuer URL, or to `/` after an empty `204` for
+an absent session. Handle failures without assuming sign-out succeeded.
+See [the logout contract](bff-pattern.md#bff-initiated-logout).
+
+Custom server routes and server functions still need their own authorization,
 input validation, and CSRF protection where they use browser cookies. A service-account
 helper does not secure the public route that calls it.
 
@@ -220,13 +223,16 @@ OIDC_CLIENT_ID=<application client id>
 OIDC_CLIENT_SECRET=<application client secret>
 OIDC_REDIRECT_URI=https://app.example.com/bff/callback
 OIDC_POST_LOGOUT_REDIRECT_URI=https://app.example.com/
-OIDC_SCOPES=openid profile email offline_access users.read
+OIDC_SCOPES=openid profile email offline_access
 BFF_API_BASE_URL=https://platform.example.com/api
 COOKIE_PASSWORD=<random value of at least 32 characters>
 REDIS_URL=redis://<session-store-host>:6379
 ```
 
 Use Valkey or Redis for production sessions. Make it reachable from every app replica.
+Without `REDIS_URL` the preset seals sessions into browser cookies and cannot
+revoke individual sessions server-side. Give each app a distinct `BFF_APP_ID`
+if sharing Valkey or a cookie host. Ports do not isolate cookies.
 Keep the cookie password stable across restarts and consistent across replicas; see
 [cookie password rotation](bff-pattern.md#rotating-the-cookie-password).
 Keep `SESSION_TTL_SECONDS` at or below the issued refresh-token lifetime.

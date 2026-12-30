@@ -50,7 +50,7 @@ calls to C# actions, find Wolverine handlers and check injected services. Its HT
 and message lookups work offline. For graph queries, see
 [Codebase Memory setup](docs/agents/codebase-memory.md).
 
-See [shared skills](.agents/skills/) for task guides. Codex also discovers
+See [shared skills](.agents/skills/) and [optional tools](docs/agents/skills.md). Codex also discovers
 [project agents](.codex/agents/). Other tools can follow the same scoped guides directly.
 When working as a team, assign distinct areas, reconcile findings against the code and
 release each teammate after the last handoff where the client supports it.

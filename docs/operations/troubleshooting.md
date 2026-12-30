@@ -1,941 +1,152 @@
 # Wallow Troubleshooting Guide
 
-This guide helps you diagnose and resolve common issues when developing with Wallow. It covers infrastructure, authentication, database, messaging, testing, build and frontend problems.
-
----
-
-## Table of Contents
-
-1. [Infrastructure Issues](#1-infrastructure-issues)
-2. [Authentication Issues](#2-authentication-issues)
-3. [Database Issues](#3-database-issues)
-4. [Messaging Issues](#4-messaging-issues)
-5. [Test Failures](#5-test-failures)
-6. [Build Issues](#6-build-issues)
-7. [Frontend Issues](#7-frontend-issues)
-8. [Debugging Tips](#8-debugging-tips)
-
----
+Start with the environment, UTC time, failing operation, HTTP status and
+[correlation references](request-correlation.md). Inspect logs privately.
+Remove secrets, URLs containing signatures, cookies, user data and request
+bodies before sharing diagnostics.
 
 ## 1. Infrastructure Issues
 
-### Docker Containers Not Starting
+Identify the Docker endpoint, project name and deployment directory first.
+Use the matching controls for each environment.
 
-First identify your [local mode](../getting-started/developer-guide.md#getting-started).
-For Aspire, open the dashboard link printed by AppHost. Check the first failing
-resource and its logs, including the exit codes for migrations and seeding.
-Compose commands only inspect the Compose project.
+| Environment | Inspect first |
+| --- | --- |
+| Aspire | AppHost dashboard and the first failed resource. Check worker exit codes. |
+| Manual development Compose | `docker/.env` and `docker/docker-compose.yml`. Use the local commands below. |
+| Production | From the verified deployment root use `./wallow status` and `./wallow logs`. Check `docker/.env.production` privately. |
+| E2E | The disposable runner and its artifacts. See [E2E testing](../development/testing-e2e.md). |
 
-For manual Compose, run the following from the repository root.
+Keep existing volumes and data intact. Avoid host-wide cleanup and cache
+resets. Pause changes if the target is uncertain. For a shared installation
+take a [verified backup](deployment.md#confirm-the-target-and-take-a-backup)
+before any repair. For a fresh development test use an isolated project,
+empty storage, separate credentials and unused ports.
 
-```bash
-docker compose -f docker/docker-compose.yml ps -a
-docker compose -f docker/docker-compose.yml logs --tail 60 postgres valkey garage
-docker system df
-```
+### Manual Compose checks
 
-- **Port in use.** Check the [service matrix](../getting-started/developer-guide.md#local-services)
-  and [stop the other stack](../getting-started/developer-guide.md#stop-or-switch).
-  For example, `lsof -i :1025` identifies the SMTP listener on systems with `lsof`.
-- **Missing variables.** Follow [manual Compose](../getting-started/developer-guide.md#manual-compose)
-  to check `docker/.env`. The Grafana password is required at Compose configuration time.
-- **Volume permissions or disk space.** Inspect the failing service's logs and
-  the space used by Docker. Preserve data you need before changing storage.
-
-### PostgreSQL Connection Failures
-
-For Compose, check whether the database accepts connections from inside the container.
+Run from the repository root with the same environment and project used to
+start the development stack.
 
 ```bash
-docker compose -f docker/docker-compose.yml exec postgres sh -c 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+docker compose --env-file docker/.env -f docker/docker-compose.yml ps -a
+docker compose --env-file docker/.env -f docker/docker-compose.yml logs --tail 60 postgres valkey garage
+docker compose --env-file docker/.env -f docker/docker-compose.yml exec postgres \
+  sh -c 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+docker compose --env-file docker/.env -f docker/docker-compose.yml exec valkey valkey-cli ping
 ```
 
-If it is ready, compare the host, database and credentials in the worker and API
-environment with the values used to initialize the database. Editing `POSTGRES_PASSWORD`
-doesn't change the password in an existing database. If only queries fail, check
-`ConnectionStrings__ReadReplicaConnection`. Leave it empty to read from the primary.
+- **Port in use.** Compare the [local services](../getting-started/developer-guide.md#local-services)
+  with active listeners. If you own the conflicting stack, follow
+  [stop or switch](../getting-started/developer-guide.md#stop-or-switch).
+- **Configuration fails.** Check required values, including the Grafana
+  password, against [manual setup](../getting-started/developer-guide.md#manual-compose).
+  Use `config -q` to avoid printing interpolated secrets.
+- **PostgreSQL.** `pg_isready` checks server availability. Verify the
+  application credentials separately against the correct database.
+  Editing `POSTGRES_PASSWORD` cannot change an initialized database role.
+- **Valkey.** Expect `PONG`. Development Compose injects `REDISCLI_AUTH`
+  into the service. Production does not. Use its container health status
+  and API `/health/ready` before checking credentials privately.
+  Match API `ConnectionStrings__Redis` and web `REDIS_URL` to the intended
+  instance. A [Valkey outage](../architecture/caching.md) can affect sign-in,
+  session access and real-time delivery.
+- **Garage.** An existing name with a different key ID causes startup to
+  stop. Recover the original credentials and matching data and metadata
+  volumes. Check [file storage](../architecture/file-storage.md#troubleshooting)
+  for permissions and signed URL failures.
 
-### Valkey/Redis Connection Problems
+### API returns 503
 
-For Compose, check for a `PONG` response with the container's configured credentials.
-
-```bash
-docker compose -f docker/docker-compose.yml exec valkey valkey-cli ping
-```
-
-Check `ConnectionStrings__Redis` for the API and `REDIS_URL` for Web against the
-same Valkey instance. See [manual setup](../getting-started/developer-guide.md#manual-compose)
-for the different formats. Aspire supplies both automatically.
-
-### API Returns 503 for Everything (First-Run Setup Mode)
-
-#### Symptom
-On a fresh deployment, nearly every request answers `503 Service Unavailable` as
-`application/problem+json` whose `code` is `Setup.Required` — even though every container is
-healthy. The `title` and `detail` are the generic 5xx wording; only the `code` distinguishes the
-setup lock from a real outage. Only `/v1/identity/setup`, `/health`, `/.well-known`, `/connect`, `/openapi`, and
-`/scalar` respond normally.
-
-#### Cause
-This is not an outage. The production seed deliberately creates no administrator, so
-`SetupMiddleware` (`api/src/Wallow.Api/Middleware/SetupMiddleware.cs`) locks the API until one
-exists.
-
-#### Solution
-Check the status probe, then create the bootstrap admin — via the auth app's setup page or
-`POST /v1/identity/setup/admin`:
-```bash
-curl https://your-domain/api/v1/identity/setup/status
-# → {"setupRequired": true}
-```
-The 503s stop as soon as the admin exists. See the deployment guide's
-[Setup mode](deployment.md#setup-mode--when-no-admin-exists) section for the full request.
-
----
+For `Setup.Required` check `/v1/identity/setup/status` at the configured
+API URL. A fresh production database expects [first-admin setup](deployment.md#setup-mode--when-no-admin-exists).
+On an established installation, restrict access and verify the target
+database, migrations and memberships before provisioning anyone. For other
+503s inspect dependency readiness, proxy responses and worker exit codes.
 
 ## 2. Authentication Issues
 
-### JWT Validation Failures
-
-#### Symptom
-```
-Microsoft.IdentityModel.Tokens.SecurityTokenSignatureKeyNotFoundException: IDX10500: Signature validation failed
-```
-or
-```
-401 Unauthorized
-WWW-Authenticate: Bearer error="invalid_token"
-```
-
-#### Diagnosis
-```bash
-# Check that the API is running and healthy
-curl http://localhost:5001/health/ready
-```
-
-#### Solutions
-
-**Wrong authentication configuration:**
-Check `appsettings.json` for correct OpenIddict settings.
-
-**Clock skew between server and client:**
-```
-IDX10222: Lifetime validation failed. The token is expired.
-```
-Ensure system clocks are synchronized. JWT has a 5-minute tolerance by default.
-
-### Token Expiration Problems
-
-#### Symptom
-```
-Token expired at [timestamp]
-```
-
-#### Solutions
-
-All tokens come from the OpenIddict token endpoint, `POST /connect/token`. It takes
-`application/x-www-form-urlencoded` parameters, not JSON. There is no email/password token endpoint:
-the API supports the authorization code (with PKCE), refresh token, and client credentials grants
-only, so a browser user re-authenticates by going back through `/connect/authorize`.
-
-**Get a fresh token (service account / client credentials):**
-```bash
-curl -s -X POST http://localhost:5001/connect/token \
-  -d "grant_type=client_credentials" \
-  -d "client_id=<your-client-id>" \
-  -d "client_secret=<your-client-secret>" \
-  -d "scope=inquiries.read inquiries.write"
-```
-
-**Use a refresh token:**
-```bash
-curl -s -X POST http://localhost:5001/connect/token \
-  -d "grant_type=refresh_token" \
-  -d "refresh_token=YOUR_REFRESH_TOKEN" \
-  -d "client_id=<your-client-id>" \
-  -d "client_secret=<your-client-secret>"
-```
-
-Refresh tokens are rolling: issuing a new one revokes the old one, so a retry with an already-used
-refresh token fails once the reuse leeway (`OpenIddict:RefreshTokenReuseLeewaySeconds`, default 30)
-has passed — a later replay revokes the whole token family. Sliding expiration is disabled, meaning
-the refresh window does not extend on use. Access tokens default to 15 minutes
-(`OpenIddict:AccessTokenLifetimeMinutes`). Refresh-token lifetime is per client: the client's own
-`refreshTokenLifetime` if set, else 7 days for a seeded first-party client, 1 day for any other
-application, with `OpenIddict:RefreshTokenLifetimeDays` (default 7) as the fallback for clients
-that carry no per-client value — see the
-[Configuration guide](../getting-started/configuration.md#identity-refresh-token-lifetimes).
-
-### Missing Claims/Permissions
-
-#### Symptom
-```
-403 Forbidden
-{
-  "type": "about:blank",
-  "title": "Forbidden",
-  "status": 403,
-  "detail": "The authenticated identity lacks the permission this resource requires.",
-  "code": "Auth.Forbidden",
-  "traceId": "00-abc123def456...-01"
-}
-```
-
-#### Diagnosis
-Decode your JWT token at https://jwt.io and check:
-- `role` claim - Should contain role names
-- `organization` claim - Should contain tenant ID
-
-#### Solutions
-
-**User missing role:**
-Assign the required roles via the Identity module's user management API.
-
-**Permission not mapped to role:**
-Check `PermissionExpansionMiddleware` and role-to-permission mappings in:
-`api/src/Modules/Identity/Wallow.Identity.Infrastructure/Authorization/PermissionExpansionMiddleware.cs`
-
-**Organization claim missing:**
-Ensure user belongs to an organization via the Identity module's organization management API.
-
-### Tenant Resolution Failures
-
-#### Symptom
-
-There is no dedicated exception type for this — the observable is `ITenantContext.IsResolved`
-returning `false` in a handler, and whatever the handler does next when it has no tenant (usually a
-null-reference or an empty result set where rows were expected).
-
-#### Diagnosis
-Check `ITenantContext.IsResolved` in your handler before reading `TenantId`.
-
-#### Solutions
-
-**Missing organization claim:**
-The `TenantResolutionMiddleware` reads tenant from JWT `organization` claim or `X-Tenant-Id` header.
-
-Ensure your JWT contains:
-```json
-{
-  "organization": "00000000-0000-0000-0000-000000000001"
-}
-```
-
-**Raw SQL without a tenant filter:**
-EF Core's tenant query filters do not apply to `FromSql`/`ExecuteSql`, so raw SQL must filter by
-tenant itself:
-```csharp
-await dbContext.Inquiries
-    .FromSql($"SELECT * FROM inquiries.inquiries WHERE tenant_id = {_tenantContext.TenantId.Value}")
-    .ToListAsync(cancellationToken);
-```
-
-**Test environment:**
-In tests, `WallowApiFactory` registers a fixed tenant context. If you need a different tenant, use the test headers:
-```csharp
-client.DefaultRequestHeaders.Add("X-Tenant-Id", "your-tenant-guid");
-```
-
----
+- **Redirect loop or invalid issuer.** Compare discovery under
+  `AUTH_PUBLIC_URL` with the configured issuer, callback and logout URLs.
+  Confirm ingress path handling, HTTPS scheme, trusted proxy chain and cookie
+  scope in [reverse proxy deployment](reverse-proxy.md).
+- **401 or token failure.** Check clock synchronization, expiry, audience
+  and the issuer's signing key IDs. Confirm every API replica sees the same
+  certificate volume. Consult [key rotation](key-rotation.md) before replacing
+  any material. Inspect token metadata only in a trusted environment.
+- **Login succeeds but dashboard requests fail.** Check whether `/api` is
+  going directly to the API or via web's BFF. Verify the session store,
+  cookie settings and CSRF checks. See the [BFF pattern](../integrations/bff-pattern.md).
+- **API key rejected.** Check [Identity's PostgreSQL store](../development/database-development.md#api-key-storage),
+  the applied migration and the key's expiry and revocation status. The
+  [fresh table](../development/database-migrations.md#contexts-and-history)
+  does not import prior keys. Keep key material and hashes out of diagnostics.
+- **403 or missing tenant data.** Check active organization, membership,
+  grants, requested scopes and permissions. See [authorization](../architecture/authorization.md).
+  Preserve tenant filtering while investigating.
 
 ## 3. Database Issues
 
-### Migration Conflicts
+For missing tables, migration conflicts and failed upgrades, compare the
+deployed schema and migration IDs using [database migrations](../development/database-migrations.md#investigate-a-failed-migration).
+For failed updates, review [pending state and rollback compatibility](deployment.md#updates-and-recovery)
+before any retry.
 
-#### Symptom
-```
-Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes
-  ---> Npgsql.PostgresException: 42P01: relation "identity.users" does not exist
-```
+For connection exhaustion, inspect counts on the verified database with
+a read-only account. Check blocked or long-running transactions, connection
+lifetimes and pool limits across replicas before changing limits.
 
-#### Diagnosis
-```bash
-# Check migration status
-dotnet ef migrations list \
-  --project api/src/Modules/Identity/Wallow.Identity.Infrastructure \
-  --startup-project api/src/Wallow.Api \
-  --context IdentityDbContext
-```
-
-#### Solutions
-
-**Apply pending migrations:**
-```bash
-dotnet ef database update \
-  --project api/src/Modules/Identity/Wallow.Identity.Infrastructure \
-  --startup-project api/src/Wallow.Api \
-  --context IdentityDbContext
-```
-
-**Migration history mismatch.** Check the database and migration history against
-[the migration guide](../development/database-migrations.md). If you need a fresh
-local database, use a separate disposable Compose project and follow
-[manual setup](../getting-started/developer-guide.md#manual-compose).
-Stop the first project to release its ports.
-
-**Conflicting migration:**
-```
-The migration '20260215_AddNewField' has already been applied to the database
-```
-```bash
-# Remove the conflicting migration
-dotnet ef migrations remove \
-  --project api/src/Modules/Identity/Wallow.Identity.Infrastructure \
-  --startup-project api/src/Wallow.Api \
-  --context IdentityDbContext
-```
-
-### EF Core Tracking Issues
-
-#### Symptom
-```
-System.InvalidOperationException: The instance of entity type 'Invoice' cannot be tracked because another instance with the same key value is already being tracked
-```
-
-#### Solutions
-
-**Use AsNoTracking for read-only queries:**
-```csharp
-var invoices = await _context.Invoices
-    .AsNoTracking()
-    .Where(i => i.Status == InvoiceStatus.Pending)
-    .ToListAsync();
-```
-
-**Detach existing entity:**
-```csharp
-var existingEntry = _context.Entry(existingInvoice);
-existingEntry.State = EntityState.Detached;
-```
-
-**Use new DbContext scope:**
-```csharp
-using var scope = _serviceProvider.CreateScope();
-var context = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
-// Now you have a fresh tracking context
-```
-
-### Connection Pool Exhaustion
-
-#### Symptom
-```
-Npgsql.NpgsqlException: The connection pool has been exhausted
-  ---> System.InvalidOperationException: Timeout expired. The timeout period elapsed prior to obtaining a connection from the pool.
-```
-
-#### Diagnosis
 ```sql
--- Check active connections
-SELECT count(*) FROM pg_stat_activity WHERE datname = 'wallow';
-
--- See connection details
-SELECT pid, usename, application_name, state, query_start
+SELECT state, wait_event_type, count(*)
 FROM pg_stat_activity
-WHERE datname = 'wallow'
-ORDER BY query_start DESC;
+WHERE datname = current_database()
+GROUP BY state, wait_event_type;
 ```
 
-#### Solutions
-
-**Increase pool size:**
-```json
-{
-  "ConnectionStrings": {
-    "DefaultConnection": "Host=localhost;...;Maximum Pool Size=100;Connection Idle Lifetime=300"
-  }
-}
-```
-
-**Dispose connections properly:**
-```csharp
-// Use 'using' or 'await using' for DbContext
-await using var context = await _contextFactory.CreateDbContextAsync();
-```
-
-**Close long-running connections:**
-```sql
--- Terminate idle connections older than 10 minutes
-SELECT pg_terminate_backend(pid)
-FROM pg_stat_activity
-WHERE datname = 'wallow'
-  AND state = 'idle'
-  AND query_start < now() - interval '10 minutes';
-```
-
----
+For a missing write inspect tracking, tenant selection, the transaction
+boundary and `SaveChangesAsync`. Read routing depends on the context actually
+used. See [database development](../development/database-development.md).
 
 ## 4. Messaging Issues
 
-Wallow uses Wolverine with in-memory messaging. There is no external message broker.
-
-### Messages Not Being Delivered
-
-#### Symptom
-- Events published but handlers never execute
-- No errors in logs
-
-#### Solutions
-
-**Handler not discovered:**
-Wolverine discovers handlers only in the assemblies each enabled module declares through
-`IWallowModule.HandlerAssemblies`. Ensure:
-1. Handler class is `public static`
-2. Method is named `Handle` or `HandleAsync`
-3. The handler's assembly is listed in its module's `HandlerAssemblies` (every module declares both
-   its `.Application` and its `.Infrastructure` assembly, so a handler in either is already covered)
-4. The owning module is **enabled** — a module switched off in `FeatureManagement:Modules.*`
-   contributes no handler assemblies at all, so its messages go unhandled
-
-```csharp
-// Correct handler pattern
-public static class MyEventHandler
-{
-    public static async Task HandleAsync(MyEvent @event, IMyService service, CancellationToken ct)
-    {
-        // Handle event
-    }
-}
-```
-
-**Check Wolverine envelope tables for errored messages:**
-```sql
-SELECT * FROM wolverine.wolverine_incoming_envelopes WHERE status = 'error';
-```
-
-### Handler Not Being Discovered
-
-#### Symptom
-```
-Wolverine.Runtime.UnknownMessageTypeException: Unknown message type 'MyEvent'
-```
-
-#### Diagnosis
-Check Wolverine's discovered handlers at startup in logs.
-
-#### Solutions
-
-**Ensure handler follows conventions:**
-```csharp
-// Must be public static class
-public static class MyEventHandler
-{
-    // Method must be Handle or HandleAsync
-    // First parameter must be the message type
-    public static async Task HandleAsync(MyEvent @event, ILogger<MyEvent> logger)
-    {
-        // ...
-    }
-}
-```
-
-**Assembly not included in discovery:**
-`Program.cs` does not scan for assemblies — it hands Wolverine exactly what the enabled modules
-declare:
-
-```csharp
-Assembly[] handlerAssemblies =
-[
-    typeof(Wallow.Api.WallowModules).Assembly,   // the host
-    typeof(IWallowModule).Assembly,              // Wallow.Shared.Infrastructure — no module owns it
-    .. enabledModules.SelectMany(module => module.HandlerAssemblies),
-];
-```
-
-Check the owning module's `HandlerAssemblies`. For consolidated modules the runtime
-assembly supplies all handlers. For example, in `Wallow.Inquiries/InquiriesModule.cs` the
-property is `public IReadOnlyList<Assembly> HandlerAssemblies => [typeof(InquiriesModule).Assembly];`.
-Layered modules list their Application and Infrastructure assemblies. Keep event-only
-contract assemblies out of handler discovery.
-
-A brand-new module also needs its entry in `WallowModuleRegistry.All`
-(`api/src/Wallow.Modules.Registry/WallowModuleRegistry.cs`) — nothing else discovers it.
-
-### Outbox Not Processing
-
-#### Symptom
-Messages stuck in `wolverine.wolverine_outgoing_envelopes` table.
-
-#### Diagnosis
-```sql
--- Check outbox status
-SELECT status, count(*)
-FROM wolverine.wolverine_outgoing_envelopes
-GROUP BY status;
-
--- View stuck messages
-SELECT * FROM wolverine.wolverine_outgoing_envelopes
-WHERE status = 'scheduled'
-ORDER BY scheduled_time;
-```
-
-#### Solutions
-
-**Wolverine agent not running:**
-The Wolverine durability agent processes the outbox. Ensure it's enabled:
-```csharp
-opts.PersistMessagesWithPostgresql(connectionString, "wolverine");
-```
-
-**Database transaction not committed:**
-Messages are only sent when the transaction commits:
-```csharp
-// Ensure SaveChanges is called
-await _context.SaveChangesAsync();
-// Outbox messages are now ready for sending
-```
-
-**Agent polling interval:**
-By default, Wolverine polls every 5 seconds. For debugging:
-```csharp
-opts.Durability.PollingInterval = TimeSpan.FromSeconds(1);
-```
-
----
+Check whether the request committed, the publishing module and consuming
+handler are enabled, and the handler was discovered. Inspect [messaging](../architecture/messaging.md)
+and the full `/health` report. Readiness can still succeed with a degraded
+`wolverine-dlq` check. Review [dead-letter signals](observability.md#dead-letter-queue-observability),
+the first exception and downstream effects. Preserve queued work. Confirm
+idempotency and approval before replay, especially for emails and webhooks.
 
 ## 5. Test Failures
 
-### Testcontainers Not Starting
-
-#### Symptom
-```
-Docker.DotNet.DockerApiException: Docker API responded with status code=InternalServerError
-```
-or
-```
-Testcontainers.Containers.ContainerStartException: The container did not start in time
-```
-
-#### Diagnosis
-```bash
-# Verify Docker is running
-docker info
-
-# Check Docker resources
-docker system info | grep -E "CPUs|Memory"
-```
-
-#### Solutions
-
-**Docker not running:**
-Start Docker Desktop or Docker daemon.
-
-**Insufficient resources:**
-In Docker Desktop settings, increase:
-- Memory: At least 4GB
-- CPUs: At least 2
-
-**Port conflicts:**
-```bash
-# Find conflicting ports
-lsof -i :5432
-lsof -i :6379
-```
-
-**Container image not found:**
-```bash
-# Pull images manually
-docker pull postgres:18.7-alpine
-docker pull valkey/valkey:9.2.2-alpine
-```
-
-**Timeout too short:**
-```csharp
-// Increase wait time in test fixture
-private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-    .WithWaitStrategy(Wait.ForUnixContainer()
-        .UntilPortIsAvailable(5432)
-        .WithTimeout(TimeSpan.FromMinutes(2)))
-    .Build();
-```
-
-### Parallel Test Conflicts
-
-#### Symptom
-Tests pass individually but fail when run together:
-```
-System.InvalidOperationException: Database is in use by another process
-```
-
-#### Solutions
-
-**Use test collection to run sequentially:**
-```csharp
-[Collection("Database")]
-public class InvoiceTests : IClassFixture<WallowApiFactory>
-{
-    // Tests in same collection run sequentially
-}
-```
-
-**Isolate test data:**
-```csharp
-// Use unique identifiers per test
-var invoiceId = Guid.NewGuid();
-var tenantId = Guid.NewGuid();
-```
-
-**Disable parallel execution:**
-In `xunit.runner.json`:
-```json
-{
-  "parallelizeTestCollections": false
-}
-```
-
-### SignalR Test Issues
-
-#### Symptom
-```
-System.IO.IOException: The server returned status code '401' when status code '101' was expected
-```
-
-#### Solutions
-
-**Include auth token in connection:**
-```csharp
-var connection = new HubConnectionBuilder()
-    .WithUrl($"{_factory.Server.BaseAddress}hubs/realtime", options =>
-    {
-        options.AccessTokenProvider = () => Task.FromResult<string?>(_token);
-        options.HttpMessageHandlerFactory = _ => _factory.Server.CreateHandler();
-    })
-    .Build();
-```
-
-**Use TestAuthHandler headers:**
-```csharp
-// The TestAuthHandler reads auth from query parameters too
-var url = $"{baseUrl}hubs/realtime?access_token={token}";
-```
-
-**Wait for connection:**
-```csharp
-await connection.StartAsync();
-// Give SignalR time to establish connection
-await Task.Delay(500);
-```
-
-### Integration Test Authentication
-
-#### Symptom
-Tests return 401 even with TestAuthHandler.
-
-#### Solutions
-
-**Ensure test scheme is used:**
-`WallowApiFactory` configures a "Test" authentication scheme:
-```csharp
-services.AddAuthentication("Test")
-    .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>("Test", options => { });
-```
-
-**Set required headers:**
-```csharp
-client.DefaultRequestHeaders.Add("X-Test-User-Id", Guid.NewGuid().ToString());
-client.DefaultRequestHeaders.Add("X-Test-Roles", "admin");
-```
-
-**Skip auth for specific tests:**
-```csharp
-client.DefaultRequestHeaders.Add("X-Test-Auth-Skip", "true");
-```
-
----
+- **Testcontainers.** Verify `docker info` against the intended disposable
+  engine, image access, resource capacity and the test runner's socket
+  access. Inspect the failed container privately. Keep cleanup scoped to
+  fixtures created by your run.
+- **Intermittent failures.** Rerun the smallest affected suite and look for
+  shared database state, fixed ports, stale sessions and timing assumptions.
+  Confirm the fix under normal parallelism. Use the [testing guide](../development/testing.md)
+  for suite selection and isolation.
+- **Real-time tests.** Wait for connection and subscription completion
+  before publishing. Check tenant, group, authorization, transport and
+  cancellation. See [realtime](../architecture/realtime.md).
 
 ## 6. Build Issues
 
-### Package Restore Failures
-
-#### Symptom
-```
-error NU1101: Unable to find package Wallow.Storage
-```
-
-#### Solutions
-
-**Restore from solution root:**
-```bash
-cd /path/to/Wallow
-dotnet restore
-```
-
-**Clear NuGet cache:**
-```bash
-dotnet nuget locals all --clear
-dotnet restore
-```
-
-**Check package sources:**
-```bash
-dotnet nuget list source
-# Ensure nuget.org is present
-```
-
-**Verify network connectivity:**
-```bash
-curl https://api.nuget.org/v3/index.json
-```
-
-### Project Reference Problems
-
-#### Symptom
-```
-error CS0246: The type or namespace name 'InquirySubmittedEvent' could not be found
-```
-
-#### Solutions
-
-**Check project references:**
-```bash
-# View project references
-dotnet list api/src/Modules/Inquiries/Wallow.Inquiries/Wallow.Inquiries.csproj reference
-```
-
-**Add missing reference:**
-```bash
-dotnet add api/src/Modules/Inquiries/Wallow.Inquiries/Wallow.Inquiries.csproj \
-  reference api/src/Modules/Inquiries/Wallow.Inquiries.Contracts/Wallow.Inquiries.Contracts.csproj
-```
-
-**Clean and rebuild:**
-```bash
-dotnet clean
-dotnet build
-```
-
-### Assembly Conflicts
-
-#### Symptom
-```
-System.IO.FileLoadException: Could not load file or assembly 'Newtonsoft.Json, Version=13.0.0.0'
-```
-
-#### Solutions
-
-**Check for version conflicts:**
-All package versions are centrally managed in `api/Directory.Packages.props`:
-```bash
-grep -r "Newtonsoft.Json" api/Directory.Packages.props
-```
-
-**Enable binding redirects:**
-In the project file:
-```xml
-<PropertyGroup>
-  <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
-</PropertyGroup>
-```
-
-**Clear build artifacts:**
-```bash
-dotnet clean
-rm -rf */bin */obj
-dotnet build
-```
-
----
+Compare installed SDKs and package manager versions with the repository's
+[prerequisites](../getting-started/developer-guide.md#prerequisites).
+Restore .NET tools and solution dependencies from the root, then check
+the first failing project. For JS, use the workspace lockfile and check
+package exports, dependencies and build order. See [CI and publication](ci-publication.md)
+for the checks selected by a change.
 
 ## 7. Frontend Issues
 
-Wallow is a polyglot monorepo: the sections above cover the .NET half, this one covers the pnpm
-workspace under `apps/` and `packages/`.
-
-### `pnpm lint` passes but CI fails on a test file
-
-`pnpm lint` lints **source only** — it excludes `**/*.test.*` and `**/*.stories.tsx`. The excluded
-files are linted by the second pass, `pnpm lint:tests`, which additionally enables oxlint's vitest
-plugin. Together the two cover every file exactly once, and `pnpm check` runs both. Running only
-the first one and concluding you are clean is the usual cause.
-
-```bash
-pnpm lint          # source
-pnpm lint:tests    # test + story files, with the vitest plugin
-```
-
-`scripts/lint-tests.sh` fails loudly if it enumerates zero files, because oxlint does not expand
-globs in path arguments and a silent zero-file pass looks exactly like success.
-
-### A change to package source does not take effect
-
-`build`, `typecheck` and `test` run through turbo with content-addressed caching in `.turbo/`. If
-a task replays a stale result, the input you changed is not in that task's hash. Force a run to
-confirm:
-
-```bash
-pnpm build --force            # bypass the cache for one run
-rm -rf .turbo                 # or drop the local cache entirely
-```
-
-Developer runs use local caching. Main CI additionally uses the private remote cache with
-signature verification; PRs use local/GitHub caches without private credentials. Set
-`TURBO_CACHE=local:rw` to explicitly disable remote access for a command. See the developer
-guide's [Turbo remote cache](../getting-started/developer-guide.md) section. Lint, format,
-manifest, dependency and export checks are root scripts and always run.
-
-### Vitest fails to launch a browser
-
-DOM specs run in **real headless Chromium** through Vitest browser mode with the Playwright
-provider, never jsdom or happy-dom. A missing browser binary shows up as a launch failure before
-any test runs:
-
-```bash
-pnpm exec playwright install chromium
-```
-
-If a spec that touches the DOM instead runs in Node — `document is not defined`, or
-`assertBrowserModeSmoke` failing — the file is in the wrong vitest project. Check the consumer's
-`vitest.config.ts` and [frontend test projects](../development/testing.md#frontend-tests).
-
-### E2E suites fail against a backend that is not there
-
-The Playwright suites in `apps/wallow-auth/e2e/`, `apps/wallow-web/e2e/` and
-`apps/wallow-web/e2e-cross-app/` are backend-dependent. Run them through the one-command runner,
-which brings the containerised stack up and tears it down again:
-
-```bash
-./scripts/e2e.sh
-```
-
-Running `pnpm exec playwright test` directly against a stack you have not started fails at the
-first navigation.
-
----
-
-## 8. Debugging Tips
-
-### Enabling Detailed Logging
-
-**Serilog configuration:**
-```json
-{
-  "Serilog": {
-    "MinimumLevel": {
-      "Default": "Debug",
-      "Override": {
-        "Microsoft": "Information",
-        "Microsoft.EntityFrameworkCore": "Warning",
-        "Wolverine": "Debug"
-      }
-    }
-  }
-}
-```
-
-**EF Core query logging:**
-```json
-{
-  "Logging": {
-    "LogLevel": {
-      "Microsoft.EntityFrameworkCore.Database.Command": "Information"
-    }
-  }
-}
-```
-
-**Wolverine message logging:**
-Already configured in `Program.cs`:
-```csharp
-opts.ConfigureMessageLogging(); // Logs message execution
-```
-
-### Checking Wolverine Envelope Tables
-
-**View pending outbox messages:**
-```sql
-SELECT
-    id,
-    message_type,
-    destination,
-    status,
-    scheduled_time,
-    attempts
-FROM wolverine.wolverine_outgoing_envelopes
-ORDER BY scheduled_time DESC
-LIMIT 50;
-```
-
-**View incoming (inbox) messages:**
-```sql
-SELECT
-    id,
-    message_type,
-    status,
-    received_at
-FROM wolverine.wolverine_incoming_envelopes
-ORDER BY received_at DESC
-LIMIT 50;
-```
-
-**Clear stuck messages:**
-```sql
--- WARNING: This may lose messages
-DELETE FROM wolverine.wolverine_outgoing_envelopes WHERE status = 'error';
-```
-
-### Quick Diagnostic Commands
-
-**Check all services:**
-```bash
-cd docker && docker compose ps
-docker compose logs --tail=50
-```
-
-**Test database connectivity:**
-```bash
-docker exec wallow-postgres psql -U wallow -d wallow -c "SELECT 1"
-```
-
-**Test Redis/Valkey connectivity:**
-```bash
-docker exec wallow-valkey valkey-cli ping
-```
-
-**View application logs:**
-```bash
-# If running via dotnet run
-# Logs output to console
-
-# If running in Docker
-docker logs wallow-api --tail=100 -f
-```
-
-See [stop or switch](../getting-started/developer-guide.md#stop-or-switch) to stop
-local services without deleting your Compose volumes.
-
----
-
-## Quick Reference: Error Code Mapping
-
-| HTTP Status | Exception Type | Meaning |
-|------------|----------------|---------|
-| 400 | `ValidationException`, `ArgumentException` | Invalid request data |
-| 401 | `UnauthorizedAccessException` | Authentication failed |
-| 403 | `ForbiddenAccessException` | Missing permission |
-| 404 | `EntityNotFoundException` | Resource not found |
-| 422 | `BusinessRuleException` | Business rule violation |
-| 500 | Unhandled exception | Server error |
-
----
-
-## Getting Help
-
-If you cannot resolve an issue:
-
-1. **Check existing documentation:**
-   - `docs/getting-started/developer-guide.md` - Development setup
-   - `docs/operations/deployment.md` - Production deployment
-
-2. **Search the codebase:**
-   ```bash
-   grep -r "error message" api/src/
-   ```
-
-3. **Check recent commits:**
-   ```bash
-   git log --oneline -20
-   ```
-
-4. **Run architecture tests:**
-   ```bash
-   ./scripts/run-tests.sh arch
-   ```
+- Run both `pnpm lint` and `pnpm lint:tests` for source and test coverage.
+  Use `pnpm check` for the full local set.
+- If a changed package appears stale, try `pnpm build --force` once and
+  inspect Turbo inputs and dependency declarations.
+- Install the browser with `pnpm exec playwright install chromium` for
+  browser-mode specs. Check the [frontend test projects](../development/testing.md#frontend-tests)
+  if a DOM test runs in Node.
+- Use `./scripts/e2e.sh` for backend-dependent browser suites on an isolated
+  test host. A standalone browser runner expects its backend to exist.

@@ -13,7 +13,6 @@
     <ProjectReference Include="..\Modules\Branding\Wallow.Branding\Wallow.Branding.csproj" />
     <ProjectReference Include="..\Modules\Notifications\Wallow.Notifications\Wallow.Notifications.csproj" />
     <ProjectReference Include="..\Modules\Storage\Wallow.Storage\Wallow.Storage.csproj" />
-    <ProjectReference Include="..\Modules\ApiKeys\Wallow.ApiKeys.Infrastructure\Wallow.ApiKeys.Infrastructure.csproj" />
     <ProjectReference Include="..\Modules\Inquiries\Wallow.Inquiries\Wallow.Inquiries.csproj" />
   </ItemGroup>
 

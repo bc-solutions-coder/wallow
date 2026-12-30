@@ -50,8 +50,9 @@ In XML comments, avoid consecutive hyphens. They make project files invalid XML.
 - [Identity](src/Modules/Identity/README.md) uses services for organization clients.
   `Organization.Create` derives the tenant ID from the organization ID. Tenant overrides
   depend on global-admin or operator claims, independently of client ID prefixes.
-- [ApiKeys](src/Modules/ApiKeys/README.md) persists to PostgreSQL before populating Valkey.
-  Cache misses use the hash-only repository overload. The tenant overload matches the supplied ID.
+  API keys use Identity persistence. The unique hash lookup can run before tenant
+  resolution. Only that lookup and the owner-wide quota count bypass tenant filters.
+  Preserve tenant and owner checks when listing or revoking keys.
 - [Branding](src/Modules/Branding/README.md) uses the event's client kind in the registration
   handler to avoid pulling Identity's context into the transaction. Set the owning tenant
   before adding a branding row. Preserve atomic publication and cache invalidation.

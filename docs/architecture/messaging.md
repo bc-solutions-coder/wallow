@@ -1,24 +1,21 @@
 # Messaging
 
-This guide covers how Wallow's modules talk to each other. Everything runs on **Wolverine**, used as
-a single unified CQRS mediator and message bus inside one process — there is no external broker.
-
 ## Overview
 
-Wallow runs modules in one process. A module may reference shared contracts or an
-owner's public contracts project. Runtime projects stay private. Inquiries owns
-`Wallow.Inquiries.Contracts`. Its three event names retain the v1 namespace
-`Wallow.Shared.Contracts.Inquiries.Events`. Shared.Contracts supplies the base record,
-the other public events, service interfaces and the shared `UploadFileCommand`.
-Keep local commands and queries in the feature that uses them.
+Wallow runs Identity, Branding, Notifications, Storage and Inquiries in one process.
+Modules share public contracts through `Wallow.Shared.Contracts` and
+`Wallow.Inquiries.Contracts`. Only the owner accesses a module's runtime. Pick the interaction based on what the caller needs.
 
-The distinction between local facts and dispatched messages matters for delivery.
+| Need | Mechanism | Example |
+|------|-----------|---------|
+| Run a command or query and await its result | `IMessageBus.InvokeAsync(...)` | Inquiries submits a request to its own handler. |
+| Call a service owned by another module | Inject a shared interface | Branding calls `IStorageProvider` for a logo URL. |
+| Announce a fact to independent consumers | `IMessageBus.PublishAsync(...)` | Identity publishes `EmailVerifiedEvent`. |
+| Record a change inside an aggregate | `RaiseDomainEvent(...)` | An inquiry records `InquirySubmittedDomainEvent`. |
 
-| Kind | How it is sent | Scope |
-|------|----------------|-------|
-| Commands and queries | `IMessageBus.InvokeAsync(...)` — runs the handler inline and returns its result | Within one module, except `UploadFileCommand` |
-| Integration events | `IMessageBus.PublishAsync(...)` — fans out to every discovered handler | Across modules |
-| Domain events | `AggregateRoot.RaiseDomainEvent(...)` collects them on the aggregate | Within one module |
+Keep commands and service interfaces local unless other projects need the contract.
+`Storage/Commands/UploadFileCommand.cs` lives in Shared.Contracts and is dispatched by
+`StorageController`. Identity owns its API key service and uses it directly.
 
 Domain events (`IDomainEvent`, `api/src/Shared/Wallow.Shared.Kernel/Domain/IDomainEvent.cs`) are an
 internal implementation detail of a module. Integration events (`IIntegrationEvent`,
@@ -27,7 +24,7 @@ another module handles one, changing its shape is a breaking change.
 
 ## Integration Events
 
-An integration event is an immutable public contract that inherits
+An integration event is an immutable record in a public contracts project that inherits
 the `IntegrationEvent` base record, which supplies `EventId` (`Guid`) and `OccurredAt` (`DateTime`).
 
 ```csharp
@@ -71,17 +68,18 @@ The event directories that exist today:
 
 ## Handlers
 
-A handler has a `Handle` or `HandleAsync` method with the message as its first parameter.
-Each `IWallowModule.HandlerAssemblies` declares the eligible runtime assemblies. Consolidated
-modules return one assembly. Layered modules list their Application and Infrastructure assemblies.
-The registry and host filter these lists by the enabled modules. The API includes its own
-handlers and those in Wallow.Shared.Infrastructure. Contracts supply event types only.
+Use a public `Handle` or `HandleAsync` method with the message as its first parameter.
+Instance handlers can inject dependencies through the constructor. Static handlers take
+them as additional method parameters. Both appear in the tree, including instance event
+handlers such as Branding's `ClientRegisteredHandler`.
 
-Disabled modules contribute no handlers. There is no automatic catch-up when a subscriber
-was disabled during publication.
-
-Instance handlers typically receive dependencies through their primary constructor. Static handlers
-receive them as method parameters.
+[Program.cs](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.Api/Program.cs)
+gives Wolverine the host assembly, `Wallow.Shared.Infrastructure` and the
+`IWallowModule.HandlerAssemblies` of each enabled module. Identity declares its Application and
+Infrastructure assemblies. Each consolidated module declares its single runtime. Adding a conventional handler to one
+of those assemblies needs no per-handler registration. A disabled module contributes
+no handlers. The host excludes ASP.NET Core `IAuthorizationHandler` implementations
+and can add a test assembly in Testing.
 
 Publishing an event does not require the publisher to know who consumes it. Several modules can handle
 the same event independently: `EmailVerifiedEvent` is consumed both by
@@ -220,19 +218,14 @@ dashboards and tracing.
 
 ## Event Catalog
 
-The full inventory of events, their payload schemas, and which module consumes each one is generated
-from the code itself rather than maintained by hand.
-`api/src/Shared/Wallow.Shared.Infrastructure/AsyncApi/EventFlowDiscovery.cs` reflects over an
-explicit assembly list at startup — the same `HandlerAssemblies` set Wolverine is given, with
-`Wallow.Shared.Contracts` and `Wallow.Inquiries.Contracts` appended for event types. It finds every `IIntegrationEvent` in a `Wallow.Shared.Contracts.*` namespace and every
-Wolverine handler that accepts one, and renders an AsyncAPI 3.0 document plus a Mermaid flow diagram
-at dev-only endpoints. Sharing one list is deliberate: the generator used to run its own
-`AppDomain.CurrentDomain.GetAssemblies()` scan, which saw a *different* set from Wolverine's
-depending on what had been loaded by the time each ran.
-
-Adding an event to `Wallow.Shared.Contracts` and a handler for it is all that is required — the catalog
-picks both up on the next restart. See the [AsyncAPI Event Catalog](../integrations/asyncapi.md) for the
-endpoints and the generator internals.
+The development [AsyncAPI catalog](../integrations/asyncapi.md) uses the host's handler
+assembly list plus `Wallow.Shared.Contracts` and `Wallow.Inquiries.Contracts`. Its
+[EventFlowDiscovery](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Shared/Wallow.Shared.Infrastructure/AsyncApi/EventFlowDiscovery.cs)
+reflection scan matches public **static** `Handle` and `HandleAsync` methods by their
+first parameter's exact event type. It scans saga start and instance methods separately.
+Ordinary instance handlers such as Branding's `ClientRegisteredHandler` can run in
+Wolverine without appearing as consumers in the diagram. Check the handler source and
+exercise delivery before concluding that an event has no subscribers.
 
 ## Adding a New Integration Event
 

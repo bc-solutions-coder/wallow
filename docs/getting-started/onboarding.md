@@ -43,7 +43,7 @@ and calls its delivery service. Each module owns its persistence. See
 
 ## Make a first change
 
-Read the [query tests](https://github.com/bc-solutions-coder/wallow/blob/main/api/tests/Modules/Notifications/Wallow.Notifications.Tests/Application/Queries/InApp/GetUserNotificationsHandlerTests.cs)
+Read the [query tests](https://github.com/bc-solutions-coder/wallow/blob/main/api/tests/Modules/Notifications/Wallow.Notifications.Tests/Features/GetUserNotifications/GetUserNotificationsHandlerTests.cs)
 and [event tests](https://github.com/bc-solutions-coder/wallow/blob/main/api/tests/Modules/Notifications/Wallow.Notifications.Tests/EventHandlers/InquirySubmittedNotificationHandlerTests.cs).
 Try adding a test for an edge case and run the module's fast suite from the root.
 

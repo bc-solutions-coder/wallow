@@ -257,6 +257,8 @@ public static class IdentityInfrastructureExtensions
             return ctx;
         });
 
+        services.AddScoped<IApiKeyRepository, ApiKeyRepository>();
+        services.AddScoped<IApiKeyService, ApiKeyService>();
         services.AddScoped<IApiScopeRepository, ApiScopeRepository>();
         services.AddScoped<IOrganizationRepository, OrganizationRepository>();
         services.AddScoped<IRegisteredClientRepository, RegisteredClientRepository>();

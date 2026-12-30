@@ -10,7 +10,6 @@ public sealed class MigrationRemovalTests
         "src/Modules/Branding/Wallow.Branding/Registration/BrandingModuleExtensions.cs",
         "src/Modules/Notifications/Wallow.Notifications/Registration/NotificationsModuleExtensions.cs",
         "src/Modules/Storage/Wallow.Storage/Registration/StorageModuleExtensions.cs",
-        "src/Modules/ApiKeys/Wallow.ApiKeys.Infrastructure/Extensions/ApiKeysModuleExtensions.cs",
         "src/Modules/Inquiries/Wallow.Inquiries/Registration/InquiriesModuleExtensions.cs",
     ];
 

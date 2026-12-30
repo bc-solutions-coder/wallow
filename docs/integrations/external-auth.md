@@ -6,44 +6,35 @@ This guide explains how to configure external identity providers (Google, GitHub
 
 Wallow supports sign-in via external identity providers alongside traditional email/password authentication. When configured, social login buttons appear on the Login and Register pages. Providers that are not configured are automatically hidden from the UI.
 
-External authentication works alongside OpenIddict -- the external provider authenticates the user, then Wallow links (or creates) a local account and issues its own OpenIddict tokens with tenant context.
+The provider verifies a user for Wallow. Wallow then handles the local account
+and issues its own OIDC tokens to the relying party. For that separate client
+registration, see [Connect an external app](external-app.md).
 
 ## How It Works
 
-```
-User clicks "Sign in with Google"
-    |
-    v
-GET /v1/identity/auth/external-login?provider=Google&returnUrl=...
-    |
-    v
-Browser redirects to provider (e.g. accounts.google.com)
-    |
-    v
-User authenticates with provider
-    |
-    v
-Provider redirects back to callback:
-GET /v1/identity/auth/external-login-callback?returnUrl=...
-    |
-    +-- Existing linked account --> Sign in immediately
-    |
-    +-- Email matches verified account --> Auto-link provider, sign in
-    |
-    +-- New user --> Redirect to /accept-terms --> Create account
-```
-
-> [!NOTE]
-> The API serves these routes at `/v1/…`; no controller in the codebase carries an `/api` prefix.
-> `/api` does exist in Wallow, but as a **mount**, not as part of the API's own paths: the
-> wallow-web BFF proxies its same-origin `/api/**` to the API, and an ingress doing path-based
-> routing can mount the API under `/api` via the opt-in `PathBase`. Which prefix you use depends on
-> which door you knock on — a browser going through the BFF calls `/api/v1/…`, while anything
-> talking to the API directly calls `/v1/…`.
+1. The Auth app starts a browser navigation to
+   `GET /v1/identity/auth/external-login` with a configured provider name
+   and allowed return URL. `AccountController.ExternalLogin` challenges
+   the provider and carries the local callback and any client context in
+   authentication properties.
+2. The provider returns the browser to a **middleware callback** such as
+   `/signin-google`. The provider handler creates the external sign-in
+   cookie and redirects to `/v1/identity/auth/external-login-callback`.
+   Only the first URL belongs in the provider console.
+3. `AccountController.ExternalLoginCallback` checks the external login
+   information and return destination. Existing links may lead to an MFA
+   challenge. Automatic linking by email requires the provider’s verified
+   email claim and a matching local account.
+4. For registration, Wallow protects the pending details in an
+   `ExternalLoginState` cookie for ten minutes and redirects to
+   `/accept-terms`. `complete-external-registration` requires the state
+   and accepted terms. Unverified provider emails require verification.
 
 ## Provider Setup
 
-Each provider requires creating an OAuth/OIDC application in that provider's developer console and obtaining credentials. Only providers with valid credentials will appear as login options.
+Create an OAuth application in the provider console. Check the
+[redirect routes](#redirect-uris) before registering any URL. The examples
+assume the challenge and callback share a public host with no path prefix.
 
 ### Google
 
@@ -52,7 +43,6 @@ Each provider requires creating an OAuth/OIDC application in that provider's dev
 3. Click **Create Credentials > OAuth client ID**
 4. Application type: **Web application**
 5. Add authorized redirect URI: `https://<your-domain>/signin-google`
-   - For local development: `http://localhost:5001/signin-google`
 6. Copy the **Client ID** and **Client Secret**
 
 **Configuration:**
@@ -72,7 +62,6 @@ Each provider requires creating an OAuth/OIDC application in that provider's dev
 1. Go to [GitHub > Settings > Developer settings > OAuth Apps](https://github.com/settings/developers)
 2. Click **New OAuth App**
 3. Set **Authorization callback URL**: `https://<your-domain>/signin-github`
-   - For local development: `http://localhost:5001/signin-github`
 4. Copy the **Client ID** and generate a **Client Secret**
 
 **Configuration:**
@@ -93,7 +82,6 @@ Each provider requires creating an OAuth/OIDC application in that provider's dev
 2. Click **New registration**
 3. Supported account types: choose based on your needs (personal, work, or both)
 4. Add redirect URI (Web): `https://<your-domain>/signin-microsoft`
-   - For local development: `http://localhost:5001/signin-microsoft`
 5. Go to **Certificates & secrets > New client secret**
 6. Copy the **Application (client) ID** and the **secret value**
 
@@ -111,7 +99,7 @@ Each provider requires creating an OAuth/OIDC application in that provider's dev
 
 ### Apple
 
-Apple Sign In requires an Apple Developer Program membership ($99/year).
+Apple Sign In requires an Apple Developer Program membership.
 
 1. Go to [Apple Developer > Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources)
 2. Register an **App ID** with "Sign In with Apple" capability
@@ -153,15 +141,13 @@ export Authentication__Google__ClientId="your-client-id"
 export Authentication__Google__ClientSecret="your-secret"
 ```
 
-### appsettings.json (Development Only)
-
-Add to `api/src/Wallow.Api/appsettings.Development.json`. Never commit secrets to source control.
-
 ## How Provider Visibility Works
 
-The backend conditionally registers authentication schemes only when credentials are present (see `IdentityInfrastructureExtensions.cs`). The API exposes a `GET /v1/identity/auth/external-providers` endpoint that returns the list of configured providers. The Login and Register pages query this endpoint and only render buttons for enabled providers.
-
-If no external providers are configured, the "Or continue with" separator and all social buttons are hidden entirely.
+`IdentityInfrastructureExtensions.cs` registers a scheme when its `ClientId`
+is nonempty (`ServiceId` for Apple). Login and Register use
+`GET /v1/identity/auth/external-providers` to discover schemes. A visible
+button does not confirm that credentials, callback routing or signing keys
+work. Verify the redirect and callback with a test account.
 
 ## Configuration Reference
 
@@ -174,11 +160,13 @@ If no external providers are configured, the "Or continue with" separator and al
 
 ## Redirect URIs
 
-Each provider requires a redirect URI registered in its developer console. The format is:
-
-```
-https://<your-api-domain>/signin-<provider>
-```
+Register the exact public `redirect_uri` emitted during the provider
+challenge, including scheme, host, port and any public base path. Check
+forwarded headers at the ingress. Route the callback to the API’s provider
+middleware and preserve correlation and external cookies through the
+subsequent controller redirect. The Auth app’s default passthrough routes
+cover `/v1`, `/connect` and `/.well-known`. If the callback lands on Auth,
+ensure your ingress also routes the corresponding sign-in path to the API.
 
 | Provider | Redirect URI Path |
 |----------|------------------|
@@ -187,14 +175,16 @@ https://<your-api-domain>/signin-<provider>
 | Microsoft | `/signin-microsoft` |
 | Apple | `/signin-apple` |
 
-For local development, the API typically runs on `http://localhost:5001`. Some providers (notably Apple) require HTTPS even for development.
+For example, `http://localhost:5001/signin-google` applies only to a direct
+API challenge that emits this exact URL. Local Auth normally runs on port
+`3002`. Check the actual redirect before testing. Some providers require HTTPS.
 
 ## Troubleshooting
 
 | Issue | Cause | Fix |
 |-------|-------|-----|
-| Button not showing | Provider credentials missing or empty | Verify config values are set and non-empty |
-| "external_login_failed" error | Redirect URI mismatch | Ensure the redirect URI in the provider console exactly matches your API URL |
+| Button not showing | Provider credentials missing or empty | Check the registered identifier and external-providers response |
+| "external_login_failed" error | Redirect URI mismatch | Compare the provider registration to the challenge’s redirect URI and verify callback routing |
 | "external_login_failed" error | Client secret expired/rotated | Regenerate and update the secret |
 | Apple sign-in fails | `.p8` key not accessible | Ensure key file path is correct and readable |
 | No email claim returned | Provider privacy settings | Some providers allow users to hide email; GitHub requires `user:email` scope (already configured) |

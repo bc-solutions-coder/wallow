@@ -13,7 +13,7 @@ The module provides:
 - Multi-tenancy support enabling tenant isolation across all modules
 - Service account lifecycle management (OpenIddict client credentials)
 - Developer app registration (OpenIddict authorization code applications)
-- API key permissions for the [ApiKeys module](../ApiKeys/README.md)
+- [API key creation, validation and revocation](#api-keys-v1identityauthkeys)
 
 ## Key Features
 
@@ -109,6 +109,9 @@ the records themselves live in `src/Shared/Wallow.Shared.Contracts/Identity/Even
 deliberately does not restate the list, because a partial copy here has drifted before.
 
 ## Integration Events Consumed
+
+`OrganizationDeletedHandler` revokes the deleted tenant's API keys. It uses the
+organization in the event, which may differ from the publisher's active tenant.
 
 `ClientBrandingUpdatedHandler` reads the current display name from `IClientBrandingProvider`
 and updates OpenIddict. Reading the latest value makes event redelivery safe.
@@ -250,8 +253,23 @@ on the Organization Clients routes above with `kind: service-account`. See
 
 ### API Keys (`/v1/identity/auth/keys`)
 
-Owned by the ApiKeys module — see [`../ApiKeys/README.md`](../ApiKeys/README.md). Every action
-requires `ApiKeyManage`.
+The [controller](Wallow.Identity.Api/Controllers/ApiKeysController.cs) requires
+`ApiKeyManage`. POST creates a key and returns the secret once, GET lists the
+current user's keys in the selected tenant, and DELETE `/{keyId}` revokes one.
+Listings include expired keys and omit revoked keys. Requested scopes must be
+allowed for the caller. The [per-user limit](../../../../docs/getting-started/configuration.md#api-keys)
+counts active keys across the user's organizations.
+
+[IdentityDbContext](Wallow.Identity.Infrastructure/Persistence/IdentityDbContext.cs)
+owns `identity.api_keys`. Identity migrations create the table. PostgreSQL stores
+the credential hash, user ID, tenant, display prefix, scopes and usage metadata.
+[Authentication](../../../../docs/architecture/authentication.md#api-keys) uses a
+separate validation scope. The exact hash lookup and the per-owner quota count
+bypass tenant filtering. Listing and revocation require the active tenant and owner.
+
+Run `./scripts/run-tests.sh identity` for unit tests and
+`./scripts/run-tests.sh api/tests/Modules/Identity/Wallow.Identity.IntegrationTests integration`
+with Docker for persistence, revocation and organization deletion coverage.
 
 ### API Scopes (`/v1/identity/scopes`)
 
@@ -261,7 +279,12 @@ requires `ApiKeyManage`.
 
 ## Configuration
 
-OpenIddict configuration (encryption/signing certificates, client registrations) is managed through `IdentityDbContext` and seeded at startup via `ApiScopeSeeder`. Development uses auto-generated encryption/signing certificates.
+[Identity registration](Wallow.Identity.Infrastructure/Extensions/IdentityInfrastructureExtensions.cs)
+uses OpenIddict development certificates in Development and Testing. Other environments
+load signing and encryption certificates from configured files. See [key rotation](../../../../docs/operations/key-rotation.md).
+[ApiScopeSeeder](Wallow.Identity.Infrastructure/Data/ApiScopeSeeder.cs) adds missing
+scope codes. The [seeder worker](../../Wallow.SeederService/SeederWorker.cs) uses
+`PreRegisteredClientSyncService` to synchronize configured clients.
 
 ## Dependencies
 

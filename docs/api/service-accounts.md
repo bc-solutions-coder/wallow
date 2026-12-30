@@ -4,15 +4,10 @@ Service accounts provide programmatic access to the Wallow API for server-to-ser
 
 Use service accounts for automated systems, background jobs, external integrations, and custom tooling that needs to read or write data.
 
-| Aspect | User Token | Service Account |
-|--------|-----------|-----------------|
-| Authentication | Browser login (OIDC) | Client credentials (OAuth2) |
-| Lifespan | Session-based (hours) | Short-lived (5-15 min) |
-| Scope | User permissions | Explicit scopes |
-| Use case | Interactive applications | Server-to-server |
-| Credential type | Password + 2FA | Client ID + Secret |
-
----
+Both interactive and service access tokens default to 15 minutes
+(`OpenIddict:AccessTokenLifetimeMinutes`). A service account gets a new
+access token with its client credentials. It has no browser session or
+refresh token.
 
 ## Getting Started
 
@@ -38,7 +33,7 @@ Content-Type: application/json
 }
 ```
 
-Response (201 Created):
+Selected fields from the `201 Created` response
 
 ```json
 {
@@ -53,7 +48,7 @@ Response (201 Created):
     "createdByUserId": "6f1c…",
     "createdAt": "2026-08-30T00:00:00Z"
   },
-  "clientSecret": "xK9mN2pL8qR5sT7vW3yZ1aB4cD6eF8gH0iJ2kL5mN7oP9qR1sT3uV5wX7yZ9",
+  "clientSecret": "<one-time-secret>",
   "issuer": "https://auth.example.com/auth",
   "apiBaseUrl": "https://api.example.com"
 }
@@ -72,25 +67,28 @@ organization's `org_id` and is tenant-scoped exactly like an interactive user's.
 The response maps onto the env block `createServiceClient()` reads
 (see [TypeScript SDK](../integrations/typescript-sdk.md#service-accounts-createserviceclient)):
 
-```bash
+```dotenv
 OIDC_ISSUER=https://auth.example.com/auth
 OIDC_SERVICE_CLIENT_ID=sa-acme-nightly-sync
-OIDC_SERVICE_CLIENT_SECRET=xK9mN2pL8qR5sT7vW3yZ1aB4cD6eF8gH0iJ2kL5mN7oP9qR1sT3uV5wX7yZ9
+OIDC_SERVICE_CLIENT_SECRET=<one-time-secret>
 OIDC_SERVICE_SCOPES=organizations.read inquiries.read
 BFF_API_BASE_URL=https://api.example.com
 ```
 
 ### 3. Request an Access Token
 
-Without the SDK, exchange the credentials at the token endpoint directly:
+Without the SDK, read `token_endpoint` from discovery using the
+[server-reachable metadata URL](../integrations/bff-pattern.md#the-issuer-and-origin-contract).
+The API base URL alone does not determine that endpoint. Set `TOKEN_ENDPOINT`
+to the discovered URL and load the credentials into your environment.
 
 ```bash
-curl -X POST https://api.example.com/connect/token \
+curl -X POST "$TOKEN_ENDPOINT" \
   -H "Content-Type: application/x-www-form-urlencoded" \
-  -d "client_id=sa-acme-nightly-sync" \
-  -d "client_secret=<client-secret>" \
+  --data-urlencode "client_id=$OIDC_SERVICE_CLIENT_ID" \
+  --data-urlencode "client_secret=$OIDC_SERVICE_CLIENT_SECRET" \
   -d "grant_type=client_credentials" \
-  -d "scope=organizations.read inquiries.read"
+  --data-urlencode "scope=$OIDC_SERVICE_SCOPES"
 ```
 
 The access token's `sub` and `azp` are the client id, `org_id` is the organization the client was
@@ -105,7 +103,9 @@ curl -X GET https://api.example.com/v1/identity/organizations \
   -H "Authorization: Bearer <access-token>"
 ```
 
-Cache tokens and refresh before expiry. Each token request counts toward rate limits.
+Use `expires_in` from the token response. The SDK caches tokens locally or
+in Valkey, renews 30 seconds before expiry, and obtains a fresh token for
+one replay after a `401`. See `packages/sdk/src/server/service.ts`.
 
 ---
 
@@ -142,81 +142,61 @@ organization for exactly this.
 
 ## Available Scopes
 
-### Identity
+Use `GET /v1/identity/scopes` to check the deployed catalog. A catalog
+default does not grant a client permission. Grant and request the scopes
+the job requires. The table below follows `ScopePermissionMapper.cs` and
+the platform-only flags in `api/seed.json`.
 
-| Scope | Description | Default |
-|-------|-------------|---------|
-| `users.read` | Read user profiles and data | Yes |
-| `users.write` | Create and update users | No |
-| `users.manage` | Full user management | No |
-| `roles.read` | Read roles and role assignments | Yes |
-| `roles.write` | Create and update roles | No |
-| `roles.manage` | Full role management | No |
-| `organizations.read` | Read organization data | Yes |
-| `organizations.write` | Create and update organizations | No |
-| `organizations.manage` | Full organization management | No |
-| `apikeys.read` | Read API key metadata | Yes |
-| `apikeys.write` | Create and update API keys | No |
-| `apikeys.manage` | Full API key management | No |
+| Scope | Mapped permission | Organization can grant in the default catalog |
+|-------|-------------------|-----------------------------------------------|
+| `users.read` | `UsersRead` | Yes |
+| `users.write` | `UsersUpdate` | Yes |
+| `users.manage` | `UsersDelete` | No |
+| `roles.read` | `RolesRead` | Yes |
+| `roles.write` | `RolesUpdate` | Yes |
+| `roles.manage` | `RolesDelete` | Yes |
+| `organizations.read` | `OrganizationsRead` | Yes |
+| `organizations.write` | `OrganizationsUpdate` | Yes |
+| `organizations.manage` | `OrganizationsManageMembers` | Yes |
+| `apikeys.read` | `ApiKeysRead` | Yes |
+| `apikeys.write` | `ApiKeysUpdate` | Yes |
+| `apikeys.manage` | `ApiKeyManage` | Yes |
+| `storage.read` | `StorageRead` | Yes |
+| `storage.write` | `StorageWrite` | Yes |
+| `notifications.read` | `NotificationRead` | Yes |
+| `notifications.write` | `NotificationsWrite` | Yes |
+| `configuration.read` | `ConfigurationRead` | Yes |
+| `configuration.manage` | `ConfigurationManage` | No |
+| `inquiries.read` | `InquiriesRead` | Yes |
+| `inquiries.write` | `InquiriesWrite` | Yes |
+| `webhooks.manage` | `WebhooksManage` | No |
 
-### Storage
+Each mapping is independent. For example, `users.write` permits updates
+through actions requiring `UsersUpdate`. It cannot grant `UsersCreate`.
+`organizations.manage` grants membership management. No mapped scope grants
+`OrganizationsDelete`. An action can impose additional requirements.
 
-| Scope | Description | Default |
-|-------|-------------|---------|
-| `storage.read` | Read files and storage data | Yes |
-| `storage.write` | Upload and modify files | No |
-
-### Notifications
-
-| Scope | Description | Default |
-|-------|-------------|---------|
-| `notifications.read` | Read notifications | No |
-| `notifications.write` | Send notifications | No |
-
-### Configuration
-
-| Scope | Description | Default |
-|-------|-------------|---------|
-| `configuration.read` | Read configuration data | Yes |
-| `configuration.manage` | Manage configuration | No |
-
-### Inquiries
-
-| Scope | Description | Default |
-|-------|-------------|---------|
-| `inquiries.read` | Read inquiries | No |
-| `inquiries.write` | Create and update inquiries | No |
-
-### Platform
-
-| Scope | Description | Default |
-|-------|-------------|---------|
-| `webhooks.manage` | Manage webhook subscriptions | No |
-
----
+`TokenController` sets `org_id` from the registered application’s tenant.
+A client gets `is_operator` only when provisioned with the operator property.
+A `sa-` prefix selects scope expansion without enabling tenant overrides.
+See [tenant resolution](../architecture/authorization.md#admin-tenant-override).
 
 ## Best Practices
 
-- **Store credentials securely.** Use environment variables or a secret manager (AWS Secrets Manager, Azure Key Vault, HashiCorp Vault). Never commit secrets to source control.
-- **Cache access tokens.** Tokens are valid for 5-15 minutes. Refresh 30-60 seconds before expiry to avoid mid-request failures.
-- **Use minimum necessary scopes.** Request only the scopes your integration needs. This limits exposure if credentials are compromised.
-- **Rotate credentials regularly.** Every 90 days, or immediately after a security incident or personnel change. An organization manager rotates a service account's secret from the organization page (or `POST /v1/identity/organizations/{orgId}/clients/{clientId}/rotate-secret`); the old secret stops working the moment the new one is issued, so update the consumer before rotating or expect a short outage. Tick **also revoke active tokens** after a suspected leak — it ends every access token the account already holds, not just the secret.
-- **Handle errors gracefully.** Implement retry logic for 401 (token expired) and 429 (rate limited) responses with exponential backoff.
-- **Never use service accounts from client-side code.** Client secrets cannot be kept secure in browsers or mobile apps. Use OIDC for interactive applications.
-- **Never log secrets or tokens.** Log only non-sensitive metadata like token expiry times.
-
----
+- Store credentials server-side in a secret manager. Keep secrets and tokens
+  out of logs, browser bundles and source control.
+- Coordinate secret rotation with deployment. The previous secret stops
+  working when the new one is issued. Update consumers immediately and
+  use `revokeActiveTokens` if outstanding access tokens must be invalidated.
 
 ## Error Responses
 
-| Status | Error | Meaning |
-|--------|-------|---------|
-| 401 | `invalid_token` | Token expired. Refresh and retry. |
-| 401 | `invalid_client` | Wrong `client_id` or `client_secret`, or the client was deleted or suspended. |
-| 403 | `insufficient_scope` | Service account lacks required scopes. Grant them with `PATCH`. |
-| 429 | `rate_limit_exceeded` | Too many requests. Respect the `Retry-After` header. |
-
----
+| Signal | Action |
+|--------|--------|
+| Token endpoint `invalid_client` | Check the registered client ID, current secret and client status before retrying. |
+| API `401` | Verify issuer and audience, then obtain a new grant if needed. Avoid an unbounded retry loop. |
+| API `403` | Check tenant, registered and requested scopes, permission mapping and action-specific requirements. |
+| `429` | Respect `Retry-After` where supplied. |
 
 ## Related Documentation
 
@@ -224,4 +204,4 @@ organization for exactly this.
 - [Authentication](../architecture/authentication.md) — the interactive OIDC path this credential replaces
 - [BFF Pattern](../integrations/bff-pattern.md) — what an interactive frontend uses instead of a service account
 - [TypeScript SDK](../integrations/typescript-sdk.md#service-accounts-createserviceclient) — `createServiceClient()` and the `OIDC_SERVICE_*` env block
-- `api/src/Modules/ApiKeys/README.md` — the other machine credential (`X-Api-Key`, not OAuth2)
+- `api/src/Modules/Identity/README.md` — Identity also owns API keys for `X-Api-Key` authentication.

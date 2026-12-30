@@ -25,15 +25,14 @@
 
 ## Testing
 
-- [ ] Backend tests pass (`./scripts/run-tests.sh all` — a bare run excludes every `Category=Integration` test)
-- [ ] Frontend quality gate passes (`pnpm check`) — if the change touches `apps/` or `packages/`
-- [ ] New tests added for new functionality
-- [ ] Manual testing performed (describe below if applicable)
+<!-- List commands and outcomes, including any omitted checks and why. -->
+
+- [ ] Backend changes passed `./scripts/run-tests.sh all` with Docker.
+- [ ] App, package or workspace tooling changes passed `pnpm check`.
+- [ ] Changed behavior has regression coverage. Describe any manual or E2E checks.
 
 ## Checklist
 
-- [ ] My code follows the project's architecture (Clean Architecture, DDD, module boundaries)
-- [ ] C# only: I have used explicit types (not `var`)
-- [ ] My commit messages follow [Conventional Commits](https://www.conventionalcommits.org/)
-- [ ] I have updated documentation where necessary
-- [ ] No cross-module direct references (only `Shared.Contracts`)
+- [ ] I checked the applicable architecture and style rules in [CONTRIBUTING.md](https://github.com/bc-solutions-coder/wallow/blob/main/CONTRIBUTING.md).
+- [ ] The PR title and commit messages follow [Conventional Commits](https://www.conventionalcommits.org/).
+- [ ] I reviewed affected guides and updated changed procedures or explained why the guidance still applies.

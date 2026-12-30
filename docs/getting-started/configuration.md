@@ -1,19 +1,34 @@
 # Configuration Guide
 
-This guide explains how to configure Wallow modules using the Options Pattern and environment-specific settings.
-
 ## Overview
 
-Wallow uses the **Microsoft.Extensions.Options pattern** for type-safe configuration. Each module defines its own Options class that binds to a section in `appsettings.json`. This provides:
-
-- **Type safety** - Compile-time checking instead of magic strings
-- **Testability** - Easy to mock `IOptions<T>` in unit tests
-- **Documentation** - The class itself documents available settings
-- **Validation** - Can add validation attributes or custom validators
+Use `Microsoft.Extensions.Options` for related settings that need typed binding or validation.
+Some settings are read directly from `IConfiguration`, including module flags and the API key limit.
 
 ## Configuration Reference
 
-This section documents the configuration sections a fork is most likely to change. It is not an exhaustive dump of `api/src/Wallow.Api/appsettings.json` — that file also ships `FeatureManagement` (the `Modules.*` toggles), `Plugins`, `Database`, `ApiKeys` and `Performance` sections, and the OpenIddict/authentication wiring lives in code rather than configuration. Read `appsettings.json` itself when you need the complete set. See the "Quick Start" section below for how to create your own module configuration.
+Start with [appsettings.json](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.Api/appsettings.json)
+for API defaults. The sections below cover common fork settings. For a new options
+class, see [Bind a module to configuration](#bind-a-module-to-configuration).
+
+### Module flags
+
+Identity is required. The API reads four optional module flags at startup under
+`FeatureManagement` — `Modules.Branding`, `Modules.Notifications`, `Modules.Storage` and
+`Modules.Inquiries`. All four ship enabled. Use a scalar boolean. A missing flag
+disables that module, and an invalid value fails startup. Disabling a module removes
+its controllers and handlers from the API. The migration worker still applies its schema.
+
+### API keys
+
+Identity owns key management. There is no separate feature flag. `IdentityDbContext`
+stores key hashes and metadata in `identity.api_keys`. To change the per-user limit, set
+`ApiKeys:MaxPerUser` in API configuration or `ApiKeys__MaxPerUser` in the environment.
+[ApiKeysController](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Identity/Wallow.Identity.Api/Controllers/ApiKeysController.cs)
+defaults to 10 and counts the user's unexpired, unrevoked keys across organizations
+in PostgreSQL before issuing a new one. See [API key authentication](../architecture/authentication.md#api-keys).
+Clients use
+`GET` and `POST /v1/identity/auth/keys` and `DELETE /v1/identity/auth/keys/{keyId}`.
 
 ### Branding
 
@@ -390,7 +405,7 @@ The Testing environment keeps the limiter enabled with generous limits
 | Key | Description | Environment Variable |
 |-----|-------------|---------------------|
 | `DefaultConnection` | PostgreSQL connection string | `ConnectionStrings__DefaultConnection` |
-| `ReadReplicaConnection` | Optional read database. Development leaves it empty so reads follow `DefaultConnection`. | `ConnectionStrings__ReadReplicaConnection` |
+| `ReadReplicaConnection` | Optional connection for `IReadDbContext<T>`. Falls back to `DefaultConnection`. Ordinary repository queries keep their configured connection. | `ConnectionStrings__ReadReplicaConnection` |
 | `Redis` | Redis/Valkey connection string for caching and SignalR backplane | `ConnectionStrings__Redis` |
 
 ### Why there is no CORS configuration

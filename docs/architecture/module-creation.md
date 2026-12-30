@@ -72,8 +72,7 @@ api/tests/Modules/Orders/Wallow.Orders.Tests/
 1. Add the runtime and tests to `api/Wallow.slnx`. Follow the framework, analyzer and central
    package settings in `api/`. Use the Inquiries project references as an example and keep
    only dependencies you need. Reference a sibling's public contracts or shared libraries.
-   Never reference another runtime. The existing Identity and ApiKeys projects use the four-layer
-   layout. Architecture tests discover both layouts from the registry.
+   Never reference another runtime. Identity owns API keys and retains the four-layer layout. Architecture tests discover both layouts from the registry.
 2. Keep identifiers, invariants and local facts under the module's `Domain` namespace.
    Retain `.Api.Controllers` for actions, `.Application.Commands` and `.Application.Queries`
    for messages and handlers, and `.Infrastructure.Persistence` for the context. Namespace

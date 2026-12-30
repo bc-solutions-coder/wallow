@@ -1,4 +1,3 @@
-using Wallow.ApiKeys.Infrastructure.Modules;
 using Wallow.Branding.Infrastructure.Modules;
 using Wallow.Identity.Infrastructure.Modules;
 using Wallow.Inquiries.Infrastructure.Modules;
@@ -23,7 +22,6 @@ public static class WallowModuleRegistry
         new BrandingModule(),
         new NotificationsModule(),
         new StorageModule(),
-        new ApiKeysModule(),
         new InquiriesModule(),
     ];
 }

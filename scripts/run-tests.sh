@@ -31,7 +31,6 @@ resolve_filter() {
         notifications)  echo "$REPO_ROOT/api/tests/Modules/Notifications/Wallow.Notifications.Tests" ;;
         inquiries)      echo "$REPO_ROOT/api/tests/Modules/Inquiries/Wallow.Inquiries.Tests" ;;
         branding)       echo "$REPO_ROOT/api/tests/Modules/Branding/Wallow.Branding.Tests" ;;
-        apikeys)        echo "$REPO_ROOT/api/tests/Modules/ApiKeys/Wallow.ApiKeys.Tests" ;;
         api)             echo "$REPO_ROOT/api/tests/Wallow.Api.Tests" ;;
         arch|architecture) echo "$REPO_ROOT/api/tests/Wallow.Architecture.Tests" ;;
         seeder)          echo "$REPO_ROOT/api/tests/Wallow.SeederService.Tests" ;;
@@ -56,7 +55,7 @@ PROJECT_PATH=$(resolve_filter "$MODE")
 if [[ -z "$PROJECT_PATH" ]]; then
     echo "Unknown target '${MODULE_FILTER}'. It is neither a shorthand nor a path that exists." >&2
     echo "Shorthands: identity, storage, notifications, inquiries, branding," >&2
-    echo "            apikeys, api, arch|architecture, seeder, migrations, shared, kernel," >&2
+    echo "            api, arch|architecture, seeder, migrations, shared, kernel," >&2
     echo "            integration, all." >&2
     echo "Or give a test project path, relative to the current directory." >&2
     rm -rf "$TRX_DIR"
