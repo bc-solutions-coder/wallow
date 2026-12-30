@@ -411,10 +411,10 @@ public sealed class OrganizationClientBrandingControllerTests
         ClientBranding existing = ClientBranding.Create(ClientId, "Old Name", logoStorageKey: "client-logos/acme-portal/old.png");
         _repository.GetByClientIdAsync(ClientId, Arg.Any<CancellationToken>()).Returns(existing);
         using CancellationTokenSource request = new();
-        _repository.SaveChangesAndPublishAsync(Arg.Any<IIntegrationEvent>(), request.Token).Returns(_ =>
+        _repository.SaveChangesAndPublishAsync(Arg.Any<IIntegrationEvent>(), request.Token).Returns(async _ =>
         {
-            request.Cancel();
-            return Task.FromCanceled<string?>(request.Token);
+            await request.CancelAsync();
+            return await Task.FromCanceled<string?>(request.Token);
         });
         _repository.FindCommittedLogoAsync(ClientId, Arg.Any<CancellationToken>())
             .Returns(Task.FromException<string?>(new IOException("database offline")));

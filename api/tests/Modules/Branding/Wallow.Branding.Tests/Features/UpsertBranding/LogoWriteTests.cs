@@ -176,7 +176,7 @@ public sealed class LogoWriteTests(PostgresContainerFixture postgres) : IClassFi
         OrganizationClientBrandingController controller = Controller(db);
         await controller.GetBranding(_orgId, _clientId, Token);
         int attempts = 0;
-        _storage.Configure().DeleteAsync(OldKey, Arg.Any<CancellationToken>()).Returns(async _call =>
+        _storage.Configure().DeleteAsync(OldKey, Arg.Any<CancellationToken>()).Returns(async call =>
         {
             (await StoredKeyAsync()).Should().NotBe(OldKey);
             _cache.TryGetValue($"client-branding:{_clientId}", out _).Should().BeFalse();
