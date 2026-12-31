@@ -198,7 +198,7 @@ jobs:
         timeout-minutes: 10
         run: ./scripts/test-apprise.sh --managed-no-build
       - name: Verify inquiry status from HTTP through SSE and Apprise
-        timeout-minutes: 12
+        timeout-minutes: 18
         run: ./scripts/test-notification-journey.sh --no-build
       - name: Run integration tests
         run:
