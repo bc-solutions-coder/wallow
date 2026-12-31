@@ -1,6 +1,5 @@
 using Wallow.Identity.Domain.Enums;
 using Wallow.Identity.Domain.Policies.OrganizationClientsRegister;
-using Wallow.Shared.Kernel.Configuration;
 
 namespace Wallow.Identity.Tests.Features.OrganizationClients.OrganizationClientsRegister;
 
