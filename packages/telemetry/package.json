@@ -46,7 +46,6 @@
   },
   "dependencies": {
     "@opentelemetry/api": "catalog:telemetry",
-    "@opentelemetry/api-logs": "catalog:telemetry",
     "@opentelemetry/context-async-hooks": "catalog:telemetry",
     "@opentelemetry/core": "catalog:telemetry",
     "@opentelemetry/otlp-transformer": "catalog:telemetry",
@@ -64,7 +63,7 @@
     "@opentelemetry/exporter-metrics-otlp-proto": "catalog:telemetry",
     "@opentelemetry/exporter-trace-otlp-proto": "catalog:telemetry",
     "@opentelemetry/sdk-node": "catalog:telemetry",
-    "@types/node": "^24.0.0",
+    "@types/node": "^26.6.12",
     "@vitest/browser-playwright": "^5.1.2",
     "playwright": "^1.66.1",
     "protobufjs": "8.8.1",

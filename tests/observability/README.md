@@ -51,10 +51,10 @@ a typed attempt number and the active trace and span IDs. Shutdown is part of
 the test. The legacy comparison has logging disabled.
 
 The JS trial pins the SDK family already used by the workspace dependencies.
-It uses the Node SDK and OTLP/HTTP protobuf exporters at 0.223.3, the trace and
-metric SDKs at 2.12.2, the logs SDK at 0.223.3 and API 1.9.1. The .NET trial
-uses the existing 1.22.0 exporter. The JS log API, SDK and exporters use versioned
-experimental packages. The tests use the supported `@opentelemetry/sdk-trace`
+It uses the Node SDK and OTLP/HTTP protobuf exporters at 0.303.0, the trace,
+metric and log SDKs at 3.2.0 and API 1.10.0. The .NET trial
+uses the existing 1.22.0 exporter. The JS log API is part of `@opentelemetry/api`.
+The tests use the supported `@opentelemetry/sdk-trace`
 import and explicit processors. Keep one provider owner per process.
 
 ## What to use from each SDK
