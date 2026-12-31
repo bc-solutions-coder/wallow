@@ -18,21 +18,20 @@ allowBuilds:
   protobufjs: false
 
 catalogs:
-  # Test matrix matching the OpenTelemetry SDK family resolved with Faro.
+  # Keep the Node SDK, exporters and API in the same release family.
   telemetry:
-    "@opentelemetry/api": 1.9.1
-    "@opentelemetry/api-logs": 0.223.3
-    "@opentelemetry/exporter-logs-otlp-proto": 0.223.3
-    "@opentelemetry/exporter-metrics-otlp-proto": 0.223.3
-    "@opentelemetry/exporter-trace-otlp-proto": 0.223.3
-    "@opentelemetry/context-async-hooks": 2.12.2
-    "@opentelemetry/core": 2.12.2
-    "@opentelemetry/otlp-transformer": 0.223.3
-    "@opentelemetry/resources": 2.12.2
-    "@opentelemetry/sdk-logs": 0.223.3
-    "@opentelemetry/sdk-metrics": 2.12.2
-    "@opentelemetry/sdk-node": 0.223.3
-    "@opentelemetry/sdk-trace": 2.12.2
+    "@opentelemetry/api": 1.10.0
+    "@opentelemetry/exporter-logs-otlp-proto": 0.303.0
+    "@opentelemetry/exporter-metrics-otlp-proto": 0.303.0
+    "@opentelemetry/exporter-trace-otlp-proto": 0.303.0
+    "@opentelemetry/context-async-hooks": 3.2.0
+    "@opentelemetry/core": 3.2.0
+    "@opentelemetry/otlp-transformer": 0.303.0
+    "@opentelemetry/resources": 3.2.0
+    "@opentelemetry/sdk-logs": 3.2.0
+    "@opentelemetry/sdk-metrics": 3.2.0
+    "@opentelemetry/sdk-node": 0.303.0
+    "@opentelemetry/sdk-trace": 3.2.0
   # Exact pins. App-side runtime singletons: two copies at runtime is a broken app,
   # not a slow one. Bump these together, deliberately, in one commit.
   start:
@@ -55,6 +54,8 @@ catalogs:
 
 # Keep the generator on a patched js-yaml release.
 overrides:
+  # Faro still uses the 0.223 transformer, whose SDK peers require API <1.10.
+  "@grafana/faro-core>@opentelemetry/api": 1.9.1
   # Keep SSR and SDK on a single Query runtime. Newer Query declarations
   # expose a private symbol when TypeScript emits infinite query options.
   "@tanstack/react-query": 5.102.0

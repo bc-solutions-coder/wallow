@@ -12,6 +12,26 @@ SCRIPT = Path(__file__).with_name('validation.py')
 
 
 class ValidationTests(unittest.TestCase):
+    def test_only_first_dependabot_pr_attempt_defers_validation(self):
+        bot = 'dependabot[bot]'
+        for event, author, attempt, expected in [
+            ('pull_request', bot, '1', 'deferred'),
+            ('pull_request', bot, '2', 'full'),
+            ('pull_request', bot, '', 'full'),
+            ('pull_request', 'contributor', '1', 'full'),
+            ('push', bot, '1', 'full'),
+            ('workflow_dispatch', bot, '1', 'full'),
+            ('schedule', bot, '1', 'full'),
+        ]:
+            with self.subTest(event=event, author=author, attempt=attempt):
+                route, _ = validation.classify(event, '', '', author=author, attempt=attempt)
+                self.assertEqual(route, expected)
+
+    def test_deferred_validation_cannot_pass_the_required_gate(self):
+        needs = {'policy': {'result': 'success'}, 'build': {'result': 'skipped'}}
+        with self.assertRaises(ValueError):
+            validation.gate('deferred', needs, ['policy'], ['build'])
+
     def test_docs_allowlist_and_uncertain_diff(self):
         for data in (b'M\0README.md\0', b'D\0docs/old.md\0', b'A\0docs/toc.yml\0', b'R100\0docs/old.md\0docs/new.md\0'):
             self.assertEqual(validation.classify_diff(data)[0], 'docs')

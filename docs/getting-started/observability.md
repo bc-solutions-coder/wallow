@@ -74,7 +74,7 @@ pnpm --dir packages/telemetry pack --out "$consumer/telemetry.tgz"
 cp packages/telemetry/scripts/fork-example.mjs "$consumer/"
 cd "$consumer"
 npm init -y
-npm install ./telemetry.tgz @opentelemetry/api@1.9.1
+npm install ./telemetry.tgz @opentelemetry/api@1.10.0
 ```
 
 4. Initialize once per worker after loading its secrets. The example uses a Fetch-compatible server. Mount `handle` for GET and POST on `/telemetry` and POST on `/submit`. Serve the page from the same configured public origin. The sample has an anonymous session. Replace the resolver with a validated server session for signed-in attribution.

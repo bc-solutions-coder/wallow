@@ -162,7 +162,7 @@ function safeToRetry(error: unknown) {
 /**
  * The SDK batch processors and periodic reader own scheduling. Retain only a
  * byte reservation for each admitted record until its OTLP reply is consumed.
- * Upstream JS 0.223.3 has no shared byte admission or per-batch acceptance hook.
+ * Upstream JS 0.303.0 has no shared byte admission or per-batch acceptance hook.
  */
 export function createDelivery(config: TelemetryConfig) {
   const signals = {
