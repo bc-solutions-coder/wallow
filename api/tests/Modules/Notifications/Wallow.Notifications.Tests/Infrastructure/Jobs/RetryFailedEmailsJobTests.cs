@@ -39,7 +39,7 @@ public class RetryFailedEmailsJobTests
         await _sut.ExecuteAsync(CancellationToken.None);
 
         await _emailService.Received(1).SendAsync(
-            message.To.Value,
+            message.To!.Value,
             message.From?.Value,
             message.Content.Subject,
             message.Content.Body,
@@ -81,7 +81,7 @@ public class RetryFailedEmailsJobTests
             .Returns(failedMessages);
 
         _emailService
-            .When(x => x.SendAsync(message1.To.Value, Arg.Any<string?>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>()))
+            .When(x => x.SendAsync(message1.To!.Value, Arg.Any<string?>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>()))
             .Do(_ => throw new InvalidOperationException("SMTP error"));
 
         await _sut.ExecuteAsync(CancellationToken.None);
@@ -453,7 +453,7 @@ public class RetryFailedEmailsJobTests
         await _sut.ExecuteAsync(CancellationToken.None);
 
         await _emailService.Received(1).SendAsync(
-            message.To.Value,
+            message.To!.Value,
             message.From!.Value,
             message.Content.Subject,
             message.Content.Body,

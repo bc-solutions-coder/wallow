@@ -15,8 +15,12 @@ public sealed class EmailDeliveryService(
     IEmailService emailService,
     ITenantContext tenantContext,
     TimeProvider timeProvider,
-    INotificationPreferenceChecker preferenceChecker) : IEmailDeliveryService
+    INotificationPreferenceChecker preferenceChecker,
+    IManagedEmailQueue managedQueue) : IEmailDeliveryService
 {
+    public Task<EmailSubmission> EnqueueAsync(ManagedEmail request, CancellationToken cancellationToken) =>
+        managedQueue.EnqueueAsync(request, cancellationToken);
+
     public async Task SendAsync(
         EmailDelivery request,
         CancellationToken cancellationToken)

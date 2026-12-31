@@ -333,7 +333,7 @@ From the repository root, with Docker Compose v2, Bash and OpenSSL installed, ru
 ./scripts/test-apprise.sh
 ```
 
-The full CI `e2e-tests` job runs the same command. It starts only Apprise and a dedicated
+The transport test starts only Apprise and a dedicated
 `apprise-mailpit` sink from `docker/docker-compose.apprise.yml`. Each run gets a unique Compose
 project, an internal network, no published ports and temporary credentials. The runner ignores
 local environment files and removes the containers, volumes and network on exit. Leave the
@@ -343,7 +343,21 @@ The test checks Apprise API and core 2.5.0, then provisions one locked email rou
 the application login to send two marked messages to different synthetic addresses and inspects
 Mailpit's raw SMTP messages for the exact envelope, headers and HTML. Rejected requests must
 leave the mailbox unchanged. No provider account or Wallow API is required. This tests the
-transport only. The inquiry event and C# delivery path are separate work.
+transport only.
+
+To include Wallow's C# client and worker, install the SDK pinned in `api/global.json` and run
+
+```bash
+./scripts/test-apprise.sh --managed
+```
+
+The managed run builds the Notifications tests in Release mode, runs the transport checks
+above and starts a disposable PostgreSQL database and a .NET test runner on the same private
+network. It exercises EF migrations, concurrent submission and dispatch, tenant isolation,
+recipient policy, recovery and replay after erasure. The test reads Mailpit independently.
+The full CI `integration-tests` job uses `--managed-no-build` with its verified Release
+output. The normal fast suite covers worker and client decisions without a provider.
+The inquiry HTTP endpoint and Wolverine producer are separate work.
 
 When upgrading, update the pinned image digests in the Compose file and the expected Apprise
 versions in `scripts/ci/apprise_smoke.py` together, then rerun the command.

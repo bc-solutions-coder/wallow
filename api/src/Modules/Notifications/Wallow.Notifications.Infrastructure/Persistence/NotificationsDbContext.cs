@@ -13,6 +13,7 @@ namespace Wallow.Notifications.Infrastructure.Persistence;
 public sealed class NotificationsDbContext : TenantAwareDbContext<NotificationsDbContext>
 {
 
+    public DbSet<EmailOperation> EmailOperations => Set<EmailOperation>();
     public DbSet<EmailMessage> EmailMessages => Set<EmailMessage>();
     public DbSet<EmailPreference> EmailPreferences => Set<EmailPreference>();
 

@@ -3,11 +3,25 @@
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+project=api/tests/Modules/Notifications/Wallow.Notifications.Tests
+case "${1:-}" in
+  "") ;;
+  --managed) dotnet build "$project" --configuration Release ;;
+  --managed-no-build) ;;
+  *) echo "Usage: $0 [--managed|--managed-no-build]" >&2; exit 2 ;;
+esac
+
 run_id="$(openssl rand -hex 8)"
 APPRISE_TEST_ADMIN_PASSWORD="$(openssl rand -hex 32)"
-export APPRISE_TEST_ADMIN_PASSWORD
+APPRISE_TEST_DB_PASSWORD="$(openssl rand -hex 32)"
+APPRISE_TEST_SENDER_PASSWORD="$(openssl rand -hex 32)"
+export APPRISE_TEST_ADMIN_PASSWORD APPRISE_TEST_DB_PASSWORD APPRISE_TEST_SENDER_PASSWORD
 compose=(docker compose --env-file /dev/null --project-name "wallow-apprise-$run_id"
   --file docker/docker-compose.apprise.yml)
+
+if [[ -n "${1:-}" ]]; then
+  compose+=(--profile managed)
+fi
 
 cleanup() {
   "${compose[@]}" down --volumes --timeout 10
@@ -18,4 +32,9 @@ trap 'exit 143' TERM
 
 "${compose[@]}" up --wait --wait-timeout 120
 # Run on the private network using the Python runtime from the pinned API image.
-"${compose[@]}" exec -T -w /opt/apprise/webapp apprise python3 - < scripts/ci/apprise_smoke.py
+"${compose[@]}" exec -T -e APPRISE_TEST_SENDER_PASSWORD -w /opt/apprise/webapp apprise python3 - < scripts/ci/apprise_smoke.py
+
+if [[ -n "${1:-}" ]]; then
+  "${compose[@]}" run --rm --no-deps -T -v "$PWD/$project/bin/Release/net11.0:/tests:ro" \
+    -e APPRISE_TEST_DB_PASSWORD -e APPRISE_TEST_SENDER_PASSWORD managed-test
+fi

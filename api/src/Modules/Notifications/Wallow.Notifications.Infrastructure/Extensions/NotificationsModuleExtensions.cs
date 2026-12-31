@@ -7,6 +7,7 @@ using Npgsql;
 using Polly;
 using Polly.Retry;
 using Polly.Timeout;
+using Wallow.Notifications.Application.Channels.Email.Delivery;
 using Wallow.Notifications.Application.Channels.Email.Interfaces;
 using Wallow.Notifications.Application.Channels.InApp.Interfaces;
 using Wallow.Notifications.Application.Channels.Push.Interfaces;
@@ -14,6 +15,7 @@ using Wallow.Notifications.Application.Channels.Sms.Interfaces;
 using Wallow.Notifications.Application.Extensions;
 using Wallow.Notifications.Application.Preferences.Interfaces;
 using Wallow.Notifications.Domain.Errors;
+using Wallow.Notifications.Infrastructure.Delivery;
 using Wallow.Notifications.Infrastructure.Jobs;
 using Wallow.Notifications.Infrastructure.Modules;
 using Wallow.Notifications.Infrastructure.Persistence;
@@ -131,6 +133,27 @@ public static partial class NotificationsModuleExtensions
 
 
         services.AddScoped<RetryFailedEmailsJob>();
+        services.Configure<ManagedEmailOptions>(configuration.GetSection("Notifications:ManagedEmail"));
+        services.AddScoped<IManagedEmailQueue, ManagedEmailQueue>();
+        services.AddScoped<EmailRoutes>();
+        services.AddScoped<EmailEligibility>();
+        services.AddScoped<EmailDispatcher>();
+        services.AddScoped<AppriseEmailAdapter>();
+        services.AddHostedService<EmailDispatchWorker>();
+        services.AddHttpClient<AppriseClient>(client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(10);
+                client.MaxResponseContentBufferSize = 16 * 1024;
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                AllowAutoRedirect = false,
+                UseCookies = false,
+                UseProxy = false
+            })
+            // Only the durable worker can retry a POST. Remove the defaults added by ServiceDefaults.
+            .ConfigureAdditionalHttpMessageHandlers((handlers, _) => handlers.Clear())
+            .RemoveAllLoggers();
 
 
         services.Configure<TwilioSettings>(configuration.GetSection("TwilioSettings"));

@@ -35,6 +35,53 @@ device and schedules retries independently.
 - **Provider**: Configurable via `Notifications:Email:Provider` (defaults to SMTP). Uses Polly resilience pipeline.
 - **Background Job**: The [API host](../../Wallow.Api/Program.cs) schedules `RetryFailedEmailsJob` every five minutes when Notifications is enabled.
 
+#### Managed email delivery
+
+Existing callers use `IEmailDeliveryService.SendAsync` and the configured SMTP provider.
+A tenant event producer can opt into `EnqueueAsync(ManagedEmail, ...)` with a stable source
+ID and the event's original UTC timestamp. The producer must authorize the business event
+and identify the original recipients. No product event has switched to this path yet.
+
+Both switches under `Notifications:ManagedEmail` default to false. `EnqueueEnabled`
+controls new submissions. `DispatchEnabled` lets the worker scan committed rows every
+five seconds. A pause leaves queued rows in place. It cannot cancel an in-flight POST.
+Never fall back to direct SMTP for an operation already submitted to the queue.
+
+Each entry in `Routes` must uniquely match `TenantId`, `Purpose`, `SenderProfile`, `Policy`
+and `NotificationType`. Use `Guest` only for recipients without a linked user, with no
+preference type. Use `Preference` with a nonempty user ID and an explicit type for members.
+Both wildcard and type-specific opt-outs apply at enqueue and dispatch. The platform
+tenant is excluded. A purpose identifies the event independently of preference type.
+
+Configure `Enabled`, `Revision`, HTTPS `Origin` without a trailing slash, `ConfigurationKey`,
+`Tag`, `Username` and a secret-backed `Password` for a locked Apprise login. Provision
+exactly one saved SMTP service for that tag, with a fixed sender, only the `recipient`
+template field, no default recipients, no copies and `retry=0`. Publish changes to that
+service under a new immutable revision and key. Changing the route blocks queued work
+until reconciled. The isolated Testing environment also permits `http://apprise:8000`.
+
+The operation key is tenant, source ID and purpose in the email channel. Preserve
+`email_operations` even when erasing messages. Retries and replays never expand the
+original recipient set. Events older than 30 days or more than five minutes in the
+future require reconciliation. The migration refuses a downgrade with existing
+receipts. Pause both switches and retain the schema when rolling back application code.
+
+Managed messages store the exact mailbox and policy context using ASP.NET Core Data
+Protection. Share and retain the key ring across worker instances and restarts.
+Subject and HTML remain in the existing message columns. Apply content retention
+policies to those columns. The legacy retry job excludes all managed messages.
+
+The worker commits a one-minute claim, then a versioned attempt before network I/O.
+`Accepted` records gateway acceptance only. A lost acknowledgement or expired active
+attempt becomes `Unknown`. Check independent sink or provider records before intervening.
+`Blocked` requires fixing authorization or configuration. `Suppressed` and `Failed` are
+terminal. Enable `RejectsBeforeSendOn429` only when the trusted gateway guarantees a
+429 rejects the request before forwarding. Only that case can retry, after at least
+30 and 120 seconds respectively, with at most three total attempts. A longer Retry-After
+is honored up to one hour. Stop if the delay exceeds that limit or reaches expiry.
+
+See the [isolated test procedure](../../../../docs/development/testing.md#apprise-email-smoke-test).
+
 ### SMS
 
 - **SmsMessage** (Aggregate Root): Tracks SMS delivery with phone number, body (max 1600 chars), status, and retry count.
@@ -65,7 +112,7 @@ device and schedules retries independently.
 |------|--------|
 | `NotificationType` | TaskAssigned, TaskCompleted, TaskComment, SystemAlert, Mention, SystemNotification, InquirySubmitted, InquiryComment |
 | `ChannelType` | Email, Sms, InApp, Push |
-| `EmailStatus` | Pending, Sent, Failed |
+| `EmailStatus` | Pending, Sent, Failed, Claimed, Dispatching, Accepted, Suppressed, Blocked, Unknown |
 | `SmsStatus` | Pending, Sent, Failed |
 | `PushStatus` | Pending, Delivered, Failed |
 | `PushPlatform` | Fcm, Apns, WebPush |

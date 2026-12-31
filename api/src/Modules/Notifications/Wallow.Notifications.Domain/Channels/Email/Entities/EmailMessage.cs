@@ -8,10 +8,10 @@ using Wallow.Shared.Kernel.MultiTenancy;
 
 namespace Wallow.Notifications.Domain.Channels.Email.Entities;
 
-public sealed class EmailMessage : AggregateRoot<EmailMessageId>, ITenantScoped
+public sealed partial class EmailMessage : AggregateRoot<EmailMessageId>, ITenantScoped
 {
     public TenantId TenantId { get; init; }
-    public EmailAddress To { get; private set; } = null!;
+    public EmailAddress? To { get; private set; }
     public EmailAddress? From { get; private set; }
     public EmailContent Content { get; private set; } = null!;
     public EmailStatus Status { get; private set; }
@@ -57,7 +57,7 @@ public sealed class EmailMessage : AggregateRoot<EmailMessageId>, ITenantScoped
 
         RaiseDomainEvent(new EmailSentDomainEvent(
             Id.Value,
-            To.Value,
+            To!.Value,
             Content.Subject));
     }
 
@@ -70,7 +70,7 @@ public sealed class EmailMessage : AggregateRoot<EmailMessageId>, ITenantScoped
 
         RaiseDomainEvent(new EmailFailedDomainEvent(
             Id.Value,
-            To.Value,
+            To!.Value,
             reason,
             RetryCount));
     }
@@ -82,5 +82,5 @@ public sealed class EmailMessage : AggregateRoot<EmailMessageId>, ITenantScoped
         SetUpdated(timeProvider.GetUtcNow());
     }
 
-    public bool CanRetry(int maxRetries = 3) => RetryCount < maxRetries;
+    public bool CanRetry(int maxRetries = 3) => OperationId is null && RetryCount < maxRetries;
 }

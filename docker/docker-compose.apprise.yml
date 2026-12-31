@@ -36,6 +36,36 @@ services:
       timeout: 5s
       retries: 20
 
+  apprise-postgres:
+    profiles: [managed]
+    image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+    environment:
+      POSTGRES_PASSWORD: ${APPRISE_TEST_DB_PASSWORD:-}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  managed-test:
+    profiles: [runner]
+    image: mcr.microsoft.com/dotnet/sdk:11.0@sha256:d50f6bd1a60bcc7a16eb0ea542e5663a7ddba5308a35f106c53e5c4465873831
+    environment:
+      WALLOW_MANAGED_EMAIL_FIXTURE: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      NO_PROXY: "apprise,apprise-mailpit,apprise-postgres"
+      no_proxy: "apprise,apprise-mailpit,apprise-postgres"
+    working_dir: /tmp
+    command:
+      [
+        "dotnet",
+        "vstest",
+        "/tests/Wallow.Notifications.Tests.dll",
+        "--TestCaseFilter:Fixture=ManagedEmail",
+        "--",
+        "RunConfiguration.TreatNoTestsAsError=true",
+      ]
+
 networks:
   default:
     internal: true

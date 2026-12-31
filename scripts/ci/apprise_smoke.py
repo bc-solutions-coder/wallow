@@ -15,7 +15,7 @@ ROUTE = """
 template:
   - recipient
 urls:
-  - mailto://apprise-mailpit:1025?from=notifications@example.org:
+  - mailto://apprise-mailpit:1025?from=notifications@example.org&retry=0:
       - tag: email
         to: ${RECIPIENT}
 """
@@ -43,7 +43,7 @@ def api(path, login, payload=None, expected=200):
 
 def provision():
     admin = (os.environ["APPRISE_USER"], os.environ["APPRISE_PASSWORD"])
-    sender = ("wallow", secrets.token_hex(32))
+    sender = ("wallow", os.environ["APPRISE_TEST_SENDER_PASSWORD"])
     status = api("/status", admin)
     check(status["stateful_enabled"] and not status["stateless_enabled"],
           "Expected saved routes only")

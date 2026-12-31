@@ -30,7 +30,7 @@ public class EmailDeliveryServiceTests
             _emailService,
             _tenantContext,
             _timeProvider,
-            _preferenceChecker);
+            _preferenceChecker, Substitute.For<IManagedEmailQueue>());
     }
 
     [Fact]

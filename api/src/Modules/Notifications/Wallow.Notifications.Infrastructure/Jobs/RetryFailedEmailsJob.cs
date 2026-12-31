@@ -24,6 +24,11 @@ public sealed partial class RetryFailedEmailsJob(
 
             foreach (EmailMessage message in failedMessages)
             {
+                if (message.OperationId is not null || message.To is null)
+                {
+                    continue;
+                }
+
                 if (cancellationToken.IsCancellationRequested)
                 {
                     break;

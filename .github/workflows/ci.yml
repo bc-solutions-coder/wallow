@@ -194,6 +194,9 @@ jobs:
           tar -xzf .ci-artifacts/dotnet/output.tar.gz
       - name: Restore dependencies
         run: dotnet restore api/Wallow.slnx
+      - name: Test managed email through PostgreSQL, Apprise and Mailpit
+        timeout-minutes: 10
+        run: ./scripts/test-apprise.sh --managed-no-build
       - name: Run integration tests
         run:
           dotnet test api/Wallow.slnx --no-build --configuration Release --filter "Category=Integration" --verbosity normal --blame-hang-timeout 5m --collect
@@ -477,9 +480,6 @@ jobs:
           name: wallow-deploy-${{ github.sha }}-${{ github.run_attempt }}
           path: wallow-deploy.tar.gz
           if-no-files-found: error
-      - name: Test Apprise delivery to isolated Mailpit
-        timeout-minutes: 5
-        run: ./scripts/test-apprise.sh
       - name: Test production install, backup, update and rollback
         run: ./scripts/ci/deployment-smoke.sh
       - name: Run E2E suites

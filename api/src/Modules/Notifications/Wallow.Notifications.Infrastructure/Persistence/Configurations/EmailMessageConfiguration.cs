@@ -80,6 +80,20 @@ public sealed class EmailMessageConfiguration : IEntityTypeConfiguration<EmailMe
         builder.Property(e => e.UpdatedBy)
             .HasColumnName("updated_by");
 
+        builder.Property(e => e.OperationId).HasColumnName("operation_id");
+        builder.Property(e => e.DestinationKey).HasColumnName("destination_key").HasMaxLength(64);
+        builder.Property(e => e.ProtectedRecipient).HasColumnName("protected_recipient");
+        builder.Property(e => e.RouteRevision).HasColumnName("route_revision").HasMaxLength(64);
+        builder.Property(e => e.ExpiresAt).HasColumnName("expires_at");
+        builder.Property(e => e.DueAt).HasColumnName("due_at");
+        builder.Property(e => e.AttemptedAt).HasColumnName("attempted_at");
+        builder.Property(e => e.Version).HasColumnName("version").IsConcurrencyToken();
+        builder.HasOne<EmailOperation>().WithMany().HasForeignKey(e => new { e.TenantId, e.OperationId })
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(e => new { e.TenantId, e.OperationId, e.DestinationKey })
+            .IsUnique().HasFilter("operation_id IS NOT NULL");
+        builder.HasIndex(e => new { e.TenantId, e.Status, e.DueAt }).HasFilter("due_at IS NOT NULL");
+
         builder.HasIndex(e => e.TenantId);
         builder.HasIndex(e => e.Status);
         builder.HasIndex(e => e.CreatedAt);

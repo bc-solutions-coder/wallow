@@ -17,7 +17,7 @@ public sealed class EmailMessageRepository(NotificationsDbContext context) : IEm
     {
         return await context.EmailMessages
             .AsTracking()
-            .Where(e => e.Status == EmailStatus.Pending)
+            .Where(e => e.OperationId == null && e.Status == EmailStatus.Pending)
             .OrderBy(e => e.CreatedAt)
             .Take(limit)
             .ToListAsync(cancellationToken);
@@ -27,7 +27,7 @@ public sealed class EmailMessageRepository(NotificationsDbContext context) : IEm
     {
         return await context.EmailMessages
             .AsTracking()
-            .Where(e => e.Status == EmailStatus.Failed && e.RetryCount < maxRetries)
+            .Where(e => e.OperationId == null && e.Status == EmailStatus.Failed && e.RetryCount < maxRetries)
             .OrderBy(e => e.RetryCount)
             .Take(limit)
             .ToListAsync(cancellationToken);
