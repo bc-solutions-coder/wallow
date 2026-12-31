@@ -73,9 +73,9 @@ public static partial class WolverineModuleTaggingMiddleware
         }
 
         Match match = ModuleNamePattern().Match(ns);
-        return match.Success ? match.Groups[1].Value : "unknown";
+        return match.Success ? match.Groups["module"].Value : "unknown";
     }
 
-    [GeneratedRegex(@"^Wallow\.(\w+)\.(Application|Infrastructure)\b", RegexOptions.NonBacktracking)]
+    [GeneratedRegex(@"^Wallow\.(?:Shared\.Contracts\.(?<module>\w+)\.Events|(?<module>\w+)\.(?:Application|Infrastructure))\b", RegexOptions.NonBacktracking)]
     private static partial Regex ModuleNamePattern();
 }

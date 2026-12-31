@@ -40,11 +40,11 @@ Recurring jobs are registered at startup in `Program.cs` using `IRecurringJobMan
 | Job | Schedule | Location |
 |-----|----------|----------|
 | `SystemHeartbeatJob` | Every 5 minutes | `api/src/Wallow.Api/Jobs/SystemHeartbeatJob.cs` |
-| `RetryFailedEmailsJob` | Every 5 minutes (feature-flagged) | `api/src/Modules/Notifications/Wallow.Notifications.Infrastructure/Jobs/RetryFailedEmailsJob.cs` |
-| `OpenIddictTokenPruningJob` | Every 4 hours | `api/src/Modules/Identity/Wallow.Identity.Infrastructure/Jobs/OpenIddictTokenPruningJob.cs` |
-| `ExpiredInvitationPruningJob` | Every hour | `api/src/Modules/Identity/Wallow.Identity.Infrastructure/Jobs/ExpiredInvitationPruningJob.cs` |
-| `SessionPruningJob` | Daily (`Cron.Daily()`) | `api/src/Modules/Identity/Wallow.Identity.Infrastructure/Jobs/SessionPruningJob.cs` |
-| `OrphanedObjectSweepJob` | Daily (`Cron.Daily()`, feature-flagged) | `api/src/Modules/Storage/Wallow.Storage.Infrastructure/Jobs/OrphanedObjectSweepJob.cs` |
+| `RetryFailedEmailsJob` | Every 5 minutes (feature-flagged) | `api/src/Modules/Notifications/Wallow.Notifications/Jobs/RetryFailedEmailsJob.cs` |
+| `OpenIddictTokenPruningJob` | Every 4 hours | `api/src/Modules/Identity/Wallow.Identity/Jobs/OpenIddictTokenPruningJob.cs` |
+| `ExpiredInvitationPruningJob` | Every hour | `api/src/Modules/Identity/Wallow.Identity/Jobs/ExpiredInvitationPruningJob.cs` |
+| `SessionPruningJob` | Daily (`Cron.Daily()`) | `api/src/Modules/Identity/Wallow.Identity/Jobs/SessionPruningJob.cs` |
+| `OrphanedObjectSweepJob` | Daily (`Cron.Daily()`, feature-flagged) | `api/src/Modules/Storage/Wallow.Storage/Jobs/OrphanedObjectSweepJob.cs` |
 
 The `RetryFailedEmailsJob` and `OrphanedObjectSweepJob` are conditionally registered behind their
 modules' feature flags (`Modules.Notifications` and `Modules.Storage`). The orphan sweep deletes
@@ -66,11 +66,27 @@ URLs expire in minutes).
 
 Hangfire also provides helpers: `Cron.Minutely`, `Cron.Hourly`, `Cron.Daily`, `Cron.Weekly`, `Cron.Monthly`, `Cron.Yearly`, and overloads like `Cron.Daily(hour: 3)`.
 
+### Stored job names
+
+[HangfireExtensions](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.Api/Extensions/HangfireExtensions.cs)
+keeps the original assembly names in storage for all three Identity pruning jobs,
+`RetryFailedEmailsJob` and `OrphanedObjectSweepJob`. For example, `SerializeJobType`
+writes `Wallow.Identity.Infrastructure.Jobs.SessionPruningJob, Wallow.Identity.Infrastructure`.
+`ResolveJobType` reads that name and returns the type in `Wallow.Identity`.
+
+Keep both directions and the callable signatures while old queues or rollback builds
+exist. Verify the persisted names and methods in
+[HangfireJobCompatibilityTests](https://github.com/bc-solutions-coder/wallow/blob/main/api/tests/Wallow.Api.Tests/Extensions/HangfireJobCompatibilityTests.cs).
+
 ## Job Patterns
 
 ### Job Class Structure
 
-Jobs use constructor injection, an `ExecuteAsync` method, and structured logging via `[LoggerMessage]` source generators. The `SessionPruningJob` is a representative example: it takes its `DbContext`, a `TimeProvider`, and an `ILogger<T>` through the primary constructor, queries for revoked or expired `ActiveSession` rows, removes them in a single `SaveChangesAsync`, and returns the number of rows pruned.
+Jobs use constructor injection, an `ExecuteAsync` method and structured logging via
+`[LoggerMessage]` source generators. For example, `SessionPruningJob` takes an
+`IdentityDbContext`, a `TimeProvider` and a logger. It removes revoked or expired
+sessions, then removes SSO participation rows older than 30 days in a separate save.
+It returns the number of sessions removed.
 
 ### Error Handling
 

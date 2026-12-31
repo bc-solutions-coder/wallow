@@ -1,16 +1,13 @@
 using System.Linq.Expressions;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Query;
 using Wallow.Identity.Api.Controllers;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
-using Wallow.Shared.Kernel.Identity.Authorization;
 
 namespace Wallow.Identity.Tests.Api.Controllers;
 
-public class RolesControllerTests
+public partial class RolesControllerTests
 {
     private readonly RoleManager<WallowRole> _roleManager;
     private readonly IRolePermissionLookup _rolePermissionLookup;
@@ -24,55 +21,6 @@ public class RolesControllerTests
         _rolePermissionLookup = Substitute.For<IRolePermissionLookup>();
         _controller = new RolesController(_roleManager, _rolePermissionLookup);
     }
-
-    #region GetRoles
-
-    [Fact]
-    public async Task GetRoles_ReturnsRolesFromDatabase()
-    {
-        List<WallowRole> roles =
-        [
-            new WallowRole { Name = "admin" },
-            new WallowRole { Name = "user" }
-        ];
-        _roleManager.Roles.Returns(new TestAsyncEnumerable<WallowRole>(roles));
-
-        ActionResult result = await _controller.GetRoles(CancellationToken.None);
-
-        OkObjectResult ok = result.Should().BeOfType<OkObjectResult>().Subject;
-        ok.Value.Should().NotBeNull();
-    }
-
-    #endregion
-
-    #region GetRolePermissions
-
-    [Fact]
-    public void GetRolePermissions_ReturnsPermissionsForRole()
-    {
-        IReadOnlyCollection<string> permissions = new[] { PermissionType.UsersRead, PermissionType.UsersCreate };
-        _rolePermissionLookup.GetPermissions(Arg.Is<IEnumerable<string>>(r => r.Contains("admin")))
-            .Returns(permissions);
-
-        ActionResult result = _controller.GetRolePermissions("admin");
-
-        OkObjectResult ok = result.Should().BeOfType<OkObjectResult>().Subject;
-        ok.Value.Should().NotBeNull();
-    }
-
-    [Fact]
-    public void GetRolePermissions_WithNoPermissions_ReturnsEmptyList()
-    {
-        _rolePermissionLookup.GetPermissions(Arg.Any<IEnumerable<string>>())
-            .Returns([]);
-
-        ActionResult result = _controller.GetRolePermissions("guest");
-
-        OkObjectResult ok = result.Should().BeOfType<OkObjectResult>().Subject;
-        ok.Value.Should().NotBeNull();
-    }
-
-    #endregion
 }
 
 internal sealed class TestAsyncEnumerable<T>(IEnumerable<T> source) : EnumerableQuery<T>(source), IAsyncEnumerable<T>, IQueryable<T>

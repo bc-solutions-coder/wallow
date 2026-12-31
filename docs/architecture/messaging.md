@@ -3,8 +3,8 @@
 ## Overview
 
 Wallow runs Identity, Branding, Notifications, Storage and Inquiries in one process.
-The modules share contracts in `Wallow.Shared.Contracts` without referencing one another's
-projects. Pick the interaction based on what the caller needs.
+Modules share public contracts through `Wallow.Shared.Contracts` and
+`Wallow.Inquiries.Contracts`. Only the owner accesses a module's runtime. Pick the interaction based on what the caller needs.
 
 | Need | Mechanism | Example |
 |------|-----------|---------|
@@ -24,7 +24,7 @@ another module handles one, changing its shape is a breaking change.
 
 ## Integration Events
 
-An integration event is an immutable record in `api/src/Shared/Wallow.Shared.Contracts/` that inherits
+An integration event is an immutable record in a public contracts project that inherits
 the `IntegrationEvent` base record, which supplies `EventId` (`Guid`) and `OccurredAt` (`DateTime`).
 
 ```csharp
@@ -59,8 +59,9 @@ The event directories that exist today:
 
 | Directory | Events |
 |-----------|--------|
+| `Wallow.Shared.Contracts/Branding/Events/` | `ClientBrandingUpdatedEvent` |
 | `Wallow.Shared.Contracts/Identity/Events/` | Registration, login, MFA, password, email-change, organization and session events |
-| `Wallow.Shared.Contracts/Inquiries/Events/` | `InquirySubmittedEvent`, `InquiryStatusChangedEvent`, `InquiryCommentAddedEvent` |
+| `Wallow.Inquiries.Contracts/Events/` | `InquirySubmittedEvent`, `InquiryStatusChangedEvent`, `InquiryCommentAddedEvent` |
 | `Wallow.Shared.Contracts/Notifications/Events/` | `NotificationCreatedEvent` |
 | `Wallow.Shared.Contracts/Delivery/Events/` | `EmailSentEvent`, `SmsSentEvent`, `PushSentEvent` |
 
@@ -75,16 +76,18 @@ handlers such as Branding's `ClientRegisteredHandler`.
 
 [Program.cs](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.Api/Program.cs)
 gives Wolverine the host assembly, `Wallow.Shared.Infrastructure` and the
-`IWallowModule.HandlerAssemblies` of each enabled module. Each shipped module declares
-its Application and Infrastructure assemblies. Adding a conventional handler to one
-of those assemblies needs no per-handler registration. A disabled module contributes
+`IWallowModule.HandlerAssemblies` of each enabled module. Each module returns one runtime
+assembly. [IdentityModule](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Identity/Wallow.Identity/IdentityModule.cs)
+returns `Wallow.Identity`, which contains both local request handlers and inbound event
+handlers. Contracts projects supply message types. A conventional handler in a runtime
+needs no per-handler registration. A disabled module contributes
 no handlers. The host excludes ASP.NET Core `IAuthorizationHandler` implementations
 and can add a test assembly in Testing.
 
 Publishing an event does not require the publisher to know who consumes it. Several modules can handle
 the same event independently: `EmailVerifiedEvent` is consumed both by
-`Wallow.Notifications.Application/EventHandlers/EmailVerifiedNotificationHandler.cs` and by
-`Wallow.Inquiries.Application/EventHandlers/EmailVerifiedInquiryLinkHandler.cs`, which back-links
+`Wallow.Notifications/EventHandlers/EmailVerifiedNotificationHandler.cs` and by
+`Wallow.Inquiries/EventHandlers/Identity/EmailVerifiedInquiryLinkHandler.cs`, which back-links
 inquiries that were submitted anonymously before the user verified that address.
 
 ## Handler isolation
@@ -116,58 +119,28 @@ invocations, including calls through helpers in the same assembly.
 
 ## End-to-End Example
 
-When a user verifies an email address, Inquiries can link existing inquiries independently of
-the welcome email sent by Notifications.
+**Incoming event.** The handler at
+`api/src/Modules/Inquiries/Wallow.Inquiries/EventHandlers/Identity/EmailVerifiedInquiryLinkHandler.cs`
+checks the resolved tenant against the event, loads only unclaimed matching rows with tracking
+and calls `LinkToSubmitter`. Wolverine's EF middleware saves the changes. Replaying the event
+cannot overwrite an existing owner.
 
-**1. Publish the fact.** After verification succeeds, `AccountController.VerifyEmail` in Identity
-publishes the [integration event](#integration-events) declared in
-`api/src/Shared/Wallow.Shared.Contracts/Identity/Events/EmailVerifiedEvent.cs`.
+**Outgoing event.** Follow `Features/UpdateInquiryStatus/` under the same runtime.
+The handler calls `Inquiry.TransitionTo`. Raising a domain event alone does not publish it.
+The mapper copies the event ID and timestamp. `Messaging/InquiryEventWriter.cs` enrolls
+the scoped context in `IDbContextOutbox`, saves the row and publishes the message with
+`X-Tenant-Id` inside one database transaction. It commits before clearing the domain event
+and flushing dispatch. The three explicit writers use `[NonTransactional]` to prevent a
+second transaction from the automatic middleware. Keep ordinary writes on the default path.
 
-```csharp
-await messageBus.PublishAsync(new EmailVerifiedEvent
-{
-    UserId = user.Id,
-    Email = user.Email!,
-    FirstName = user.FirstName,
-    LastName = user.LastName
-});
-```
+**Consumer.** With Notifications enabled, a submission has three independent handlers,
+a status change has two and a comment has three. The host configures a durable inbox
+for each of these local queues even in Testing. The in-app recipient key includes the event,
+tenant, user and notification kind. Replay is safe for the stored row. SSE remains a live
+hint and an external email provider can still observe a retry.
 
-**2. Handle it in Inquiries.** The consumer in
-`api/src/Modules/Inquiries/Wallow.Inquiries.Application/EventHandlers/EmailVerifiedInquiryLinkHandler.cs`
-uses its own repository and aggregate directly.
-
-```csharp
-public static class EmailVerifiedInquiryLinkHandler
-{
-    public static async Task HandleAsync(
-        EmailVerifiedEvent message,
-        IInquiryRepository repository,
-        TimeProvider timeProvider,
-        CancellationToken ct)
-    {
-        IReadOnlyList<Inquiry> unlinkedInquiries = await repository.GetUnlinkedByEmailAsync(
-            message.Email, ct);
-
-        if (unlinkedInquiries.Count == 0)
-        {
-            return;
-        }
-
-        string userId = message.UserId.ToString();
-
-        foreach (Inquiry inquiry in unlinkedInquiries)
-        {
-            inquiry.LinkToSubmitter(userId, timeProvider);
-        }
-
-        await repository.SaveChangesAsync(ct);
-    }
-}
-```
-
-**3. Verify independence.** `MultipleHandlerSeparationTests` checks that the inquiry link
-persists even when the Notifications consumer fails. Neither consumer calls the other.
+Run `scripts/wallow-navigate.py message InquirySubmittedEvent` to trace a route. Confirm
+actual dispatch with `InquiryHttpTests` and isolated retries with `MultipleHandlerSeparationTests`.
 
 ## Transport and Durability
 
@@ -179,8 +152,11 @@ There are no broker transport packages in the build — `api/Directory.Packages.
 
 - **No broker to run or monitor.** Nothing to provision, and no network hop between publisher and
   handler.
-- **No cross-process delivery.** An external service cannot subscribe to a Wallow event, and a second
-  API instance does not see events published by the first. Everything happens inside the API process.
+- **Live delivery** uses the publishing host’s local queues. Wolverine does not broadcast each event
+  to every replica. [Realtime](realtime.md) uses a separate Valkey channel for connected clients.
+- **Durable takeover** lets a compatible worker recover unacknowledged work from a stopped worker
+  through the same PostgreSQL message store. The recovering worker needs the corresponding queue,
+  message contract and consumer. Drain pending work before disabling a receiving module.
 - **Handlers still run asynchronously.** `PublishAsync` queues the envelope and returns; the handler runs
   on a background thread. Do not rely on a handler's side effects being visible when the HTTP request
   that published the event returns.
@@ -192,14 +168,17 @@ included — a host without a message store cannot execute a transactional handl
 (`EfCoreEnvelopeTransaction` throws on the first one), and leaving Testing without a store would
 make the transactional path the only path production takes but no test does. Outside the
 `Testing` environment it then enables `UseDurableInboxOnAllListeners()` and
-`UseDurableOutboxOnAllSendingEndpoints()`. Concretely:
+`UseDurableOutboxOnAllSendingEndpoints()`. Those policies alone do not persist local queues.
+[InquiryDeliveryExtensions](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Notifications/Wallow.Notifications/Registration/InquiryDeliveryExtensions.cs)
+explicitly enables a durable inbox on each of the eight local Inquiries queues in every environment
+where Notifications is enabled.
 
 | Behaviour | Effect |
 |-----------|--------|
 | Durable inbox | Envelopes are written to the `wolverine` Postgres schema before handling, giving at-least-once delivery with deduplication across a restart |
 | Durable outbox | Messages are only released after the enclosing transaction commits, so a rolled-back request never emits an event |
 | EF Core integration | `UseEntityFrameworkCoreTransactions()` enlists outgoing messages in the module's EF Core transaction |
-| `Testing` environment | Postgres persistence still registers — Wolverine auto-migrates its `wolverine` schema into the test container on startup. `opts.Durability.Mode = DurabilityMode.Solo` skips leadership election, since every test class boots its own single-node host; only the durable inbox/outbox policies are skipped |
+| `Testing` environment | Postgres persistence still registers — Wolverine auto-migrates its `wolverine` schema into the test container on startup. `opts.Durability.Mode = DurabilityMode.Solo` skips leadership election, since every test class boots its own single-node host; the general endpoint policies are skipped and explicit durable queues remain enabled |
 
 Because handlers are at-least-once, **write them idempotently** — the same event can be delivered twice
 after a crash or a retry.
@@ -248,24 +227,36 @@ dashboards and tracing.
 
 ## Event Catalog
 
-The development [AsyncAPI catalog](../integrations/asyncapi.md) uses the host's handler
-assembly list plus `Wallow.Shared.Contracts`. Its
-[EventFlowDiscovery](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Shared/Wallow.Shared.Infrastructure/AsyncApi/EventFlowDiscovery.cs)
-reflection scan matches public **static** `Handle` and `HandleAsync` methods by their
-first parameter's exact event type. It scans saga start and instance methods separately.
-Ordinary instance handlers such as Branding's `ClientRegisteredHandler` can run in
-Wolverine without appearing as consumers in the diagram. Check the handler source and
-exercise delivery before concluding that an event has no subscribers.
+[PublicEventContracts](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.Modules.Registry/PublicEventContracts.cs)
+lists the assemblies used for declarations by both the development [AsyncAPI catalog](../integrations/asyncapi.md)
+and convention checks. The handler list comes from the enabled modules, host and shared infrastructure.
+An event’s namespace supplies its source module in the catalog and in messaging telemetry.
+
+The [catalog checks](https://github.com/bc-solutions-coder/wallow/blob/main/api/tests/Wallow.Architecture.Tests/PublicEventCatalogTests.cs)
+compare public projects with the registry and inspect compiled publication calls. With all modules enabled,
+the 47 declarations break down as follows.
+
+| Publication and consumption | Count | Examples or exceptions |
+| --- | ---: | --- |
+| Producer and local consumer | 34 | Both Identity handlers receive `ClientBrandingUpdatedEvent`. One writes an audit entry. The other reads current branding before updating the OpenIddict display name. |
+| Producer without a local consumer | 9 | `UserEmailChangedEvent`, `UserEmailChangeRequestedEvent`, `OrganizationArchivedEvent`, `OrganizationReactivatedEvent`, `OrganizationSettingsUpdatedEvent`, `UserMfaBackupCodesRegeneratedEvent`, `UserMfaDisabledEvent`, `UserMfaEnabledEvent`, `UserMfaLockoutClearedEvent` |
+| Declaration only | 4 | `EmailSentEvent`, `SmsSentEvent`, `PushSentEvent` and `NotificationCreatedEvent`. The last one is distinct from the realtime envelope named `NotificationCreated`. |
+
+`EmailChangeHandlers` declares methods for the two email-change events. Its plural class name
+and absence of a Wolverine marker leave those methods unregistered. Changing that would enable
+new logging of email addresses and requires a separate decision.
+
+The [integration checks](https://github.com/bc-solutions-coder/wallow/blob/main/api/tests/Wallow.Api.Tests/Integration/EventCatalogIntegrationTests.cs)
+compare consumer signatures with Wolverine’s actual registrations with Notifications enabled and disabled.
+They also replay a fixed v1 Branding envelope through the registered serializer and both Identity consumers.
 
 ## Adding a New Integration Event
 
-1. Add a `sealed record` inheriting `IntegrationEvent` under
-   `api/src/Shared/Wallow.Shared.Contracts/{Module}/Events/`, past-tense name, primitives only.
-2. Publish it with `IMessageBus.PublishAsync(...)` from the owning module. Include `TenantId` for tenant-scoped work.
-3. Add a handler class in the consuming module's Application layer with a `Handle`/`HandleAsync` method
-   taking the event first and its dependencies after. No registration needed.
-4. Make the handler idempotent — delivery is at-least-once.
-5. Test the consumer and check the event schema in the development catalog after restarting the API.
+1. Put a past-tense sealed record inheriting `IntegrationEvent` in the owner's public contracts.
+   Keep the base type in Shared.Contracts. Register any new public project in `PublicEventContracts` and review the catalog checks. Test the persisted name and JSON before changing an existing event.
+2. Map the fact once. Carry the tenant and original event identity into the transaction.
+3. Add a receiving handler in the consuming module and make its effect idempotent.
+4. Verify actual delivery and rollback in the API integration suite. Check both AsyncAPI endpoints.
 
 ## Related Documentation
 

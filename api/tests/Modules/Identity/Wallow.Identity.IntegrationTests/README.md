@@ -15,8 +15,13 @@ It uses PostgreSQL and Valkey containers and seeds users and OAuth clients throu
 [IdentityFixture](IdentityFixture.cs). The base client sends a synthetic bearer token.
 Use the fixture's documented authentication options when exercising real tokens.
 
+- [Scope catalog](Scopes/ApiScopesTests.cs) checks listing and category filtering over
+  HTTP. See the [scope unit tests](../Wallow.Identity.Tests/Features/Scopes/GetApiScopes/)
+  for the controller and query paths.
 - [API key lifecycle](ApiKeys/ApiKeyLifecycleTests.cs) checks Identity persistence,
   organization and owner boundaries, expiry, usage and revocation. The
+  [creation unit tests](../Wallow.Identity.Tests/Features/ApiKeys/CreateApiKey/) cover
+  the action's validation and permission checks. The
   [API pipeline suite](../../../Wallow.Api.Tests/Integration/ModuleGatedPipelineTests.cs)
   also issues and uses a key over HTTP.
 - [Organization deletion](Organizations/OrganizationDeletionTests.cs) verifies key

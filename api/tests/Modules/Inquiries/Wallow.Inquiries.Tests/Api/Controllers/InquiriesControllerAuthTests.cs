@@ -219,14 +219,14 @@ public class InquiriesControllerAuthTests
         Guid inquiryId = Guid.NewGuid();
         SetUser(sub: "admin-user", permissions: PermissionType.InquiriesRead);
 
-        _bus.InvokeAsync<IReadOnlyList<InquiryCommentDto>>(Arg.Any<GetInquiryCommentsQuery>(), Arg.Any<CancellationToken>())
-            .Returns(new List<InquiryCommentDto>());
+        _bus.InvokeAsync<Result<IReadOnlyList<InquiryCommentDto>>>(Arg.Any<GetInquiryCommentsQuery>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success<IReadOnlyList<InquiryCommentDto>>([]));
 
         IActionResult result = await _controller.GetComments(inquiryId, CancellationToken.None);
 
         result.Should().BeOfType<OkObjectResult>();
 
-        await _bus.Received(1).InvokeAsync<IReadOnlyList<InquiryCommentDto>>(
+        await _bus.Received(1).InvokeAsync<Result<IReadOnlyList<InquiryCommentDto>>>(
             Arg.Is<GetInquiryCommentsQuery>(q => q.IncludeInternal),
             Arg.Any<CancellationToken>());
     }
@@ -238,19 +238,15 @@ public class InquiriesControllerAuthTests
         string submitterId = "owner-user";
         SetUser(sub: submitterId);
 
-        InquiryDto dto = CreateDto(inquiryId, submitterId: submitterId);
-        _bus.InvokeAsync<Result<InquiryDto>>(Arg.Any<GetInquiryByIdQuery>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Success(dto));
-
-        _bus.InvokeAsync<IReadOnlyList<InquiryCommentDto>>(Arg.Any<GetInquiryCommentsQuery>(), Arg.Any<CancellationToken>())
-            .Returns(new List<InquiryCommentDto>());
+        _bus.InvokeAsync<Result<IReadOnlyList<InquiryCommentDto>>>(Arg.Any<GetInquiryCommentsQuery>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success<IReadOnlyList<InquiryCommentDto>>([]));
 
         IActionResult result = await _controller.GetComments(inquiryId, CancellationToken.None);
 
         result.Should().BeOfType<OkObjectResult>();
 
-        await _bus.Received(1).InvokeAsync<IReadOnlyList<InquiryCommentDto>>(
-            Arg.Is<GetInquiryCommentsQuery>(q => !q.IncludeInternal),
+        await _bus.Received(1).InvokeAsync<Result<IReadOnlyList<InquiryCommentDto>>>(
+            Arg.Is<GetInquiryCommentsQuery>(q => !q.IncludeInternal && q.SubmitterId == submitterId),
             Arg.Any<CancellationToken>());
     }
 
@@ -260,9 +256,8 @@ public class InquiriesControllerAuthTests
         Guid inquiryId = Guid.NewGuid();
         SetUser(sub: "different-user");
 
-        InquiryDto dto = CreateDto(inquiryId, submitterId: "the-owner");
-        _bus.InvokeAsync<Result<InquiryDto>>(Arg.Any<GetInquiryByIdQuery>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Success(dto));
+        _bus.InvokeAsync<Result<IReadOnlyList<InquiryCommentDto>>>(Arg.Any<GetInquiryCommentsQuery>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Failure<IReadOnlyList<InquiryCommentDto>>(InquiriesErrors.InquiryNotFound));
 
         IActionResult result = await _controller.GetComments(inquiryId, CancellationToken.None);
 
@@ -297,8 +292,8 @@ public class InquiriesControllerAuthTests
         Guid inquiryId = Guid.NewGuid();
         SetUser(sub: "some-user");
 
-        _bus.InvokeAsync<Result<InquiryDto>>(Arg.Any<GetInquiryByIdQuery>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Failure<InquiryDto>(InquiriesErrors.InquiryNotFound));
+        _bus.InvokeAsync<Result<IReadOnlyList<InquiryCommentDto>>>(Arg.Any<GetInquiryCommentsQuery>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Failure<IReadOnlyList<InquiryCommentDto>>(InquiriesErrors.InquiryNotFound));
 
         IActionResult result = await _controller.GetComments(inquiryId, CancellationToken.None);
 

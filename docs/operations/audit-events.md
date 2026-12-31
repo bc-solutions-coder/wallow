@@ -256,7 +256,7 @@ CREATE INDEX IF NOT EXISTS ix_auth_audit_entries_occurred_at
 
 `IAuthAuditService` is a shared-kernel interface available to any module. The implementation (`AuthAuditService` in `Wallow.Shared.Infrastructure.Core`) writes to the same `auth_audit_entries` table. Calling it from another module only requires injecting the interface.
 
-**1. Add a Wolverine handler in your module's Infrastructure project:**
+**1. Add a Wolverine handler under `Wallow.{Module}/EventHandlers/`.**
 
 ```csharp
 using Wallow.Shared.Contracts.Identity.Events;
@@ -279,9 +279,9 @@ public static class MyModuleAuditHandlers
 }
 ```
 
-Your module's `IWallowModule.HandlerAssemblies` already covers its own Infrastructure project, so
-there is no registration call to write — but
-`[WolverineHandler]` is load-bearing here and must not be dropped. Conventional discovery finds a
+Your module's `IWallowModule.HandlerAssemblies` already includes its runtime.
+See [AuthAuditEventHandlers](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Identity/Wallow.Identity/EventHandlers/AuthAuditEventHandlers.cs)
+for the Identity example. Keep `[WolverineHandler]` on the plural class above. Conventional discovery finds a
 public concrete type only if it implements `IWolverineHandler`, carries `[WolverineHandler]`, or has
 a **type name ending in `Handler` or `Consumer`**. The name is the whole story: `AuthAuditEventHandlers`
 is plural, so it matches none of the three and needs the attribute, without which every method in it

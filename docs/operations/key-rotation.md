@@ -16,7 +16,7 @@ Ingress TLS certificates have a separate lifecycle.
 In production the [API entrypoint](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.Api/entrypoint.sh)
 generates missing PKCS#12 files as separate self-signed RSA certificates
 (2048 bits, 3650 days). Compose mounts `api_certs` at `/app/certs`.
-[Identity registration](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Identity/Wallow.Identity.Infrastructure/Extensions/IdentityInfrastructureExtensions.cs)
+[Identity registration](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Identity/Wallow.Identity/Extensions/IdentityInfrastructureExtensions.cs)
 loads one certificate per role outside Development. Development uses OpenIddict
 development certificates.
 

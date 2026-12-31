@@ -1,5 +1,8 @@
 using System.Reflection;
+using Microsoft.AspNetCore.Authorization;
 using NetArchTest.Rules;
+using Wallow.Modules.Registry;
+using Wallow.Shared.Contracts;
 
 #pragma warning disable CA1024 // Keep callable MemberData factories.
 #pragma warning disable CA1310 // These checks inspect CLR type names.
@@ -20,18 +23,14 @@ public class WolverineConventionTests
     [MemberData(nameof(GetModuleNames))]
     public void Handlers_ShouldHave_HandleOrHandleAsyncMethod(string moduleName)
     {
-        Assembly applicationAssembly = Assembly.Load($"Wallow.{moduleName}.Application");
-
-        List<Type> handlerTypes = Types.InAssembly(applicationAssembly)
-            .That()
-            .HaveNameEndingWith("Handler")
-            .And()
-            .AreClasses()
-            .And()
-            .AreNotAbstract()
-            .GetTypes()
-            .Where(t => !t.IsNested)
-            .ToList();
+        // Scan the registered assemblies, including static consumers. ASP.NET Core's
+        // requirement handlers implement a different protocol in the same runtime.
+        Type[] handlerTypes = WallowModuleRegistry.All.Single(module => module.Name == moduleName)
+            .HandlerAssemblies.SelectMany(assembly => assembly.GetTypes())
+            .Where(type => type.IsClass && !type.IsNested && (!type.IsAbstract || type.IsSealed)
+                && type.Name.EndsWith("Handler", StringComparison.Ordinal)
+                && !typeof(IAuthorizationHandler).IsAssignableFrom(type))
+            .ToArray();
 
         foreach (Type handler in handlerTypes)
         {
@@ -51,7 +50,7 @@ public class WolverineConventionTests
     [MemberData(nameof(GetModuleNames))]
     public void DomainEvents_ShouldFollowPastTenseNaming(string moduleName)
     {
-        Assembly domainAssembly = Assembly.Load($"Wallow.{moduleName}.Domain");
+        Assembly domainAssembly = ModuleLayout.Load(moduleName, "Domain");
 
         List<Type> domainEventTypes = Types.InAssembly(domainAssembly)
             .That()
@@ -102,24 +101,21 @@ public class WolverineConventionTests
     [Fact]
     public void IntegrationEventContracts_ShouldBeRecords()
     {
-        Assembly contractsAssembly = Assembly.Load("Wallow.Shared.Contracts");
-
-        List<Type> integrationEventTypes = Types.InAssembly(contractsAssembly)
-            .That()
-            .HaveNameEndingWith("Event")
-            .And()
-            .AreNotAbstract()
-            .And()
-            .AreNotInterfaces()
-            .GetTypes()
+        List<Type> integrationEventTypes = PublicEventContracts.Assemblies
+            .SelectMany(assembly => assembly.GetTypes())
+            .Where(type => !type.IsAbstract && !type.IsInterface &&
+                (type.Name.EndsWith("Event", StringComparison.Ordinal) || typeof(IIntegrationEvent).IsAssignableFrom(type)))
             .ToList();
+        integrationEventTypes.Should().NotBeEmpty();
 
         foreach (Type eventType in integrationEventTypes)
         {
+            typeof(IIntegrationEvent).IsAssignableFrom(eventType).Should().BeTrue(
+                $"{eventType.FullName} must implement the public event contract");
             bool isRecord = eventType.GetMethod("<Clone>$") is not null;
 
             isRecord.Should().BeTrue(
-                $"Integration event {eventType.FullName} in Shared.Contracts should be a record " +
+                $"Integration event {eventType.FullName} should be a record " +
                 "for immutability and serialization");
         }
     }

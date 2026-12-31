@@ -1,6 +1,5 @@
 using Wallow.Shared.Contracts.Delivery.Events;
 using Wallow.Shared.Contracts.Identity.Events;
-using Wallow.Shared.Contracts.Inquiries.Events;
 using Wallow.Shared.Contracts.Notifications.Events;
 using Wallow.Shared.Contracts.Storage;
 using Wallow.Shared.Contracts.Storage.Commands;
@@ -192,73 +191,6 @@ public class ContractEventsTests
         evt.Title.Should().Be("New message");
         evt.Type.Should().Be("info");
     }
-
-
-
-    [Fact]
-    public void InquirySubmittedEvent_WithAllProperties_HasCorrectValues()
-    {
-        Guid inquiryId = Guid.NewGuid();
-
-        InquirySubmittedEvent evt = new()
-        {
-            InquiryId = inquiryId,
-            Name = "Jane Doe",
-            Email = "jane@example.com",
-            Company = "Acme",
-            Phone = "+1-555-0200",
-            ProjectType = "Question",
-            Message = "Hello, I have a question",
-            SubmittedAt = DateTime.UtcNow,
-            AdminEmail = "admin@wallow.dev",
-            AdminUserIds = []
-        };
-
-        evt.InquiryId.Should().Be(inquiryId);
-        evt.Name.Should().Be("Jane Doe");
-        evt.Company.Should().Be("Acme");
-        evt.Phone.Should().Be("+1-555-0200");
-    }
-
-    [Fact]
-    public void InquirySubmittedEvent_OptionalFields_CanBeNull()
-    {
-        InquirySubmittedEvent evt = new()
-        {
-            InquiryId = Guid.NewGuid(),
-            Name = "John",
-            Email = "john@example.com",
-            Phone = "+1-555-0100",
-            ProjectType = "Subject",
-            Message = "Message",
-            SubmittedAt = DateTime.UtcNow,
-            AdminEmail = "admin@wallow.dev",
-            AdminUserIds = []
-        };
-
-        evt.Company.Should().BeNull();
-    }
-
-    [Fact]
-    public void InquiryStatusChangedEvent_WithAllProperties_HasCorrectValues()
-    {
-        InquiryStatusChangedEvent evt = new()
-        {
-            InquiryId = Guid.NewGuid(),
-            OldStatus = "Pending",
-            NewStatus = "InProgress",
-            ChangedAt = DateTime.UtcNow,
-            SubmitterEmail = "user@example.com"
-        };
-
-        evt.OldStatus.Should().Be("Pending");
-        evt.NewStatus.Should().Be("InProgress");
-        evt.SubmitterEmail.Should().Be("user@example.com");
-    }
-
-
-
-
 
     [Fact]
     public void UploadFileCommand_Constructor_SetsAllProperties()

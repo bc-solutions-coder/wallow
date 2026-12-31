@@ -1,3 +1,5 @@
+using Wallow.Identity.Api.Controllers;
+
 namespace Wallow.Api.Middleware;
 
 internal sealed class SecurityHeadersMiddleware(RequestDelegate next, IWebHostEnvironment environment)
@@ -16,7 +18,7 @@ internal sealed class SecurityHeadersMiddleware(RequestDelegate next, IWebHostEn
             headers["X-Frame-Options"] = "DENY";
             headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
             headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
-            headers["Content-Security-Policy"] = GetContentSecurityPolicy(path);
+            headers["Content-Security-Policy"] = GetContentSecurityPolicy(path, context);
 
             if (_isProduction)
             {
@@ -29,7 +31,7 @@ internal sealed class SecurityHeadersMiddleware(RequestDelegate next, IWebHostEn
         await next(context);
     }
 
-    private static string GetContentSecurityPolicy(PathString path)
+    private static string GetContentSecurityPolicy(PathString path, HttpContext context)
     {
         if (path.HasValue && path.StartsWithSegments("/hangfire"))
         {
@@ -56,9 +58,29 @@ internal sealed class SecurityHeadersMiddleware(RequestDelegate next, IWebHostEn
         // The logout notification page uses an inline redirect script.
         if (path.HasValue && path.StartsWithSegments("/connect"))
         {
-            return "default-src 'self'; " +
+            const string policy = "default-src 'self'; " +
                    "script-src 'self' 'unsafe-inline'; " +
                    "style-src 'self' 'unsafe-inline'";
+
+            if ((path.Equals("/connect/logout") || path.Equals("/connect/logout/"))
+                && context.Features.Get<LogoutFrameSources>() is { } frames)
+            {
+                // Only the notification page may frame the clients from this session.
+                // Never copy a query parameter or a complete notification URL into CSP.
+                string[] origins = frames.Destinations
+                    .Where(uri => uri.IsAbsoluteUri && uri.Scheme is "https" or "http"
+                        && uri.HostNameType is UriHostNameType.Dns or UriHostNameType.IPv4 or UriHostNameType.IPv6
+                        && uri.UserInfo.Length == 0)
+                    .Select(uri => new UriBuilder(uri.Scheme, uri.IdnHost, uri.Port).Uri.GetLeftPart(UriPartial.Authority))
+                    .Distinct(StringComparer.Ordinal)
+                    .ToArray();
+                if (origins.Length != 0)
+                {
+                    return policy + "; frame-src " + string.Join(' ', origins);
+                }
+            }
+
+            return policy;
         }
 
         return "default-src 'self'; " +

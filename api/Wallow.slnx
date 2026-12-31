@@ -15,34 +15,20 @@
   </Folder>
   <Folder Name="/src/Modules/" />
   <Folder Name="/src/Modules/Branding/">
-    <Project Path="src/Modules/Branding/Wallow.Branding.Api/Wallow.Branding.Api.csproj" />
-    <Project Path="src/Modules/Branding/Wallow.Branding.Application/Wallow.Branding.Application.csproj" />
-    <Project Path="src/Modules/Branding/Wallow.Branding.Domain/Wallow.Branding.Domain.csproj" />
-    <Project Path="src/Modules/Branding/Wallow.Branding.Infrastructure/Wallow.Branding.Infrastructure.csproj" />
+    <Project Path="src/Modules/Branding/Wallow.Branding/Wallow.Branding.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Identity/">
-    <Project Path="src/Modules/Identity/Wallow.Identity.Api/Wallow.Identity.Api.csproj" />
-    <Project Path="src/Modules/Identity/Wallow.Identity.Application/Wallow.Identity.Application.csproj" />
-    <Project Path="src/Modules/Identity/Wallow.Identity.Domain/Wallow.Identity.Domain.csproj" />
-    <Project Path="src/Modules/Identity/Wallow.Identity.Infrastructure/Wallow.Identity.Infrastructure.csproj" />
+    <Project Path="src/Modules/Identity/Wallow.Identity/Wallow.Identity.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Inquiries/">
-    <Project Path="src/Modules/Inquiries/Wallow.Inquiries.Api/Wallow.Inquiries.Api.csproj" />
-    <Project Path="src/Modules/Inquiries/Wallow.Inquiries.Application/Wallow.Inquiries.Application.csproj" />
-    <Project Path="src/Modules/Inquiries/Wallow.Inquiries.Domain/Wallow.Inquiries.Domain.csproj" />
-    <Project Path="src/Modules/Inquiries/Wallow.Inquiries.Infrastructure/Wallow.Inquiries.Infrastructure.csproj" />
+    <Project Path="src/Modules/Inquiries/Wallow.Inquiries.Contracts/Wallow.Inquiries.Contracts.csproj" />
+    <Project Path="src/Modules/Inquiries/Wallow.Inquiries/Wallow.Inquiries.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Notifications/">
-    <Project Path="src/Modules/Notifications/Wallow.Notifications.Api/Wallow.Notifications.Api.csproj" />
-    <Project Path="src/Modules/Notifications/Wallow.Notifications.Application/Wallow.Notifications.Application.csproj" />
-    <Project Path="src/Modules/Notifications/Wallow.Notifications.Domain/Wallow.Notifications.Domain.csproj" />
-    <Project Path="src/Modules/Notifications/Wallow.Notifications.Infrastructure/Wallow.Notifications.Infrastructure.csproj" />
+    <Project Path="src/Modules/Notifications/Wallow.Notifications/Wallow.Notifications.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Storage/">
-    <Project Path="src/Modules/Storage/Wallow.Storage.Api/Wallow.Storage.Api.csproj" />
-    <Project Path="src/Modules/Storage/Wallow.Storage.Application/Wallow.Storage.Application.csproj" />
-    <Project Path="src/Modules/Storage/Wallow.Storage.Domain/Wallow.Storage.Domain.csproj" />
-    <Project Path="src/Modules/Storage/Wallow.Storage.Infrastructure/Wallow.Storage.Infrastructure.csproj" />
+    <Project Path="src/Modules/Storage/Wallow.Storage/Wallow.Storage.csproj" />
   </Folder>
   <Folder Name="/src/Shared/">
     <Project Path="src/Shared/Wallow.Shared.Api/Wallow.Shared.Api.csproj" />

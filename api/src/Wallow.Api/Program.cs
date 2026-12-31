@@ -31,6 +31,7 @@ using Wallow.Identity.Infrastructure.Authorization;
 using Wallow.Identity.Infrastructure.Jobs;
 using Wallow.Identity.Infrastructure.Middleware;
 using Wallow.Identity.Infrastructure.MultiTenancy;
+using Wallow.Notifications.Infrastructure.Extensions;
 using Wallow.Notifications.Infrastructure.Jobs;
 using Wallow.Notifications.Infrastructure.Modules;
 using Wallow.ServiceDefaults;
@@ -261,6 +262,11 @@ try
                     Log.Warning(ex, "Failed to load test assembly {AssemblyName}", testAssemblyName);
                 }
             }
+        }
+
+        if (enabledModules.IsModuleEnabled<NotificationsModule>())
+        {
+            opts.ConfigureInquiryDelivery();
         }
 
         // Enable endpoint durability policies outside Testing.

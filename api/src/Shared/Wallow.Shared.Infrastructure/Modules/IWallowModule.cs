@@ -22,9 +22,9 @@ public interface IWallowModule
     bool IsCore { get; }
 
     /// <summary>
-    /// Gets the assemblies for Wolverine discovery and AsyncAPI generation. Always include both
-    /// the Application assembly and Infrastructure assembly, even when empty. Anchor the latter
-    /// on the module type so moving a handler cannot silently remove the assembly from discovery.
+    /// Gets each assembly for Wolverine discovery and AsyncAPI generation once.
+    /// Consolidated modules return their runtime. Layered modules return Application and Infrastructure.
+    /// Anchor the runtime or Infrastructure assembly on the module type.
     /// </summary>
     IReadOnlyList<Assembly> HandlerAssemblies { get; }
 

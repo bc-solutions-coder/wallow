@@ -20,7 +20,7 @@ public class ApiVersioningTests
     [MemberData(nameof(GetModuleNames))]
     public void Controllers_ShouldHaveApiVersionAttribute(string moduleName)
     {
-        Assembly apiAssembly = Assembly.Load($"Wallow.{moduleName}.Api");
+        Assembly apiAssembly = ModuleLayout.Load(moduleName, "Api");
 
         IEnumerable<Type> controllers = Types.InAssembly(apiAssembly)
             .That()
@@ -50,7 +50,7 @@ public class ApiVersioningTests
     [MemberData(nameof(GetModuleNames))]
     public void Controllers_ShouldHaveVersionedRouteTemplate(string moduleName)
     {
-        Assembly apiAssembly = Assembly.Load($"Wallow.{moduleName}.Api");
+        Assembly apiAssembly = ModuleLayout.Load(moduleName, "Api");
 
         IEnumerable<Type> controllers = Types.InAssembly(apiAssembly)
             .That()

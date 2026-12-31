@@ -34,6 +34,18 @@ public class HandlerIsolationTests
         violations.Should().BeEmpty("handlers must share application services instead of invoking handlers");
     }
 
+    [Fact]
+    public void DirectHandlerDispatchIsDetectedInAHelper()
+    {
+        using AssemblyDefinition assembly = AssemblyDefinition.ReadAssembly(typeof(HandlerIsolationTests).Assembly.Location);
+        MethodDefinition method = assembly.MainModule.GetType(typeof(HandlerIsolationTests).FullName)
+            .Methods.Single(candidate => candidate.Name == nameof(DispatchFromHandler));
+        Violations(method, []).Should().ContainSingle().Which.Should().EndWith("invokes Wolverine inline");
+    }
+
+    private static Task DispatchFromHandler(Wolverine.IMessageBus bus, CancellationToken ct) =>
+        bus.InvokeAsync(new object(), ct);
+
     private static IEnumerable<string> Violations(MethodDefinition method, HashSet<string> handlerNames)
     {
         string caller = method.DeclaringType.FullName;

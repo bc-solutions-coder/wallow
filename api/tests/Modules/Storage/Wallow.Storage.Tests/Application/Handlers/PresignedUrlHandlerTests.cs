@@ -207,6 +207,8 @@ public class GetUploadPresignedUrlHandlerTests
 
         result.IsSuccess.Should().BeTrue();
         result.Value.UploadUrl.Should().Be("https://storage.example.com/upload-url");
+        _fileRepository.Received(1).Add(Arg.Is<StoredFile>(file =>
+            file.Id.Value == result.Value.FileId && file.TenantId.Value == query.TenantId && file.UploadedBy == query.UserId));
         result.Value.ExpiresAt.Should().BeAfter(DateTime.UtcNow);
     }
 

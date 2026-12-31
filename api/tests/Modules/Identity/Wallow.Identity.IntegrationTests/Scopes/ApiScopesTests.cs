@@ -22,49 +22,43 @@ public class ApiScopesTests(WallowApiFactory factory) : IdentityIntegrationTestB
     [Fact]
     public async Task Should_List_Scopes_Via_API()
     {
-        HttpResponseMessage response = await Client.GetAsync("/identity/scopes", TestContext.Current.CancellationToken);
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using HttpResponseMessage response = await Client.GetAsync("/identity/scopes", ct);
 
         response.IsSuccessStatusCode.Should().BeTrue();
-        List<ApiScopeDto>? scopes = await response.Content.ReadFromJsonAsync<List<ApiScopeDto>>(cancellationToken: TestContext.Current.CancellationToken);
-        scopes.Should().NotBeNull();
-        scopes.Should().NotBeEmpty();
+        List<ApiScopeDto>? scopes = await response.Content.ReadFromJsonAsync<List<ApiScopeDto>>(cancellationToken: ct);
+        scopes.Should().NotBeNullOrEmpty();
+        scopes.Should().ContainSingle(scope => scope.Code == "users.manage" && scope.PlatformOnly);
+        scopes.Should().ContainSingle(scope => scope.Code == "users.read" && !scope.PlatformOnly);
+        scopes.Should().Equal(scopes!.OrderBy(scope => scope.Category, StringComparer.Ordinal)
+            .ThenBy(scope => scope.Code, StringComparer.Ordinal));
     }
 
     [Fact]
     public async Task Should_Filter_Scopes_By_Category()
     {
-        IReadOnlyList<ApiScope> allScopes = await ApiScopeRepository.GetAllAsync(ct: TestContext.Current.CancellationToken);
-        string? firstCategory = allScopes.FirstOrDefault(s => s.Category != null)?.Category;
-
-        if (firstCategory is null)
-        {
-            return;
-        }
-
-        IReadOnlyList<ApiScope> filteredScopes = await ApiScopeRepository.GetAllAsync(firstCategory, TestContext.Current.CancellationToken);
+        IReadOnlyList<ApiScope> filteredScopes = await ApiScopeRepository.GetAllAsync("Identity", TestContext.Current.CancellationToken);
 
         filteredScopes.Should().NotBeEmpty();
-        filteredScopes.Should().OnlyContain(s => s.Category == firstCategory);
+        filteredScopes.Should().OnlyContain(scope => scope.Category == "Identity");
     }
 
     [Fact]
     public async Task Should_Filter_Scopes_By_Category_Via_API()
     {
-        IReadOnlyList<ApiScope> allScopes = await ApiScopeRepository.GetAllAsync(ct: TestContext.Current.CancellationToken);
-        string? firstCategory = allScopes.FirstOrDefault(s => s.Category != null)?.Category;
-
-        if (firstCategory is null)
-        {
-            return;
-        }
-
-        HttpResponseMessage response = await Client.GetAsync($"/identity/scopes?category={firstCategory}", TestContext.Current.CancellationToken);
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        IReadOnlyList<ApiScope> catalog = await ApiScopeRepository.GetAllAsync(ct: ct);
+        using HttpResponseMessage response = await Client.GetAsync("/identity/scopes?category=Identity", ct);
 
         response.IsSuccessStatusCode.Should().BeTrue();
-        List<ApiScopeDto>? scopes = await response.Content.ReadFromJsonAsync<List<ApiScopeDto>>(cancellationToken: TestContext.Current.CancellationToken);
-        scopes.Should().NotBeNull();
-        scopes.Should().NotBeEmpty();
-        scopes.Should().OnlyContain(s => s.Category == firstCategory);
+        List<ApiScopeDto>? scopes = await response.Content.ReadFromJsonAsync<List<ApiScopeDto>>(cancellationToken: ct);
+        scopes.Should().NotBeNullOrEmpty();
+        scopes.Should().OnlyContain(scope => scope.Category == "Identity");
+        scopes!.Select(scope => scope.Code).Should().Equal(catalog
+            .Where(scope => scope.Category == "Identity").Select(scope => scope.Code));
+
+        List<ApiScopeDto>? wrongCase = await Client.GetFromJsonAsync<List<ApiScopeDto>>("/identity/scopes?category=identity", ct);
+        wrongCase.Should().BeEmpty();
     }
 
     [Fact]

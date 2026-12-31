@@ -211,20 +211,26 @@ public class WallowApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 })
                 .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>("Test", _ => { });
 
+            // Keep both kernel interfaces on the same scoped object. Background consumers
+            // restore a persisted tenant through ITenantContextSetter before reading ITenantContext.
             services.AddScoped<ITenantContext>(sp =>
             {
+                TenantContext tenant = sp.GetRequiredService<TenantContext>();
+                if (tenant.IsResolved)
+                {
+                    return tenant;
+                }
+
                 IHttpContextAccessor httpContextAccessor = sp.GetRequiredService<IHttpContextAccessor>();
                 string? tenantHeader = httpContextAccessor.HttpContext?.Request.Headers["X-Test-Tenant-Id"].FirstOrDefault();
                 Guid tenantId = !string.IsNullOrEmpty(tenantHeader) && Guid.TryParse(tenantHeader, out Guid parsed)
                     ? parsed
                     : TestConstants.TestTenantId;
 
-                return new TenantContext
-                {
-                    TenantId = TenantId.Create(tenantId),
-                    TenantName = "Test Tenant",
-                    IsResolved = true
-                };
+                tenant.TenantId = TenantId.Create(tenantId);
+                tenant.TenantName = "Test Tenant";
+                tenant.IsResolved = true;
+                return tenant;
             });
 
             services.AddSingleton<IUserManagementService, FakeUserManagementService>();

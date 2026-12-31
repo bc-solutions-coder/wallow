@@ -10,14 +10,14 @@ context. For the schema map, creation commands and production recovery see
 
 Trace a change from the application interface to the infrastructure
 implementation. For example, in Notifications look under
-`api/src/Modules/Notifications/Wallow.Notifications.Infrastructure/Persistence/`.
+`api/src/Modules/Notifications/Wallow.Notifications/Persistence/`.
 
 - `NotificationsDbContext.cs` selects the module schema, loads entity mappings
   and applies tenant query filters. Queries default to `NoTracking` here.
 - `Configurations/NotificationConfiguration.cs` maps the entity, including
   its strongly typed ID and indexes. Check the generated migration and model
   snapshot when changing mappings.
-- [NotificationRepository](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Notifications/Wallow.Notifications.Infrastructure/Persistence/Repositories/NotificationRepository.cs)
+- [NotificationRepository](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Notifications/Wallow.Notifications/Persistence/Repositories/NotificationRepository.cs)
   uses that same scoped `NotificationsDbContext` for reads and writes.
   `GetByIdAsync` opts into `AsTracking()`. Paged reads filter, order and
   count before materializing a page. `MarkAllAsReadAsync` uses a set-based
@@ -45,7 +45,7 @@ just-committed write on the primary.
 ## API key storage
 
 Identity stores API key hashes and metadata in PostgreSQL under
-`identity.api_keys`. [ApiKeyRepository](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Identity/Wallow.Identity.Infrastructure/Repositories/ApiKeyRepository.cs)
+`identity.api_keys`. [ApiKeyRepository](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Identity/Wallow.Identity/Repositories/ApiKeyRepository.cs)
 uses `IdentityDbContext`. Authentication looks up the globally unique hash
 before the caller's tenant is known. This lookup bypasses tenant query
 filters to identify the owner. The quota check also bypasses the filter to count

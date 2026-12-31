@@ -40,12 +40,12 @@ The core abstraction is defined in `api/src/Shared/Wallow.Shared.Contracts/Stora
 
 ### Implementations
 
-- **`LocalStorageProvider`** (`api/src/Modules/Storage/Wallow.Storage.Infrastructure/Providers/LocalStorageProvider.cs`) — stores files on the local filesystem. Selected by `appsettings.Testing.json`.
-- **`S3StorageProvider`** (`api/src/Modules/Storage/Wallow.Storage.Infrastructure/Providers/S3StorageProvider.cs`) — uses the AWS S3 client. Both Development and production select S3, with Garage in the bundled stacks.
+- **`LocalStorageProvider`** (`api/src/Modules/Storage/Wallow.Storage/Providers/LocalStorageProvider.cs`) — stores files on the local filesystem. Selected by `appsettings.Testing.json`.
+- **`S3StorageProvider`** (`api/src/Modules/Storage/Wallow.Storage/Providers/S3StorageProvider.cs`) — uses the AWS S3 client. Both Development and production select S3, with Garage in the bundled stacks.
 
 ## Configuration
 
-Storage options are defined in `api/src/Modules/Storage/Wallow.Storage.Infrastructure/Configuration/StorageOptions.cs`.
+Storage options are defined in `api/src/Modules/Storage/Wallow.Storage/Configuration/StorageOptions.cs`.
 
 ### Provider Selection
 
@@ -102,7 +102,7 @@ Aspire starts ClamAV locally. With manual Compose, enable the
 [optional profile](../getting-started/developer-guide.md#manual-compose).
 The API's scanner setting is independent of the container.
 
-When ClamAV is enabled, a health check is registered that verifies TCP connectivity to the ClamAV daemon. The scanning logic lives in `api/src/Modules/Storage/Wallow.Storage.Infrastructure/Scanning/ClamAvFileScanner.cs`, with `NoOpFileScanner` as the fallback at `api/src/Modules/Storage/Wallow.Storage.Infrastructure/Scanning/NoOpFileScanner.cs`.
+When ClamAV is enabled, a health check is registered that verifies TCP connectivity to the ClamAV daemon. The scanning logic lives in `api/src/Modules/Storage/Wallow.Storage/Scanning/ClamAvFileScanner.cs`, with `NoOpFileScanner` as the fallback at `api/src/Modules/Storage/Wallow.Storage/Scanning/NoOpFileScanner.cs`.
 
 ### Size Limits
 
@@ -152,7 +152,7 @@ endpoints below, where the URL's signature is itself the authorization. The base
 | GET | `/v1/storage/local/files?key=…&expires=…&sig=…` | Serve a local presigned download (anonymous; HMAC-authorized) |
 | PUT | `/v1/storage/local/files?key=…&expires=…&sig=…` | Accept a local presigned upload (anonymous; HMAC-authorized) |
 
-The controller is at `api/src/Modules/Storage/Wallow.Storage.Api/Controllers/StorageController.cs`;
+The controller is at `api/src/Modules/Storage/Wallow.Storage/StorageController.cs`;
 the settings endpoints live in `StorageSettingsController.cs` and the two local presigned
 endpoints in `LocalStorageController.cs` beside it. They exist because
 the local filesystem cannot answer presigned URLs the way an object store does: `LocalStorageProvider`
@@ -201,7 +201,7 @@ presigned URL as a temporary bearer credential and keep it out of logs.
 
 ### Bucket Validation
 
-Storage buckets (`api/src/Modules/Storage/Wallow.Storage.Domain/Entities/StorageBucket.cs`) enforce validation rules including allowed content types (with wildcard support like `image/*`) and maximum file size.
+Storage buckets (`api/src/Modules/Storage/Wallow.Storage/Domain/Entities/StorageBucket.cs`) enforce validation rules including allowed content types (with wildcard support like `image/*`) and maximum file size.
 
 ## Troubleshooting
 

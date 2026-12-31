@@ -22,10 +22,8 @@ public sealed class RegistrationRateLimitPolicyCoverageTests
     {
         List<Type> controllers = [];
 
-        foreach (string assemblyPath in Directory.GetFiles(
-            AppDomain.CurrentDomain.BaseDirectory, "Wallow.*.Api.dll"))
+        foreach (Assembly assembly in WallowModules.ControllerAssemblies.Select(entry => entry.ApiAssembly))
         {
-            Assembly assembly = Assembly.LoadFrom(assemblyPath);
             controllers.AddRange(assembly.GetTypes().Where(type =>
                 typeof(ControllerBase).IsAssignableFrom(type)
                 && !type.IsAbstract

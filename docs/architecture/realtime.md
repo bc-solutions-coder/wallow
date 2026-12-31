@@ -140,8 +140,8 @@ and drops the oldest when full.
 
 | Channel Pattern | Purpose |
 |----------------|---------|
-| `sse:tenant:{tenantId}` | Tenant-scoped events (broadcast, permission-scoped, role-scoped) |
-| `sse:user:{userId}` | User-targeted events |
+| `sse:tenant:{tenantId}` | Tenant-scoped events, including broadcasts and filters by permission, role or target user |
+| `sse:user:{userId}` | User-targeted events across tenants |
 
 ### Mid-Session JWT Limitation
 
@@ -210,23 +210,27 @@ SignalR uses Valkey as a backplane to synchronize messages across API instances.
 
 ## Current SSE Handler Reference
 
-Notifications handles the [Inquiries events](https://github.com/bc-solutions-coder/wallow/tree/main/api/src/Modules/Notifications/Wallow.Notifications.Application/EventHandlers)
+Notifications handles the [Inquiries events](https://github.com/bc-solutions-coder/wallow/tree/main/api/src/Modules/Notifications/Wallow.Notifications/EventHandlers)
 only when a tenant is resolved. The table describes routing before connection filtering.
 
 | Handler | Dispatch method | Audience or filter |
 |---------|-----------------|--------------------|
-| `InquiryCommentAddedSseHandler` for internal comments or public comments by the submitter | `SendToTenantPermissionAsync` | `inquiries.manage` |
-| `InquiryCommentAddedSseHandler` for other public replies | `SendToUserAsync` | The submitter, if identified. Otherwise no dispatch. |
-| `InquirySubmittedSseHandler` | `SendToTenantAsync` | Envelope requires `inquiries.read` |
-| `InquiryStatusChangedSseHandler` | `SendToTenantAsync` | Envelope requires `inquiries.read` |
-| `SseNotificationService.SendToUserAsync` | `SendToUserAsync` | The specified user |
+| `InquiryCommentAddedSseHandler` for internal comments or public comments by the submitter | `SendToTenantPermissionAsync` | `InquiriesRead` |
+| `InquiryCommentAddedSseHandler` for other public replies | `SendToTenantAsync` | `TargetUserId` selects the linked submitter in the inquiry tenant. Guests receive no SSE reply. |
+| `InquirySubmittedSseHandler` | `SendToTenantAsync` | Envelope requires `InquiriesRead` |
+| `InquiryStatusChangedSseHandler` | `SendToTenantAsync` | Envelope requires `InquiriesRead` |
+| `SseNotificationService.SendToUserAsync` | `SendToTenantAsync` | `TargetUserId` selects the notification recipient in the resolved tenant. |
 
-**Known permission mismatch.** The SSE filter compares literal permission claims.
+The SSE filter compares literal permission claims.
 [ScopePermissionMapper](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Shared/Wallow.Shared.Kernel/Identity/Authorization/ScopePermissionMapper.cs)
-maps the `inquiries.read` scope to `InquiriesRead` and `inquiries.write` to
-`InquiriesWrite`. Neither resulting claim matches the dotted permission strings
-in the table. A caller with those mapped permissions alone will miss the
-permission-filtered events.
+maps the `inquiries.read` scope to `InquiriesRead`. The handlers use that permission for
+staff updates. Comment delivery also requires the message tenant to match the resolved scope.
+
+A reader who also submitted the inquiry retains staff access to internal comments over
+HTTP and SSE. A submitter without `InquiriesRead` sees only public comments. Internal
+comments never generate in-app previews or email, regardless of the submitter’s roles.
+The [authenticated stream tests](https://github.com/bc-solutions-coder/wallow/blob/main/api/tests/Wallow.Api.Tests/Integration/Inquiries/InquiryHttpTests.Realtime.cs)
+exercise both subscriptions across concurrent sessions, revocation and reconnect.
 
 ## Troubleshooting
 

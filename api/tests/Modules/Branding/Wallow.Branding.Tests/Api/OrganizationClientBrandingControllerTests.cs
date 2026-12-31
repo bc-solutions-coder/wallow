@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Wallow.Branding.Api.Contracts.Requests;
 using Wallow.Branding.Api.Controllers;
@@ -45,7 +46,8 @@ public sealed class OrganizationClientBrandingControllerTests
             _directory,
             _tenantContext,
             Options.Create(new ForkBrandingOptions()),
-            TimeProvider.System)
+            TimeProvider.System,
+            NullLogger<OrganizationClientBrandingController>.Instance)
         {
             ControllerContext = new ControllerContext
             {
@@ -163,6 +165,25 @@ public sealed class OrganizationClientBrandingControllerTests
         ok.Value.Should().BeOfType<ClientBrandingDto>().Which.DisplayName.Should().Be("Acme Portal");
     }
 
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UpsertBranding_PreservesThemeFormattingUnlessAnotherWriterChangedIt(bool sameTheme)
+    {
+        const string submitted = """{"light":{"primary":"#123"},"dark":{}}""";
+        string stored = sameTheme
+            ? """{"dark": {}, "light": {"primary": "#123"}}"""
+            : """{"light":{"primary":"#abc"}}""";
+        _brandingService.GetBrandingAsync(ClientId, Arg.Any<CancellationToken>())
+            .Returns(new ClientBrandingDto(ClientId, "Acme Portal", null, null, stored));
+
+        ActionResult<ClientBrandingDto> result = await _sut.UpsertBranding(
+            _orgId, ClientId, Request(themeJson: submitted), null, CancellationToken.None);
+
+        OkObjectResult ok = result.Result.Should().BeOfType<OkObjectResult>().Which;
+        ok.Value.Should().BeOfType<ClientBrandingDto>().Which.ThemeJson.Should().Be(sameTheme ? submitted : stored);
+    }
 
     [Fact]
     public async Task UpsertBranding_ForAForeignOrganization_Returns404()
@@ -307,8 +328,8 @@ public sealed class OrganizationClientBrandingControllerTests
             .Returns(null, winner);
         _repository.SaveChangesAndPublishAsync(Arg.Any<IIntegrationEvent>(), Arg.Any<CancellationToken>())
             .Returns(
-                Task.FromException(new DuplicateClientBrandingException(ClientId, new InvalidOperationException())),
-                Task.CompletedTask);
+                Task.FromException<string?>(new DuplicateClientBrandingException(ClientId, new InvalidOperationException())),
+                Task.FromResult(winner.LogoStorageKey));
 
         ActionResult<ClientBrandingDto> result = await _sut.UpsertBranding(
             _orgId, ClientId, Request(displayName: "Chosen Name", tagline: "Chosen tag"), null, CancellationToken.None);
@@ -329,7 +350,7 @@ public sealed class OrganizationClientBrandingControllerTests
         _repository.GetByClientIdAsync(ClientId, Arg.Any<CancellationToken>())
             .Returns((ClientBranding?)null);
         _repository.SaveChangesAndPublishAsync(Arg.Any<IIntegrationEvent>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromException(new DuplicateClientBrandingException(ClientId, new InvalidOperationException())));
+            .Returns(Task.FromException<string?>(new DuplicateClientBrandingException(ClientId, new InvalidOperationException())));
 
         ActionResult<ClientBrandingDto> result = await _sut.UpsertBranding(
             _orgId, ClientId, Request(), null, CancellationToken.None);
@@ -344,7 +365,7 @@ public sealed class OrganizationClientBrandingControllerTests
         _repository.GetByClientIdAsync(ClientId, Arg.Any<CancellationToken>())
             .Returns((ClientBranding?)null);
         _repository.SaveChangesAndPublishAsync(Arg.Any<IIntegrationEvent>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromException(new DuplicateClientBrandingException(ClientId, new InvalidOperationException())));
+            .Returns(Task.FromException<string?>(new DuplicateClientBrandingException(ClientId, new InvalidOperationException())));
         FormFile logo = FormFile(PngBytes(), "logo.png", "image/png");
 
         ActionResult<ClientBrandingDto> result = await _sut.UpsertBranding(
@@ -365,8 +386,8 @@ public sealed class OrganizationClientBrandingControllerTests
             .Returns(null, winner);
         _repository.SaveChangesAndPublishAsync(Arg.Any<IIntegrationEvent>(), Arg.Any<CancellationToken>())
             .Returns(
-                Task.FromException(new DuplicateClientBrandingException(ClientId, new InvalidOperationException())),
-                Task.CompletedTask);
+                Task.FromException<string?>(new DuplicateClientBrandingException(ClientId, new InvalidOperationException())),
+                Task.FromResult(winner.LogoStorageKey));
         FormFile logo = FormFile(PngBytes(), "logo.png", "image/png");
 
         ActionResult<ClientBrandingDto> result = await _sut.UpsertBranding(
@@ -388,8 +409,8 @@ public sealed class OrganizationClientBrandingControllerTests
             .Returns(null, winner);
         _repository.SaveChangesAndPublishAsync(Arg.Any<IIntegrationEvent>(), Arg.Any<CancellationToken>())
             .Returns(
-                Task.FromException(new DuplicateClientBrandingException(ClientId, new InvalidOperationException())),
-                Task.FromException(new ClientBrandingConcurrentlyDeletedException(ClientId, new InvalidOperationException())));
+                Task.FromException<string?>(new DuplicateClientBrandingException(ClientId, new InvalidOperationException())),
+                Task.FromException<string?>(new ClientBrandingConcurrentlyDeletedException(ClientId, new InvalidOperationException())));
         FormFile logo = FormFile(PngBytes(), "logo.png", "image/png");
 
         ActionResult<ClientBrandingDto> result = await _sut.UpsertBranding(
@@ -404,11 +425,39 @@ public sealed class OrganizationClientBrandingControllerTests
     }
 
     [Fact]
-    public async Task UpsertBranding_WithANewLogo_ReplacesTheStoredObject()
+    public async Task UpsertBranding_WhenCommitAndVerificationFail_KeepsBothKeysAndRethrowsCancellation()
     {
         ClientBranding existing = ClientBranding.Create(ClientId, "Old Name", logoStorageKey: "client-logos/acme-portal/old.png");
         _repository.GetByClientIdAsync(ClientId, Arg.Any<CancellationToken>()).Returns(existing);
-        FormFile logo = FormFile(PngBytes(), "logo.png", "image/png");
+        using CancellationTokenSource request = new();
+        _repository.SaveChangesAndPublishAsync(Arg.Any<IIntegrationEvent>(), request.Token).Returns(async _ =>
+        {
+            await request.CancelAsync();
+            return await Task.FromCanceled<string?>(request.Token);
+        });
+        _repository.FindCommittedLogoAsync(ClientId, Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<string?>(new IOException("database offline")));
+
+        Func<Task> put = () => _sut.UpsertBranding(
+            _orgId, ClientId, Request(), FormFile(PngBytes(), "logo.png", "image/png"), request.Token);
+
+        OperationCanceledException cancellation = (await put.Should().ThrowAsync<OperationCanceledException>()).Which;
+        cancellation.CancellationToken.Should().Be(request.Token);
+        _brandingService.Received(1).InvalidateCache(ClientId);
+        await _repository.Received(1).FindCommittedLogoAsync(ClientId, Arg.Is<CancellationToken>(t => t != request.Token));
+        await _storageProvider.DidNotReceive().DeleteAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData("logo.png")]
+    [InlineData("image.untrusted")]
+    public async Task UpsertBranding_WithANewLogo_ReplacesTheStoredObject(string fileName)
+    {
+        ClientBranding existing = ClientBranding.Create(ClientId, "Old Name", logoStorageKey: "client-logos/acme-portal/old.png");
+        _repository.GetByClientIdAsync(ClientId, Arg.Any<CancellationToken>()).Returns(existing);
+        _repository.SaveChangesAndPublishAsync(Arg.Any<IIntegrationEvent>(), Arg.Any<CancellationToken>())
+            .Returns(existing.LogoStorageKey);
+        FormFile logo = FormFile(PngBytes(), fileName, "image/png");
 
         await _sut.UpsertBranding(_orgId, ClientId, Request(), logo, CancellationToken.None);
 
@@ -418,7 +467,7 @@ public sealed class OrganizationClientBrandingControllerTests
             Arg.Is<string>(k => k.StartsWith("client-logos/acme-portal/", StringComparison.Ordinal)),
             "image/png",
             Arg.Any<CancellationToken>());
-        existing.LogoStorageKey.Should().StartWith("client-logos/acme-portal/").And.NotBe("client-logos/acme-portal/old.png");
+        existing.LogoStorageKey.Should().StartWith("client-logos/acme-portal/").And.EndWith(".png").And.NotBe("client-logos/acme-portal/old.png");
     }
 
 
@@ -427,6 +476,8 @@ public sealed class OrganizationClientBrandingControllerTests
     {
         ClientBranding existing = ClientBranding.Create(ClientId, "Acme Portal", logoStorageKey: "client-logos/acme-portal/logo.png");
         _repository.GetByClientIdAsync(ClientId, Arg.Any<CancellationToken>()).Returns(existing);
+        _repository.SaveChangesAndPublishAsync(Arg.Any<IIntegrationEvent>(), Arg.Any<CancellationToken>())
+            .Returns(existing.LogoStorageKey);
 
         IActionResult result = await _sut.DeleteLogo(_orgId, ClientId, CancellationToken.None);
 

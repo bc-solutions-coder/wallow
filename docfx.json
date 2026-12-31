@@ -4,9 +4,7 @@
       "src": [
         {
           "files": [
-            "api/src/Modules/*/*.Domain/*.csproj",
-            "api/src/Modules/*/*.Application/*.csproj",
-            "api/src/Modules/*/*.Api/*.csproj",
+            "api/src/Modules/*/*/*.csproj",
             "api/src/Shared/**/*.csproj",
             "api/src/Wallow.Api/*.csproj"
           ],

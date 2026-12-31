@@ -12,9 +12,7 @@ public class ModuleRegistrationTests
     [InlineData("Storage")]
     public void Module_ShouldProvide_AddModuleExtensionMethod(string moduleName)
     {
-        string infrastructureAssemblyName = $"Wallow.{moduleName}.Infrastructure";
-
-        Assembly infrastructureAssembly = Assembly.Load(infrastructureAssemblyName);
+        Assembly infrastructureAssembly = ModuleLayout.Load(moduleName, "Infrastructure");
 
         Type? extensionType = infrastructureAssembly.GetTypes()
             .FirstOrDefault(t =>

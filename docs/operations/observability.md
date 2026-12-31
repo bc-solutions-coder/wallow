@@ -105,10 +105,11 @@ Selected standard module instruments with the default prefix include the followi
 | `wallow.requests_authenticated_total` | Counter | `Wallow.Identity` | `IdentityModuleTelemetry` |
 | `wallow.healthcheck.status` | Gauge | `Wallow.Health` | `HealthCheckMetricsPublisher` |
 
-The messaging trio is the richest of these. `WolverineModuleTaggingMiddleware` stamps a start
-timestamp into the envelope headers on the way in and, on the way out, records the count and duration
-with three tags — `message_type`, `module`, and `status` — plus a separate counter for any message
-implementing `IDomainEvent`, tagged with `event_type`.
+`WolverineModuleTaggingMiddleware` times each delivery and records its count and duration with
+`message_type`, `module` and `status`. For an integration event, `module` and the `wallow.module`
+span tag name the event source. For example, both Identity deliveries of
+`ClientBrandingUpdatedEvent` report `Branding`. A separate counter tracks messages implementing
+`IDomainEvent`, tagged with `event_type`.
 
 ### Exporting Custom Instruments
 

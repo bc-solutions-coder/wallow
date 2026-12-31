@@ -20,6 +20,19 @@ public sealed class ClientDeletedHandlerTests
     }
 
     [Fact]
+    public async Task HandleAsync_WhenSaveFails_LeavesTheLogoReadable()
+    {
+        ClientBranding branding = ClientBranding.Create("app-one", "App One", logoStorageKey: "branding/app-one/logo.png");
+        _repository.GetByClientIdAsync("app-one", Arg.Any<CancellationToken>()).Returns(branding);
+        _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException(new IOException()));
+
+        Func<Task> act = () => _sut.HandleAsync(Deleted("app-one"), TestContext.Current.CancellationToken);
+
+        await act.Should().ThrowAsync<IOException>();
+        await _storage.DidNotReceive().DeleteAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task HandleAsync_RemovesTheBranding_ItsLogo_AndTheCachedCopy()
     {
         ClientBranding branding = ClientBranding.Create("app-one", "App One", logoStorageKey: "branding/app-one/logo.png");

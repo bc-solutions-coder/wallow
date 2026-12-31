@@ -1,5 +1,5 @@
 using System.Reflection;
-using Wallow.Shared.Contracts;
+using Wallow.Modules.Registry;
 using Wallow.Shared.Infrastructure.AsyncApi;
 
 namespace Wallow.Api.Extensions;
@@ -18,11 +18,8 @@ internal static class AsyncApiEndpointExtensions
             return app;
         }
 
-        // Shared.Contracts supplies integration-event types even though it contains no handlers.
-        Assembly[] assemblies = [.. handlerAssemblies.Append(typeof(IIntegrationEvent).Assembly).Distinct()];
-
         EventFlowDiscovery discovery = new();
-        EventFlowInfo[] flows = discovery.Discover(assemblies).ToArray();
+        EventFlowInfo[] flows = discovery.Discover(PublicEventContracts.Assemblies, handlerAssemblies).ToArray();
         AsyncApiDocumentGenerator generator = new(flows);
         string mermaid = MermaidFlowGenerator.Generate(flows);
 
