@@ -1,5 +1,6 @@
 using Wallow.Branding.Application.Interfaces;
 using Wallow.Branding.Domain.Entities;
+using Wallow.Shared.Contracts.Branding.Events;
 
 namespace Wallow.Branding.Application;
 
@@ -33,7 +34,8 @@ public sealed class DeleteLogoWorkflow(
         string? displaced;
         try
         {
-            displaced = await repository.SaveChangesAndPublishAsync(actor.Updated(existing.DisplayName), ct);
+            ClientBrandingUpdatedEvent updated = actor.Updated(existing.DisplayName);
+            displaced = await repository.SaveChangesAndPublishAsync(updated, ct);
         }
         catch
         {
