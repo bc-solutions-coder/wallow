@@ -201,9 +201,9 @@ The API calls `PersistMessagesWithPostgresql(...)` against `DefaultConnection` w
 `UseDurableInboxOnAllListeners()` and `UseDurableOutboxOnAllSendingEndpoints()`.
 In Wolverine 7 these policies exclude local queues. Each local handler that needs
 restart recovery must opt into a durable queue. The two inquiry status consumers
-do so independently. The [Inquiries outbox](../../api/src/Modules/Inquiries/Wallow.Inquiries.Infrastructure/Persistence/InquiryStatusOutbox.cs)
-releases the two deliveries of one transition after commit. The following guarantees
-apply to durable endpoints.
+do so independently. `InquiryStatusOutbox` in
+`Wallow.Inquiries.Infrastructure/Persistence/InquiryStatusOutbox.cs` releases both
+deliveries after commit. The following guarantees apply to durable endpoints.
 
 | Behaviour | Effect |
 |-----------|--------|

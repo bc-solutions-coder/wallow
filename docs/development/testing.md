@@ -369,13 +369,13 @@ Use Docker Compose v2.24 or newer with Bash, OpenSSL and the pinned .NET SDK.
 ./scripts/test-notification-journey.sh
 ```
 
-The [runner](../../scripts/test-notification-journey.sh) builds the API tests in Release
-mode. CI uses `--no-build` with the verified build output. The disposable override starts
-PostgreSQL, Valkey, the login Mailpit, Apprise and a second Mailpit. Two internal networks
+The script builds the API tests in Release mode. CI uses `--no-build` with the verified
+build output. The disposable override starts PostgreSQL, Valkey, the login Mailpit,
+Apprise and a second Mailpit. Two internal networks
 keep the API away from the Apprise SMTP sink. A temporary HTTPS probe records submissions
 and exposes the sink's read-only message API. No host ports or live credentials are needed.
 
-The [journey](../../api/tests/Wallow.Api.Tests/Integration/NotificationJourney/) uses
+The fixture in `api/tests/Wallow.Api.Tests/Integration/NotificationJourney/` runs
 Kestrel in Development with synthetic sign-in credentials and real tenant, scope,
 authorization and Wolverine middleware. It checks HTTP writes, database transactions,
 authenticated SSE frames, worker recovery across two processes and raw SMTP receipts.
@@ -393,7 +393,7 @@ job in this workflow.
 | `changes` | — | Classifies the PR's paths with `dorny/paths-filter` into three outputs — `code` (everything except `docs/**` and `**/*.md`), `dotnet` (`api/**`, `global.json`, `scripts/e2e.sh`, `ci.yml`) and `js` (`apps/**`, `packages/**`, the workspace manifests, `scripts/fork-smoke.sh`, `ci.yml`). Every gate below reads these. |
 | `build` | `changes` | Runs when `code` is true. Restores, builds `api/Wallow.slnx` in Release, and runs `dotnet format --verify-no-changes`. Caches the build output for the downstream jobs. |
 | `unit-tests` | `changes`, `build` | Runs when `dotnet` is true. `dotnet test --filter "Category!=Integration&Category!=E2E"` with `--settings api/tests/coverage.runsettings`. Uploads the `coverage-unit` artifact. |
-| `integration-tests` | `changes`, `build` | Runs when `dotnet` is true. `dotnet test --filter "Category=Integration"`. PostgreSQL comes from a GitHub Actions service container; Valkey is started with a `docker run` step and polled until it answers `PING`. Uploads the `coverage-integration` artifact. |
+| `integration-tests` | `changes`, `build` | On the full CI route, runs the [managed email](#apprise-email-smoke-test) and [inquiry status](#inquiry-status-notification-journey) checks before `dotnet test --filter "Category=Integration"`. The .NET suite uses a PostgreSQL service container and a Valkey container. Uploads integration coverage. |
 | `cross-tenant-tests` | `changes`, `build` | Runs when `dotnet` is true. `dotnet test --filter "Category=CrossTenant"` against the same Postgres service container and `docker run` Valkey. This is the tenant-isolation gate; it does not upload coverage. |
 | `docker-images-app` | `build` | Publishes the API, migration, and seeder container images plus the `wallow-auth-react` / `wallow-web-react` Docker builds, for both `linux-x64` and `linux-arm64`, then caches them as a tarball. |
 | `docker-images-infra` | `build` | Builds the `garage` image via `docker compose -f docker/docker-compose.test.yml build garage` and the Postgres replica image, then caches them. |
