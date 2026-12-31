@@ -357,10 +357,30 @@ network. It exercises EF migrations, concurrent submission and dispatch, tenant 
 recipient policy, recovery and replay after erasure. The test reads Mailpit independently.
 The full CI `integration-tests` job uses `--managed-no-build` with its verified Release
 output. The normal fast suite covers worker and client decisions without a provider.
-The inquiry HTTP endpoint and Wolverine producer are separate work.
 
 When upgrading, update the pinned image digests in the Compose file and the expected Apprise
 versions in `scripts/ci/apprise_smoke.py` together, then rerun the command.
+
+## Inquiry status notification journey
+
+Use Docker Compose v2.24 or newer with Bash, OpenSSL and the pinned .NET SDK.
+
+```bash
+./scripts/test-notification-journey.sh
+```
+
+The [runner](../../scripts/test-notification-journey.sh) builds the API tests in Release
+mode. CI uses `--no-build` with the verified build output. The disposable override starts
+PostgreSQL, Valkey, the login Mailpit, Apprise and a second Mailpit. Two internal networks
+keep the API away from the Apprise SMTP sink. A temporary HTTPS probe records submissions
+and exposes the sink's read-only message API. No host ports or live credentials are needed.
+
+The [journey](../../api/tests/Wallow.Api.Tests/Integration/NotificationJourney/) uses
+Kestrel in Development with synthetic sign-in credentials and real tenant, scope,
+authorization and Wolverine middleware. It checks HTTP writes, database transactions,
+authenticated SSE frames, worker recovery across two processes and raw SMTP receipts.
+The second process drops an accepted response and stops Apprise. The login sink must
+stay empty. The command removes the stack and its volumes even when an assertion fails.
 
 ## CI
 

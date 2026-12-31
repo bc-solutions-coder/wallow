@@ -37,10 +37,20 @@ device and schedules retries independently.
 
 #### Managed email delivery
 
-Existing callers use `IEmailDeliveryService.SendAsync` and the configured SMTP provider.
-A tenant event producer can opt into `EnqueueAsync(ManagedEmail, ...)` with a stable source
-ID and the event's original UTC timestamp. The producer must authorize the business event
-and identify the original recipients. No product event has switched to this path yet.
+Inquiry status changes use the managed queue. Other email flows still use
+`IEmailDeliveryService.SendAsync` and their existing provider. The
+[status event handlers](Wallow.Notifications.Application/EventHandlers/) validate
+the producer's tenant header and transition against Inquiries before enqueueing
+or publishing an SSE frame. The `InquiriesRead` permission grants access to the
+same-tenant update. An email outage leaves this stream independent.
+
+For each participating tenant, configure both routes with purpose `InquiryStatusChanged`
+and sender profile `inquiries`. The `Guest` route has no notification type. The
+`Preference` route requires type `InquiryStatusChanged`. Both send only to the exact
+submitted address. A later account link can veto a pending guest message through
+the account's wildcard or status-specific email preference. It cannot redirect mail.
+Run [the HTTP journey](../../../../scripts/test-notification-journey.sh) with Docker and
+the repository SDK to verify delivery against a private Mailpit.
 
 Both switches under `Notifications:ManagedEmail` default to false. `EnqueueEnabled`
 controls new submissions. `DispatchEnabled` lets the worker scan committed rows every

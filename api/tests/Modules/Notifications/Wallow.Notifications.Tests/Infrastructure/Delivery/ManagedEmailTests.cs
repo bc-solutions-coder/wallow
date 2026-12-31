@@ -15,6 +15,8 @@ using Wallow.Notifications.Domain.Channels.Email.Enums;
 using Wallow.Notifications.Infrastructure.Delivery;
 using Wallow.Notifications.Infrastructure.Extensions;
 using Wallow.Notifications.Infrastructure.Persistence;
+using Wallow.Shared.Contracts.Inquiries;
+using Wallow.Shared.Contracts.Inquiries.Events;
 using Wallow.Shared.Kernel.Extensions;
 using Wallow.Shared.Kernel.Identity;
 using Wallow.Shared.Kernel.MultiTenancy;
@@ -77,6 +79,7 @@ public sealed class ManagedEmailTests : IAsyncDisposable
     private readonly Transport _transport = new();
     private readonly ServiceProvider _services;
     private readonly ManagedEmailOptions _settings;
+    private readonly IInquiryStatusReader _reader = Substitute.For<IInquiryStatusReader>();
     private readonly ManagedEmail _request;
     private readonly EmailRoute _route = new()
     {
@@ -103,6 +106,7 @@ public sealed class ManagedEmailTests : IAsyncDisposable
         }).Build();
         ServiceCollection services = new();
         services.AddSingleton(config);
+        services.AddSingleton(_reader);
         services.AddLogging();
         services.AddSingleton(Substitute.For<IHostEnvironment>());
         services.AddSharedKernel();
@@ -119,6 +123,43 @@ public sealed class ManagedEmailTests : IAsyncDisposable
         _settings.Routes.Add(_route);
         _settings.EnqueueEnabled = true;
         _settings.DispatchEnabled = true;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task InquiryLink_UsesAccountIdentityAndNeverRedirects(bool replaced)
+    {
+        Guid user = Guid.NewGuid();
+        InquiryStatusChangedEvent change = new()
+        {
+            TenantId = _route.TenantId,
+            InquiryId = Guid.NewGuid(),
+            OldStatus = "New",
+            NewStatus = "Reviewed",
+            OccurredAt = _clock.Now.UtcDateTime,
+            ChangedAt = _clock.Now.UtcDateTime,
+            SubmitterId = user.ToString().ToUpperInvariant(),
+            SubmitterEmail = "Guest+Case@example.org"
+        };
+        _route.Policy = EmailPolicy.Preference;
+        _route.Purpose = InquiryStatusEmail.Purpose;
+        _route.NotificationType = InquiryStatusEmail.Purpose;
+        _route.SenderProfile = InquiryStatusEmail.SenderProfile;
+        _reader.FindAsync(change.TenantId, change.EventId, Arg.Any<CancellationToken>())
+            .Returns(new InquiryStatusReceipt(change, user.ToString()));
+        ManagedEmail request = InquiryStatusEmail.Create(change);
+        (await SubmitAsync(request)).Destinations.Should().Equal(EmailStatus.Pending);
+
+        if (replaced)
+        {
+            _reader.FindAsync(change.TenantId, change.EventId, Arg.Any<CancellationToken>())
+                .Returns(new InquiryStatusReceipt(change, Guid.NewGuid().ToString()));
+        }
+
+        EmailMessage result = await RunAsync();
+        result.Status.Should().Be(replaced ? EmailStatus.Suppressed : EmailStatus.Accepted);
+        _transport.Sent.Should().HaveCount(replaced ? 0 : 1);
     }
 
     private async Task<EmailSubmission> SubmitAsync(ManagedEmail request)

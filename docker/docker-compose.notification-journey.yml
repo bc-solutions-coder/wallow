@@ -1,0 +1,44 @@
+# Overlay docker-compose.test.yml and docker-compose.apprise.yml. Neither network
+# has egress. Only the probe and Apprise can address the private SMTP sink.
+services:
+  postgres:
+    ports: !reset []
+  valkey:
+    ports: !reset []
+  mailpit:
+    ports: !reset []
+
+  probe:
+    image: python:3.11-alpine
+    command: ["python", "/probe.py"]
+    volumes:
+      - ../scripts/ci/notification_probe.py:/probe.py:ro
+    environment:
+      NO_PROXY: "localhost,127.0.0.1,apprise,apprise-mailpit"
+      no_proxy: "localhost,127.0.0.1,apprise,apprise-mailpit"
+    networks: [default, wallow-test]
+
+  journey:
+    extends:
+      file: docker-compose.apprise.yml
+      service: managed-test
+    profiles: [journey]
+    networks: [wallow-test]
+    environment:
+      WALLOW_NOTIFICATION_JOURNEY: "1"
+      DOTNET_PROCESSOR_COUNT: "2"
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: &db "Host=postgres;Database=wallow_test;Username=wallow_test;Password=wallow_test"
+      ConnectionStrings__ReadReplicaConnection: *db
+      ConnectionStrings__Redis: "valkey:6379,password=WallowTestValkey123!,abortConnect=false"
+      Smtp__Host: mailpit
+      Smtp__Port: "1025"
+      OpenTelemetry__EnableLogging: "false"
+      Logging__LogLevel__Default: Warning
+      NO_PROXY: &internal "localhost,127.0.0.1,::1,postgres,valkey,mailpit,probe,apprise,apprise-mailpit"
+      no_proxy: *internal
+      SSL_CERT_FILE: /fixture/probe.crt
+    command: ["sleep", "infinity"]
+networks:
+  wallow-test:
+    internal: true

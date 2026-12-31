@@ -45,6 +45,7 @@ public sealed class InquiryConfiguration : IEntityTypeConfiguration<Inquiry>
             .HasMaxLength(200);
 
         builder.Property(i => i.SubmitterId)
+            .IsConcurrencyToken()
             .HasColumnName("submitter_id")
             .HasMaxLength(200);
 
@@ -69,6 +70,7 @@ public sealed class InquiryConfiguration : IEntityTypeConfiguration<Inquiry>
             .IsRequired();
 
         builder.Property(i => i.Status)
+            .IsConcurrencyToken()
             .HasColumnName("status")
             .IsRequired();
 

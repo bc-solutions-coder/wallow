@@ -190,20 +190,20 @@ There are no broker transport packages in the build — `api/Directory.Packages.
 
 - **No broker to run or monitor.** Nothing to provision, and no network hop between publisher and
   handler.
-- **No cross-process delivery.** An external service cannot subscribe to a Wallow event, and a second
-  API instance does not see events published by the first. Everything happens inside the API process.
+- **Local consumers.** An external service cannot subscribe to a local queue. A Wallow
+  host sharing the message store can recover durable work after its original owner stops.
 - **Handlers still run asynchronously.** `PublishAsync` queues the envelope and returns; the handler runs
   on a background thread. Do not rely on a handler's side effects being visible when the HTTP request
   that published the event returns.
 
-Durability is not left in memory, though. Program.cs calls `PersistMessagesWithPostgresql(...)`
-against the `DefaultConnection` database with
-`opts.Durability.MessageStorageSchemaName = "wolverine"` in **every** environment, Testing
-included — a host without a message store cannot execute a transactional handler chain at all
-(`EfCoreEnvelopeTransaction` throws on the first one), and leaving Testing without a store would
-make the transactional path the only path production takes but no test does. Outside the
-`Testing` environment it then enables `UseDurableInboxOnAllListeners()` and
-`UseDurableOutboxOnAllSendingEndpoints()`. Concretely:
+The API calls `PersistMessagesWithPostgresql(...)` against `DefaultConnection` with the
+`wolverine` schema in every environment. Outside `Testing` it enables
+`UseDurableInboxOnAllListeners()` and `UseDurableOutboxOnAllSendingEndpoints()`.
+In Wolverine 7 these policies exclude local queues. Each local handler that needs
+restart recovery must opt into a durable queue. The two inquiry status consumers
+do so independently. The [Inquiries outbox](../../api/src/Modules/Inquiries/Wallow.Inquiries.Infrastructure/Persistence/InquiryStatusOutbox.cs)
+releases the two deliveries of one transition after commit. The following guarantees
+apply to durable endpoints.
 
 | Behaviour | Effect |
 |-----------|--------|

@@ -175,13 +175,16 @@ public partial class InquiriesController(IMessageBus bus, ITenantContext tenantC
     /// <remarks>
     /// Requires InquiriesWrite in the current tenant and returns the updated inquiry. Status names are
     /// case-insensitive, and only New to Reviewed, Reviewed to Contacted, and Contacted to Closed transitions
-    /// are allowed. Invalid transitions are rejected, including repeated or backward transitions; an unknown
-    /// inquiry returns 404.
+    /// are allowed. An unknown inquiry returns 404. If another writer changes the status or links the
+    /// submitter during the update, the API returns 409. Reload the inquiry before retrying.
+    /// Repeated, backward and skipped transitions return 422.
     /// </remarks>
     [HttpPatch("{id:guid}/status")]
     [HasPermission(PermissionType.InquiriesWrite)]
     [ProducesResponseType(typeof(InquiryResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> UpdateStatus(
         Guid id,
         [FromBody] UpdateInquiryStatusRequest request,

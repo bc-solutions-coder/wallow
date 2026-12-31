@@ -74,26 +74,34 @@ public static partial class SseEndpoint
 
             using PeriodicTimer heartbeatTimer = new(TimeSpan.FromSeconds(15));
 
+            // Keep one outstanding wait per source. A second concurrent timer wait throws
+            // on the first event, and abandoning channel waits leaks one per heartbeat.
+            Task<bool> readTask = reader.WaitToReadAsync(cancellationToken).AsTask();
+            Task<bool> timerTask = heartbeatTimer.WaitForNextTickAsync(cancellationToken).AsTask();
             while (!cancellationToken.IsCancellationRequested)
             {
-                Task<bool> readTask = reader.WaitToReadAsync(cancellationToken).AsTask();
-                Task timerTask = heartbeatTimer.WaitForNextTickAsync(cancellationToken).AsTask();
 
                 Task completed = await Task.WhenAny(readTask, timerTask);
 
-                if (completed == readTask && await readTask)
+                if (completed == readTask)
                 {
+                    if (!await readTask)
+                    {
+                        break;
+                    }
                     while (reader.TryRead(out RealtimeEnvelope? envelope))
                     {
                         string json = JsonSerializer.Serialize(envelope);
                         await httpContext.Response.WriteAsync($"data: {json}\n\n", cancellationToken);
                         await httpContext.Response.Body.FlushAsync(cancellationToken);
                     }
+                    readTask = reader.WaitToReadAsync(cancellationToken).AsTask();
                 }
-                else if (completed == timerTask)
+                else if (await timerTask)
                 {
                     await httpContext.Response.WriteAsync(": heartbeat\n\n", cancellationToken);
                     await httpContext.Response.Body.FlushAsync(cancellationToken);
+                    timerTask = heartbeatTimer.WaitForNextTickAsync(cancellationToken).AsTask();
                 }
             }
         }

@@ -11683,7 +11683,7 @@
           "Inquiries"
         ],
         "summary": "Advance an inquiry's status.",
-        "description": "Requires InquiriesWrite in the current tenant and returns the updated inquiry. Status names are\ncase-insensitive, and only New to Reviewed, Reviewed to Contacted, and Contacted to Closed transitions\nare allowed. Invalid transitions are rejected, including repeated or backward transitions; an unknown\ninquiry returns 404.",
+        "description": "Requires InquiriesWrite in the current tenant and returns the updated inquiry. Status names are\ncase-insensitive, and only New to Reviewed, Reviewed to Contacted, and Contacted to Closed transitions\nare allowed. An unknown inquiry returns 404. If another writer changes the status or links the\nsubmitter during the update, the API returns 409. Reload the inquiry before retrying.\nRepeated, backward and skipped transitions return 422.",
         "operationId": "InquiriesUpdateStatus",
         "parameters": [
           {
@@ -11724,6 +11724,26 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -16602,6 +16622,7 @@
           "Identity.UserIdRequired",
           "Identity.UserNotFound",
           "Inquiries.InvalidStatusTransition",
+          "Inquiries.StatusConflict",
           "Inquiry.NotFound",
           "Mfa.CodeInvalid",
           "Mfa.EnrollmentTokenInvalid",
@@ -16730,6 +16751,7 @@
           "User ID cannot be empty",
           "User not found",
           "The inquiry cannot move to that status",
+          "The inquiry changed. Reload it before retrying.",
           "Inquiry not found",
           "The verification code is incorrect.",
           "The enrollment token is invalid or has expired.",

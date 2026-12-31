@@ -108,9 +108,9 @@ public sealed class MultipleHandlerSeparationTests(WallowApiFactory factory)
     }
 
     [Fact]
-    public async Task InquiryStatusChanged_StillPushesOverSse_WhenTheEmailSiblingFails()
+    public async Task InquiryStatusChanged_QuarantinesUnverifiedMail_WithoutRetryingSse()
     {
-        // This case checks the SSE handler through tracking, without asserting a delivered client event.
+        // An unverified transition must never reach a stream. The HTTP journey verifies genuine reader delivery.
         ITrackedSession session = await PublishAndWaitAsync(new InquiryStatusChangedEvent
         {
             InquiryId = Guid.NewGuid(),

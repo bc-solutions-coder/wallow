@@ -81,7 +81,18 @@ Staff or external comments attached to an inquiry. Comments have an `IsInternal`
 
 ## Integration Events
 
-Published via Wolverine in-memory messaging for cross-module communication. Defined in `Wallow.Shared.Contracts.Inquiries.Events`.
+The contracts live in `Wallow.Shared.Contracts.Inquiries.Events`. The status command
+uses the event returned by `Inquiry.TransitionTo`. The aggregate collects domain events
+in memory. The [status outbox](Wallow.Inquiries.Infrastructure/Persistence/InquiryStatusOutbox.cs)
+explicitly stores the tracked update, transition receipt and Wolverine deliveries together.
+The event ID identifies the transition across retries. EF checks the original status
+and submitter link. A stale writer receives HTTP 409 and must reload the inquiry.
+Repeated or skipped transitions return 422.
+
+The receipt records the submitter link at the time of the transition. The
+[status reader](Wallow.Inquiries.Infrastructure/Services/InquiryStatusReader.cs) joins it
+to the original submitted mailbox and current link under the owning tenant. Preserve
+the transition table during an application rollback. Downgrade requires an empty table.
 
 | Event | When |
 |-------|------|

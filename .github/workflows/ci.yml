@@ -197,6 +197,9 @@ jobs:
       - name: Test managed email through PostgreSQL, Apprise and Mailpit
         timeout-minutes: 10
         run: ./scripts/test-apprise.sh --managed-no-build
+      - name: Verify inquiry status from HTTP through SSE and Apprise
+        timeout-minutes: 12
+        run: ./scripts/test-notification-journey.sh --no-build
       - name: Run integration tests
         run:
           dotnet test api/Wallow.slnx --no-build --configuration Release --filter "Category=Integration" --verbosity normal --blame-hang-timeout 5m --collect

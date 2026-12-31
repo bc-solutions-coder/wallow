@@ -7,6 +7,7 @@ using Wallow.Inquiries.Infrastructure.Modules;
 using Wallow.Inquiries.Infrastructure.Persistence;
 using Wallow.Inquiries.Infrastructure.Persistence.Repositories;
 using Wallow.Inquiries.Infrastructure.Services;
+using Wallow.Shared.Contracts.Inquiries;
 using Wallow.Shared.Infrastructure.Core.Extensions;
 using Wallow.Shared.Infrastructure.RateLimiting;
 using Wallow.Shared.Kernel.MultiTenancy;
@@ -48,6 +49,8 @@ public static class InquiriesInfrastructureExtensions
         services.AddReadDbContext<InquiriesDbContext>(configuration);
 
         services.AddScoped<IInquiryRepository, InquiryRepository>();
+        services.AddScoped<IInquiryStatusOutbox, InquiryStatusOutbox>();
+        services.AddScoped<IInquiryStatusReader, InquiryStatusReader>();
         services.AddScoped<IInquiryCommentRepository, InquiryCommentRepository>();
         services.AddFixedWindowCounter();
         services.AddSingleton<IRateLimitService, InquiryRateLimitService>();

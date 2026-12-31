@@ -5,12 +5,20 @@ using Wallow.Inquiries.Domain.Entities;
 using Wallow.Inquiries.Domain.Enums;
 using Wallow.Inquiries.Domain.Exceptions;
 using Wallow.Inquiries.Domain.Identity;
+using Wallow.Shared.Contracts.Inquiries.Events;
 using Wallow.Shared.Kernel.Results;
 
 namespace Wallow.Inquiries.Tests.Application.Commands.UpdateInquiryStatus;
 
 public class UpdateInquiryStatusAllTransitionsTests
 {
+    private readonly IInquiryStatusOutbox _outbox = Substitute.For<IInquiryStatusOutbox>();
+
+    public UpdateInquiryStatusAllTransitionsTests()
+    {
+        _outbox.TryCommitAsync(Arg.Any<InquiryStatusChangedEvent>(), Arg.Any<CancellationToken>()).Returns(true);
+    }
+
     private static Inquiry CreateInquiryAtStatus(InquiryStatus status)
     {
         Inquiry inquiry = Inquiry.Create("Test", "test@example.com", "555-0100", null, null, "Type", "Budget", "Timeline", "Message", "1.1.1.1", TimeProvider.System);
@@ -43,7 +51,7 @@ public class UpdateInquiryStatusAllTransitionsTests
         repo.GetByIdAsync(Arg.Any<InquiryId>(), Arg.Any<CancellationToken>()).Returns(inquiry);
 
         UpdateInquiryStatusCommand command = new(inquiry.Id.Value, InquiryStatus.Reviewed);
-        Result<InquiryDto> result = await UpdateInquiryStatusHandler.HandleAsync(command, repo, TimeProvider.System, CancellationToken.None);
+        Result<InquiryDto> result = await UpdateInquiryStatusHandler.HandleAsync(command, repo, _outbox, TimeProvider.System, CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Status.Should().Be("Reviewed");
@@ -57,7 +65,7 @@ public class UpdateInquiryStatusAllTransitionsTests
         repo.GetByIdAsync(Arg.Any<InquiryId>(), Arg.Any<CancellationToken>()).Returns(inquiry);
 
         UpdateInquiryStatusCommand command = new(inquiry.Id.Value, InquiryStatus.Contacted);
-        Result<InquiryDto> result = await UpdateInquiryStatusHandler.HandleAsync(command, repo, TimeProvider.System, CancellationToken.None);
+        Result<InquiryDto> result = await UpdateInquiryStatusHandler.HandleAsync(command, repo, _outbox, TimeProvider.System, CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Status.Should().Be("Contacted");
@@ -71,7 +79,7 @@ public class UpdateInquiryStatusAllTransitionsTests
         repo.GetByIdAsync(Arg.Any<InquiryId>(), Arg.Any<CancellationToken>()).Returns(inquiry);
 
         UpdateInquiryStatusCommand command = new(inquiry.Id.Value, InquiryStatus.Closed);
-        Result<InquiryDto> result = await UpdateInquiryStatusHandler.HandleAsync(command, repo, TimeProvider.System, CancellationToken.None);
+        Result<InquiryDto> result = await UpdateInquiryStatusHandler.HandleAsync(command, repo, _outbox, TimeProvider.System, CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Status.Should().Be("Closed");
@@ -86,7 +94,7 @@ public class UpdateInquiryStatusAllTransitionsTests
 
         UpdateInquiryStatusCommand command = new(inquiry.Id.Value, InquiryStatus.Contacted);
 
-        Func<Task> act = () => UpdateInquiryStatusHandler.HandleAsync(command, repo, TimeProvider.System, CancellationToken.None);
+        Func<Task> act = () => UpdateInquiryStatusHandler.HandleAsync(command, repo, _outbox, TimeProvider.System, CancellationToken.None);
 
         await act.Should().ThrowAsync<InvalidInquiryStatusTransitionException>();
     }
@@ -100,7 +108,7 @@ public class UpdateInquiryStatusAllTransitionsTests
 
         UpdateInquiryStatusCommand command = new(inquiry.Id.Value, InquiryStatus.Closed);
 
-        Func<Task> act = () => UpdateInquiryStatusHandler.HandleAsync(command, repo, TimeProvider.System, CancellationToken.None);
+        Func<Task> act = () => UpdateInquiryStatusHandler.HandleAsync(command, repo, _outbox, TimeProvider.System, CancellationToken.None);
 
         await act.Should().ThrowAsync<InvalidInquiryStatusTransitionException>();
     }
@@ -114,7 +122,7 @@ public class UpdateInquiryStatusAllTransitionsTests
 
         UpdateInquiryStatusCommand command = new(inquiry.Id.Value, InquiryStatus.Closed);
 
-        Func<Task> act = () => UpdateInquiryStatusHandler.HandleAsync(command, repo, TimeProvider.System, CancellationToken.None);
+        Func<Task> act = () => UpdateInquiryStatusHandler.HandleAsync(command, repo, _outbox, TimeProvider.System, CancellationToken.None);
 
         await act.Should().ThrowAsync<InvalidInquiryStatusTransitionException>();
     }
@@ -128,7 +136,7 @@ public class UpdateInquiryStatusAllTransitionsTests
 
         UpdateInquiryStatusCommand command = new(inquiry.Id.Value, InquiryStatus.New);
 
-        Func<Task> act = () => UpdateInquiryStatusHandler.HandleAsync(command, repo, TimeProvider.System, CancellationToken.None);
+        Func<Task> act = () => UpdateInquiryStatusHandler.HandleAsync(command, repo, _outbox, TimeProvider.System, CancellationToken.None);
 
         await act.Should().ThrowAsync<InvalidInquiryStatusTransitionException>();
     }
@@ -142,7 +150,7 @@ public class UpdateInquiryStatusAllTransitionsTests
 
         UpdateInquiryStatusCommand command = new(inquiry.Id.Value, InquiryStatus.New);
 
-        Func<Task> act = () => UpdateInquiryStatusHandler.HandleAsync(command, repo, TimeProvider.System, CancellationToken.None);
+        Func<Task> act = () => UpdateInquiryStatusHandler.HandleAsync(command, repo, _outbox, TimeProvider.System, CancellationToken.None);
 
         await act.Should().ThrowAsync<InvalidInquiryStatusTransitionException>();
     }

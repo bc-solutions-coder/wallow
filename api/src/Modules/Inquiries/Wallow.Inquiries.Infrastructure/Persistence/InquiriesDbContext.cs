@@ -8,6 +8,7 @@ namespace Wallow.Inquiries.Infrastructure.Persistence;
 public sealed class InquiriesDbContext : TenantAwareDbContext<InquiriesDbContext>
 {
     public DbSet<Inquiry> Inquiries => Set<Inquiry>();
+    public DbSet<InquiryTransition> StatusTransitions => Set<InquiryTransition>();
     public DbSet<InquiryComment> InquiryComments => Set<InquiryComment>();
 
     public InquiriesDbContext(DbContextOptions<InquiriesDbContext> options)

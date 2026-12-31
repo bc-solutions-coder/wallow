@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Npgsql;
@@ -14,21 +15,50 @@ using Wallow.Notifications.Domain.Channels.Email.ValueObjects;
 using Wallow.Notifications.Domain.Preferences;
 using Wallow.Notifications.Infrastructure.Persistence;
 using Wallow.Notifications.Infrastructure.Persistence.Configurations;
+using Wallow.Shared.Contracts.Inquiries;
 using Wallow.Shared.Kernel.Identity;
 using Wallow.Shared.Kernel.MultiTenancy;
 
 namespace Wallow.Notifications.Infrastructure.Delivery;
 
 internal sealed record RecipientSnapshot(EmailDestination Destination, string Purpose, string SenderProfile,
-    EmailPolicy Policy, string? NotificationType);
+    EmailPolicy Policy, string? NotificationType, InquiryStatusEmail? InquiryStatus = null);
 
-public sealed class EmailEligibility(INotificationPreferenceChecker preferences, IDataProtectionProvider protection, TimeProvider clock)
+public sealed class EmailEligibility(INotificationPreferenceChecker preferences, IDataProtectionProvider protection, TimeProvider clock,
+    IEnumerable<IInquiryStatusReader> readers)
 {
     internal async Task<string?> SuppressionAsync(RecipientSnapshot snapshot,
         DateTimeOffset? expiresAt, CancellationToken cancellationToken)
     {
-        if (snapshot.Policy == EmailPolicy.Preference && !await preferences.IsChannelEnabledAsync(
-            snapshot.Destination.UserId!.Value, ChannelType.Email, snapshot.NotificationType!, cancellationToken))
+        UserId? user = snapshot.Destination.UserId;
+        if (snapshot.Purpose == InquiryStatusEmail.Purpose)
+        {
+            if (snapshot.InquiryStatus is not { } reference || readers.SingleOrDefault() is not { } reader)
+            {
+                return "inquiry-unavailable";
+            }
+
+            InquiryStatusReceipt? receipt = await reader.FindAsync(reference.TenantId, reference.TransitionId, cancellationToken);
+            if (receipt is null || receipt.Transition.InquiryId != reference.InquiryId ||
+                receipt.Transition.SubmitterEmail != snapshot.Destination.Mailbox ||
+                (receipt.Transition.SubmitterId is null) != (user is null) ||
+                user is not null && (!Guid.TryParse(receipt.Transition.SubmitterId, out Guid original) ||
+                    original != user.Value.Value || !Guid.TryParse(receipt.CurrentSubmitterId, out Guid linked) || linked != original))
+            {
+                return "inquiry-mismatch";
+            }
+
+            if (receipt.CurrentSubmitterId is not null)
+            {
+                if (!Guid.TryParse(receipt.CurrentSubmitterId, out Guid current) || current == Guid.Empty)
+                {
+                    return "invalid-account";
+                }
+                user = UserId.Create(current);
+            }
+        }
+        if (user is not null && !await preferences.IsChannelEnabledAsync(
+            user.Value, ChannelType.Email, snapshot.NotificationType ?? InquiryStatusEmail.Purpose, cancellationToken))
         {
             return "opted-out";
         }
@@ -47,17 +77,20 @@ public sealed class EmailEligibility(INotificationPreferenceChecker preferences,
 }
 
 public sealed partial class ManagedEmailQueue(
-    IOptionsMonitor<ManagedEmailOptions> options, EmailRoutes routes, EmailEligibility eligibility,
-    ITenantContext tenant, NotificationsDbContext scopedContext, IDbContextFactory<NotificationsDbContext> factory,
+    IOptionsMonitor<ManagedEmailOptions> options, EmailRoutes routes, IServiceScopeFactory scopes,
+    ITenantContext tenant,
     TimeProvider clock, ILogger<ManagedEmailQueue> logger) : IManagedEmailQueue
 {
     public async Task<EmailSubmission> EnqueueAsync(ManagedEmail request, CancellationToken cancellationToken)
     {
         if (!options.CurrentValue.EnqueueEnabled)
         {
+            // Managed writes are off. The owning module retains the original transition
+            // for explicit recovery. Turning the switch on never schedules a backfill.
+            LogDisabled(logger, request.SourceId);
             return new(SubmissionStatus.Disabled);
         }
-        if (!tenant.IsResolved || tenant.TenantId != request.TenantId || scopedContext.CurrentTenantId != request.TenantId ||
+        if (!tenant.IsResolved || tenant.TenantId != request.TenantId ||
             request.TenantId == default || request.TenantId == TenantId.Platform)
         {
             LogBlocked(logger);
@@ -74,13 +107,25 @@ public sealed partial class ManagedEmailQueue(
             return new(SubmissionStatus.Invalid);
         }
 
-        // A private unit of work keeps an insert conflict from poisoning a caller's change tracker.
-        await using NotificationsDbContext db = await factory.CreateDbContextAsync(cancellationToken);
-        db.SetTenant(request.TenantId);
+        // Wolverine can construct dependencies before restoring the envelope tenant.
+        // Bind a private scope before resolving either EF or the preference checker.
+        await using AsyncServiceScope scope = scopes.CreateAsyncScope();
+        using IDisposable binding = scope.ServiceProvider.GetRequiredService<ITenantContextFactory>().CreateScope(request.TenantId);
+        NotificationsDbContext db = scope.ServiceProvider.GetRequiredService<NotificationsDbContext>();
+        EmailEligibility eligibility = scope.ServiceProvider.GetRequiredService<EmailEligibility>();
         EmailSubmission? prior = await FindAsync(db, request, cancellationToken);
         if (prior is not null)
         {
             return prior;
+        }
+
+        if (request.Purpose == InquiryStatusEmail.Purpose &&
+            (request.InquiryStatus is not { } status || status.TenantId != request.TenantId.Value ||
+             status.TransitionId != request.SourceId || request.Destinations.Count != 1 ||
+             request.SenderProfile != InquiryStatusEmail.SenderProfile ||
+             request.NotificationType != (request.Policy == EmailPolicy.Guest ? null : InquiryStatusEmail.Purpose)))
+        {
+            return new(SubmissionStatus.Invalid);
         }
 
         EmailRoute? route = routes.Resolve(request.TenantId, request.Purpose, request.SenderProfile,
@@ -116,7 +161,7 @@ public sealed partial class ManagedEmailQueue(
         List<EmailStatus> statuses = [];
         foreach ((string address, EmailDestination destination) in recipients)
         {
-            RecipientSnapshot snapshot = new(destination, request.Purpose, request.SenderProfile, request.Policy, request.NotificationType);
+            RecipientSnapshot snapshot = new(destination, request.Purpose, request.SenderProfile, request.Policy, request.NotificationType, request.InquiryStatus);
             string? suppression = route.Enabled
                 ? await eligibility.SuppressionAsync(snapshot, request.ExpiresAt, cancellationToken)
                 : "route-disabled";
@@ -159,6 +204,9 @@ public sealed partial class ManagedEmailQueue(
             .OrderBy(m => m.DestinationKey).Select(m => m.Status).ToArrayAsync(cancellationToken);
         return new(SubmissionStatus.Duplicate, operation.Id, statuses);
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Managed email enqueue disabled for source {SourceId}")]
+    private static partial void LogDisabled(ILogger logger, Guid sourceId);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Managed email submission blocked by tenant or route policy")]
     private static partial void LogBlocked(ILogger logger);

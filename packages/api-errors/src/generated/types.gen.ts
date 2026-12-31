@@ -413,6 +413,10 @@ export const ErrorCode = {
      */
     INQUIRIES_INVALID_STATUS_TRANSITION: 'Inquiries.InvalidStatusTransition',
     /**
+     * The inquiry changed. Reload it before retrying.
+     */
+    INQUIRIES_STATUS_CONFLICT: 'Inquiries.StatusConflict',
+    /**
      * Inquiry not found
      */
     INQUIRY_NOT_FOUND: 'Inquiry.NotFound',

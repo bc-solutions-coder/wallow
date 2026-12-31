@@ -71,7 +71,7 @@ public sealed class Inquiry : AggregateRoot<InquiryId>, ITenantScoped
         return inquiry;
     }
 
-    public void TransitionTo(InquiryStatus newStatus, TimeProvider timeProvider)
+    public InquiryStatusChangedDomainEvent TransitionTo(InquiryStatus newStatus, TimeProvider timeProvider)
     {
         if (!IsValidTransition(Status, newStatus))
         {
@@ -82,12 +82,13 @@ public sealed class Inquiry : AggregateRoot<InquiryId>, ITenantScoped
 
         InquiryStatus oldStatus = Status;
         Status = newStatus;
-        SetUpdated(timeProvider.GetUtcNow());
+        // PostgreSQL timestamps have microsecond precision. Publish exactly what we persist.
+        DateTimeOffset now = timeProvider.GetUtcNow();
+        SetUpdated(now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMicrosecond)));
 
-        RaiseDomainEvent(new InquiryStatusChangedDomainEvent(
-            Id.Value,
-            oldStatus.ToString(),
-            newStatus.ToString()));
+        InquiryStatusChangedDomainEvent change = new(Id.Value, oldStatus.ToString(), newStatus.ToString());
+        RaiseDomainEvent(change);
+        return change;
     }
 
     public void LinkToSubmitter(string submitterId, TimeProvider timeProvider)

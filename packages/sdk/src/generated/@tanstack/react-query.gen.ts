@@ -2788,8 +2788,9 @@ export const inquiriesGetByIdOptions = (options: Options<InquiriesGetByIdData>) 
  *
  * Requires InquiriesWrite in the current tenant and returns the updated inquiry. Status names are
  * case-insensitive, and only New to Reviewed, Reviewed to Contacted, and Contacted to Closed transitions
- * are allowed. Invalid transitions are rejected, including repeated or backward transitions; an unknown
- * inquiry returns 404.
+ * are allowed. An unknown inquiry returns 404. If another writer changes the status or links the
+ * submitter during the update, the API returns 409. Reload the inquiry before retrying.
+ * Repeated, backward and skipped transitions return 422.
  */
 export const inquiriesUpdateStatusMutation = (options?: Partial<Options<InquiriesUpdateStatusData>>): UseMutationOptions<InquiriesUpdateStatusResponse, InquiriesUpdateStatusError, Options<InquiriesUpdateStatusData>> => {
     const mutationOptions: UseMutationOptions<InquiriesUpdateStatusResponse, InquiriesUpdateStatusError, Options<InquiriesUpdateStatusData>> = {

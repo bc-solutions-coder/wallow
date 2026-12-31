@@ -12,7 +12,7 @@ public sealed record ManagedEmail(
     TenantId TenantId, Guid SourceId, DateTimeOffset OccurredAt, string Purpose,
     string SenderProfile, EmailPolicy Policy, string? NotificationType,
     IReadOnlyList<EmailDestination> Destinations, string Subject, string Html,
-    DateTimeOffset? ExpiresAt = null);
+    DateTimeOffset? ExpiresAt = null, InquiryStatusEmail? InquiryStatus = null);
 
 public enum SubmissionStatus { Disabled, Recorded, Duplicate, Invalid, Blocked, OutsideReplayWindow }
 

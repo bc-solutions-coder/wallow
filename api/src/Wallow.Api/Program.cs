@@ -33,9 +33,12 @@ using Wallow.Identity.Infrastructure.Authorization;
 using Wallow.Identity.Infrastructure.Jobs;
 using Wallow.Identity.Infrastructure.Middleware;
 using Wallow.Identity.Infrastructure.MultiTenancy;
+using Wallow.Inquiries.Application.Interfaces;
+using Wallow.Notifications.Application.Channels.Email.Delivery;
 using Wallow.Notifications.Infrastructure.Jobs;
 using Wallow.Notifications.Infrastructure.Modules;
 using Wallow.ServiceDefaults;
+using Wallow.Shared.Contracts.Inquiries.Events;
 using Wallow.Shared.Contracts.Realtime;
 using Wallow.Shared.Infrastructure.BackgroundJobs;
 using Wallow.Shared.Infrastructure.Core.Auditing;
@@ -213,6 +216,9 @@ try
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ISetupStatusChecker>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IBootstrapAdminService>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IOrganizationService>();
+        // These services open private scopes per transaction attempt or restored tenant.
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IInquiryStatusOutbox>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IEmailDeliveryService>();
 
         // ASP.NET authorization handlers must not become Wolverine message handlers.
         opts.Discovery.CustomizeHandlerDiscovery(types => types.Excludes.Implements<IAuthorizationHandler>());
@@ -259,7 +265,8 @@ try
         opts.Policies.AddMiddleware(typeof(WolverineModuleTaggingMiddleware));
 
         // Preserve tenant context across message dispatch.
-        opts.Policies.AddMiddleware(typeof(TenantStampingMiddleware));
+        // The Inquiries outbox stamps the owning tenant. Preserve missing or contradictory metadata for rejection.
+        opts.Policies.AddMiddleware(typeof(TenantStampingMiddleware), chain => chain.MessageType != typeof(InquiryStatusChangedEvent));
         opts.Policies.AddMiddleware(typeof(TenantRestoringMiddleware));
 
         // Require a tenant header on remote messages.
