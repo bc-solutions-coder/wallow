@@ -293,7 +293,7 @@ public class UploadFileHandlerTests
             .Returns(StorageBucket.Create(TenantId.Create(command.TenantId), command.BucketName));
         if (providerFails)
         {
-            _storageProvider.UploadAsync(content, Arg.Any<string>(), command.ContentType, ct)
+            _storageProvider.UploadAsync(Arg.Any<Stream>(), Arg.Any<string>(), command.ContentType, ct)
                 .Returns(Task.FromException<string>(new IOException("upload failed")));
         }
         else

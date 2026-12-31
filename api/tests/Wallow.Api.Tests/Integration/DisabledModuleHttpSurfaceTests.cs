@@ -20,6 +20,7 @@ namespace Wallow.Api.Tests.Integration;
 public sealed class DisabledModuleHttpSurfaceTests(WallowApiFactory factory)
     : WallowIntegrationTestBase(factory)
 {
+    private static readonly string[] OptionalModules = ["Branding", "Storage", "Inquiries", "Notifications"];
     private const string ApiKeysPath = "/identity/auth/keys";
     private const string StorageConfigPath = "/storage/config";
 
@@ -63,7 +64,7 @@ public sealed class DisabledModuleHttpSurfaceTests(WallowApiFactory factory)
     {
         using WebApplicationFactory<Program> host = Factory.WithWebHostBuilder(builder =>
         {
-            foreach (string module in new[] { "Branding", "Storage", "Inquiries", "Notifications" })
+            foreach (string module in OptionalModules)
             {
                 builder.UseSetting($"FeatureManagement:Modules.{module}",
                     disabled == "AllOptional" || disabled == module ? "false" : "true");
