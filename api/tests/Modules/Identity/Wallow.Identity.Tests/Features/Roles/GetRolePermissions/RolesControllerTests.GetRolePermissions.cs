@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Wallow.Shared.Kernel.Identity.Authorization;
 
 namespace Wallow.Identity.Tests.Api.Controllers;

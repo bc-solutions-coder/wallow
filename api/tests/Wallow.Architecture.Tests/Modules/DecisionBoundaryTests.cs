@@ -51,16 +51,9 @@ public sealed class DecisionBoundaryTests
     [Fact]
     public void HttpActionsLeaveEntityFrameworkToTheirQueryOrWorkflowOwner()
     {
-        // Identity owns this one call until 5.1.1 extracts the role catalog query.
-        // Exact multiset equality rejects additional calls and expired exceptions.
-        string[] exceptions =
-        [
-            "Wallow.Identity.Api.Controllers.RolesController.GetRoles(System.Threading.CancellationToken) -> " +
-            "Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync"
-        ];
         TestConstants.AllModules.SelectMany(module =>
             EfReferences(ModuleLayout.Load(module, "Api"), $"Wallow.{module}.Api."))
-            .Should().BeEquivalentTo(exceptions, "move direct EF use out of HTTP and remove resolved exceptions");
+            .Should().BeEmpty("move direct EF use into the query or workflow owner");
     }
 
     [Fact]

@@ -21,18 +21,6 @@ public partial class UsersController(IUserManagementService userManagement, IOrg
 {
     private Guid ActorId() => Guid.Parse(User.GetUserId()!);
 
-    /// <summary>
-    /// Rejects globaladmin and isglobaladmin after removing non-alphanumeric characters
-    /// and lowercasing; other role names proceed to service validation.
-    /// </summary>
-    private static bool IsReservedRoleName(string? roleName)
-    {
-        string normalized = new string((roleName ?? string.Empty).Where(char.IsLetterOrDigit).ToArray())
-            .ToLowerInvariant();
-
-        return normalized is "globaladmin" or "isglobaladmin";
-    }
-
     private async Task<bool> UserBelongsToTenantAsync(Guid userId, CancellationToken ct)
     {
         IReadOnlyList<OrganizationDto> userOrgs = await organizationService.GetUserOrganizationsAsync(userId, ct);
