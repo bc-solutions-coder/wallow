@@ -1,8 +1,12 @@
 # Wallow Platform
 
-Wallow is a .NET 11 modular monolith starter platform with multi-tenancy, Clean Architecture, DDD, CQRS, and Wolverine in-memory messaging, plus a TypeScript BFF SDK and a set of shared frontend packages for building same-origin OIDC frontends. Teams fork and extend this as a base platform.
+Fork Wallow to build a multi-tenant SaaS product with a .NET 11 API, React apps
+and a TypeScript SDK for same-origin OIDC sign-in.
 
-Each section below is a curated starting point, not a full index — use the sidebar for the complete table of contents.
+The API is a **modular monolith**. **Vertical Slice Architecture** keeps the code for
+each operation together. **A-Frame Architecture** separates business decisions from
+database access and messaging. [Follow an inquiry status change](architecture/overview.md)
+to see how these choices fit together.
 
 ## Getting Started
 
@@ -14,7 +18,8 @@ Each section below is a curated starting point, not a full index — use the sid
 
 ## Architecture
 
-- [Module Creation](architecture/module-creation.md) — adding new modules
+- [Architecture Overview](architecture/overview.md) — modules, vertical slices and A-Frame Architecture
+- [Module Creation](architecture/module-creation.md) — adding features and modules
 - [Messaging](architecture/messaging.md) — Wolverine event patterns
 - [Identity architecture](adr/0001-identity-behind-the-oidc-seam.md) — why Identity stays in process
 

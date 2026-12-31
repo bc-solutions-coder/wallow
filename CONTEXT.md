@@ -11,11 +11,15 @@ A team's downstream copy of this repository, rebranded and extended. Wallow itse
 upstream base, never a deployed product.
 
 **Module**:
-A vertical slice in the [registry](api/src/Wallow.Modules.Registry/WallowModuleRegistry.cs).
-Identity owns authentication, including API keys. Branding, Notifications, Storage
-and Inquiries are optional modules. Each module owns its persistence. Share service
-interfaces, commands and integration events through
-[Shared.Contracts](api/src/Shared/Wallow.Shared.Contracts/).
+A business capability in the [registry](api/src/Wallow.Modules.Registry/WallowModuleRegistry.cs)
+with its own runtime, rules and persistence. Identity owns authentication, including
+API keys. Branding, Notifications, Storage and Inquiries are optional modules.
+Modules communicate through [shared contracts](api/src/Shared/Wallow.Shared.Contracts/)
+or a module's public contracts, such as [Inquiries events](api/src/Modules/Inquiries/Wallow.Inquiries.Contracts/Events/).
+
+**Vertical slice**:
+One operation within a module. Its feature folder groups the action, local types
+and any validator and handler. See [the architecture overview](docs/architecture/overview.md).
 
 **Integration event**:
 A past-tense fact one module publishes for other modules to react to.

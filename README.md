@@ -4,10 +4,8 @@
 
 # Wallow
 
-**A fork-first base platform for multi-tenant SaaS: a .NET modular monolith API plus a
-TypeScript workspace of shared packages and React frontends.**
-
-Fork it, add your domain modules, build your screens from the shared packages.
+**A fork-first starter for multi-tenant SaaS with a .NET 11 modular monolith,
+React apps and a TypeScript SDK.**
 
 *Pre-release: Wallow has not been deployed outside local development yet, and breaking changes
 to `main` are expected.*
@@ -23,22 +21,34 @@ to `main` are expected.*
 
 ## What is Wallow?
 
-Wallow is the infrastructure layer SaaS products keep rebuilding: identity and RBAC,
-multi-tenant data isolation, notifications, file storage, API keys, and
-per-client branding. You fork this repo, keep all of that, and write only your product's
-modules and screens.
-
-One repo, two toolchains:
+Wallow provides identity and role-based access, tenant isolation, notifications, file
+storage, API keys and per-client branding. Fork the repo to add your product's features.
 
 - **`api/`** is a .NET 11 modular monolith. Each of the [registered modules](api/src/Wallow.Modules.Registry/WallowModuleRegistry.cs)
-  owns its PostgreSQL schema. Modules use shared contracts for events and service calls.
-  The React apps provide the UI. See [the backend guide](api/README.md).
+  owns its PostgreSQL schema. Modules use public contracts for events and service calls.
+  See [the backend guide](api/README.md).
 - **`apps/` + `packages/`** are a pnpm workspace: a TypeScript SDK for same-origin OIDC (the
   BFF pattern), a shared component catalog, and three TanStack Start frontends.
 
 Customize the [branding settings](packages/styles/branding.json) for your fork.
 Review [merge driver behavior](docs/getting-started/fork-guide.md#merge-driver-setup)
 when syncing configuration with upstream.
+
+## Architecture
+
+Like [FullStackHero](https://github.com/fullstackhero/dotnet-starter-kit), Wallow
+uses **Vertical Slice Architecture** within a modular monolith. Start with the
+operation you want to change. For example, the
+[UpdateInquiryStatus slice](api/src/Modules/Inquiries/Wallow.Inquiries/Features/UpdateInquiryStatus/)
+groups the HTTP action, command, validator, handler and event mapper together.
+
+The write follows **A-Frame Architecture**. The handler loads the inquiry and saves
+the result. The inquiry itself decides which status changes are valid, so you can
+[test that rule](api/tests/Modules/Inquiries/Wallow.Inquiries.Tests/Domain/Entities/InquiryStatusTransitionTests.cs)
+without starting the API or PostgreSQL.
+
+[Trace the operation](docs/architecture/overview.md) ·
+[Add a feature](docs/architecture/module-creation.md#add-a-feature)
 
 ## Repository layout
 

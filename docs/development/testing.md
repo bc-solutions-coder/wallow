@@ -78,9 +78,10 @@ for fixture lifecycle and test identities. Use disposable data.
 
 ## Architecture tests
 
-[CleanArchitectureTests](https://github.com/bc-solutions-coder/wallow/blob/main/api/tests/Wallow.Architecture.Tests/CleanArchitectureTests.cs)
-checks namespace boundaries and type conventions within the runtime assemblies.
-For example, the entity sealing rule excludes ASP.NET Identity types. Check the
+[ModuleBoundaryTests](https://github.com/bc-solutions-coder/wallow/blob/main/api/tests/Wallow.Architecture.Tests/ModuleBoundaryTests.cs)
+checks namespace boundaries and type conventions inside each module runtime.
+A handler can query its own EF context. Domain types stay independent of EF and
+Wolverine, and API types cannot depend on the module’s infrastructure namespace. Check the
 [module guide](../architecture/module-creation.md) for project registration and
 review conventions. [ModuleRegistryTests](https://github.com/bc-solutions-coder/wallow/blob/main/api/tests/Wallow.Architecture.Tests/Modules/ModuleRegistryTests.cs)
 checks the shared registration contract for every registered module. Put module-specific

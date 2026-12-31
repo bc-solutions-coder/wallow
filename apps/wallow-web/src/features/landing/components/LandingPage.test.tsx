@@ -25,13 +25,13 @@ const techBadges: readonly string[] = [
   "PostgreSQL",
   "Wolverine",
   "OpenIddict",
-  "Clean Architecture",
+  "Vertical Slice Architecture",
 ];
 
 const featureTitles: readonly string[] = [
   "Multi-tenancy",
   "Modular Monolith",
-  "Clean Architecture & DDD",
+  "A-Frame Architecture",
   "CQRS with Wolverine",
   "Event-Driven Messaging",
   "Identity & OAuth",

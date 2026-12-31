@@ -6,7 +6,7 @@ using NetArchTest.Rules;
 
 namespace Wallow.Architecture.Tests;
 
-public class CleanArchitectureTests
+public class ModuleBoundaryTests
 {
     public static IEnumerable<object[]> GetModuleNames()
     {
@@ -18,7 +18,7 @@ public class CleanArchitectureTests
 
     [Theory]
     [MemberData(nameof(GetModuleNames))]
-    public void DomainLayer_ShouldNotHaveForbiddenDependencies(string moduleName)
+    public void DomainNamespace_ShouldNotHaveForbiddenDependencies(string moduleName)
     {
         Assembly domainAssembly = ModuleLayout.Load(moduleName, "Domain");
 
@@ -62,7 +62,7 @@ public class CleanArchitectureTests
 
     [Theory]
     [MemberData(nameof(GetModuleNames))]
-    public void ApplicationLayer_ShouldNotHaveForbiddenDependencies(string moduleName)
+    public void ApplicationNamespace_ShouldNotHaveForbiddenDependencies(string moduleName)
     {
         Assembly applicationAssembly = ModuleLayout.Load(moduleName, "Application");
 
@@ -84,7 +84,7 @@ public class CleanArchitectureTests
             forbiddenDependencies.Remove("Microsoft.EntityFrameworkCore");
         }
 
-        // Marten is allowed in event-sourced modules' Application layer
+        // Event-sourced modules may use Marten in the Application namespace.
         if (!TestConstants.EventSourcedModules.Contains(moduleName))
         {
             forbiddenDependencies.Add("Marten");
@@ -99,14 +99,14 @@ public class CleanArchitectureTests
                 .GetResult();
 
             result.IsSuccessful.Should().BeTrue(
-                $"Application layer in {moduleName} module should not depend on {dependency}. " +
+                $"Wallow.{moduleName}.Application should not depend on {dependency}. " +
                 $"Failing types: {string.Join(", ", result.FailingTypeNames ?? Array.Empty<string>())}");
         }
     }
 
     [Theory]
     [MemberData(nameof(GetModuleNames))]
-    public void ApiLayer_ShouldNotDependOn_InfrastructureLayer(string moduleName)
+    public void ApiNamespace_ShouldNotDependOn_InfrastructureNamespace(string moduleName)
     {
         Assembly apiAssembly = ModuleLayout.Load(moduleName, "Api");
 
@@ -117,7 +117,7 @@ public class CleanArchitectureTests
             .GetResult();
 
         result.IsSuccessful.Should().BeTrue(
-            $"Api layer in {moduleName} module should not depend on Infrastructure layer. " +
+            $"Wallow.{moduleName}.Api should not depend on Wallow.{moduleName}.Infrastructure. " +
             $"Failing types: {string.Join(", ", result.FailingTypeNames ?? Array.Empty<string>())}");
     }
 

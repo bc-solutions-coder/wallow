@@ -181,7 +181,9 @@ public class ServiceCollectionExtensionsTests
         document.Info.Should().NotBeNull();
         document.Info.Title.Should().Be("Wallow API");
         document.Info.Version.Should().Be("v1");
-        document.Info.Description.Should().Contain("modular monolith");
+        document.Info.Description.Should().Contain("modular monolith")
+            .And.Contain("Vertical Slice Architecture")
+            .And.Contain("A-Frame Architecture");
         document.Info.Contact.Should().NotBeNull();
         document.Info.Contact!.Name.Should().Be("Wallow");
     }
@@ -657,7 +659,7 @@ public class ServiceCollectionExtensionsTests
             string.Join(", ", transformers.Select(transformer => transformer.GetType().Name)));
     }
 
-    // Discover module controllers from their API assemblies in the test output.
+    // Discover controllers from the module runtimes mapped by the API host.
     private static List<(string ControllerName, MethodInfo Method)> DiscoverControllerActions()
     {
         List<(string ControllerName, MethodInfo Method)> actions = [];

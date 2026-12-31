@@ -16,6 +16,8 @@
       href: getting-started/configuration.md
 - name: Architecture
   items:
+    - name: Architecture Overview
+      href: architecture/overview.md
     - name: Module Creation
       href: architecture/module-creation.md
     - name: Authentication

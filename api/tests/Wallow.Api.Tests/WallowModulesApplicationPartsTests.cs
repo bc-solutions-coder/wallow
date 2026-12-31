@@ -47,7 +47,7 @@ public sealed class WallowModulesApplicationPartsTests
     [Fact]
     public void RemoveDisabledModuleApiParts_LeavesAnAssemblyItDoesNotOwnAlone()
     {
-        // The host assembly is outside the module API assemblies owned by this filter.
+        // The host assembly is outside the module runtimes owned by this filter.
         ApplicationPartManager manager = CreateManagerWithParts(_hostAssembly);
 
         WallowModules.RemoveDisabledModuleApiParts(manager, []);
@@ -66,7 +66,7 @@ public sealed class WallowModulesApplicationPartsTests
         WallowModules.RemoveDisabledModuleApiParts(manager, []);
 
         AssembliesOf(manager).Should().BeEmpty(
-            "with no module enabled, no module's .Api assembly may remain an application part");
+            "with no module enabled, no module runtime may remain an MVC application part");
     }
 
     private static ApplicationPartManager CreateManagerWithParts(params Assembly[] assemblies)

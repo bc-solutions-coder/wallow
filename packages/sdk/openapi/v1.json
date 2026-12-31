@@ -2,7 +2,7 @@
   "openapi": "3.2.0",
   "info": {
     "title": "Wallow API",
-    "description": "A modular monolith API built with Clean Architecture, DDD, and CQRS",
+    "description": "A multi-tenant modular monolith API using Vertical Slice Architecture, A-Frame Architecture and Wolverine messaging.",
     "contact": {
       "name": "Wallow"
     },
