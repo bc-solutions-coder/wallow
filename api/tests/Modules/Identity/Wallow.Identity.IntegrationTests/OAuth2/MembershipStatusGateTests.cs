@@ -1,5 +1,6 @@
 using System.Net;
 using System.Security.Claims;
+using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Wallow.Identity.Application.Interfaces;
@@ -145,14 +146,32 @@ public sealed class MembershipStatusGateTests(WallowApiFactory factory)
 
         harness.Client.DefaultRequestHeaders.Add("Authorization", $"Bearer {tokens.AccessToken}");
 
-        HttpResponseMessage before = await harness.Client.GetAsync(_userinfo, TestContext.Current.CancellationToken);
-        before.StatusCode.Should().Be(HttpStatusCode.OK, await before.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        await AssertUserinfoAsync(harness.Client, seed.UserId, HttpStatusCode.OK, TestContext.Current.CancellationToken);
 
         IMembershipReviewService review = ScopedServices.GetRequiredService<IMembershipReviewService>();
         await review.SuspendAsync(seed.OrganizationId, seed.UserId, seed.OwnerId, TestContext.Current.CancellationToken);
 
-        HttpResponseMessage after = await harness.Client.GetAsync(_userinfo, TestContext.Current.CancellationToken);
-        after.StatusCode.Should().Be(HttpStatusCode.Unauthorized, await after.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        await AssertUserinfoAsync(harness.Client, seed.UserId, HttpStatusCode.Unauthorized, TestContext.Current.CancellationToken);
+    }
+
+    private static async Task AssertUserinfoAsync(HttpClient client, Guid userId, HttpStatusCode expected, CancellationToken ct)
+    {
+        foreach (HttpMethod verb in new[] { HttpMethod.Get, HttpMethod.Post })
+        {
+            using HttpRequestMessage request = new(verb, _userinfo);
+            if (verb == HttpMethod.Post)
+            {
+                request.Content = new FormUrlEncodedContent([]);
+            }
+
+            using HttpResponseMessage response = await client.SendAsync(request, ct);
+            response.StatusCode.Should().Be(expected, $"{verb} must enforce the same membership as the token issuer");
+            if (expected == HttpStatusCode.OK)
+            {
+                JsonElement claims = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+                claims.GetProperty("sub").GetGuid().Should().Be(userId);
+            }
+        }
     }
 
     private async Task SuspendAsync(Seed seed)
