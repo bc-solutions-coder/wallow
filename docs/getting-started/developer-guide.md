@@ -261,7 +261,8 @@ to retrieve a specific record from Git history. Check GitHub Issues for current 
 
 ## Architecture Overview
 
-Wallow is a modular monolith. Each module owns its schema. Modules use shared contracts for
+Wallow is a [modular monolith](../architecture/overview.md). Each module owns its schema
+and organizes operations as vertical slices. Modules use public contracts for
 [Wolverine messages](../architecture/messaging.md) and service calls. For example, Branding
 calls the storage provider to obtain a logo URL.
 
@@ -270,7 +271,8 @@ Identity is required. Branding, Storage, Notifications and Inquiries are
 and stores them in `identity.api_keys` through `IdentityDbContext`.
 
 **Shared libraries:**
-- `Wallow.Shared.Contracts` -- Cross-module events, service interfaces and DTOs
+- `Wallow.Shared.Contracts` -- Shared events, service interfaces and DTOs.
+  Inquiries publishes its events from `Wallow.Inquiries.Contracts`.
 - `Wallow.Shared.Kernel` -- Base classes, multi-tenancy primitives, shared abstractions
 - `Wallow.Shared.Api` -- Shared API extensions, settings, and health checks
 - `Wallow.Shared.Infrastructure` -- Settings and AsyncAPI document generation
@@ -282,7 +284,8 @@ and stores them in `identity.api_keys` through `IdentityDbContext`.
 
 ## Shared Infrastructure
 
-Cross-cutting capabilities that were previously separate modules now live in `Wallow.Shared.Infrastructure` and are registered centrally. Modules access these through DI -- they don't reference other modules.
+The host registers shared services centrally. Modules access these services through
+dependency injection. References to other modules are limited to public contracts.
 
 ### Auditing (`Shared.Infrastructure.Core/Auditing/`)
 
@@ -370,6 +373,8 @@ maintains a controller assembly map.
 - For a new endpoint, follow the [Inquiries example](../development/api-development.md).
   Its controller sends commands and queries to Wolverine. Other controllers call a
   service directly, including Identity's key management endpoints.
+- For a business rule, follow the [A-Frame write example](../architecture/overview.md#how-does-a-write-work).
+  Keep the decision in domain code and coordinate I/O in the handler or service.
 - For a cross-module dependency, use a [shared service contract or integration event](../architecture/messaging.md).
   Keep each module's entities and database context private.
 - For tenant-scoped work, check [authorization and tenant resolution](../architecture/authorization.md#multi-tenancy-authorization)

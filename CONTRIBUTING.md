@@ -103,10 +103,14 @@ Follow [the site build instructions](docs/AGENTS.md) and run
 
 ## Architecture
 
-Follow the [module creation guide](docs/architecture/module-creation.md) for project
-references, registration and tests. Modules own their persistence and communicate through
-shared contracts. Check the [architecture tests](api/tests/Wallow.Architecture.Tests/)
-and [backend guidance](api/AGENTS.md) when changing boundaries.
+Start with the [architecture overview](docs/architecture/overview.md). Add each operation
+as a vertical slice in its owning module. For writes, follow A-Frame Architecture by
+keeping business decisions in domain code and coordinating persistence and messaging
+in a handler or service. Use a public contract to cross a module boundary.
+
+Follow the [module creation guide](docs/architecture/module-creation.md) for registration
+and tests. Check the [architecture tests](api/tests/Wallow.Architecture.Tests/) and
+[backend guidance](api/AGENTS.md) when changing boundaries.
 
 For app and package changes, use [app guidance](apps/AGENTS.md),
 [frontend setup](docs/development/frontend-setup.md) and the [package index](packages/README.md).
@@ -132,7 +136,7 @@ a bug fix.
   and `pnpm lint` are the entry points.
 - Follow existing patterns within each module
 - Keep domain logic free of infrastructure concerns
-- Write unit tests for domain and application layers
+- Test domain rules in isolation and mirror the feature path for operation tests
 
 ## Pull Request Process
 

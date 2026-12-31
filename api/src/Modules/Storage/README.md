@@ -14,6 +14,7 @@ The Storage module provides a unified file storage abstraction supporting multip
 
 ## Architecture
 
+Each upload operation has its own [vertical slice](../../../../docs/architecture/overview.md).
 Start with [UploadFile](Wallow.Storage/Features/UploadFile) for multipart uploads.
 Presigned uploads use [GetUploadPresignedUrl](Wallow.Storage/Features/GetUploadPresignedUrl)
 and [CompletePresignedUpload](Wallow.Storage/Features/CompletePresignedUpload). Keep both key
@@ -180,7 +181,8 @@ tenant-{tenantId}/{bucket}/{path}/{fileId}{extension}
 
 ## Events
 
-The Storage module does not publish integration events. It operates as a foundational service layer.
+Other modules use published contracts such as `IStorageProvider` for immediate results.
+Storage does not publish integration events.
 
 ## Dependencies
 

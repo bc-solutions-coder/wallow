@@ -22,6 +22,8 @@ with `dotnet format api/Wallow.slnx`.
   `scripts/wallow-navigate.py http ScopesList` for a read or
   `scripts/wallow-navigate.py http ApiKeysCreateApiKey` for a write.
 - Keep the partial action, operation-specific types and any handler and validator together.
+  Follow the [architecture overview](../docs/architecture/overview.md) for vertical slices
+  and A-Frame writes. Let the handler or service coordinate I/O and the domain decide.
   Use Inquiries' `GetInquiries` and `UpdateInquiryStatus` for Wolverine examples.
   Mirror the feature path in the test project. For existing multi-operation tests, check
   `tests/Wallow.Architecture.Tests/Modules/SharedFeatureTests.json`.

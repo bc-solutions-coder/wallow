@@ -840,7 +840,7 @@ services.AddOptions<YourModuleOptions>()
 | Use environment variables for secrets in production | Commit secrets to source control |
 | Use User Secrets for local development secrets | Store API keys in appsettings.json |
 | Validate configuration with `ValidateOnStart()` | Let the app crash with cryptic errors |
-| Keep Options classes in Infrastructure layer | Put configuration in Domain layer |
+| Bind options in the owning module's registration code | Read configuration from domain entities |
 
 ## File Locations
 

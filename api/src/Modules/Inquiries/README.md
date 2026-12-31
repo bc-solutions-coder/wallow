@@ -2,7 +2,7 @@
 
 Start in [Features](Wallow.Inquiries/Features). Search for an operation by folder name or run
 `scripts/wallow-navigate.py http inquiriesSubmitMutation` from the repository root.
-Each folder holds one partial MVC action, a local request and a Wolverine handler.
+Each folder is a vertical slice with one partial MVC action, a local request and a Wolverine handler.
 The controller root owns the route, authorization and shared response mapping.
 The C# namespaces stay stable across moves so existing clients and message routing keep working.
 
@@ -33,9 +33,13 @@ The validator handles request shape. A handler that needs another operation's bu
 
 Use [GetInquiries](Wallow.Inquiries/Features/GetInquiries/GetInquiriesHandler.cs) for a read.
 The scoped context supplies tenant filters. Apply predicates before projection and keep reads untracked.
-Use [UpdateInquiryStatus](Wallow.Inquiries/Features/UpdateInquiryStatus/UpdateInquiryStatusHandler.cs)
-for a write. Load tracked state, call the domain method and map its fact once. Use an HTTP response
-type when the internal DTO includes private data such as a submitter IP address.
+Use an HTTP response type when the internal DTO includes private data such as a submitter IP address.
+
+[UpdateInquiryStatus](Wallow.Inquiries/Features/UpdateInquiryStatus/UpdateInquiryStatusHandler.cs)
+illustrates [A-Frame Architecture](../../../../docs/architecture/overview.md#how-does-a-write-work).
+The handler loads tracked state, calls `Inquiry.TransitionTo` and maps its fact once.
+The domain method can be [tested in isolation](../../../tests/Modules/Inquiries/Wallow.Inquiries.Tests/Domain/Entities/InquiryStatusTransitionTests.cs).
+The handler delegates persistence and publication to the writer.
 
 ## Follow an event
 

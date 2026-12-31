@@ -184,7 +184,7 @@ Use the step ID as the unit of work. Give the agent the relevant files and tests
 **PR 02** · After 2.1 · Checks include Boundaries
 
 - [x] **2.2.1** Add ModuleReferenceTests. Reject foreign runtime references in evaluated project references and compiled dependencies. Allow audited platform, composition and test references. Check contract identity by assembly, including records retaining their old namespace.
-- [x] **2.2.2** Extend CleanArchitectureTests, ModuleIsolationTests and SharedContractsTests. Use NetArchTest and Mono.Cecil to prohibit EF, MVC, Wolverine and integration contracts from the domain. Reject controller persistence access and dependencies on another feature’s handler.
+- [x] **2.2.2** Extend the module boundary, module isolation and shared contract tests. Use NetArchTest and Mono.Cecil to prohibit EF, MVC, Wolverine and integration contracts from the domain. Reject controller persistence access and dependencies on another feature’s handler.
 - [x] **2.2.3** Add Inquiries/DomainDependencyTests and TenantModelTests. Anchor checks on Inquiry and InquiryComment. Load the real EF model and verify filters, tenant properties and mapped indexes. Retain coverage for all other live modules. Prove that Inquiries cannot import an API key service or repository.
 - [ ] **2.2.4** Prove the checks with isolated invalid fixtures. Inject one illegal domain dependency and one cross-module implementation reference. Assert each diagnostic names the offending type, forbidden dependency and intended alternative.
 

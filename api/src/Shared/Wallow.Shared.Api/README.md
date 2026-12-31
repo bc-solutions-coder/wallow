@@ -1,13 +1,11 @@
 # Wallow.Shared.Api
 
-Utilities shared by module Api projects and the host.
+The API host and module controllers share these HTTP utilities. Keep operation-specific
+requests and responses in the owning [vertical slice](../../../../docs/architecture/overview.md).
 
-Three files in total:
-
-- `ApiHealthCheck` — the shared health-check implementation
-- `Extensions/ResultExtensions.cs` — `ToActionResult()` over `Result` / `Result<T>`, mapping
-  failures to RFC 7807 problem details
-- `Settings/SettingUpdateRequest.cs` — the `(Key, Value)` request record that each module's own
-  settings controller binds
+- [ApiHealthCheck](ApiHealthCheck.cs) implements the shared health check.
+- [ResultExtensions](Extensions/ResultExtensions.cs) maps `Result` and `Result<T>` to HTTP responses.
+- [Problems](Problems/) defines the Problem Details contract and response writer.
+- [Settings](Settings/) contains the shared `SettingUpdateRequest` record and key validation.
 
 See [`../README.md`](../README.md) for the full shared-library index.

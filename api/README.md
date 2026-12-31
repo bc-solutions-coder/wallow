@@ -1,6 +1,7 @@
 # Wallow backend
 
-The .NET 11 solution (`Wallow.slnx`) runs five modules in one API process. Each owns its
+Wallow is a .NET 11 [modular monolith](../docs/architecture/overview.md).
+The API can host all five business modules in one process. Each owns its
 domain rules, PostgreSQL schema and HTTP actions. Modules communicate through public
 contracts for Wolverine events and service interfaces. For example, Branding calls
 the storage provider for logo URLs. EF global query filters use `TenantId` to isolate
@@ -48,9 +49,10 @@ references and namespace boundaries. The React apps in `../apps/` provide the UI
 
 | Area | How it works |
 |------|--------------|
-| Clean Architecture | Strict per-module dependency rules, verified by architecture tests |
+| Vertical Slice Architecture | One folder per operation, with the action, local types and any validator and handler together |
+| A-Frame Architecture | Handlers or services coordinate I/O around decisions made by domain code. See [inquiry status changes](src/Modules/Inquiries/README.md#change-a-rule-or-a-query). |
 | Domain-Driven Design | Entities, value objects, domain events, bounded contexts |
-| CQRS | Command/query separation with Wolverine as the mediator |
+| CQRS | Wolverine dispatches commands and queries. A slice can also call a module service directly. |
 | Multi-tenancy | Row-level isolation via `TenantId` global query filters, tenant resolved from JWT claims, global-admin or operator override via `X-Tenant-Id` |
 | Events | Wolverine in-process delivery with PostgreSQL message storage |
 | Identity & RBAC | OpenIddict + ASP.NET Core Identity with roles granted per organization |

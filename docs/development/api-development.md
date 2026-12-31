@@ -2,6 +2,7 @@
 
 ## Overview
 
+Start in the [vertical slice](../architecture/overview.md) for the operation you want to change.
 Use the [Inquiries controller](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Inquiries/Wallow.Inquiries/InquiriesController.cs)
 to trace a command or query. The controller binds input, checks access, supplies
 the current user's identity and invokes Wolverine. A handler uses the module's scoped
@@ -283,7 +284,7 @@ public record CurrentUserResponse
 
 ### DTOs vs Response Contracts
 
-| Type         | Layer       | Purpose                                  |
+| Type         | Namespace   | Purpose                                  |
 | ------------ | ----------- | ---------------------------------------- |
 | **DTO**      | Application | Internal data transfer, used by handlers |
 | **Response** | Api         | API contract, may differ from DTO        |
@@ -561,7 +562,7 @@ Result.Failure<InquiryDto>(entry, "Inquiry 'abc' is already closed");
   `services.AddErrorCatalog(typeof(InquiriesErrors));`. The call validates the catalog eagerly
   and contributes it to the `ErrorCatalog` singleton the API aggregates.
   `ModuleErrorCatalogTests` checks each registry module in isolation against the catalogs
-  declared in its Domain assembly, so a disabled feature flag cannot mask a missing call.
+  declared in its runtime, so a disabled feature flag cannot mask a missing call.
 
 ```csharp
 // api/src/Modules/Inquiries/Wallow.Inquiries/Domain/Errors/InquiriesErrors.cs

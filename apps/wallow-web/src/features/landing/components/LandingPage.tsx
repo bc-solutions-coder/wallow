@@ -26,7 +26,7 @@ const techBadges: readonly string[] = [
   "PostgreSQL",
   "Wolverine",
   "OpenIddict",
-  "Clean Architecture",
+  "Vertical Slice Architecture",
 ];
 
 const features: readonly Feature[] = [
@@ -38,22 +38,22 @@ const features: readonly Feature[] = [
   {
     emoji: "🧩",
     title: "Modular Monolith",
-    body: "Independent modules with clear boundaries that can evolve into microservices when you need them.",
+    body: "Run one API. Each module owns its data and shares events or service contracts with other modules.",
   },
   {
     emoji: "🏗️",
-    title: "Clean Architecture & DDD",
-    body: "Domain-driven design with layered architecture keeping your business logic pure and testable.",
+    title: "A-Frame Architecture",
+    body: "Handlers load data and save changes. You can test business rules without a database or web server.",
   },
   {
     emoji: "⚡",
     title: "CQRS with Wolverine",
-    body: "Command and query separation powered by Wolverine for clean, performant request handling.",
+    body: "Give reads and writes separate handlers so each query can fetch just the data it needs.",
   },
   {
     emoji: "📨",
     title: "Event-Driven Messaging",
-    body: "Modules communicate through Wolverine events, keeping boundaries clean and enabling async workflows.",
+    body: "An inquiry can trigger email and in-app notifications without calling either delivery service.",
   },
   {
     emoji: "🔐",
@@ -94,8 +94,8 @@ function Hero() {
         {forkBranding.tagline}
       </Text>
       <Text as="p" color="muted" className="text-lg max-w-2xl mx-auto mb-10">
-        A modular .NET foundation for building production-ready applications. Multi-tenant,
-        event-driven, and built on Clean Architecture from day one.
+        Start with a multi-tenant .NET API and React apps. Add features as vertical slices, with
+        each operation’s endpoint, validation and handler together.
       </Text>
       <div className="flex items-center justify-center gap-4">
         <a

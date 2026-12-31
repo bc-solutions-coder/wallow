@@ -16,7 +16,8 @@ scripts/wallow-navigate.py message GetUserNotificationsQuery
 ```
 
 The first lookup connects the SDK operation to the controller. The second locates
-the query handler and its tests.
+the query handler and its tests. Together the action, query and handler form
+the [vertical slice](../architecture/overview.md) for listing notifications.
 
 1. **Web and Auth.** Auth handles sign-in. Web's [backend for frontend](../integrations/bff-pattern.md)
    keeps the tokens on the server and forwards API requests. See
