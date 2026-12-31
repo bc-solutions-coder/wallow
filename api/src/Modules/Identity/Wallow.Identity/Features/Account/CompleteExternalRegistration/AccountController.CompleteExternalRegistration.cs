@@ -99,7 +99,7 @@ public sealed partial class AccountController
             }
 
             Response.Cookies.Delete("ExternalLoginState");
-            return await FinishExternalSignInAsync(existingUser, email, loginProvider, validatedReturnUrl,
+            return await FinishExternalSignInAsync(existingUser, loginProvider, validatedReturnUrl,
                 clientId, alreadySignedIn: false);
         }
 

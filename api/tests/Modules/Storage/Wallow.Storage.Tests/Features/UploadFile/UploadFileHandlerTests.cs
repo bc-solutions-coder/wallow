@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Wallow.Shared.Contracts.Storage;
 using Wallow.Shared.Contracts.Storage.Commands;
 using Wallow.Shared.Kernel.Errors;
@@ -7,6 +8,8 @@ using Wallow.Storage.Application.Commands.UploadFile;
 using Wallow.Storage.Application.Interfaces;
 using Wallow.Storage.Application.Settings;
 using Wallow.Storage.Domain.Entities;
+using Wallow.Storage.Domain.Errors;
+using Wallow.Tests.Common;
 
 #pragma warning disable CA1861 // Inline arrays in test data initializers
 
@@ -19,6 +22,7 @@ public class UploadFileHandlerTests
     private readonly IStorageProvider _storageProvider;
     private readonly IFileScanner _fileScanner;
     private readonly IStorageLimitsProvider _limitsProvider;
+    private readonly RecordingLogger<UploadFileHandler> _logger = new();
     private readonly UploadFileHandler _handler;
 
     public UploadFileHandlerTests()
@@ -35,7 +39,7 @@ public class UploadFileHandlerTests
         _limitsProvider.GetLimitsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(StorageLimits.Create(50, "*", 1024));
         _handler = new UploadFileHandler(
-            _bucketRepository, _fileRepository, _storageProvider, _fileScanner, _limitsProvider);
+            _bucketRepository, _fileRepository, _storageProvider, _fileScanner, _limitsProvider, _logger);
     }
 
     [Fact]
@@ -279,6 +283,45 @@ public class UploadFileHandlerTests
         result.Error.Message.Should().Contain("quota");
         await _storageProvider.DidNotReceive().UploadAsync(
             Arg.Any<Stream>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_WhenRejectedUploadCleanupFails_ReturnsQuotaErrorAndLogsOnlyFailureType()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        UploadFileCommand command = CreateCommand(path: "private-path");
+        await using Stream content = command.Content;
+        _bucketRepository.GetByNameAsync(command.BucketName, ct)
+            .Returns(StorageBucket.Create(TenantId.Create(command.TenantId), command.BucketName));
+        _fileRepository.TryAddWithinQuotaAsync(Arg.Any<StoredFile>(), Arg.Any<long>(), ct).Returns(false);
+        _storageProvider.DeleteAsync(Arg.Any<string>(), ct)
+            .Returns(Task.FromException(new IOException("private-path?signature=secret")));
+
+        Result<UploadResult> result = await _handler.Handle(command, ct);
+
+        result.Error.Code.Should().Be(StorageErrors.QuotaExceeded.Code);
+        await _storageProvider.Received(1).DeleteAsync(Arg.Any<string>(), ct);
+        LogEntry log = _logger.Entries.Should().ContainSingle().Which;
+        log.Level.Should().Be(LogLevel.Warning);
+        log.Message.Should().Contain(nameof(IOException)).And.NotContain("private-path").And.NotContain("secret");
+        log.Exception.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Handle_WhenRejectedUploadCleanupIsCancelled_PropagatesCancellation()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        UploadFileCommand command = CreateCommand();
+        await using Stream content = command.Content;
+        _bucketRepository.GetByNameAsync(command.BucketName, ct)
+            .Returns(StorageBucket.Create(TenantId.Create(command.TenantId), command.BucketName));
+        _fileRepository.TryAddWithinQuotaAsync(Arg.Any<StoredFile>(), Arg.Any<long>(), ct).Returns(false);
+        _storageProvider.DeleteAsync(Arg.Any<string>(), ct)
+            .Returns(Task.FromException(new OperationCanceledException(ct)));
+
+        Func<Task> upload = () => _handler.Handle(command, ct);
+
+        await upload.Should().ThrowAsync<OperationCanceledException>();
     }
 
     [Theory]

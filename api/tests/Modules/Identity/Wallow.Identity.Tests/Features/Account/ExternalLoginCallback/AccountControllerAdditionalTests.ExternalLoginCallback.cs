@@ -28,6 +28,8 @@ public partial class AccountControllerAdditionalTests
         _signInManager.GetExternalLoginInfoAsync(Arg.Any<string>()).Returns(loginInfo);
         _signInManager.ExternalLoginSignInAsync("Google", "key-123", false, true)
             .Returns(Microsoft.AspNetCore.Identity.SignInResult.Success);
+        _userManager.GetUserAsync(_controller.User)
+            .Returns(WallowUser.Create("Test", "User", "test@test.com", TimeProvider.System));
         _redirectUriValidator.IsAllowedAsync("http://app.test.com", Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(true);
 

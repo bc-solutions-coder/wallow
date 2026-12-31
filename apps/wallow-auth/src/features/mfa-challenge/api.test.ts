@@ -14,15 +14,11 @@ import * as query from "@bc-solutions-coder/sdk/query";
 
 import * as api from "./api";
 
-const SURFACE: readonly string[] = [
-  "accountValidateRedirectUriOptions",
-  "accountVerifyMfaChallengeMutation",
-];
+const SURFACE: readonly string[] = ["accountVerifyMfaChallengeMutation"];
 
 describe("api.ts re-exports the SDK mfa-challenge query surface", () => {
   it("re-exports each symbol by identity from @bc-solutions-coder/sdk/query", () => {
     expect(api.accountVerifyMfaChallengeMutation).toBe(query.accountVerifyMfaChallengeMutation);
-    expect(api.accountValidateRedirectUriOptions).toBe(query.accountValidateRedirectUriOptions);
   });
 
   it("exposes nothing beyond the artifacts the mfa-challenge feature uses", () => {

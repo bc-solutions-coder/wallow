@@ -4,13 +4,18 @@ namespace Wallow.Identity.Tests.Features.Account.ExternalLoginCallback;
 
 public sealed class ExternalSignInPolicyTests
 {
-    [Theory]
-    [InlineData(true, false, false, true, true)]
-    [InlineData(true, true, false, false, false)]
-    [InlineData(false, false, false, false, false)]
-    [InlineData(false, false, true, true, false)]
-    [InlineData(false, false, true, false, true)]
-    public void ExistingAccountsKeepTheirEnrollmentOrExemption(
-        bool enrolled, bool exempt, bool required, bool grace, bool expected) =>
-        ExternalSignInPolicy.RequiresChallenge(enrolled, exempt, required, grace).Should().Be(expected);
+    [Fact]
+    public void EnrolledAccountsRequireAChallengeUnlessExempt()
+    {
+        ExternalSignInPolicy.Decide(true, false, false, true).Should().Be(ExternalSignInStep.Challenge);
+        ExternalSignInPolicy.Decide(true, true, false, false).Should().Be(ExternalSignInStep.SignIn);
+    }
+
+    [Fact]
+    public void UnenrolledAccountsNeedEnrollmentOnlyWhenRequiredAndOutsideGrace()
+    {
+        ExternalSignInPolicy.Decide(false, false, false, false).Should().Be(ExternalSignInStep.SignIn);
+        ExternalSignInPolicy.Decide(false, false, true, true).Should().Be(ExternalSignInStep.SignIn);
+        ExternalSignInPolicy.Decide(false, false, true, false).Should().Be(ExternalSignInStep.Enroll);
+    }
 }

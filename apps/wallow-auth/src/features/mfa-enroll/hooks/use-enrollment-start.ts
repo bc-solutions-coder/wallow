@@ -50,9 +50,8 @@ export interface EnrollmentStart {
  * The secret lives in MUTATION state and never in a query: it is minted once, is
  * not refetchable, and a refetch would mint a second one.
  *
- * `blocked` suspends the sequence — the screen passes its refused-returnUrl
- * verdict. A refused destination never enrolls: do not make a user set up a
- * second factor for somewhere already decided against.
+ * Keep both the one-time token and the enrollment secret untouched until
+ * the redirect guard has accepted the destination.
  */
 export function useEnrollmentStart(
   enrollToken: string | undefined,

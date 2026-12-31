@@ -11,7 +11,7 @@ import {
   MutedText,
   Text,
 } from "@bc-solutions-coder/ui";
-import { Link, useRouteContext } from "@tanstack/react-router";
+import { Link, useRouteContext, useRouter } from "@tanstack/react-router";
 
 import { useEffect } from "react";
 
@@ -104,6 +104,7 @@ function useInquiryEvents(scope: InquiryScope) {
 export function InquiryList({ scope }: { scope: InquiryScope }) {
   const { sdk } = useRouteContext({ from: "__root__" });
   const cache = useQueryClient();
+  const router = useRouter();
   const options = inquiryPages(sdk.client, scope);
   const query = useInfiniteQuery(options);
   useInquiryEvents(scope);
@@ -120,7 +121,12 @@ export function InquiryList({ scope }: { scope: InquiryScope }) {
   const denied = status === UNAUTHORIZED || status === FORBIDDEN;
   const restart = status === BAD_REQUEST && query.isFetchNextPageError;
   const retry = () => {
-    if (restart || denied) {
+    if (denied) {
+      // The session may have changed in another tab. Let the loader resolve
+      // the current reader before requesting any more rows.
+      cache.removeQueries({ queryKey: options.queryKey, exact: true });
+      void router.invalidate();
+    } else if (restart) {
       void cache.resetQueries({ queryKey: options.queryKey, exact: true });
     } else if (query.isFetchNextPageError) {
       void query.fetchNextPage();

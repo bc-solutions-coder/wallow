@@ -145,7 +145,8 @@ public partial class AccountControllerClientScopedRedirectTests
         _signInManager.GetExternalLoginInfoAsync(Arg.Any<string>()).Returns(info);
         _signInManager.ExternalLoginSignInAsync(provider, "provider-key-123", false, true)
             .Returns(Microsoft.AspNetCore.Identity.SignInResult.Success);
-        _userManager.FindByEmailAsync(TestEmail).Returns((WallowUser?)null);
+        _userManager.GetUserAsync(_controller.User)
+            .Returns(WallowUser.Create("Test", "User", TestEmail, TimeProvider.System));
     }
 
     /// <summary>

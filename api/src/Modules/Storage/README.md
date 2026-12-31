@@ -139,8 +139,10 @@ cannot be downloaded. Pending and rejected rows both count toward the tenant quo
 The direct upload and presigned paths share `StoredFileRepository.TryAddWithinQuotaAsync`.
 A direct upload checks capacity before scanning, then stages a unique object. Both paths
 serialize final admission by tenant in PostgreSQL. If the staged upload loses that check,
-only its own uncommitted key is removed. An uncertain commit leaves the object in place
-for the existing reference sweep. Provider operations stay outside database retries.
+Storage attempts to remove only that upload's uncommitted key. A failed cleanup logs
+the failure type and still returns `Storage.QuotaExceeded`. The orphan sweep handles
+unreferenced objects left by cleanup failures or uncertain commits. Provider operations
+stay outside database retries.
 
 Despite its name, `GetUploadPresignedUrlQuery` saves a pending reservation before signing.
 A failed signature or expired URL leaves the reservation intact. Explicit deletion releases

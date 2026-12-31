@@ -10,14 +10,16 @@ namespace Wallow.Identity.Tests.Api.Controllers;
 public partial class AccountControllerExternalLoginTests
 {
     [Theory]
-    [InlineData(false, true, false, true)]
-    [InlineData(true, true, false, true)]
-    [InlineData(false, false, false, true)]
-    [InlineData(true, false, false, true)]
-    [InlineData(false, true, true, false)]
-    [InlineData(true, false, true, false)]
+    [InlineData(false, true, false, "challenge")]
+    [InlineData(true, true, false, "challenge")]
+    [InlineData(false, false, false, "enroll")]
+    [InlineData(true, false, false, "enroll")]
+    [InlineData(false, true, true, null)]
+    [InlineData(true, true, true, null)]
+    [InlineData(false, false, true, null)]
+    [InlineData(true, false, true, null)]
     public async Task LinkingAnExistingAccountPreservesItsMfaRequirements(
-        bool acceptedTerms, bool enrolled, bool exemptOrInGrace, bool challenge)
+        bool acceptedTerms, bool enrolled, bool exemptOrInGrace, string? expectedRoute)
     {
         const string destination = "https://client.test/callback";
         WallowUser user = CreateTestUser(mfaEnabled: enrolled);
@@ -50,13 +52,16 @@ public partial class AccountControllerExternalLoginTests
         }
 
         await _userManager.Received(1).AddLoginAsync(user, Arg.Any<UserLoginInfo>());
-        await _signInManager.Received(challenge ? 0 : 1).SignInAsync(user, false, null);
-        await _mfaPartialAuthService.Received(challenge ? 1 : 0).IssuePartialCookieAsync(
+        bool partial = expectedRoute is not null;
+        await _signInManager.Received(partial ? 0 : 1).SignInAsync(user, false, null);
+        await _authenticationService.Received(partial ? 1 : 0)
+            .SignOutAsync(_controller.HttpContext, IdentityConstants.ApplicationScheme, null);
+        await _mfaPartialAuthService.Received(partial ? 1 : 0).IssuePartialCookieAsync(
             Arg.Is<MfaPartialAuthPayload>(payload => payload.UserId == user.Id.ToString() &&
                 payload.AuthMethod == "external:Google" && !payload.RememberMe), Arg.Any<CancellationToken>());
         string? target = result.Should().BeOfType<RedirectResult>().Subject.Url;
-        target.Should().Be(challenge
-            ? $"http://localhost:5002/mfa/challenge?returnUrl={Uri.EscapeDataString(destination)}&client_id=my-client"
+        target.Should().Be(partial
+            ? $"http://localhost:5002/mfa/{expectedRoute}?returnUrl={Uri.EscapeDataString(destination)}&client_id=my-client"
             : destination);
     }
 }

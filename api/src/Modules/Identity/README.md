@@ -23,6 +23,13 @@ The module provides:
 - **ASP.NET Core Identity**: `WallowUser` and `WallowRole` stored in the `identity` PostgreSQL schema
 - **SignalR Support**: Query string token authentication for WebSocket connections
 
+For a linked external login, the authenticated local account determines MFA even when
+the provider changes or omits its email claim. Wallow sends enrolled users who need a
+code to `/mfa/challenge`. When the organization requires enrollment and the grace period
+has expired, Wallow sends users without a device to `/mfa/enroll`. Both routes use a
+partial session until verification succeeds. Auth validates absolute return URLs against
+the redirect allowlist for the requesting client before continuing.
+
 ### Authorization
 - **Permission-Based RBAC**: Granular permissions across Users, Roles, Organizations, API Keys, and Admin
 - **Role Expansion**: Roles expanded to permissions at request time via `PermissionExpansionMiddleware`

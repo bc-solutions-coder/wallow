@@ -3,6 +3,7 @@ import { renderWithWallow } from "@bc-solutions-coder/testing/render-with-wallow
 import { page, userEvent } from "vitest/browser";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { inquiryPages } from "../api";
 import { InquiryList } from "./InquiryList";
 
 /**
@@ -126,12 +127,19 @@ describe("InquiryList", () => {
       items: [{ id: "one", name: "Private row", company: null, status: "New" }],
       nextCursor: "next",
     });
-    renderWithWallow(<InquiryList scope={{ tenantId: "tenant", userId: "reader" }} />, { harness });
+    const scope = { tenantId: "tenant", userId: "reader" };
+    const { router, queryClient } = renderWithWallow(<InquiryList scope={scope} />, { harness });
+    const { queryKey } = inquiryPages(harness.client, scope);
+    const reloadScope = vi.spyOn(router, "invalidate");
     await expect.element(page.getByText("Private row")).toBeInTheDocument();
     harness.rejectJson({ title: "Not authorized" }, status);
     await userEvent.click(page.getByTestId("inquiries-more"));
     await expect.element(page.getByTestId("inquiries-error")).toBeInTheDocument();
     expect(page.getByTestId("inquiry-item").elements()).toHaveLength(0);
+
+    await userEvent.click(page.getByTestId("inquiries-error-retry"));
+    expect(reloadScope).toHaveBeenCalledTimes(1);
+    expect(queryClient.getQueryData(queryKey)).toBeUndefined();
   });
 
   it("starts over after a rejected cursor instead of resubmitting it", async () => {

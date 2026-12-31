@@ -57,7 +57,7 @@ public sealed class StorageReservationTests(PostgresContainerFixture fixture)
             return FileScanResult.Clean();
         });
         UploadFileHandler direct = new(new StorageBucketRepository(DbContext),
-            new StoredFileRepository(DbContext), storage, scanner, _limits);
+            new StoredFileRepository(DbContext), storage, scanner, _limits, NullLogger<UploadFileHandler>.Instance);
         await using MemoryStream stream = new(new byte[Bytes]);
         UploadFileCommand upload = new(TestTenantId.Value, _user, "docs", "direct.txt", "text/plain", stream, Bytes);
         Task<Result<UploadResult>> pending = direct.Handle(upload, ct);

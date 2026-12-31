@@ -12,7 +12,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useRedirectVerdict } from "./use-redirect-verdict";
 
 /**
- * The challenge screen's guard, as a unit.
+ * The guard shared by MFA challenge and enrollment.
  *
  * `MfaChallengeForm.test.tsx` already drives every one of these paths through the
  * rendered screen; what this pins that the screen cannot is the guard's OWN
