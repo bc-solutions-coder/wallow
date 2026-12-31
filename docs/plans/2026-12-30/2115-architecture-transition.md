@@ -1,37 +1,21 @@
-**status: active**
+**status: completed**
 
 # Wallow architecture transition
 
-**Finish the module migration first. Introduce Finbuckle afterward.** Wallow already resolves tenants across HTTP, EF, messages and background work. During the move, the existing implementation gives us a known reference. Test those boundaries now and reuse the tests when changing the tenant provider.
+**Completed all six phases, 27 steps and 58 tasks.** The [runtime at `0c64879a`](https://github.com/bc-solutions-coder/wallow/commit/0c64879ab09dd9c9d93ee3778bbbffce6a95e0b0) passed acceptance with test corrections through `77d1672e`. Each business module has one runtime. Identity owns API keys and OpenIddict still handles the protocol. The current tenant pipeline remains in place. Finbuckle is a separate evaluation.
 
-The [reviewed PR](https://github.com/bc-solutions-coder/wallow/pull/443) at `ddb4f94b` puts Inquiries, Branding, Storage and Notifications into feature folders. Its [CI run](https://github.com/bc-solutions-coder/wallow/actions/runs/52837016011) passed. A separate local check reproduced two delivery errors. Start by pinning the revision that will actually ship. Keep new inquiry delivery out of production until the recipient and preference tests pass.
-
-This is the active sequence for the remaining work. The [pilot](1817-modular-vertical-slices.md) and [repository review](2054-repository-migration-path.md) retain the earlier evidence, examples and wider backlog. Their unchecked lists are not additional completion criteria. Reuse existing proof where the accepted revision still matches.
-
-## Completion goal
-
-```text
-Complete the Wallow feature migration in docs/plans/2026-12-30/2115-architecture-transition.md.
-Start with the first unchecked step whose prerequisites have passed. Work in small, reversible changes.
-Preserve the current tenant pipeline, API keys inside Identity, OIDC, public HTTP and event contracts,
-schema and migration history. Leave Finbuckle for a separate goal. Fix demonstrated defects separately
-from file moves. Run the tests for each step, record evidence against its revision and update the checklist.
-If a gate fails, repair the cause before proceeding with dependent work. Never weaken isolation or silently
-change permissions to make a test pass. Finish when all six phase exits are evidenced on the final candidate,
-including a clean build, tenant tests, old-client journeys and a verified rollback. Report outstanding
-decisions or blocked checks explicitly. Follow the GitHub delivery scope in the invoking prompt. Never merge, deploy or publish a release.
-```
+See the [final checks and rollback](#acceptance-at-0c64879a), [tenant handoff](#tenant-handoff) and [review order](#review-order). The [starting PR](https://github.com/bc-solutions-coder/wallow/pull/443) at `ddb4f94b` supplied the comparison data. The [pilot](1817-modular-vertical-slices.md) and [repository review](2054-repository-migration-path.md) retain their original scope. Their historical checklists are independent of this one.
 
 ## What counts as done
 
-- Five business modules have a predictable operation and test location. The proposed end state is one runtime each, with the existing Inquiries contracts project. Identity owns key management and authentication. The Identity packaging switch comes after its operations work in the current four projects.
+- Five business modules have a predictable operation and test location. Each has one runtime. Inquiries also has a contracts project. Identity owns key management and authentication. Identity operations moved before the four original projects were consolidated.
 - Every ordinary HTTP operation has one owner and a discoverable behavioral test. Every dispatched request has one handler. A direct service call needs no forwarding handler. Protocol and development endpoints have explicit tests.
 - Both delivery regressions are closed. Concurrent writes, logo failure, replay, isolation and permission behavior have evidence. No unapproved changes to externally observable contracts, data, job identities or clients remain.
 - A clean checkout can build, upgrade, exercise the supported journeys and return to a compatible revision. Document the next Finbuckle experiment separately. Completing that experiment is outside this goal.
 
 **Scope limit.** No new broker, service, tenant package, custom tenant abstraction or data-model redesign. Keep apps, packages, shared infrastructure and deployment scripts in place. Modify them only for a demonstrated dependency, broken check or compatibility issue. Defer broad package reviews, stylistic renaming and performance studies. Check for unexpected query or latency regressions on changed paths.
 
-## How to execute
+## How to repeat the migration checks
 
 Use one business change per PR. Larger steps list groups, not one large commit. First capture a passing characterization test for a move or a failing regression for a bug. Change the smallest owner, update its test and callers together, and compare the contract before marking the task done. A bug fix must be independently releasable from a structural move.
 
@@ -39,7 +23,7 @@ The Markdown checklist is the durable record. At each exit, record the candidate
 
 ## Phase map
 
-6 phases · 27 steps · 58 tasks. The step IDs match the operation tracker. The first runnable step is R1.
+6 phases · 27 steps · 58 tasks. All exits passed. The dated checkpoints below preserve the order of the changes and the evidence available at each step.
 
 | Phase | Steps | Tasks | Finish when |
 | --- | --- | ---: | --- |
@@ -277,15 +261,15 @@ Check one final candidate across API, tests and actual consumers. End with a sta
 
 Maintainers · After M3 · final SHA
 
-- [ ] **V1.1** Run the release checks below. Verify nonzero discovery in expected suites. Repeat hidden-route, external-client and event comparisons with supported flags. Cover real PostgreSQL and Redis, multi-session delivery, login, key authentication, dashboard access, file transfer and comment submission.
-- [ ] **V1.2** Test old and new readers in supported order. Compare request errors, query counts, pending work, retries, duplicate persistent effects and authorization outcomes. Re-run affected checks after fixes. Record the rollback revision and recovery evidence.
+- [x] **V1.1** Run the release checks below. Verify nonzero discovery in expected suites. Repeat hidden-route, external-client and event comparisons with supported flags. Cover real PostgreSQL and Redis, multi-session delivery, login, key authentication, dashboard access, file transfer and comment submission.
+- [x] **V1.2** Test old and new readers in supported order. Compare request errors, query counts, pending work, retries, duplicate persistent effects and authorization outcomes. Re-run affected checks after fixes. Record the rollback revision and recovery evidence.
 
 ### V2 · Make the pattern repeatable and close the goal
 
 Maintainers · After V1 · finish
 
 - [x] **V2.1** Update scoped instructions, module READMEs, creation and messaging guides, navigation fixtures and CI paths only where behavior changed. From a clean checkout, use a route and matching test to trace one read and one write without reading the full plan.
-- [ ] **V2.2** Record all six exits and unresolved non-blocking follow-ups. Mark this plan completed only when its evidence is present. Hand off the tenant matrix, SHA, representative requests and failing-test locations to the separate Finbuckle goal. Do not install the library in this migration.
+- [x] **V2.2** Record all six exits and unresolved non-blocking follow-ups. Mark this plan completed only when its evidence is present. Hand off the tenant matrix, SHA, representative requests and failing-test locations to the separate Finbuckle goal. Do not install the library in this migration.
 
 **Exit** — The full required test matrix passes on a recorded revision. No unresolved isolation, data-loss or compatibility failure remains. The final check and rollback record are reproducible.
 
@@ -377,12 +361,92 @@ Maintainers · After V1 · finish
 - **V2.1** · From a clean checkout without generated build outputs, all 12 navigation tests passed. `python3 scripts/wallow-navigate.py http ScopesList` traced the Web registration form to GET /v1/identity/scopes, `Features/Scopes/GetApiScopes` and the query and controller tests. `python3 scripts/wallow-navigate.py http ApiKeysCreateApiKey` traced POST /v1/identity/auth/keys to `Features/ApiKeys/CreateApiKey` and its scope and controller tests. The 44-guide validator passed. The module guide, scoped instructions, command examples, messaging and navigation guides use the consolidated layout.
 - **Review at 9e2a5acc** · Moved ten operation-only HTTP records next to their actions, preserving their public declarations. Retained explicit API versioning references and the standard test friend. Added assertions for scope ordering, platform metadata and exact categories. A new logout check failed for the trailing slash and passed for the canonical path. Both forms now use the session-specific frame policy. Recheck these fixes with the final release candidate. The four-project rollback and the tenant matrix remain unchanged.
 
+### Acceptance at 0c64879a
+
+**V1.1** · Tested `0c64879ab09dd9c9d93ee3778bbbffce6a95e0b0` with Identity core and all four optional modules enabled. The API integration suite also exercises disabled Inquiries and disabled Notifications. The clean Release build produced zero warnings and errors. The [CI run](https://github.com/bc-solutions-coder/wallow/actions/runs/52858430676) exercised these selections independently.
+
+| Check | Result |
+| --- | --- |
+| Fast .NET tests | 4,962 passed in 13 assemblies, including 324 architecture and 1,866 Identity cases. |
+| Integration | 457 passed in six assemblies, including 123 API and 289 Identity cases. |
+| Cross-tenant filter | 206 passed in five assemblies. This overlaps the preceding suites. |
+| Clients | 40 Auth, 11 Web and 13 cross-app cases passed. One opt-in registered trace was skipped. JavaScript checks, the packed external consumer and the fork smoke test passed. |
+| Discovery | 156 SDK operations, 12 navigation tests and 44 guides. Read and write lookups reached their named tests from a clean checkout. |
+
+The first local full run of this application revision passed 5,416 of 5,419 tests. Three tests failed despite passing the separate CI selections. None of the following test corrections changed the application.
+
+- **SMS** · `NotificationDeliveryTests` hit its five-second timeout. The isolated tracking session saw the registration event arrive but timed out waiting for the handlers. The CI integration run had passed the same case. Commit `4058a59c` applies the neighboring integration tests’ 60-second tracking limit. It keeps the null provider, exactly one stored SMS, tenant, destination and sent status assertions. The isolated rerun passed.
+- **Inquiry telemetry** · `Submit_EmitsOneSafeTerminalOutcome` missed the first measurement in three fresh processes. Initialize the activity source before registering the listener. Both outcomes passed in all three fresh processes after `6da1d1f1`.
+- **Membership audit** · The leave audit handler completed in 61 ms. The tracker spent its 60-second budget on earlier work. Filtering old envelopes at `5dceaf05` still left new notifications queued behind that work. The approval audit completed in 29 ms but its notification timed out. A dedicated application host at `77d1672e` isolates these five tests. They now wait for every published event and verify the single stored audit, tenant and actor. All five focused cases passed.
+
+An intermediate run hit a local Docker port collision while starting the slow-logout fixture. The logout budget and test remained unchanged. The isolated checkout of `77d1672e4245ebeaf9058ccbb2dd167c20a8b463` built with zero warnings or errors. Running `Configuration=Release ./scripts/run-tests.sh all` passed 5,419 cases across 14 test assemblies with no failures or skips. The slow-logout case passed within the original 10-second budget. The common fixture assembly has no tests.
+
+The MVC method, route, controller, action and authorization records matched `ddb4f94b` for all 166 pairs. That includes seven protocol requests, the development action and both signed local file methods outside the SDK. All 47 event signatures, three serialized pruning job names and 15 migration IDs matched. Only the Identity handler assembly list changed. The comparison of candidate method names complements the enabled and disabled consumer tests in C1. The apps, generated SDK and packages have no diff against the baseline.
+
+The Auth, Web and external client run used Chromium, disposable PostgreSQL, Valkey, local file storage and loopback mail. Denied consent preserved state and created no session. An unregistered callback failed. S256, key discovery, both audiences, refresh rotation and both userinfo methods succeeded. Web sign-out reached the external frame and back-channel endpoint and invalidated the bearer and refresh credentials. The seeded service account obtained an `inquiries.read` bearer token with the expected subject, tenant claim and API audience. The running API returned 200 for the inquiry list and 403 for the scope catalog using that same token. HTTP probes also submitted an inquiry and a comment, read using an API key, completed a signed upload and download, and received 403 for a GET using the PUT signature.
+
+**V1.2** · Both readers returned 401 for anonymous scope access and a malformed key, and 400 for a missing status. A full and an empty filtered catalog read each issued one query on both versions. In a race, a stale transition returns the existing 422 error. A missing row remains 404.
+
+The final review reproduced duplicate submissions and comments after a lost acknowledgement, a false 422 after a successful transition, and duplicate dispatch after rollback. See `CommitTimeoutDoesNotDuplicateOrRejectSuccessfulWrites`, `UnavailableCommitProofDoesNotTriggerAnotherSubmission` and `LosingTheProducerAfterCommitLeavesThreeRecoverableEnvelopes` in the API Inquiries integration suite. The writer checks the PostgreSQL transaction outcome before replay. An aborted attempt clears buffered envelopes. An unknown outcome or interrupted post-commit flush stops command replay. The transaction ID costs one additional scalar query per submission or comment attempt and fits into the existing status lock query. No schema change. The CA1064 correction kept the failure marker private and classified it as an I/O error.
+
+#### Repeating the compatibility check
+
+1. Use isolated PostgreSQL 18.7 and Valkey 9.2.2. Keep the same data-protection keys and synthetic tenant across versions. Run the migration and seeder hosts twice on an empty database and twice on a copy populated by `ddb4f94b`. Compare ordered IDs for the eight sets in M3 and all 15 migration IDs. Both passes matched.
+2. For the populated copy, retain the original login cookie and a scoped API key outside Git. Include an active session row. Schedule all three pruning jobs and stop the writer after an inquiry and its envelopes commit, before dispatch. Confirm three incoming envelopes and three scheduled jobs in the backup.
+3. Start the new reader. Check the saved inquiry with `GET /v1/inquiries` and the saved session with `GET /v1/identity/sessions`. Requeue the three jobs on the disposable instance, wait for success and replay the original event ID. Repeat the reads and replay with both previous readers. All returned the same row and active session, with one in-app notification, zero pending incoming envelopes and zero dead letters.
+4. In the opposite direction, capture a backup from the new writer before dispatch. Restore a fresh copy for each previous reader. Both `ddb4f94b` and `983a3b06` accepted the key and cookie, ran the three jobs and recovered the queued work. Replaying the event left one durable notification in each copy. Mail was deliberately unavailable for this drill.
+5. For a runtime rollback, pause affected writes and preserve storage, encryption keys, job state and envelopes. Restore the whole four-project build `983a3b06782bea501df02316578bb8351533b561`. Check the saved reads and recovery counters before resuming. Before re-enabling writes, carry over the post-switch commit recovery fix and reconcile ambiguous commits. Verify the logout policy for both trailing-slash forms. Never replay external mail blindly. The original `ddb4f94b` is only a compatibility fixture because it predates the delivery fixes.
+
+#### Tenant handoff
+
+**V2.2** · Start the separate evaluation from `77d1672e` (application code at `0c64879a`) with the [tenant matrix](#tenant-matrix-to-keep-through-both-migrations). Preserve one resolver per request. Use these controls in addition to the cross-tenant filter. Paths are relative to `api/tests`.
+
+| Exercise | Expected outcome | Regression location |
+| --- | --- | --- |
+| `GET /v1/identity/scopes` with and without a resolved organization | Require the current permissions and tenant rules. Compare ordinary and administrative overrides. | `Modules/Identity/Wallow.Identity.IntegrationTests/OAuth2/TenantResolutionSourceTests.cs` and `Scopes/ApiScopesTests.cs` |
+| `POST /v1/identity/auth/keys`, then `GET /v1/inquiries` | A scoped key sees its issuing tenant only. A wrong scope or revoked key cannot read. | `Wallow.Api.Tests/Integration/Inquiries/InquiryApiKeyTests.cs` |
+| `POST /v1/inquiries/{id}/comments` with A/U, A/V and B/U connected | Only the intended recipient receives the public reply and preview. Reconnect and mute controls still apply. | `Wallow.Api.Tests/Integration/Inquiries/InquiryHttpTests.Realtime.cs` and `InquiryHttpTests.Email.cs` |
+| Commit, restart, retry and switch tenant after success, exception or cancellation | No residual tenant, cross-tenant write or duplicate durable effect. | `Wallow.Shared.Infrastructure.Tests/Messaging/TenantJobScopeTests.cs`, `TenantRestoringMiddlewareTests.cs` and `Wallow.Api.Tests/Integration/Inquiries/InquiryDeliveryTests.cs` |
+
+The registered browser-to-Grafana trace in `apps/wallow-web/e2e-cross-app/inquiry-observability.spec.ts` is opt-in. Standard CI omits it without the registered fixture and read token. The gateway registration and integration tests cover deletion, stale replay and recovery from an outage. CI also queries the bundled Grafana instance. This leaves the separate registered trace unverified.
+
+The existing Wallow tenant pipeline remains in place. A separate HTTP request is a new command. External mail can be delivered twice if a provider accepts it and loses the acknowledgement. Ambiguous logo cleanup can retain an object for investigation. An old process-local signed file URL may need reissue after restart. These operational limits remain relevant to release review.
+
+#### Phase exits
+
+| Phase | Completed | Evidence |
+| --- | ---: | --- |
+| 1. Baseline | 7/7 | `ddb4f94b` supplied the contract capture and populated backup. #444 added tenant controls. |
+| 2. Functionality | 9/9 | #445–448 corrected recipients, preferences, status contention and logo safety. #454 covered lost acknowledgements. |
+| 3. Architecture | 9/9 | #449 checked 49 actions, verified actual consumer registration and exercised negative dependency examples. The final architecture suite passed 324 cases. |
+| 4. Identity | 22/22 | #450–451 grouped 109 published actions and retained the eight additional requests. The real Auth, Web and relying-party journeys passed. |
+| 5. Assembly switch | 7/7 | #452–453 loaded a single Identity runtime. Both four-project readers recovered the new writer’s data. |
+| 6. Acceptance | 4/4 | All 5,419 local cases passed at `77d1672e`. The application CI, tenant matrix, both reader directions and the new contributor lookups are recorded above. |
+
+#### Review order
+
+Each PR targets the preceding branch, beginning with [#443](https://github.com/bc-solutions-coder/wallow/pull/443). Each workflow run used the listed branch head. The three test corrections build on #454. The closing PR adds their verification record. No merge or deployment was performed.
+
+| PR | Scope | Head | CI |
+| --- | --- | --- | --- |
+| [#444](https://github.com/bc-solutions-coder/wallow/pull/444) | Freeze behavior and tenant isolation | `f1d4094c` | [Passed](https://github.com/bc-solutions-coder/wallow/actions/runs/52848005327) |
+| [#445](https://github.com/bc-solutions-coder/wallow/pull/445) | Scope comment and preview delivery | `87dbcd6e` | [Passed](https://github.com/bc-solutions-coder/wallow/actions/runs/52848139048) |
+| [#446](https://github.com/bc-solutions-coder/wallow/pull/446) | Respect stored email preferences | `8c6d32b5` | [Passed](https://github.com/bc-solutions-coder/wallow/actions/runs/52848154747) |
+| [#447](https://github.com/bc-solutions-coder/wallow/pull/447) | Serialize status changes | `843c5d07` | [Passed](https://github.com/bc-solutions-coder/wallow/actions/runs/52848204766) |
+| [#448](https://github.com/bc-solutions-coder/wallow/pull/448) | Protect the current logo | `f1882eb5` | [Passed](https://github.com/bc-solutions-coder/wallow/actions/runs/52852271696) |
+| [#449](https://github.com/bc-solutions-coder/wallow/pull/449) | Enforce ownership and event discovery | `a5c1ce34` | [Passed](https://github.com/bc-solutions-coder/wallow/actions/runs/52852285470) |
+| [#450](https://github.com/bc-solutions-coder/wallow/pull/450) | Group Identity operations and tests | `ab7a142a` | [Passed](https://github.com/bc-solutions-coder/wallow/actions/runs/52853308610) |
+| [#451](https://github.com/bc-solutions-coder/wallow/pull/451) | Allow logout frames for registered participants | `983a3b06` | [Passed](https://github.com/bc-solutions-coder/wallow/actions/runs/52854002045) |
+| [#452](https://github.com/bc-solutions-coder/wallow/pull/452) | Load one Identity runtime | `ef3c90d5` | [Passed](https://github.com/bc-solutions-coder/wallow/actions/runs/52854127529) |
+| [#453](https://github.com/bc-solutions-coder/wallow/pull/453) | Verify feature placement, scopes and logout | `9e2a5acc` | [Passed](https://github.com/bc-solutions-coder/wallow/actions/runs/52856234011) |
+| [#454](https://github.com/bc-solutions-coder/wallow/pull/454) | Recover uncertain commits | `0c64879a` | [Passed](https://github.com/bc-solutions-coder/wallow/actions/runs/52858430676) |
+
 ## Pattern for a single operation
 
-Use the existing [module guide](../../architecture/module-creation.md) for Inquiries, Branding, Storage and Notifications. Identity uses an intermediate layout so each capability can be reviewed before the assembly changes. For example, `ScopesList` follows these locations relative to `api/src/Modules/Identity`.
+Use the existing [module guide](../../architecture/module-creation.md) for Inquiries, Branding, Storage and Notifications. Identity passed through an intermediate layout so each capability could be reviewed before the assembly changed. For example, `ScopesList` follows these locations relative to `api/src/Modules/Identity`.
 
 ```text
-Today
+Original layout at ddb4f94b
   Wallow.Identity.Api/Controllers/ScopesController.cs
   Wallow.Identity.Application/Queries/GetApiScopes/
   Wallow.Identity.Infrastructure/Repositories/ApiScopeRepository.cs
@@ -393,7 +457,7 @@ Phase 4
   Wallow.Identity.Application/Queries/GetApiScopes/        existing handler
   Wallow.Identity.Infrastructure/Repositories/ApiScopeRepository.cs
 
-Phase 5
+Phase 5 and current layout
   Wallow.Identity/Controllers/ScopesController.cs
   Wallow.Identity/Features/Scopes/GetApiScopes/
     ScopesController.GetApiScopes.cs
@@ -441,7 +505,7 @@ At the accepted revision, evaluate Finbuckle compatibility with the pinned .NET,
 
 ## Test gates and evidence
 
-Run from the repository root with the pinned SDK and workspace dependencies. Use disposable infrastructure for integration and E2E. Run the relevant subset on each change and the entire release set at V1. These are future execution commands.
+Run from the repository root with the pinned SDK and workspace dependencies. Use disposable infrastructure for integration and E2E. Run the relevant subset on each change and the entire release set at V1. For a full Release run, set `Configuration=Release` before invoking the test script.
 
 ```sh
 # Prepare the checkout and verify discovery
@@ -488,4 +552,4 @@ Last compatible SHA and tested rollback action
 Unresolved blocker, owner and next step
 ```
 
-The original #443 review used in-memory Redis callbacks and a fake email provider. It observed delivery to A/U and B/U and zero preference checks before a send. Those observations establish what to fix. A1 and A2 require permanent tests with the actual application paths before closure.
+The original #443 review used in-memory Redis callbacks and a fake email provider. It observed delivery to A/U and B/U and zero preference checks before a send. The permanent A1 and A2 tests now cover the real application paths and guard against both regressions.
