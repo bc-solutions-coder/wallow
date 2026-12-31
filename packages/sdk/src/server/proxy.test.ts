@@ -2336,7 +2336,7 @@ describe("createApiProxy cache scope", () => {
       }),
     );
     expect(response.status).toBe(200);
-    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
     const sent = new Headers(init.headers);
     expect(sent.has("x-wallow-expected-subject")).toBe(false);
