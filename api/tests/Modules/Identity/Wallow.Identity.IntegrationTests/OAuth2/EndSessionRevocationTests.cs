@@ -17,8 +17,10 @@ public sealed class EndSessionRevocationTests(WallowApiFactory factory)
 
     private static readonly string[] _clientScopes = ["openid", "profile", "email", "offline_access"];
 
-    [Fact]
-    public async Task Logout_KillsRefreshAndBearerAccess_ForTheSessionsTokens()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Logout_KillsRefreshAndBearerAccess_ForTheSessionsTokens(bool post)
     {
         Seed seed = await SeedAsync();
         using AuthorizationCodeFlowHarness harness = await SignedInAsync(seed);
@@ -28,7 +30,7 @@ public sealed class EndSessionRevocationTests(WallowApiFactory factory)
         HttpResponseMessage preLogout = await BearerCallAsync(tokens.RequireAccessToken());
         preLogout.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        await LogoutAsync(harness);
+        await LogoutAsync(harness, post);
 
         TokenOutcome refreshed = await harness.RefreshAsync(
             seed.ClientId, ClientSecret, tokens.RefreshToken!);
@@ -167,11 +169,16 @@ public sealed class EndSessionRevocationTests(WallowApiFactory factory)
     /// <summary>
     /// Requests end-session with the harness cookie and rejects server errors.
     /// </summary>
-    private static async Task LogoutAsync(AuthorizationCodeFlowHarness harness)
+    private static async Task LogoutAsync(AuthorizationCodeFlowHarness harness, bool post = false)
     {
-        using HttpResponseMessage logout = await harness.Client.GetAsync(
-            new Uri("/connect/logout", UriKind.Relative));
-        ((int)logout.StatusCode).Should().BeLessThan(500, await logout.Content.ReadAsStringAsync());
+        using HttpRequestMessage request = new(post ? HttpMethod.Post : HttpMethod.Get, new Uri("/connect/logout", UriKind.Relative));
+        if (post)
+        {
+            request.Content = new FormUrlEncodedContent([]);
+        }
+
+        using HttpResponseMessage logout = await harness.Client.SendAsync(request, TestContext.Current.CancellationToken);
+        ((int)logout.StatusCode).Should().BeLessThan(400);
     }
 
     /// <summary>Walks the explicit-consent flow to tokens for the seed's bound client.</summary>

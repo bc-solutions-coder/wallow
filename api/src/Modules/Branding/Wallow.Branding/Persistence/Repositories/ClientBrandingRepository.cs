@@ -29,6 +29,10 @@ public sealed class ClientBrandingRepository(
             .FirstOrDefaultAsync(b => b.ClientId == clientId, ct);
     }
 
+    public Task<ClientBranding?> FindCurrentAsync(string clientId, CancellationToken ct = default) =>
+        context.ClientBrandings.AsNoTracking().IgnoreQueryFilters()
+            .SingleOrDefaultAsync(row => row.ClientId == clientId, ct);
+
     public Task<string?> FindDisplayNameAsync(string clientId, CancellationToken ct = default)
     {
         return context.ClientBrandings

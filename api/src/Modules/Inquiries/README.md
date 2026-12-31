@@ -15,10 +15,44 @@ All paths are relative to `/v1/inquiries`. Authentication and the active tenant 
 | POST / | [SubmitInquiry](Wallow.Inquiries/Features/SubmitInquiry) | InquiriesWrite. The server derives the submitter. Returns 200 with status New. |
 | GET / | [GetInquiries](Wallow.Inquiries/Features/GetInquiries) | InquiriesRead. Newest first. Unrecognized filter text leaves the list unfiltered. |
 | GET /submitted | [GetSubmittedInquiries](Wallow.Inquiries/Features/GetSubmittedInquiries) | Only the current submitter's rows. Service accounts get an empty array. |
+| GET /summaries | [GetInquirySummaries](Wallow.Inquiries/Features/GetInquirySummaries) | InquiriesRead. Bounded dashboard projection. |
+| GET /submitted/summaries | [GetSubmittedInquirySummaries](Wallow.Inquiries/Features/GetSubmittedInquirySummaries) | Current submitter only. No user or a service account gets an empty page. |
 | GET /{id} | [GetInquiryById](Wallow.Inquiries/Features/GetInquiryById) | Reader or owner. Inaccessible and missing inquiries return 404. |
 | PATCH /{id}/status | [UpdateInquiryStatus](Wallow.Inquiries/Features/UpdateInquiryStatus) | InquiriesWrite. An illegal transition returns 422. |
 | GET /{id}/comments | [GetInquiryComments](Wallow.Inquiries/Features/GetInquiryComments) | Readers see all comments, oldest first. Owners see public comments. Others receive 404. |
 | POST /{id}/comments | [AddInquiryComment](Wallow.Inquiries/Features/AddInquiryComment) | InquiriesWrite and a parent in the current tenant. Returns 201 and a Location header. |
+
+## Page through inquiries
+
+Request `GET /v1/inquiries/summaries?status=New&limit=25`. The submitted route takes the
+same parameters. The response contains only the fields needed for a row. For a single result
+the response looks like this.
+
+```json
+{
+  "items": [
+    { "id": "21cac51b-b083-4297-aac7-b01c7b1dc070", "name": "Example", "company": null, "status": "New", "createdAt": "2026-10-01T10:00:00Z" }
+  ],
+  "nextCursor": null
+}
+```
+
+The default limit is 25, with a range of 1–100. Pass a non-null `nextCursor` as `cursor`
+and repeat the same status. Each request rechecks access, tenant and submitter. Status accepts
+New, Reviewed, Contacted or Closed without regard to case. Invalid input returns a 400 validation
+problem. An expired cursor requires a fresh first page. Avoid logging the cursor.
+
+[The shared projection](Wallow.Inquiries/Models/InquirySummaryProjection.cs) orders by creation time
+then ID, both descending, and reads one extra row to find the end. The list is live. Inserts ahead of
+the cursor appear on refresh. A row that leaves a status filter disappears on the next read.
+[The cursor](Wallow.Inquiries/Http/InquiryCursor.cs) uses the host’s shared Data Protection key ring
+for 15 minutes. Keep previous keys through rotation and share the same application name and store
+on all replicas. A cursor cannot move between callers, tenants, filters or lists.
+
+Deploy the API on **every replica before Web**. The dashboard uses the generated SDK and the same
+scoped query options for server rendering and hydration. It refetches loaded pages after changes
+or a stream reconnect. Both original array routes still return full results. For rollback, restore
+the old Web reader first and retain the additive routes until consumers have switched back.
 
 ## Change a rule or a query
 

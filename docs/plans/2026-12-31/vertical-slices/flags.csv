@@ -1,0 +1,9 @@
+Case,Modules,Published,Actions,RegisteredJobIds,EventReceiverMethods
+all,Identity | Branding | Inquiries | Notifications | Storage,158,160,system-heartbeat | retry-failed-emails | openiddict-token-pruning | expired-invitation-pruning | session-pruning | storage-orphaned-object-sweep,51
+Branding off,Identity | Inquiries | Notifications | Storage,155,157,system-heartbeat | retry-failed-emails | openiddict-token-pruning | expired-invitation-pruning | session-pruning | storage-orphaned-object-sweep,48
+Inquiries off,Identity | Branding | Notifications | Storage,149,151,system-heartbeat | retry-failed-emails | openiddict-token-pruning | expired-invitation-pruning | session-pruning | storage-orphaned-object-sweep,50
+Notifications off,Identity | Branding | Inquiries | Storage,139,141,system-heartbeat | openiddict-token-pruning | expired-invitation-pruning | session-pruning | storage-orphaned-object-sweep,27
+Storage off,Identity | Branding | Inquiries | Notifications,140,140,system-heartbeat | retry-failed-emails | openiddict-token-pruning | expired-invitation-pruning | session-pruning,51
+Identity alone,Identity,109,109,system-heartbeat | openiddict-token-pruning | expired-invitation-pruning | session-pruning,23
+optional flags absent,Identity,109,109,system-heartbeat | openiddict-token-pruning | expired-invitation-pruning | session-pruning,23
+invalid optional scalar,startup InvalidOperationException,n/a,n/a,n/a,n/a

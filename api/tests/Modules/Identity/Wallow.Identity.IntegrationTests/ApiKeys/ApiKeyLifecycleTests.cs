@@ -1,5 +1,9 @@
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Infrastructure.Persistence;
@@ -11,6 +15,46 @@ namespace Wallow.Identity.IntegrationTests.ApiKeys;
 
 public sealed class ApiKeyLifecycleTests(WallowApiFactory factory) : IdentityIntegrationTestBase(factory)
 {
+    [Fact]
+    public async Task DirectIssuance_RespectsTheOwnerLimitUntilTheExactExpiryOrRevocation()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        TenantId first = TenantId.New();
+        TenantId second = TenantId.New();
+        Guid owner = Guid.NewGuid();
+        FakeTimeProvider clock = new(DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.ToUnixTimeSeconds()));
+        using WebApplicationFactory<Program> host = Factory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
+                new Dictionary<string, string?> { ["ApiKeys:MaxPerUser"] = "1" }));
+            builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(clock));
+        });
+        await using AsyncServiceScope left = host.Services.CreateAsyncScope();
+        await using AsyncServiceScope right = host.Services.CreateAsyncScope();
+        IApiKeyService issuer = ServiceFor(left.ServiceProvider, first);
+        IApiKeyService other = ServiceFor(right.ServiceProvider, second);
+        IdentityDbContext db = left.ServiceProvider.GetRequiredService<IdentityDbContext>();
+        (await db.Users.AnyAsync(user => user.Id == owner, ct)).Should().BeFalse();
+
+        DateTimeOffset expires = clock.GetUtcNow().AddMinutes(1);
+        ApiKeyCreateResult issued = await issuer.CreateApiKeyAsync("First", owner, first.Value, expiresAt: expires, ct: ct);
+        issued.Success.Should().BeTrue();
+        (await db.ApiKeys.AsNoTracking().SingleAsync(ct)).ExpiresAt.Should().Be(expires);
+        (await other.GetApiKeyCountAsync(owner, ct)).Should().Be(1);
+        (await other.ListApiKeysAsync(owner, first.Value, ct)).Should().BeEmpty();
+        ApiKeyCreateResult denied = await other.CreateApiKeyAsync("Second", owner, second.Value, ct: ct);
+        denied.Success.Should().BeFalse();
+        denied.ApiKey.Should().BeNull();
+        denied.Failure.Should().Be(ApiKeyCreationFailure.LimitReached);
+
+        clock.SetUtcNow(expires);
+        (await other.GetApiKeyCountAsync(owner, ct)).Should().Be(0);
+        ApiKeyCreateResult replacement = await other.CreateApiKeyAsync("Second", owner, second.Value, ct: ct);
+        replacement.Success.Should().BeTrue();
+        (await other.RevokeApiKeyAsync(replacement.KeyId!, owner, ct)).Should().BeTrue();
+        (await issuer.CreateApiKeyAsync("Third", owner, first.Value, ct: ct)).Success.Should().BeTrue();
+    }
+
     [Fact]
     public async Task AuthenticationResolvesTenantFromCredential_OnlyOwnerInThatTenantCanRevoke()
     {
@@ -28,6 +72,13 @@ public sealed class ApiKeyLifecycleTests(WallowApiFactory factory) : IdentityInt
             .ApiKeys.AsNoTracking().SingleAsync(ct);
         row.Id.Value.ToString().Should().Be(issued.KeyId);
         row.OwnerId.Should().Be(owner);
+        row.TenantId.Should().Be(tenant);
+        row.CreatedBy.Should().Be(owner);
+        row.DisplayName.Should().Be("Integration key");
+        row.Scopes.Should().Equal("inquiries.read");
+        row.IsRevoked.Should().BeFalse();
+        row.Prefix.Should().Be(issued.Prefix);
+        row.HashedKey.Should().HaveLength(64);
         row.HashedKey.Should().NotBe(issued.ApiKey);
 
         // Authentication precedes tenant selection and must read fresh PostgreSQL state.
@@ -108,7 +159,7 @@ public sealed class ApiKeyLifecycleTests(WallowApiFactory factory) : IdentityInt
         IApiKeyRepository repository = ScopedServices.GetRequiredService<IApiKeyRepository>();
         ApiKey expired = ApiKey.Create(first, owner, Guid.NewGuid().ToString("N"),
             "Expired", [], DateTimeOffset.UtcNow.AddDays(-1), owner, TimeProvider.System);
-        await repository.AddAsync(expired, ct);
+        (await repository.TryAddAsync(expired, ct)).Allowed.Should().BeTrue();
         (await repository.TryRecordUsageAsync(expired.Id, ct)).Should().BeFalse();
 
         await using AsyncServiceScope other = Factory.Services.CreateAsyncScope();

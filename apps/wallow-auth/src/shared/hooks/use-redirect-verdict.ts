@@ -7,7 +7,7 @@ import { useQuery } from "@bc-solutions-coder/query";
 import { useNavigate, useRouteContext } from "@tanstack/react-router";
 import { useEffect } from "react";
 
-import { accountValidateRedirectUriOptions } from "../api";
+import { accountValidateRedirectUriOptions } from "@bc-solutions-coder/sdk/query";
 import {
   ERROR_HREF,
   type ReturnUrlDecision,
@@ -15,18 +15,7 @@ import {
   isRedirectUriAllowed,
 } from "@shared/lib/return-url";
 
-/**
- * The MfaChallenge screen's open-redirect guard (Wallow-vec7.3.17).
- *
- * The app's ONE `"server-allowlist"`-mode caller of `decideReturnUrl`, and
- * feature-local because of it: the external-login hand-off arrives with an
- * ABSOLUTE returnUrl, and no string inspection can tell that apart from an
- * attack — only the server's allow-list can, which is what the mode's "ask"
- * verdict defers to. Every other screen's returnUrl is relative and settled
- * locally by its mode.
- */
-
-/** The mount guard's answer. "pending" is its own state: see `verdictOf`. */
+/** Both MFA screens wait for the client-specific allowlist before using an absolute URL. */
 type ReturnUrlVerdict = "accept" | "refuse" | "pending";
 
 /**
@@ -80,7 +69,7 @@ export interface RedirectGuard {
 }
 
 /**
- * Decide whether the challenge may act on its `returnUrl`, navigating away if
+ * Decide whether either MFA screen may act on its `returnUrl`, navigating away if
  * not, and hand back the value the exchange-ticket mint takes.
  *
  * REFUSE, don't sanitize (bd memory `returnurl-guard-refuse-dont-sanitize`); the
@@ -119,10 +108,12 @@ export function useRedirectVerdict(
     enabled: decision.verdict === "ask",
   });
 
+  // A cached approval cannot authorize a fresh enrollment while the current
+  // check is still pending or after a failed refetch.
   const verdict: ReturnUrlVerdict = verdictOf(
     decision.verdict,
-    validation.isPending,
-    validation.data,
+    validation.isPending || (validation.isFetching && !validation.isFetchedAfterMount),
+    validation.isError ? undefined : validation.data,
   );
 
   useEffect(() => {

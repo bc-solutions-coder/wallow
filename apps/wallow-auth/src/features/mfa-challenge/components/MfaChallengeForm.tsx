@@ -26,7 +26,7 @@ import {
   VERIFY_FAILED_MESSAGE,
 } from "../challenge-result";
 import { BASE_PATH, toAppHref } from "@shared/lib/base-path";
-import { useRedirectVerdict } from "../hooks/use-redirect-verdict";
+import { useRedirectVerdict } from "@shared/hooks/use-redirect-verdict";
 
 /**
  * The MfaChallenge screen (Wallow-vec7.3.6).
@@ -231,8 +231,6 @@ export function MfaChallengeForm({ returnUrl, clientId }: MfaChallengeFormProps)
   const scopedClientId: string | undefined =
     clientId === undefined || clientId.trim() === "" ? undefined : clientId;
 
-  // The guard, evaluated before anything else happens. Feature-local, because
-  // this is the app's one returnUrl that may be ABSOLUTE — see the hook.
   const guard = useRedirectVerdict(returnUrl, scopedClientId);
 
   // The generated factory's response type governs; {@link VerifyResult} stays as the

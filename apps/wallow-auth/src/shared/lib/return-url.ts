@@ -53,7 +53,7 @@ export const ERROR_HREF = "/error?reason=invalid_redirect_uri";
  *   destination", never an error. For sites whose answer to "no returnUrl" is a
  *   sensible default (a signed-in banner, a plain link) and which must keep a
  *   malformed `?returnUrl=` off the error page.
- * - `"server-allowlist"` — the MfaChallenge reading: like `"refuse-empty"`,
+ * - `"server-allowlist"` — the MFA challenge and enrollment rule: like `"refuse-empty"`,
  *   except an absolute value is not condemned locally. The external-login
  *   hand-off arrives with an ABSOLUTE returnUrl no string inspection can tell
  *   from an attack, so it becomes "ask", to be settled by
@@ -111,17 +111,29 @@ export function decideReturnUrl(
     return mode === "empty-ok" ? { verdict: "absent" } : { verdict: "refuse" };
   }
 
+  // Browsers normalize backslashes and strip control whitespace. Refuse ambiguous
+  // destinations before either a local hand-off or the server's origin check.
+  if (mode === "server-allowlist" && /[\\\t\r\n]|%5c/iu.test(returnUrl)) {
+    return { verdict: "refuse" };
+  }
+
   if (isSafeReturnUrl(returnUrl)) {
     return { verdict: "accept", returnUrl };
   }
 
-  return mode === "server-allowlist" ? { verdict: "ask", returnUrl } : { verdict: "refuse" };
+  if (mode !== "server-allowlist" || !/^https?:\/\/[^/]/iu.test(returnUrl)) {
+    return { verdict: "refuse" };
+  }
+
+  const destination = URL.parse(returnUrl);
+  if (!destination || destination.username || destination.password) {
+    return { verdict: "refuse" };
+  }
+  return { verdict: "ask", returnUrl };
 }
 
 /**
- * The `{ allowed }` narrowing for `auth.validateRedirectUri`, shared by the two
- * screens that consult the server allow-list (MfaChallenge's redirect verdict
- * and LogoutScreen's return link).
+ * The MFA guard and logout screen require an explicit positive server verdict.
  *
  * The endpoint returns an anonymous `Ok(new { allowed = … })` the OpenAPI spec
  * declares with no schema, so the facade types the call `Promise<unknown>` and

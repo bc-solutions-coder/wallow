@@ -1,76 +1,53 @@
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
+using Wallow.Branding.Application;
 using Wallow.Branding.Application.DTOs;
 using Wallow.Branding.Application.Interfaces;
 using Wallow.Branding.Domain.Entities;
-using Wallow.Shared.Contracts.Storage;
 
 namespace Wallow.Branding.Infrastructure.Services;
 
-public sealed class ClientBrandingService : IClientBrandingService
+public sealed class ClientBrandingService(
+    IClientBrandingRepository repository,
+    ClientLogoStorage logos,
+    [FromKeyedServices("BrandingCache")] IMemoryCache cache) : IClientBrandingService
 {
-    private static readonly TimeSpan _logoUrlExpiry = TimeSpan.FromHours(1);
-    private static readonly TimeSpan _cacheDuration = TimeSpan.FromMinutes(5);
-
-    private readonly IClientBrandingRepository _repository;
-    private readonly IStorageProvider _storageProvider;
-    private readonly IMemoryCache _cache;
-
-    public ClientBrandingService(
-        IClientBrandingRepository repository,
-        IStorageProvider storageProvider,
-        [FromKeyedServices("BrandingCache")] IMemoryCache cache)
-    {
-        _repository = repository;
-        _storageProvider = storageProvider;
-        _cache = cache;
-    }
+    private sealed record SignedLogo(string Key, string Url);
 
     public async Task<ClientBrandingDto?> GetBrandingAsync(string clientId, CancellationToken ct = default)
     {
-        string cacheKey = $"client-branding:{clientId}";
-
-        if (_cache.TryGetValue(cacheKey, out ClientBrandingDto? cached))
-        {
-            return cached;
-        }
-
-        ClientBranding? entity = await _repository.GetByClientIdAsync(clientId, ct);
+        // Another instance may already have displaced and removed our cached key.
+        ClientBranding? entity = await repository.FindCurrentAsync(clientId, ct);
         if (entity is null)
         {
-            _cache.Set(cacheKey, (ClientBrandingDto?)null, new MemoryCacheEntryOptions
-            {
-                SlidingExpiration = _cacheDuration,
-                Size = 1
-            });
             return null;
         }
 
         string? logoUrl = null;
-        if (!string.IsNullOrEmpty(entity.LogoStorageKey))
+        if (logos.Available && !string.IsNullOrEmpty(entity.LogoStorageKey))
         {
-            logoUrl = await _storageProvider.GetPresignedUrlAsync(
-                entity.LogoStorageKey, _logoUrlExpiry, forUpload: false, ct: ct);
+            string cacheKey = $"client-branding:{clientId}";
+            if (cache.TryGetValue(cacheKey, out SignedLogo? cached) && cached?.Key == entity.LogoStorageKey)
+            {
+                logoUrl = cached.Url;
+            }
+            else
+            {
+                logoUrl = await logos.SignAsync(entity.LogoStorageKey, ct);
+                if (logoUrl is not null)
+                {
+                    // Hot clients must not extend a one-hour signature past its expiry.
+                    cache.Set(cacheKey, new SignedLogo(entity.LogoStorageKey, logoUrl), new MemoryCacheEntryOptions
+                    {
+                        AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5),
+                        Size = 1
+                    });
+                }
+            }
         }
 
-        ClientBrandingDto dto = new(
-            entity.ClientId,
-            entity.DisplayName,
-            entity.Tagline,
-            logoUrl,
-            entity.ThemeJson);
-
-        _cache.Set(cacheKey, (ClientBrandingDto?)dto, new MemoryCacheEntryOptions
-        {
-            SlidingExpiration = _cacheDuration,
-            Size = 1
-        });
-
-        return dto;
+        return new ClientBrandingDto(entity.ClientId, entity.DisplayName, entity.Tagline, logoUrl, entity.ThemeJson);
     }
 
-    public void InvalidateCache(string clientId)
-    {
-        _cache.Remove($"client-branding:{clientId}");
-    }
+    public void InvalidateCache(string clientId) => cache.Remove($"client-branding:{clientId}");
 }

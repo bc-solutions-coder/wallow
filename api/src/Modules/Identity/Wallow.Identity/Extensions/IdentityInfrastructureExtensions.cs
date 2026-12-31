@@ -14,6 +14,7 @@ using Microsoft.Extensions.Hosting;
 using Npgsql;
 using OpenIddict.Server;
 using StackExchange.Redis;
+using Wallow.Identity.Application.ApiKeys.CreateApiKey;
 using Wallow.Identity.Application.Commands.BootstrapAdmin;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Application.Queries.IsSetupRequired;
@@ -259,6 +260,7 @@ public static class IdentityInfrastructureExtensions
 
         services.AddScoped<IApiKeyRepository, ApiKeyRepository>();
         services.AddScoped<IApiKeyService, ApiKeyService>();
+        services.AddScoped<CreateApiKeyWorkflow>();
         services.AddScoped<IApiScopeRepository, ApiScopeRepository>();
         services.AddScoped<IOrganizationRepository, OrganizationRepository>();
         services.AddScoped<IRegisteredClientRepository, RegisteredClientRepository>();
@@ -438,6 +440,7 @@ public static class IdentityInfrastructureExtensions
         services.TryAddScoped<Wallow.Shared.Contracts.Identity.IOrganizationClientDirectory, OrganizationClientDirectory>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IUserQueryService, UserQueryService>();
+        services.AddScoped<IRoleCatalog, RoleCatalog>();
         services.AddScoped<IInvitationService, InvitationService>();
         services.AddScoped<IDefaultMemberRoleResolver, DefaultMemberRoleResolver>();
         services.AddScoped<IAccessRequestRecipientResolver, AccessRequestRecipientResolver>();

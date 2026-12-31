@@ -24,11 +24,11 @@ let harness: SdkHarness;
 describe("InquiryList — row accessible names", () => {
   beforeEach(() => {
     harness = createSdkHarness();
-    harness.resolveJson(INQUIRIES);
+    harness.resolveJson({ items: INQUIRIES, nextCursor: null });
   });
 
   it("names each row link after its own inquiry", async () => {
-    renderWithWallow(<InquiryList />, { harness });
+    renderWithWallow(<InquiryList scope={{ tenantId: "tenant", userId: "reader" }} />, { harness });
     await waitForTestId("inquiries-table");
 
     await expect

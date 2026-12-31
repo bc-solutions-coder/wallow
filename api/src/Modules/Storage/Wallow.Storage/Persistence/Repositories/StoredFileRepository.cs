@@ -68,6 +68,58 @@ public sealed class StoredFileRepository(StorageDbContext context) : IStoredFile
         return context.Files.SumAsync(f => f.SizeBytes, cancellationToken);
     }
 
+    public async Task<bool> TryAddWithinQuotaAsync(StoredFile file, long quotaBytes, CancellationToken cancellationToken)
+    {
+        if (file.TenantId != context.CurrentTenantId)
+        {
+            throw new InvalidOperationException("An upload must use the current tenant.");
+        }
+
+        // Only metadata participates in retries. The immutable object key belongs to this attempt.
+        bool attempted = false;
+        bool saved = await context.Database.CreateExecutionStrategy()
+            .ExecuteInTransactionAsync(ReserveAsync, CommittedAsync, cancellationToken);
+        if (saved)
+        {
+            context.ChangeTracker.AcceptAllChanges();
+        }
+        else if (attempted)
+        {
+            context.Entry(file).State = EntityState.Detached;
+        }
+
+        return saved;
+
+        async Task<bool> ReserveAsync(CancellationToken ct)
+        {
+            if (context.Database.IsNpgsql())
+            {
+                await context.Database.ExecuteSqlAsync(
+                    $"SELECT pg_advisory_xact_lock(hashtextextended('storage-quota:' || {file.TenantId.Value}, 0))", ct);
+            }
+
+            // A connection failure may have hidden the preceding COMMIT. Wait for its lock
+            // before deciding the staged object is unreferenced and safe to remove.
+            if (attempted && await CommittedAsync(ct))
+            {
+                return true;
+            }
+
+            if (file.SizeBytes > quotaBytes - await GetTotalSizeBytesAsync(ct))
+            {
+                return false;
+            }
+
+            attempted = true;
+            Add(file);
+            await context.SaveChangesAsync(acceptAllChangesOnSuccess: false, ct);
+            return true;
+        }
+
+        Task<bool> CommittedAsync(CancellationToken ct) =>
+            context.Files.AnyAsync(row => row.Id == file.Id && row.StorageKey == file.StorageKey, ct);
+    }
+
     public void Add(StoredFile file)
     {
         context.Files.Add(file);

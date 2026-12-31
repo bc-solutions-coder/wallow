@@ -179,3 +179,19 @@ dotnet ef migrations add MigrationName \
 
 - [Backend development and testing](../../../README.md)
 - Integration event catalogue: [`Wallow.Shared.Contracts/README.md`](../../Shared/Wallow.Shared.Contracts/README.md)
+
+## Follow a preference or push change
+
+The HTTP action owns binding and authorization. Follow its actual call with
+`scripts/wallow-navigate.py http UserNotificationSettingsSetNotificationTypeEnabled`. The type toggle
+uses the channel-enabled command. The push configuration actions call the key service
+directly. [WebPushCredentials](Wallow.Notifications/Services/WebPushCredentials.cs) decides
+which credentials can serve a registration and when an old key can retire.
+[WebPushConfiguration](Wallow.Notifications/Services/WebPushConfiguration.cs) owns configuration,
+key generation and persistence. Keep provider calls and private material there.
+
+`DeliverPush` is queued by `SendPushHandler`. The message-only `ArchiveNotification`,
+`GetChannelPreferences`, `GetEmailPreferences`, `SetChannelPreference` and
+`UpdateEmailPreferences` handlers have no matching HTTP action. Preserve their identities for
+existing senders and stored envelopes. Check the public catalog, handler compilation and
+module integration tests before changing delivery or queue names.

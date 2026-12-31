@@ -7,11 +7,57 @@ using Wallow.Identity.Api.Controllers;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Errors;
 using Wallow.Shared.Api.Problems;
+using Wallow.Shared.Contracts.Identity;
 
 namespace Wallow.Identity.Tests.Api.Controllers;
 
 public partial class ApiKeysControllerTests
 {
+    [Theory]
+    [InlineData("unknown", 400, 0)]
+    [InlineData("users.read", 403, 0)]
+    [InlineData("storage.read", 403, 1)]
+    public async Task ScopeRecognitionAndCallerPermissionsPrecedeServiceAccountValidation(
+        string scope, int status, int subsetChecks)
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        _controller.User.AddIdentity(new ClaimsIdentity([new Claim("client_id", "sa-reader")]));
+        CreateApiKeyRequest request = new("Restricted", [scope]);
+        _scopeSubsetValidator.ValidateAsync("sa-reader", request.Scopes!, ct)
+            .Returns(ScopeValidationResult.Failure("Service account scope denied"));
+
+        IActionResult result = await _controller.CreateApiKey(request, ct);
+
+        result.Should().BeAssignableTo<ObjectResult>().Which.StatusCode.Should().Be(status);
+        if (status == 403)
+        {
+            result.Should().BeOfType<ProblemResult>().Which.Code.Should().Be("ApiKeys.ScopeExceedsPermissions");
+        }
+
+        await _scopeSubsetValidator.Received(subsetChecks).ValidateAsync("sa-reader", request.Scopes!, ct);
+        await _apiKeyService.DidNotReceiveWithAnyArgs().CreateApiKeyAsync(default!, default, default, ct: ct);
+    }
+
+    [Theory]
+    [InlineData("sa-reader", 1)]
+    [InlineData("web-client", 0)]
+    public async Task PermittedClientIssuesOnceAfterAnyRequiredSubsetCheck(string clientId, int checks)
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        _controller.User.AddIdentity(new ClaimsIdentity([new Claim("azp", clientId)]));
+        CreateApiKeyRequest request = new("Report", _storageReadScope);
+        _scopeSubsetValidator.ValidateAsync(clientId, _storageReadScope, ct).Returns(ScopeValidationResult.Success());
+        _apiKeyService.CreateApiKeyAsync("Report", _userId, _tenantId, _storageReadScope, null, ct)
+            .Returns(new ApiKeyCreateResult(true, "id", "key", "prefix", null));
+
+        IActionResult result = await _controller.CreateApiKey(request, ct);
+
+        result.Should().BeOfType<CreatedAtActionResult>();
+        await _scopeSubsetValidator.Received(checks).ValidateAsync(clientId, _storageReadScope, ct);
+        await _apiKeyService.Received(1).CreateApiKeyAsync("Report", _userId, _tenantId, _storageReadScope, null, ct);
+        await _apiKeyService.DidNotReceiveWithAnyArgs().GetApiKeyCountAsync(default, ct);
+    }
+
     [Fact]
     public async Task CreateApiKey_WithValidRequest_ReturnsCreated()
     {

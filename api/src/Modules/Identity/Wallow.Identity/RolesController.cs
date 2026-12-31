@@ -1,10 +1,8 @@
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Wallow.Identity.Application.Interfaces;
-using Wallow.Identity.Domain.Entities;
 
 namespace Wallow.Identity.Api.Controllers;
 
@@ -15,4 +13,4 @@ namespace Wallow.Identity.Api.Controllers;
 [Tags("Roles")]
 [Produces("application/json")]
 [Consumes("application/json")]
-public partial class RolesController(RoleManager<WallowRole> roleManager, IRolePermissionLookup rolePermissionLookup) : ControllerBase;
+public partial class RolesController(IRoleCatalog roleCatalog, IRolePermissionLookup rolePermissionLookup) : ControllerBase;

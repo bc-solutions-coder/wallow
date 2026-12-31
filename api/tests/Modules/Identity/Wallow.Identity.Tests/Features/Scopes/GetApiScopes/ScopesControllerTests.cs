@@ -37,6 +37,7 @@ public class ScopesControllerTests
         List<ApiScopeDto> response = ok.Value.Should().BeOfType<List<ApiScopeDto>>().Subject;
         response.Select(scope => scope.Code).Should().Equal("billing:read", "billing:write", "accounts:manage");
         response.Select(scope => scope.PlatformOnly).Should().Equal(false, false, true);
+        response[0].Id.Should().Be(scopes[0].Id);
         response[0].DisplayName.Should().Be("Read Billing");
         response[0].Category.Should().Be("Billing");
         response[0].Description.Should().Be("Read billing data");
@@ -44,15 +45,21 @@ public class ScopesControllerTests
         response[1].IsDefault.Should().BeTrue();
     }
 
-    [Fact]
-    public async Task List_WithCategory_PassesCategoryToRepository()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("  ")]
+    [InlineData("Billing")]
+    [InlineData("Unknown")]
+    public async Task List_PassesCategoryAndCancellationToOneCatalogRead(string? category)
     {
-        _apiScopeRepository.GetAllAsync(Arg.Any<string?>(), Arg.Any<CancellationToken>())
-            .Returns([]);
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        _apiScopeRepository.GetAllAsync(category, ct).Returns([]);
 
-        await _controller.List("Billing", CancellationToken.None);
+        await _controller.List(category, ct);
 
-        await _apiScopeRepository.Received(1).GetAllAsync("Billing", Arg.Any<CancellationToken>());
+        await _apiScopeRepository.Received(1).GetAllAsync(category, ct);
+        _apiScopeRepository.ReceivedCalls().Should().ContainSingle();
     }
 
     [Fact]

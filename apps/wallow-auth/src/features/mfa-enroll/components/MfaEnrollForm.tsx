@@ -24,17 +24,13 @@ import { mfaConfirmEnrollmentMutation } from "../api";
 import { CONFIRM_FAILED_MESSAGE, confirmGuardMessage, type ConfirmValues } from "../enroll-result";
 import { useEnrollmentStart } from "../hooks/use-enrollment-start";
 import { toAppHref } from "@shared/lib/base-path";
-import { useReturnUrlGuard } from "@shared/hooks/use-return-url-guard";
+import { useRedirectVerdict } from "@shared/hooks/use-redirect-verdict";
 
 /**
  * The MfaEnroll screen (Wallow-vec7.3.7).
  *
- * Both query parameters arrive as props rather than being read from the router
- * inside the component: the route owns the query string (the oracle's two
- * `[SupplyParameterFromQuery]` properties) and hands them down, which keeps this
- * component a pure function of its inputs and testable without a router — the
- * seam `ResetPasswordForm` established and `ConsentScreen`/`MfaChallengeForm`
- * followed.
+ * The route passes the external-login client ID, return URL and optional
+ * settings token. Both MFA screens validate the destination before proceeding.
  *
  * Testids come verbatim from the oracle (scout inventory on Wallow-vec7.3), with
  * ONE exception: `mfa-enroll-done`. The oracle's Done button carries no testid,
@@ -102,14 +98,8 @@ import { useReturnUrlGuard } from "@shared/hooks/use-return-url-guard";
  * form — the oracle's "QR display is optional; secret text suffices" comment,
  * kept.
  *
- * ── THE ORIGIN DIVERGENCE (inherited from Wallow-vec7.3.4) ────────────────────
- *
- * The oracle's `BuildApiReturnUrl` prepends an absolute API origin
- * (`Configuration["ApiBaseUrl"]`) to the Done target. NOT ported (bd memory
- * `wallow-auth-same-origin-baseurl-apps-wallow-auth`): the proxy serves
- * `/connect/**` from THIS origin, and going cross-origin would drop the cookie
- * `enroll/confirm` just upgraded to full auth (`UpgradeToFullAuthAsync`,
- * MfaController:113-117) — the exact round-trip in this bead's acceptance.
+ * Confirmation upgrades the partial cookie on this origin. Done resumes the
+ * original authorize request or opens the approved external destination.
  */
 
 /** The oracle's `Sanitize(null)` fallback for a user who arrived without one. */
@@ -380,6 +370,8 @@ function CancelLink() {
 export interface MfaEnrollFormProps {
   /** The `returnUrl` query parameter — `undefined` on a direct (non-OIDC) enrollment. */
   readonly returnUrl?: string;
+  /** The external login client whose registered origins the server checks. */
+  readonly clientId?: string;
   /**
    * The `enrollToken` query parameter — present only on the settings-triggered
    * flow, where the Web app hands over a short-lived token that is exchanged for
@@ -388,30 +380,20 @@ export interface MfaEnrollFormProps {
   readonly enrollToken?: string;
 }
 
-export function MfaEnrollForm({ returnUrl, enrollToken }: MfaEnrollFormProps): ReactNode {
+export function MfaEnrollForm({ returnUrl, clientId, enrollToken }: MfaEnrollFormProps): ReactNode {
   const [backupCodes, setBackupCodes] = useState<readonly string[] | null>(null);
 
-  // Evaluated before anything else happens; the hook owns the bail navigation.
-  const returnUrlVerdict = useReturnUrlGuard(returnUrl);
+  const { verdict } = useRedirectVerdict(returnUrl, clientId);
+  const enrollment = useEnrollmentStart(enrollToken, verdict !== "accept");
 
-  // The opening sequence — exchange the settings hand-off token, then start. A
-  // refused destination never enrolls, so the guard's verdict suspends it: do not
-  // make a user set up a second factor for somewhere already decided against.
-  const enrollment = useEnrollmentStart(enrollToken, returnUrlVerdict === "refuse");
-
-  const handleDone = (): void => {
-    // Unsafe values were refused at mount, so a present returnUrl here is safe.
-    // A FULL navigation, not `navigate()`: `/connect/**` is served by the passthrough
-    // reverse proxy, not by the client-side route tree, which would 404 in-app.
-    // No origin prepend — see the origin-divergence note above.
-    globalThis.location.href = returnUrl ?? HOME_HREF;
-  };
-
-  if (returnUrlVerdict === "refuse") {
-    // The guard is navigating away; rendering the form would invite the user to
-    // produce a second factor for a destination already refused.
+  if (verdict !== "accept") {
     return null;
   }
+
+  const handleDone = (): void => {
+    // Both the authorize endpoint and external callbacks need a full navigation.
+    globalThis.location.href = returnUrl ?? HOME_HREF;
+  };
 
   return (
     <Card>

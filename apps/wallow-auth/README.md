@@ -55,8 +55,14 @@ feature needs). Cross-zone imports are spelled `@app/*`, `@features/<name>`,
 | `src/features/<name>/`                     | Screen features expose an `index.ts` barrel and usually contain `api.ts` and `components/`. Some use `*-result.ts` to map API responses to screen outcomes.              |
 | `src/shared/components/`                   | `auth-layout.tsx` (the branded shell and the app's only `<h1>`), `auth-screen.tsx`, `consent-labels.tsx`, `ready-indicator.tsx`.                                         |
 | `src/shared/lib/`                          | `api-passthrough.server.ts`, `log-ingest.server.ts`, `base-path.ts`, `branding.ts`, `fork-links.ts`, `log.ts`, `failure-messages.ts`, `web-app-url.ts`, `return-url.ts`. |
-| `src/shared/hooks/use-return-url-guard.ts` | The `returnUrl` open-redirect guard the login, signup and MFA screens share.                                                                                             |
+| `src/shared/hooks/use-return-url-guard.ts` | Login and sign-up guard for local return URLs.                                                                                                                           |
 | `Dockerfile`                               | Containerizes the app for the E2E stack; its build context is the **repo root**, and it takes `AUTH_BASE_PATH` as a build `ARG`. Runs `node .output/server/index.mjs`.   |
+
+MFA challenge and enrollment use the [shared redirect guard](src/shared/hooks/use-redirect-verdict.ts).
+A safe local return path needs no network check. For an absolute HTTP(S) destination,
+the server must approve the origin for the supplied `client_id` before enrollment starts.
+External login supplies the partial sign-in cookie. Confirmation upgrades that cookie
+and displays backup codes before **Done** resumes the approved destination.
 
 ## Reverse-proxy wiring
 

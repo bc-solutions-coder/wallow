@@ -6,8 +6,8 @@
  * add-comment form. Mirrors the canonical Organizations `OrganizationDetail` +
  * `MemberList` shape.
  *
- * The back link is a plain anchor (not a router `Link`) so it needs no matched
- * route of its own; the SDK still comes off the router context.
+ * Return through the router so the current session keeps its loaded pages.
+ * The list loader resolves the scope again before it reuses any cached rows.
  *
  * Testids ({page}-{element} kebab-case, invented per the scout's 7.4
  * reconciliation — the C# `InquiryPage` page object only covers the public
@@ -41,15 +41,14 @@ import {
   type SimpleSelectOption,
   Text,
 } from "@bc-solutions-coder/ui";
-import { useRouteContext } from "@tanstack/react-router";
+import { Link, useRouteContext } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod";
 
 import {
   inquiriesAddCommentMutation,
-  inquiriesGetAllQueryKey,
+  queriesWithTag,
   inquiriesGetByIdOptions,
-  inquiriesGetByIdQueryKey,
   inquiriesGetCommentsOptions,
   inquiriesGetCommentsQueryKey,
   inquiriesUpdateStatusMutation,
@@ -107,13 +106,13 @@ export function InquiryDetail(props: { inquiryId: string }) {
 
   return (
     <Card data-testid="inquiry-detail-card" spacing="p-8 space-y-6" className="shadow-sm">
-      <a
-        href="/dashboard/inquiries"
+      <Link
+        to="/dashboard/inquiries"
         data-testid="inquiry-detail-back-link"
         className="inline-block text-sm text-muted-foreground hover:text-foreground no-underline mb-4"
       >
         Back to inquiries
-      </a>
+      </Link>
       <Text as="h1" variant="title" data-testid="inquiry-detail-heading">
         {inquiry.name}
       </Text>
@@ -146,12 +145,7 @@ function StatusControl(props: {
   const mutation = useMutation({
     ...inquiriesUpdateStatusMutation({ client }),
     onSuccess: async (_, variables) => {
-      const detail = inquiriesGetByIdQueryKey({ client, path: { id: inquiryId } });
-      const list = inquiriesGetAllQueryKey({ client });
-      await Promise.all([
-        queryClient.invalidateQueries(queriesForOperation(detail)),
-        queryClient.invalidateQueries(queriesForOperation(list)),
-      ]);
+      await queryClient.invalidateQueries(queriesWithTag("Inquiries"));
       setDraft((next) => (next === variables.body.newStatus ? null : next));
     },
   });

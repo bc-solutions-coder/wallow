@@ -3,7 +3,6 @@ using Wallow.Branding.Application;
 using Wallow.Branding.Application.Interfaces;
 using Wallow.Branding.Domain.Entities;
 using Wallow.Shared.Contracts.Identity.Events;
-using Wallow.Shared.Contracts.Storage;
 using Wallow.Shared.Kernel.Identity;
 
 namespace Wallow.Branding.Infrastructure.Handlers;
@@ -15,7 +14,7 @@ namespace Wallow.Branding.Infrastructure.Handlers;
 public sealed partial class OrganizationDeletedHandler(
     IClientBrandingRepository brandings,
     IClientBrandingService brandingService,
-    IStorageProvider storageProvider,
+    ClientLogoStorage logos,
     ILogger<OrganizationDeletedHandler> logger)
 {
     public async Task HandleAsync(OrganizationDeletedEvent message, CancellationToken ct)
@@ -47,7 +46,7 @@ public sealed partial class OrganizationDeletedHandler(
 
         foreach (ClientBranding branding in rows)
         {
-            await LogoCleanup.DeleteAsync(storageProvider, branding.LogoStorageKey, logger);
+            await logos.DeleteAsync(branding.LogoStorageKey);
         }
 
         LogTenantBrandingsDeleted(rows.Count, message.OrganizationId);

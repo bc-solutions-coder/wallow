@@ -4,8 +4,8 @@ import { infiniteQueryOptions } from '../../query/infinite-query-options';
 import { type InfiniteData, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { accountChangeEmail, accountCompleteExternalRegistration, accountConfirmEmailChange, accountExchangeTicket, accountExternalLogin, accountExternalLoginCallback, accountForgotPassword, accountGetClientTenant, accountGetExternalProviders, accountLogin, accountRegister, accountResetPassword, accountSendMagicLink, accountSendOtp, accountSignOut, accountValidateRedirectUri, accountVerifyEmail, accountVerifyMagicLink, accountVerifyMfaChallenge, accountVerifyOtp, apiKeysCreateApiKey, apiKeysListApiKeys, apiKeysRevokeApiKey, authorizeContextGet, clientsCreate, clientsDelete, clientsGetAll, clientsGetById, clientsRotateSecret, clientsUpdate, identitySettingsDeleteTenantSetting, identitySettingsDeleteUserSetting, identitySettingsGetConfig, identitySettingsGetTenantSettings, identitySettingsGetUserSettings, identitySettingsUpsertTenantSetting, identitySettingsUpsertUserSetting, inquiriesAddComment, inquiriesGetAll, inquiriesGetById, inquiriesGetComments, inquiriesGetSubmitted, inquiriesSubmit, inquiriesUpdateStatus, invitationsAccept, invitationsCreate, invitationsGetByTenant, invitationsRevoke, invitationsVerify, meAuthorizationsListConnectedApplications, meAuthorizationsWithdrawConsent, meGetOrganizations, mfaAdminClearLockout, mfaAdminDisableMfa, mfaConfirmEnrollment, mfaDisable, mfaEnrollTotp, mfaExchangeEnrollmentToken, mfaGetStatus, mfaIssueEnrollmentToken, mfaRegenerateBackupCodes, notificationsGetNotifications, notificationsGetUnreadCount, notificationsMarkAllAsRead, notificationsMarkAsRead, type Options, organizationClientBrandingDeleteLogo, organizationClientBrandingGetBranding, organizationClientBrandingUpsertBranding, organizationClientsDelete, organizationClientsDisableObservability, organizationClientsEnableObservability, organizationClientsGetById, organizationClientsLiftPlatformSuspension, organizationClientsList, organizationClientsPlacePlatformSuspension, organizationClientsRegister, organizationClientsReinstate, organizationClientsRevokeObservability, organizationClientsRotateObservability, organizationClientsRotateSecret, organizationClientsSuspend, organizationClientsUpdate, organizationsAddMember, organizationsApproveMember, organizationsArchive, organizationsClearDenial, organizationsCreate, organizationsDelete, organizationsDenyMember, organizationsGetAll, organizationsGetBranding, organizationsGetById, organizationsGetDeniedMembers, organizationsGetMembers, organizationsGetPendingMembers, organizationsGetSettings, organizationsGetSuspendedMembers, organizationsLeave, organizationsLiftPlatformSuspension, organizationsPlacePlatformSuspension, organizationsReactivate, organizationsReinstateMember, organizationsRemoveMember, organizationsSuspendMember, organizationsUpdateBranding, organizationsUpdateEnrollment, organizationsUpdateSettings, organizationsUploadBrandingLogo, pushConfigurationGetTenantPushConfig, pushConfigurationGetWebPushKeys, pushConfigurationRemoveTenantPushConfig, pushConfigurationRetireWebPushKey, pushConfigurationRotateWebPushKey, pushConfigurationSetTenantPushEnabled, pushConfigurationUpsertTenantPushConfig, pushDevicesDeregisterDevice, pushDevicesGetUserDevices, pushDevicesGetWebPushPublicKey, pushDevicesRegisterDevice, pushDevicesSendPush, rolesGetRolePermissions, rolesGetRoles, scopesList, sessionListSessions, sessionRevokeSession, setupCreateAdmin, setupGetStatus, storageCompletePresignedUpload, storageCreateBucket, storageDelete, storageDeleteBucket, storageDownload, storageGetBucket, storageGetFile, storageGetPresignedDownloadUrl, storageGetPresignedUploadUrl, storageListFiles, storageSettingsDeleteTenantSetting, storageSettingsDeleteUserSetting, storageSettingsGetConfig, storageSettingsGetTenantSettings, storageSettingsGetUserSettings, storageSettingsUpsertTenantSetting, storageSettingsUpsertUserSetting, storageUpload, userNotificationSettingsGetUserNotificationSettings, userNotificationSettingsSetChannelEnabled, userNotificationSettingsSetNotificationTypeEnabled, usersActivateUser, usersAssignRole, usersCreateUser, usersDeactivateUser, usersGetCurrentUser, usersGetUserById, usersGetUsers, usersRemoveRole } from '../sdk.gen';
-import type { AccountChangeEmailData, AccountChangeEmailError, AccountChangeEmailResponse, AccountCompleteExternalRegistrationData, AccountCompleteExternalRegistrationError, AccountConfirmEmailChangeData, AccountConfirmEmailChangeError, AccountConfirmEmailChangeResponse, AccountExchangeTicketData, AccountExchangeTicketError, AccountExternalLoginCallbackData, AccountExternalLoginCallbackError, AccountExternalLoginData, AccountExternalLoginError, AccountForgotPasswordData, AccountForgotPasswordError, AccountForgotPasswordResponse, AccountGetClientTenantData, AccountGetClientTenantError, AccountGetClientTenantResponse, AccountGetExternalProvidersData, AccountGetExternalProvidersError, AccountGetExternalProvidersResponse, AccountLoginData, AccountLoginError, AccountLoginResponse2, AccountRegisterData, AccountRegisterError, AccountRegisterResponse, AccountResetPasswordData, AccountResetPasswordError, AccountResetPasswordResponse, AccountSendMagicLinkData, AccountSendMagicLinkError, AccountSendMagicLinkResponse, AccountSendOtpData, AccountSendOtpError, AccountSendOtpResponse, AccountSignOutData, AccountSignOutError, AccountValidateRedirectUriData, AccountValidateRedirectUriError, AccountValidateRedirectUriResponse, AccountVerifyEmailData, AccountVerifyEmailError, AccountVerifyEmailResponse, AccountVerifyMagicLinkData, AccountVerifyMagicLinkError, AccountVerifyMagicLinkResponse, AccountVerifyMfaChallengeData, AccountVerifyMfaChallengeError, AccountVerifyMfaChallengeResponse, AccountVerifyOtpData, AccountVerifyOtpError, AccountVerifyOtpResponse, ApiKeysCreateApiKeyData, ApiKeysCreateApiKeyError, ApiKeysCreateApiKeyResponse, ApiKeysListApiKeysData, ApiKeysListApiKeysError, ApiKeysListApiKeysResponse, ApiKeysRevokeApiKeyData, ApiKeysRevokeApiKeyError, ApiKeysRevokeApiKeyResponse, AuthorizeContextGetData, AuthorizeContextGetError, AuthorizeContextGetResponse, ClientsCreateData, ClientsCreateError, ClientsCreateResponse, ClientsDeleteData, ClientsDeleteError, ClientsGetAllData, ClientsGetAllError, ClientsGetAllResponse, ClientsGetByIdData, ClientsGetByIdError, ClientsGetByIdResponse, ClientsRotateSecretData, ClientsRotateSecretError, ClientsRotateSecretResponse, ClientsUpdateData, ClientsUpdateError, ClientsUpdateResponse, IdentitySettingsDeleteTenantSettingData, IdentitySettingsDeleteTenantSettingError, IdentitySettingsDeleteUserSettingData, IdentitySettingsDeleteUserSettingError, IdentitySettingsGetConfigData, IdentitySettingsGetConfigError, IdentitySettingsGetConfigResponse, IdentitySettingsGetTenantSettingsData, IdentitySettingsGetTenantSettingsError, IdentitySettingsGetTenantSettingsResponse, IdentitySettingsGetUserSettingsData, IdentitySettingsGetUserSettingsError, IdentitySettingsGetUserSettingsResponse, IdentitySettingsUpsertTenantSettingData, IdentitySettingsUpsertTenantSettingError, IdentitySettingsUpsertUserSettingData, IdentitySettingsUpsertUserSettingError, InquiriesAddCommentData, InquiriesAddCommentError, InquiriesAddCommentResponse, InquiriesGetAllData, InquiriesGetAllError, InquiriesGetAllResponse, InquiriesGetByIdData, InquiriesGetByIdError, InquiriesGetByIdResponse, InquiriesGetCommentsData, InquiriesGetCommentsError, InquiriesGetCommentsResponse, InquiriesGetSubmittedData, InquiriesGetSubmittedError, InquiriesGetSubmittedResponse, InquiriesSubmitData, InquiriesSubmitError, InquiriesSubmitResponse, InquiriesUpdateStatusData, InquiriesUpdateStatusError, InquiriesUpdateStatusResponse, InvitationsAcceptData, InvitationsAcceptError, InvitationsCreateData, InvitationsCreateError, InvitationsCreateResponse, InvitationsGetByTenantData, InvitationsGetByTenantError, InvitationsGetByTenantResponse, InvitationsRevokeData, InvitationsRevokeError, InvitationsVerifyData, InvitationsVerifyError, InvitationsVerifyResponse, MeAuthorizationsListConnectedApplicationsData, MeAuthorizationsListConnectedApplicationsError, MeAuthorizationsListConnectedApplicationsResponse, MeAuthorizationsWithdrawConsentData, MeAuthorizationsWithdrawConsentError, MeGetOrganizationsData, MeGetOrganizationsError, MeGetOrganizationsResponse, MfaAdminClearLockoutData, MfaAdminClearLockoutError, MfaAdminClearLockoutResponse, MfaAdminDisableMfaData, MfaAdminDisableMfaError, MfaAdminDisableMfaResponse, MfaConfirmEnrollmentData, MfaConfirmEnrollmentError, MfaConfirmEnrollmentResponse, MfaDisableData, MfaDisableError, MfaDisableResponse, MfaEnrollTotpData, MfaEnrollTotpError, MfaEnrollTotpResponse, MfaExchangeEnrollmentTokenData, MfaExchangeEnrollmentTokenError, MfaExchangeEnrollmentTokenResponse, MfaGetStatusData, MfaGetStatusError, MfaGetStatusResponse, MfaIssueEnrollmentTokenData, MfaIssueEnrollmentTokenError, MfaIssueEnrollmentTokenResponse, MfaRegenerateBackupCodesData, MfaRegenerateBackupCodesError, MfaRegenerateBackupCodesResponse, NotificationsGetNotificationsData, NotificationsGetNotificationsError, NotificationsGetNotificationsResponse, NotificationsGetUnreadCountData, NotificationsGetUnreadCountError, NotificationsGetUnreadCountResponse, NotificationsMarkAllAsReadData, NotificationsMarkAllAsReadError, NotificationsMarkAsReadData, NotificationsMarkAsReadError, OrganizationClientBrandingDeleteLogoData, OrganizationClientBrandingDeleteLogoError, OrganizationClientBrandingGetBrandingData, OrganizationClientBrandingGetBrandingError, OrganizationClientBrandingGetBrandingResponse, OrganizationClientBrandingUpsertBrandingData, OrganizationClientBrandingUpsertBrandingError, OrganizationClientBrandingUpsertBrandingResponse, OrganizationClientsDeleteData, OrganizationClientsDeleteError, OrganizationClientsDisableObservabilityData, OrganizationClientsDisableObservabilityError, OrganizationClientsDisableObservabilityResponse, OrganizationClientsEnableObservabilityData, OrganizationClientsEnableObservabilityError, OrganizationClientsEnableObservabilityResponse, OrganizationClientsGetByIdData, OrganizationClientsGetByIdError, OrganizationClientsGetByIdResponse, OrganizationClientsLiftPlatformSuspensionData, OrganizationClientsLiftPlatformSuspensionError, OrganizationClientsLiftPlatformSuspensionResponse, OrganizationClientsListData, OrganizationClientsListError, OrganizationClientsListResponse, OrganizationClientsPlacePlatformSuspensionData, OrganizationClientsPlacePlatformSuspensionError, OrganizationClientsPlacePlatformSuspensionResponse, OrganizationClientsRegisterData, OrganizationClientsRegisterError, OrganizationClientsRegisterResponse, OrganizationClientsReinstateData, OrganizationClientsReinstateError, OrganizationClientsReinstateResponse, OrganizationClientsRevokeObservabilityData, OrganizationClientsRevokeObservabilityError, OrganizationClientsRevokeObservabilityResponse, OrganizationClientsRotateObservabilityData, OrganizationClientsRotateObservabilityError, OrganizationClientsRotateObservabilityResponse, OrganizationClientsRotateSecretData, OrganizationClientsRotateSecretError, OrganizationClientsRotateSecretResponse, OrganizationClientsSuspendData, OrganizationClientsSuspendError, OrganizationClientsSuspendResponse, OrganizationClientsUpdateData, OrganizationClientsUpdateError, OrganizationClientsUpdateResponse, OrganizationsAddMemberData, OrganizationsAddMemberError, OrganizationsApproveMemberData, OrganizationsApproveMemberError, OrganizationsArchiveData, OrganizationsArchiveError, OrganizationsClearDenialData, OrganizationsClearDenialError, OrganizationsCreateData, OrganizationsCreateError, OrganizationsCreateResponse, OrganizationsDeleteData, OrganizationsDeleteError, OrganizationsDenyMemberData, OrganizationsDenyMemberError, OrganizationsGetAllData, OrganizationsGetAllError, OrganizationsGetAllResponse, OrganizationsGetBrandingData, OrganizationsGetBrandingError, OrganizationsGetBrandingResponse, OrganizationsGetByIdData, OrganizationsGetByIdError, OrganizationsGetByIdResponse, OrganizationsGetDeniedMembersData, OrganizationsGetDeniedMembersError, OrganizationsGetMembersData, OrganizationsGetMembersError, OrganizationsGetMembersResponse, OrganizationsGetPendingMembersData, OrganizationsGetPendingMembersError, OrganizationsGetSettingsData, OrganizationsGetSettingsError, OrganizationsGetSettingsResponse, OrganizationsGetSuspendedMembersData, OrganizationsGetSuspendedMembersError, OrganizationsLeaveData, OrganizationsLeaveError, OrganizationsLiftPlatformSuspensionData, OrganizationsLiftPlatformSuspensionError, OrganizationsPlacePlatformSuspensionData, OrganizationsPlacePlatformSuspensionError, OrganizationsReactivateData, OrganizationsReactivateError, OrganizationsReinstateMemberData, OrganizationsReinstateMemberError, OrganizationsRemoveMemberData, OrganizationsRemoveMemberError, OrganizationsSuspendMemberData, OrganizationsSuspendMemberError, OrganizationsUpdateBrandingData, OrganizationsUpdateBrandingError, OrganizationsUpdateBrandingResponse, OrganizationsUpdateEnrollmentData, OrganizationsUpdateEnrollmentError, OrganizationsUpdateSettingsData, OrganizationsUpdateSettingsError, OrganizationsUploadBrandingLogoData, OrganizationsUploadBrandingLogoError, OrganizationsUploadBrandingLogoResponse, PushConfigurationGetTenantPushConfigData, PushConfigurationGetTenantPushConfigError, PushConfigurationGetTenantPushConfigResponse, PushConfigurationGetWebPushKeysData, PushConfigurationGetWebPushKeysError, PushConfigurationGetWebPushKeysResponse, PushConfigurationRemoveTenantPushConfigData, PushConfigurationRemoveTenantPushConfigError, PushConfigurationRetireWebPushKeyData, PushConfigurationRetireWebPushKeyError, PushConfigurationRotateWebPushKeyData, PushConfigurationRotateWebPushKeyError, PushConfigurationRotateWebPushKeyResponse, PushConfigurationSetTenantPushEnabledData, PushConfigurationSetTenantPushEnabledError, PushConfigurationUpsertTenantPushConfigData, PushConfigurationUpsertTenantPushConfigError, PushDevicesDeregisterDeviceData, PushDevicesDeregisterDeviceError, PushDevicesGetUserDevicesData, PushDevicesGetUserDevicesError, PushDevicesGetUserDevicesResponse, PushDevicesGetWebPushPublicKeyData, PushDevicesGetWebPushPublicKeyError, PushDevicesGetWebPushPublicKeyResponse, PushDevicesRegisterDeviceData, PushDevicesRegisterDeviceError, PushDevicesSendPushData, PushDevicesSendPushError, RolesGetRolePermissionsData, RolesGetRolePermissionsError, RolesGetRolePermissionsResponse, RolesGetRolesData, RolesGetRolesError, RolesGetRolesResponse, ScopesListData, ScopesListError, ScopesListResponse, SessionListSessionsData, SessionListSessionsError, SessionListSessionsResponse, SessionRevokeSessionData, SessionRevokeSessionError, SessionRevokeSessionResponse, SetupCreateAdminData, SetupCreateAdminError, SetupGetStatusData, SetupGetStatusError, SetupGetStatusResponse, StorageCompletePresignedUploadData, StorageCompletePresignedUploadError, StorageCompletePresignedUploadResponse, StorageCreateBucketData, StorageCreateBucketError, StorageCreateBucketResponse, StorageDeleteBucketData, StorageDeleteBucketError, StorageDeleteData, StorageDeleteError, StorageDownloadData, StorageDownloadError, StorageGetBucketData, StorageGetBucketError, StorageGetBucketResponse, StorageGetFileData, StorageGetFileError, StorageGetFileResponse, StorageGetPresignedDownloadUrlData, StorageGetPresignedDownloadUrlError, StorageGetPresignedDownloadUrlResponse, StorageGetPresignedUploadUrlData, StorageGetPresignedUploadUrlError, StorageGetPresignedUploadUrlResponse, StorageListFilesData, StorageListFilesError, StorageListFilesResponse, StorageSettingsDeleteTenantSettingData, StorageSettingsDeleteTenantSettingError, StorageSettingsDeleteUserSettingData, StorageSettingsDeleteUserSettingError, StorageSettingsGetConfigData, StorageSettingsGetConfigError, StorageSettingsGetConfigResponse, StorageSettingsGetTenantSettingsData, StorageSettingsGetTenantSettingsError, StorageSettingsGetTenantSettingsResponse, StorageSettingsGetUserSettingsData, StorageSettingsGetUserSettingsError, StorageSettingsGetUserSettingsResponse, StorageSettingsUpsertTenantSettingData, StorageSettingsUpsertTenantSettingError, StorageSettingsUpsertUserSettingData, StorageSettingsUpsertUserSettingError, StorageUploadData, StorageUploadError, StorageUploadResponse, UserNotificationSettingsGetUserNotificationSettingsData, UserNotificationSettingsGetUserNotificationSettingsError, UserNotificationSettingsGetUserNotificationSettingsResponse, UserNotificationSettingsSetChannelEnabledData, UserNotificationSettingsSetChannelEnabledError, UserNotificationSettingsSetNotificationTypeEnabledData, UserNotificationSettingsSetNotificationTypeEnabledError, UsersActivateUserData, UsersActivateUserError, UsersAssignRoleData, UsersAssignRoleError, UsersCreateUserData, UsersCreateUserError, UsersCreateUserResponse, UsersDeactivateUserData, UsersDeactivateUserError, UsersGetCurrentUserData, UsersGetCurrentUserError, UsersGetCurrentUserResponse, UsersGetUserByIdData, UsersGetUserByIdError, UsersGetUserByIdResponse, UsersGetUsersData, UsersGetUsersError, UsersGetUsersResponse, UsersRemoveRoleData, UsersRemoveRoleError } from '../types.gen';
+import { accountChangeEmail, accountCompleteExternalRegistration, accountConfirmEmailChange, accountExchangeTicket, accountExternalLogin, accountExternalLoginCallback, accountForgotPassword, accountGetClientTenant, accountGetExternalProviders, accountLogin, accountRegister, accountResetPassword, accountSendMagicLink, accountSendOtp, accountSignOut, accountValidateRedirectUri, accountVerifyEmail, accountVerifyMagicLink, accountVerifyMfaChallenge, accountVerifyOtp, apiKeysCreateApiKey, apiKeysListApiKeys, apiKeysRevokeApiKey, authorizeContextGet, clientsCreate, clientsDelete, clientsGetAll, clientsGetById, clientsRotateSecret, clientsUpdate, identitySettingsDeleteTenantSetting, identitySettingsDeleteUserSetting, identitySettingsGetConfig, identitySettingsGetTenantSettings, identitySettingsGetUserSettings, identitySettingsUpsertTenantSetting, identitySettingsUpsertUserSetting, inquiriesAddComment, inquiriesGetAll, inquiriesGetById, inquiriesGetComments, inquiriesGetSubmitted, inquiriesGetSubmittedSummaries, inquiriesGetSummaries, inquiriesSubmit, inquiriesUpdateStatus, invitationsAccept, invitationsCreate, invitationsGetByTenant, invitationsRevoke, invitationsVerify, meAuthorizationsListConnectedApplications, meAuthorizationsWithdrawConsent, meGetOrganizations, mfaAdminClearLockout, mfaAdminDisableMfa, mfaConfirmEnrollment, mfaDisable, mfaEnrollTotp, mfaExchangeEnrollmentToken, mfaGetStatus, mfaIssueEnrollmentToken, mfaRegenerateBackupCodes, notificationsGetNotifications, notificationsGetUnreadCount, notificationsMarkAllAsRead, notificationsMarkAsRead, type Options, organizationClientBrandingDeleteLogo, organizationClientBrandingGetBranding, organizationClientBrandingUpsertBranding, organizationClientsDelete, organizationClientsDisableObservability, organizationClientsEnableObservability, organizationClientsGetById, organizationClientsLiftPlatformSuspension, organizationClientsList, organizationClientsPlacePlatformSuspension, organizationClientsRegister, organizationClientsReinstate, organizationClientsRevokeObservability, organizationClientsRotateObservability, organizationClientsRotateSecret, organizationClientsSuspend, organizationClientsUpdate, organizationsAddMember, organizationsApproveMember, organizationsArchive, organizationsClearDenial, organizationsCreate, organizationsDelete, organizationsDenyMember, organizationsGetAll, organizationsGetBranding, organizationsGetById, organizationsGetDeniedMembers, organizationsGetMembers, organizationsGetPendingMembers, organizationsGetSettings, organizationsGetSuspendedMembers, organizationsLeave, organizationsLiftPlatformSuspension, organizationsPlacePlatformSuspension, organizationsReactivate, organizationsReinstateMember, organizationsRemoveMember, organizationsSuspendMember, organizationsUpdateBranding, organizationsUpdateEnrollment, organizationsUpdateSettings, organizationsUploadBrandingLogo, pushConfigurationGetTenantPushConfig, pushConfigurationGetWebPushKeys, pushConfigurationRemoveTenantPushConfig, pushConfigurationRetireWebPushKey, pushConfigurationRotateWebPushKey, pushConfigurationSetTenantPushEnabled, pushConfigurationUpsertTenantPushConfig, pushDevicesDeregisterDevice, pushDevicesGetUserDevices, pushDevicesGetWebPushPublicKey, pushDevicesRegisterDevice, pushDevicesSendPush, rolesGetRolePermissions, rolesGetRoles, scopesList, sessionListSessions, sessionRevokeSession, setupCreateAdmin, setupGetStatus, storageCompletePresignedUpload, storageCreateBucket, storageDelete, storageDeleteBucket, storageDownload, storageGetBucket, storageGetFile, storageGetPresignedDownloadUrl, storageGetPresignedUploadUrl, storageListFiles, storageSettingsDeleteTenantSetting, storageSettingsDeleteUserSetting, storageSettingsGetConfig, storageSettingsGetTenantSettings, storageSettingsGetUserSettings, storageSettingsUpsertTenantSetting, storageSettingsUpsertUserSetting, storageUpload, userNotificationSettingsGetUserNotificationSettings, userNotificationSettingsSetChannelEnabled, userNotificationSettingsSetNotificationTypeEnabled, usersActivateUser, usersAssignRole, usersCreateUser, usersDeactivateUser, usersGetCurrentUser, usersGetUserById, usersGetUsers, usersRemoveRole } from '../sdk.gen';
+import type { AccountChangeEmailData, AccountChangeEmailError, AccountChangeEmailResponse, AccountCompleteExternalRegistrationData, AccountCompleteExternalRegistrationError, AccountConfirmEmailChangeData, AccountConfirmEmailChangeError, AccountConfirmEmailChangeResponse, AccountExchangeTicketData, AccountExchangeTicketError, AccountExternalLoginCallbackData, AccountExternalLoginCallbackError, AccountExternalLoginData, AccountExternalLoginError, AccountForgotPasswordData, AccountForgotPasswordError, AccountForgotPasswordResponse, AccountGetClientTenantData, AccountGetClientTenantError, AccountGetClientTenantResponse, AccountGetExternalProvidersData, AccountGetExternalProvidersError, AccountGetExternalProvidersResponse, AccountLoginData, AccountLoginError, AccountLoginResponse2, AccountRegisterData, AccountRegisterError, AccountRegisterResponse, AccountResetPasswordData, AccountResetPasswordError, AccountResetPasswordResponse, AccountSendMagicLinkData, AccountSendMagicLinkError, AccountSendMagicLinkResponse, AccountSendOtpData, AccountSendOtpError, AccountSendOtpResponse, AccountSignOutData, AccountSignOutError, AccountValidateRedirectUriData, AccountValidateRedirectUriError, AccountValidateRedirectUriResponse, AccountVerifyEmailData, AccountVerifyEmailError, AccountVerifyEmailResponse, AccountVerifyMagicLinkData, AccountVerifyMagicLinkError, AccountVerifyMagicLinkResponse, AccountVerifyMfaChallengeData, AccountVerifyMfaChallengeError, AccountVerifyMfaChallengeResponse, AccountVerifyOtpData, AccountVerifyOtpError, AccountVerifyOtpResponse, ApiKeysCreateApiKeyData, ApiKeysCreateApiKeyError, ApiKeysCreateApiKeyResponse, ApiKeysListApiKeysData, ApiKeysListApiKeysError, ApiKeysListApiKeysResponse, ApiKeysRevokeApiKeyData, ApiKeysRevokeApiKeyError, ApiKeysRevokeApiKeyResponse, AuthorizeContextGetData, AuthorizeContextGetError, AuthorizeContextGetResponse, ClientsCreateData, ClientsCreateError, ClientsCreateResponse, ClientsDeleteData, ClientsDeleteError, ClientsGetAllData, ClientsGetAllError, ClientsGetAllResponse, ClientsGetByIdData, ClientsGetByIdError, ClientsGetByIdResponse, ClientsRotateSecretData, ClientsRotateSecretError, ClientsRotateSecretResponse, ClientsUpdateData, ClientsUpdateError, ClientsUpdateResponse, IdentitySettingsDeleteTenantSettingData, IdentitySettingsDeleteTenantSettingError, IdentitySettingsDeleteUserSettingData, IdentitySettingsDeleteUserSettingError, IdentitySettingsGetConfigData, IdentitySettingsGetConfigError, IdentitySettingsGetConfigResponse, IdentitySettingsGetTenantSettingsData, IdentitySettingsGetTenantSettingsError, IdentitySettingsGetTenantSettingsResponse, IdentitySettingsGetUserSettingsData, IdentitySettingsGetUserSettingsError, IdentitySettingsGetUserSettingsResponse, IdentitySettingsUpsertTenantSettingData, IdentitySettingsUpsertTenantSettingError, IdentitySettingsUpsertUserSettingData, IdentitySettingsUpsertUserSettingError, InquiriesAddCommentData, InquiriesAddCommentError, InquiriesAddCommentResponse, InquiriesGetAllData, InquiriesGetAllError, InquiriesGetAllResponse, InquiriesGetByIdData, InquiriesGetByIdError, InquiriesGetByIdResponse, InquiriesGetCommentsData, InquiriesGetCommentsError, InquiriesGetCommentsResponse, InquiriesGetSubmittedData, InquiriesGetSubmittedError, InquiriesGetSubmittedResponse, InquiriesGetSubmittedSummariesData, InquiriesGetSubmittedSummariesError, InquiriesGetSubmittedSummariesResponse, InquiriesGetSummariesData, InquiriesGetSummariesError, InquiriesGetSummariesResponse, InquiriesSubmitData, InquiriesSubmitError, InquiriesSubmitResponse, InquiriesUpdateStatusData, InquiriesUpdateStatusError, InquiriesUpdateStatusResponse, InvitationsAcceptData, InvitationsAcceptError, InvitationsCreateData, InvitationsCreateError, InvitationsCreateResponse, InvitationsGetByTenantData, InvitationsGetByTenantError, InvitationsGetByTenantResponse, InvitationsRevokeData, InvitationsRevokeError, InvitationsVerifyData, InvitationsVerifyError, InvitationsVerifyResponse, MeAuthorizationsListConnectedApplicationsData, MeAuthorizationsListConnectedApplicationsError, MeAuthorizationsListConnectedApplicationsResponse, MeAuthorizationsWithdrawConsentData, MeAuthorizationsWithdrawConsentError, MeGetOrganizationsData, MeGetOrganizationsError, MeGetOrganizationsResponse, MfaAdminClearLockoutData, MfaAdminClearLockoutError, MfaAdminClearLockoutResponse, MfaAdminDisableMfaData, MfaAdminDisableMfaError, MfaAdminDisableMfaResponse, MfaConfirmEnrollmentData, MfaConfirmEnrollmentError, MfaConfirmEnrollmentResponse, MfaDisableData, MfaDisableError, MfaDisableResponse, MfaEnrollTotpData, MfaEnrollTotpError, MfaEnrollTotpResponse, MfaExchangeEnrollmentTokenData, MfaExchangeEnrollmentTokenError, MfaExchangeEnrollmentTokenResponse, MfaGetStatusData, MfaGetStatusError, MfaGetStatusResponse, MfaIssueEnrollmentTokenData, MfaIssueEnrollmentTokenError, MfaIssueEnrollmentTokenResponse, MfaRegenerateBackupCodesData, MfaRegenerateBackupCodesError, MfaRegenerateBackupCodesResponse, NotificationsGetNotificationsData, NotificationsGetNotificationsError, NotificationsGetNotificationsResponse, NotificationsGetUnreadCountData, NotificationsGetUnreadCountError, NotificationsGetUnreadCountResponse, NotificationsMarkAllAsReadData, NotificationsMarkAllAsReadError, NotificationsMarkAsReadData, NotificationsMarkAsReadError, OrganizationClientBrandingDeleteLogoData, OrganizationClientBrandingDeleteLogoError, OrganizationClientBrandingGetBrandingData, OrganizationClientBrandingGetBrandingError, OrganizationClientBrandingGetBrandingResponse, OrganizationClientBrandingUpsertBrandingData, OrganizationClientBrandingUpsertBrandingError, OrganizationClientBrandingUpsertBrandingResponse, OrganizationClientsDeleteData, OrganizationClientsDeleteError, OrganizationClientsDisableObservabilityData, OrganizationClientsDisableObservabilityError, OrganizationClientsDisableObservabilityResponse, OrganizationClientsEnableObservabilityData, OrganizationClientsEnableObservabilityError, OrganizationClientsEnableObservabilityResponse, OrganizationClientsGetByIdData, OrganizationClientsGetByIdError, OrganizationClientsGetByIdResponse, OrganizationClientsLiftPlatformSuspensionData, OrganizationClientsLiftPlatformSuspensionError, OrganizationClientsLiftPlatformSuspensionResponse, OrganizationClientsListData, OrganizationClientsListError, OrganizationClientsListResponse, OrganizationClientsPlacePlatformSuspensionData, OrganizationClientsPlacePlatformSuspensionError, OrganizationClientsPlacePlatformSuspensionResponse, OrganizationClientsRegisterData, OrganizationClientsRegisterError, OrganizationClientsRegisterResponse, OrganizationClientsReinstateData, OrganizationClientsReinstateError, OrganizationClientsReinstateResponse, OrganizationClientsRevokeObservabilityData, OrganizationClientsRevokeObservabilityError, OrganizationClientsRevokeObservabilityResponse, OrganizationClientsRotateObservabilityData, OrganizationClientsRotateObservabilityError, OrganizationClientsRotateObservabilityResponse, OrganizationClientsRotateSecretData, OrganizationClientsRotateSecretError, OrganizationClientsRotateSecretResponse, OrganizationClientsSuspendData, OrganizationClientsSuspendError, OrganizationClientsSuspendResponse, OrganizationClientsUpdateData, OrganizationClientsUpdateError, OrganizationClientsUpdateResponse, OrganizationsAddMemberData, OrganizationsAddMemberError, OrganizationsApproveMemberData, OrganizationsApproveMemberError, OrganizationsArchiveData, OrganizationsArchiveError, OrganizationsClearDenialData, OrganizationsClearDenialError, OrganizationsCreateData, OrganizationsCreateError, OrganizationsCreateResponse, OrganizationsDeleteData, OrganizationsDeleteError, OrganizationsDenyMemberData, OrganizationsDenyMemberError, OrganizationsGetAllData, OrganizationsGetAllError, OrganizationsGetAllResponse, OrganizationsGetBrandingData, OrganizationsGetBrandingError, OrganizationsGetBrandingResponse, OrganizationsGetByIdData, OrganizationsGetByIdError, OrganizationsGetByIdResponse, OrganizationsGetDeniedMembersData, OrganizationsGetDeniedMembersError, OrganizationsGetMembersData, OrganizationsGetMembersError, OrganizationsGetMembersResponse, OrganizationsGetPendingMembersData, OrganizationsGetPendingMembersError, OrganizationsGetSettingsData, OrganizationsGetSettingsError, OrganizationsGetSettingsResponse, OrganizationsGetSuspendedMembersData, OrganizationsGetSuspendedMembersError, OrganizationsLeaveData, OrganizationsLeaveError, OrganizationsLiftPlatformSuspensionData, OrganizationsLiftPlatformSuspensionError, OrganizationsPlacePlatformSuspensionData, OrganizationsPlacePlatformSuspensionError, OrganizationsReactivateData, OrganizationsReactivateError, OrganizationsReinstateMemberData, OrganizationsReinstateMemberError, OrganizationsRemoveMemberData, OrganizationsRemoveMemberError, OrganizationsSuspendMemberData, OrganizationsSuspendMemberError, OrganizationsUpdateBrandingData, OrganizationsUpdateBrandingError, OrganizationsUpdateBrandingResponse, OrganizationsUpdateEnrollmentData, OrganizationsUpdateEnrollmentError, OrganizationsUpdateSettingsData, OrganizationsUpdateSettingsError, OrganizationsUploadBrandingLogoData, OrganizationsUploadBrandingLogoError, OrganizationsUploadBrandingLogoResponse, PushConfigurationGetTenantPushConfigData, PushConfigurationGetTenantPushConfigError, PushConfigurationGetTenantPushConfigResponse, PushConfigurationGetWebPushKeysData, PushConfigurationGetWebPushKeysError, PushConfigurationGetWebPushKeysResponse, PushConfigurationRemoveTenantPushConfigData, PushConfigurationRemoveTenantPushConfigError, PushConfigurationRetireWebPushKeyData, PushConfigurationRetireWebPushKeyError, PushConfigurationRotateWebPushKeyData, PushConfigurationRotateWebPushKeyError, PushConfigurationRotateWebPushKeyResponse, PushConfigurationSetTenantPushEnabledData, PushConfigurationSetTenantPushEnabledError, PushConfigurationUpsertTenantPushConfigData, PushConfigurationUpsertTenantPushConfigError, PushDevicesDeregisterDeviceData, PushDevicesDeregisterDeviceError, PushDevicesGetUserDevicesData, PushDevicesGetUserDevicesError, PushDevicesGetUserDevicesResponse, PushDevicesGetWebPushPublicKeyData, PushDevicesGetWebPushPublicKeyError, PushDevicesGetWebPushPublicKeyResponse, PushDevicesRegisterDeviceData, PushDevicesRegisterDeviceError, PushDevicesSendPushData, PushDevicesSendPushError, RolesGetRolePermissionsData, RolesGetRolePermissionsError, RolesGetRolePermissionsResponse, RolesGetRolesData, RolesGetRolesError, RolesGetRolesResponse, ScopesListData, ScopesListError, ScopesListResponse, SessionListSessionsData, SessionListSessionsError, SessionListSessionsResponse, SessionRevokeSessionData, SessionRevokeSessionError, SessionRevokeSessionResponse, SetupCreateAdminData, SetupCreateAdminError, SetupGetStatusData, SetupGetStatusError, SetupGetStatusResponse, StorageCompletePresignedUploadData, StorageCompletePresignedUploadError, StorageCompletePresignedUploadResponse, StorageCreateBucketData, StorageCreateBucketError, StorageCreateBucketResponse, StorageDeleteBucketData, StorageDeleteBucketError, StorageDeleteData, StorageDeleteError, StorageDownloadData, StorageDownloadError, StorageGetBucketData, StorageGetBucketError, StorageGetBucketResponse, StorageGetFileData, StorageGetFileError, StorageGetFileResponse, StorageGetPresignedDownloadUrlData, StorageGetPresignedDownloadUrlError, StorageGetPresignedDownloadUrlResponse, StorageGetPresignedUploadUrlData, StorageGetPresignedUploadUrlError, StorageGetPresignedUploadUrlResponse, StorageListFilesData, StorageListFilesError, StorageListFilesResponse, StorageSettingsDeleteTenantSettingData, StorageSettingsDeleteTenantSettingError, StorageSettingsDeleteUserSettingData, StorageSettingsDeleteUserSettingError, StorageSettingsGetConfigData, StorageSettingsGetConfigError, StorageSettingsGetConfigResponse, StorageSettingsGetTenantSettingsData, StorageSettingsGetTenantSettingsError, StorageSettingsGetTenantSettingsResponse, StorageSettingsGetUserSettingsData, StorageSettingsGetUserSettingsError, StorageSettingsGetUserSettingsResponse, StorageSettingsUpsertTenantSettingData, StorageSettingsUpsertTenantSettingError, StorageSettingsUpsertUserSettingData, StorageSettingsUpsertUserSettingError, StorageUploadData, StorageUploadError, StorageUploadResponse, UserNotificationSettingsGetUserNotificationSettingsData, UserNotificationSettingsGetUserNotificationSettingsError, UserNotificationSettingsGetUserNotificationSettingsResponse, UserNotificationSettingsSetChannelEnabledData, UserNotificationSettingsSetChannelEnabledError, UserNotificationSettingsSetNotificationTypeEnabledData, UserNotificationSettingsSetNotificationTypeEnabledError, UsersActivateUserData, UsersActivateUserError, UsersAssignRoleData, UsersAssignRoleError, UsersCreateUserData, UsersCreateUserError, UsersCreateUserResponse, UsersDeactivateUserData, UsersDeactivateUserError, UsersGetCurrentUserData, UsersGetCurrentUserError, UsersGetCurrentUserResponse, UsersGetUserByIdData, UsersGetUserByIdError, UsersGetUserByIdResponse, UsersGetUsersData, UsersGetUsersError, UsersGetUsersResponse, UsersRemoveRoleData, UsersRemoveRoleError } from '../types.gen';
 
 /**
  * TanStack Query cache-key tuple containing the operation identity and request options. Generated key factories include request parameters and tags so queries can be distinguished and invalidated without sending a request.
@@ -2752,6 +2752,183 @@ export const inquiriesGetSubmittedOptions = (options?: Options<InquiriesGetSubmi
 });
 
 /**
+ * List summaries of inquiries submitted by the current user.
+ *
+ * Builds the cache key for this query without sending a request.
+ *
+ * Uses the signed-in submitter. Service accounts and missing user IDs return an empty page.
+ * Newest first. Use limit=25 (default) or up to 100 items. Repeat the same status filter
+ * with nextCursor within 15 minutes. Restart from page one if the cursor expires.
+ */
+export const inquiriesGetSubmittedSummariesQueryKey = (options?: Options<InquiriesGetSubmittedSummariesData>) => createQueryKey('inquiriesGetSubmittedSummaries', options, false, ['Inquiries']);
+
+/**
+ * List summaries of inquiries submitted by the current user.
+ *
+ * Builds TanStack Query options with the request function and cache key.
+ *
+ * Uses the signed-in submitter. Service accounts and missing user IDs return an empty page.
+ * Newest first. Use limit=25 (default) or up to 100 items. Repeat the same status filter
+ * with nextCursor within 15 minutes. Restart from page one if the cursor expires.
+ */
+export const inquiriesGetSubmittedSummariesOptions = (options?: Options<InquiriesGetSubmittedSummariesData>) => queryOptions<InquiriesGetSubmittedSummariesResponse, InquiriesGetSubmittedSummariesError, InquiriesGetSubmittedSummariesResponse, ReturnType<typeof inquiriesGetSubmittedSummariesQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => await inquiriesGetSubmittedSummaries({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: inquiriesGetSubmittedSummariesQueryKey(options)
+});
+
+const createInfiniteParams = <K extends Pick<QueryKey<Options>[0], 'body' | 'headers' | 'path' | 'query'>>(queryKey: QueryKey<Options>, page: K) => {
+    const params = { ...queryKey[0] };
+    if (page.body) {
+        params.body = {
+            ...queryKey[0].body as any,
+            ...page.body as any
+        };
+    }
+    if (page.headers) {
+        params.headers = {
+            ...queryKey[0].headers,
+            ...page.headers
+        };
+    }
+    if (page.path) {
+        params.path = {
+            ...queryKey[0].path as any,
+            ...page.path as any
+        };
+    }
+    if (page.query) {
+        params.query = {
+            ...queryKey[0].query as any,
+            ...page.query as any
+        };
+    }
+    return params as unknown as typeof page;
+};
+
+/**
+ * List summaries of inquiries submitted by the current user.
+ *
+ * Builds the cache key for this infinite query without sending a request.
+ *
+ * Uses the signed-in submitter. Service accounts and missing user IDs return an empty page.
+ * Newest first. Use limit=25 (default) or up to 100 items. Repeat the same status filter
+ * with nextCursor within 15 minutes. Restart from page one if the cursor expires.
+ */
+export const inquiriesGetSubmittedSummariesInfiniteQueryKey = (options?: Options<InquiriesGetSubmittedSummariesData>): QueryKey<Options<InquiriesGetSubmittedSummariesData>> => createQueryKey('inquiriesGetSubmittedSummaries', options, true);
+
+/**
+ * List summaries of inquiries submitted by the current user.
+ *
+ * Builds TanStack Query options for fetching and caching successive pages.
+ *
+ * Uses the signed-in submitter. Service accounts and missing user IDs return an empty page.
+ * Newest first. Use limit=25 (default) or up to 100 items. Repeat the same status filter
+ * with nextCursor within 15 minutes. Restart from page one if the cursor expires.
+ */
+export const inquiriesGetSubmittedSummariesInfiniteOptions = (options?: Options<InquiriesGetSubmittedSummariesData>) => {
+    const opts = infiniteQueryOptions<InquiriesGetSubmittedSummariesResponse, InquiriesGetSubmittedSummariesError, InfiniteData<InquiriesGetSubmittedSummariesResponse>, QueryKey<Options<InquiriesGetSubmittedSummariesData>>, string | Pick<QueryKey<Options<InquiriesGetSubmittedSummariesData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<InquiriesGetSubmittedSummariesData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    cursor: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            return await inquiriesGetSubmittedSummaries({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+        },
+        queryKey: inquiriesGetSubmittedSummariesInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+/**
+ * List inquiry summaries in the current tenant.
+ *
+ * Builds the cache key for this query without sending a request.
+ *
+ * Requires InquiriesRead in the active tenant.
+ * Newest first. Use limit=25 (default) or up to 100 items. Repeat the same status filter
+ * with nextCursor within 15 minutes. Restart from page one if the cursor expires.
+ */
+export const inquiriesGetSummariesQueryKey = (options?: Options<InquiriesGetSummariesData>) => createQueryKey('inquiriesGetSummaries', options, false, ['Inquiries']);
+
+/**
+ * List inquiry summaries in the current tenant.
+ *
+ * Builds TanStack Query options with the request function and cache key.
+ *
+ * Requires InquiriesRead in the active tenant.
+ * Newest first. Use limit=25 (default) or up to 100 items. Repeat the same status filter
+ * with nextCursor within 15 minutes. Restart from page one if the cursor expires.
+ */
+export const inquiriesGetSummariesOptions = (options?: Options<InquiriesGetSummariesData>) => queryOptions<InquiriesGetSummariesResponse, InquiriesGetSummariesError, InquiriesGetSummariesResponse, ReturnType<typeof inquiriesGetSummariesQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => await inquiriesGetSummaries({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true
+    }),
+    queryKey: inquiriesGetSummariesQueryKey(options)
+});
+
+/**
+ * List inquiry summaries in the current tenant.
+ *
+ * Builds the cache key for this infinite query without sending a request.
+ *
+ * Requires InquiriesRead in the active tenant.
+ * Newest first. Use limit=25 (default) or up to 100 items. Repeat the same status filter
+ * with nextCursor within 15 minutes. Restart from page one if the cursor expires.
+ */
+export const inquiriesGetSummariesInfiniteQueryKey = (options?: Options<InquiriesGetSummariesData>): QueryKey<Options<InquiriesGetSummariesData>> => createQueryKey('inquiriesGetSummaries', options, true);
+
+/**
+ * List inquiry summaries in the current tenant.
+ *
+ * Builds TanStack Query options for fetching and caching successive pages.
+ *
+ * Requires InquiriesRead in the active tenant.
+ * Newest first. Use limit=25 (default) or up to 100 items. Repeat the same status filter
+ * with nextCursor within 15 minutes. Restart from page one if the cursor expires.
+ */
+export const inquiriesGetSummariesInfiniteOptions = (options?: Options<InquiriesGetSummariesData>) => {
+    const opts = infiniteQueryOptions<InquiriesGetSummariesResponse, InquiriesGetSummariesError, InfiniteData<InquiriesGetSummariesResponse>, QueryKey<Options<InquiriesGetSummariesData>>, string | Pick<QueryKey<Options<InquiriesGetSummariesData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<InquiriesGetSummariesData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    cursor: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            return await inquiriesGetSummaries({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+        },
+        queryKey: inquiriesGetSummariesInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+/**
  * Get an inquiry.
  *
  * Builds the cache key for this query without sending a request.
@@ -3513,35 +3690,6 @@ export const storageListFilesOptions = (options?: Options<StorageListFilesData>)
     }),
     queryKey: storageListFilesQueryKey(options)
 });
-
-const createInfiniteParams = <K extends Pick<QueryKey<Options>[0], 'body' | 'headers' | 'path' | 'query'>>(queryKey: QueryKey<Options>, page: K) => {
-    const params = { ...queryKey[0] };
-    if (page.body) {
-        params.body = {
-            ...queryKey[0].body as any,
-            ...page.body as any
-        };
-    }
-    if (page.headers) {
-        params.headers = {
-            ...queryKey[0].headers,
-            ...page.headers
-        };
-    }
-    if (page.path) {
-        params.path = {
-            ...queryKey[0].path as any,
-            ...page.path as any
-        };
-    }
-    if (page.query) {
-        params.query = {
-            ...queryKey[0].query as any,
-            ...page.query as any
-        };
-    }
-    return params as unknown as typeof page;
-};
 
 /**
  * List files in a storage bucket.

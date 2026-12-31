@@ -20,6 +20,27 @@ public sealed record WebPushCredentials(string Subject, string? CurrentKeyId, IR
         }
     }
 
+    public bool IsAvailable(string? id) => Keys.Any(key => key.Id == id && !key.Retired);
+
+    // An existing subscription keeps its version until retirement. Only the current
+    // version may be used to create a new subscription.
+    public bool CanRegister(string id, bool existingSubscription) =>
+        (existingSubscription || CurrentKeyId == id) && IsAvailable(id);
+
+    public WebPushCredentials? Retire(string id)
+    {
+        if (!Keys.Any(key => key.Id == id))
+        {
+            return null;
+        }
+
+        return this with
+        {
+            CurrentKeyId = CurrentKeyId == id ? null : CurrentKeyId,
+            Keys = Keys.Select(key => key.Id == id ? key with { Retired = true, PrivateKey = null } : key).ToArray(),
+        };
+    }
+
     public bool IsValidReplacementFor(WebPushCredentials? previous)
     {
         if (!Uri.TryCreate(Subject, UriKind.Absolute, out Uri? subject)

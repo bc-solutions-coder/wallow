@@ -8,6 +8,9 @@ public interface IClientBrandingRepository
 {
     Task<ClientBranding?> GetByClientIdAsync(string clientId, CancellationToken ct = default);
 
+    /// <summary>Reads committed branding from the primary, independent of pending writes in this scope.</summary>
+    Task<ClientBranding?> FindCurrentAsync(string clientId, CancellationToken ct = default);
+
     /// <summary>
     /// Reads the current stored display name without tracking or tenant filters.
     /// Returns <see langword="null"/> when absent; use for synchronization reads.

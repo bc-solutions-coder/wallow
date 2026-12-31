@@ -8,6 +8,27 @@ namespace Wallow.Notifications.Tests.Infrastructure.Services;
 public sealed class WebPushCredentialsTests
 {
     [Fact]
+    public void RetirementPreservesOtherSubscriptionsAndStopsNewRegistrationsOnOldVersions()
+    {
+        WebPushSigningKey old = new("old", "first", "private", false);
+        WebPushSigningKey current = new("current", "second", "private", false);
+        WebPushCredentials active = new("mailto:push@example.com", current.Id, [old, current]);
+
+        active.CanRegister(old.Id, existingSubscription: true).Should().BeTrue();
+        active.CanRegister(old.Id, existingSubscription: false).Should().BeFalse();
+        active.CanRegister(current.Id, existingSubscription: false).Should().BeTrue();
+        active.Retire("unknown").Should().BeNull();
+
+        WebPushCredentials retired = active.Retire(old.Id)!;
+        retired.Keys.Single(key => key.Id == old.Id).PrivateKey.Should().BeNull();
+        retired.CanRegister(old.Id, existingSubscription: true).Should().BeFalse();
+        retired.IsAvailable(current.Id).Should().BeTrue();
+        retired.Retire(old.Id).Should().BeEquivalentTo(retired);
+        retired.Retire(current.Id)!.CurrentKeyId.Should().BeNull();
+        active.IsAvailable(old.Id).Should().BeTrue();
+    }
+
+    [Fact]
     public void RotationRetainsOldSigningKeyAndRetirementCannotBeReversed()
     {
         using ECDsa signingKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);

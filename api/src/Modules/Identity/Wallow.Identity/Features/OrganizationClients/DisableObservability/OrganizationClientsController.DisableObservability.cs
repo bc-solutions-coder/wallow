@@ -15,10 +15,6 @@ public partial class OrganizationClientsController
     [EnableRateLimiting("registration")]
     [ProducesResponseType(typeof(TelemetryStatusDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<TelemetryStatusDto>> DisableObservability(Guid orgId, string clientId, CancellationToken ct)
-    {
-        if (!await CanAddressOrganizationAsync(orgId, ct)) { return NotFound(); }
-        TelemetryStatusDto? result = await clients.RevokeTelemetryAsync(orgId, clientId, ct);
-        return result is null ? NotFound() : Ok(result);
-    }
+    public Task<ActionResult<TelemetryStatusDto>> DisableObservability(Guid orgId, string clientId, CancellationToken ct) =>
+        RevokeTelemetryAsync(orgId, clientId, ct);
 }

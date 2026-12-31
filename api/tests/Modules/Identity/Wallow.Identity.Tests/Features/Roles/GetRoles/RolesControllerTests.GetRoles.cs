@@ -1,23 +1,21 @@
 using Microsoft.AspNetCore.Mvc;
-using Wallow.Identity.Domain.Entities;
+using Wallow.Identity.Api.Contracts.Responses;
 
 namespace Wallow.Identity.Tests.Api.Controllers;
 
 public partial class RolesControllerTests
 {
     [Fact]
-    public async Task GetRoles_ReturnsRolesFromDatabase()
+    public async Task GetRolesPreservesTheCatalogNamesAndOrder()
     {
-        List<WallowRole> roles =
-        [
-            new WallowRole { Name = "admin" },
-            new WallowRole { Name = "user" }
-        ];
-        _roleManager.Roles.Returns(new TestAsyncEnumerable<WallowRole>(roles));
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        _catalog.GetNamesAsync(ct).Returns(Task.FromResult<IReadOnlyList<string?>>(["user", "admin", null]));
 
-        ActionResult result = await _controller.GetRoles(CancellationToken.None);
+        ActionResult result = await _controller.GetRoles(ct);
 
         OkObjectResult ok = result.Should().BeOfType<OkObjectResult>().Subject;
-        ok.Value.Should().NotBeNull();
+        ok.Value.Should().BeOfType<RoleResponse[]>().Which.Select(role => role.Name)
+            .Should().Equal("user", "admin", null);
+        await _catalog.Received(1).GetNamesAsync(ct);
     }
 }

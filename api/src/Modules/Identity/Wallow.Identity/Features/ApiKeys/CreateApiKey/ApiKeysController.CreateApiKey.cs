@@ -1,12 +1,10 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
 using Wallow.Identity.Api.Contracts.Requests;
 using Wallow.Identity.Api.Contracts.Responses;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Errors;
 using Wallow.Shared.Api.Problems;
-using Wallow.Shared.Contracts.Identity;
 using Wallow.Shared.Kernel.Errors;
 using Wallow.Shared.Kernel.Extensions;
 using Wallow.Shared.Kernel.Identity.Authorization;
@@ -49,65 +47,24 @@ public sealed partial class ApiKeysController
             return this.Problem(ApiKeysErrors.OrganizationRequired);
         }
 
-        if (request.Scopes is { Count: > 0 })
-        {
-            List<string> invalidScopes = request.Scopes
-                .Where(s => !ApiScopes.ValidScopes.Contains(s))
-                .ToList();
-
-            if (invalidScopes.Count > 0)
-            {
-                ModelState.AddModelError(
-                    nameof(request.Scopes),
-                    $"The following scopes are not valid: {string.Join(", ", invalidScopes)}.");
-                return ValidationProblem(ModelState);
-            }
-
-            HashSet<string> userPermissions = HttpContext.User.GetPermissions().ToHashSet();
-
-            foreach (string scope in request.Scopes)
-            {
-                string? requiredPermission = ScopePermissionMapper.MapScopeToPermission(scope);
-                if (requiredPermission is not null && !userPermissions.Contains(requiredPermission))
-                {
-                    return this.Problem(
-                        ApiKeysErrors.ScopeExceedsPermissions,
-                        $"Scope '{scope}' exceeds your current permissions.");
-                }
-            }
-
-            // When the caller is a service account, ensure requested scopes are a subset of its permitted scopes
-            string? callerClientId = HttpContext.User.GetClientId();
-            if (callerClientId is not null && callerClientId.StartsWith("sa-", StringComparison.Ordinal))
-            {
-                ScopeValidationResult scopeResult = await scopeSubsetValidator.ValidateAsync(callerClientId, request.Scopes, ct);
-                if (!scopeResult.IsSuccess)
-                {
-                    return this.Problem(ApiKeysErrors.ScopeExceedsPermissions, scopeResult.ErrorMessage);
-                }
-            }
-        }
-
-        int maxPerUser = configuration.GetValue("ApiKeys:MaxPerUser", 10);
-        int currentCount = await apiKeyService.GetApiKeyCountAsync(userId.Value, ct);
-        if (currentCount >= maxPerUser)
-        {
-            return this.Problem(
-                ApiKeysErrors.LimitReached,
-                $"You have reached the maximum of {maxPerUser} API keys per user. Revoke an existing key before creating a new one.");
-        }
-
-        ApiKeyCreateResult result = await apiKeyService.CreateApiKeyAsync(
-            request.Name,
-            userId.Value,
-            tenantId,
-            request.Scopes,
-            request.ExpiresAt,
-            ct);
+        ApiKeyCreateResult result = await createApiKey.ExecuteAsync(
+            request.Name, userId.Value, tenantId, request.Scopes, request.ExpiresAt,
+            User.GetPermissions().ToHashSet(), User.GetClientId(), ct);
 
         if (!result.Success)
         {
-            return this.Problem(ApiKeysErrors.CreateFailed);
+            if (result.Failure == ApiKeyCreationFailure.InvalidScopes)
+            {
+                ModelState.AddModelError(nameof(request.Scopes), result.Error!);
+                return ValidationProblem(ModelState);
+            }
+
+            return result.Failure switch
+            {
+                ApiKeyCreationFailure.InsufficientPermissions => this.Problem(ApiKeysErrors.ScopeExceedsPermissions, result.Error),
+                ApiKeyCreationFailure.LimitReached => this.Problem(ApiKeysErrors.LimitReached, result.Error),
+                _ => this.Problem(ApiKeysErrors.CreateFailed)
+            };
         }
 
         ApiKeyCreatedResponse response = new(

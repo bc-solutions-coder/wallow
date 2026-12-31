@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Wallow.Branding.Application;
-using Wallow.Branding.Domain.Entities;
+using Wallow.Shared.Contracts.Identity;
 
 namespace Wallow.Branding.Api.Controllers;
 
@@ -23,40 +23,18 @@ public partial class OrganizationClientBrandingController
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteLogo(Guid orgId, string clientId, CancellationToken ct)
     {
-        if (await OwnedApplicationAsync(orgId, clientId, ct) is null)
+        OrganizationClientInfo? client = await OwnedApplicationAsync(orgId, clientId, ct);
+        if (client is null)
         {
             return NotFound();
         }
 
-        ClientBranding? existing = await repository.GetByClientIdAsync(clientId, ct);
-        if (existing is null)
+        return await deleteLogo.ExecuteAsync(Actor(client), ct) switch
         {
-            return NotFound();
-        }
-
-        if (string.IsNullOrEmpty(existing.LogoStorageKey))
-        {
-            return NoContent();
-        }
-
-        Guid actorId = ActorId();
-
-        string previous = existing.LogoStorageKey;
-        existing.ClearLogo(timeProvider);
-        string? displaced;
-        try
-        {
-            displaced = await repository.SaveChangesAndPublishAsync(
-                UpdatedEvent(clientId, orgId, actorId, existing.DisplayName), ct);
-        }
-        catch
-        {
-            await ReconcileLogosAsync(clientId, previous, null);
-            throw;
-        }
-
-        brandingService.InvalidateCache(clientId);
-        await LogoCleanup.DeleteAsync(storageProvider, displaced, logger);
-        return NoContent();
+            BrandingWriteResult.Saved => NoContent(),
+            BrandingWriteResult.Missing => NotFound(),
+            BrandingWriteResult.StorageUnavailable => StorageUnavailable(),
+            _ => throw new InvalidOperationException("Unknown logo deletion result.")
+        };
     }
 }

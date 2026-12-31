@@ -82,12 +82,11 @@ public partial class AccountControllerExternalLoginClientIdFlowTests
         IActionResult result = await _controller.ExternalLoginCallback(ClientAUrl, clientId: null);
 
         RedirectResult redirect = result.Should().BeOfType<RedirectResult>().Subject;
-        redirect.Url.Should().Contain("/mfa/challenge?");
-        redirect.Url.Should().Contain(ClientIdQueryParam);
+        redirect.Url.Should().Be($"{AuthUrl}/mfa/challenge?returnUrl={Uri.EscapeDataString(ClientAUrl)}&{ClientIdQueryParam}");
     }
 
     [Fact]
-    public async Task ExternalLoginCallback_OrgRequiresMfaOutsideGrace_MfaChallengeRedirectCarriesClientId()
+    public async Task ExternalLoginCallback_OrgRequiresMfaOutsideGrace_EnrollmentRedirectCarriesClientId()
     {
         AllowEveryReturnUrl();
         SetupLinkedAccount(stashedClientId: ClientId, mfaEnabled: false, orgRequiresMfa: true);
@@ -95,7 +94,6 @@ public partial class AccountControllerExternalLoginClientIdFlowTests
         IActionResult result = await _controller.ExternalLoginCallback(ClientAUrl, clientId: null);
 
         RedirectResult redirect = result.Should().BeOfType<RedirectResult>().Subject;
-        redirect.Url.Should().Contain("/mfa/challenge?");
-        redirect.Url.Should().Contain(ClientIdQueryParam);
+        redirect.Url.Should().Be($"{AuthUrl}/mfa/enroll?returnUrl={Uri.EscapeDataString(ClientAUrl)}&{ClientIdQueryParam}");
     }
 }

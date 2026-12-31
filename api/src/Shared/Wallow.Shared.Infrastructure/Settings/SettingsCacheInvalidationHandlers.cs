@@ -1,8 +1,10 @@
 using Microsoft.Extensions.Caching.Distributed;
 using Wallow.Shared.Kernel.Settings;
+using Wolverine.Attributes;
 
 namespace Wallow.Shared.Infrastructure.Settings;
 
+[WolverineHandler]
 public static class SettingsCacheInvalidationHandlers
 {
     public static async Task HandleAsync(

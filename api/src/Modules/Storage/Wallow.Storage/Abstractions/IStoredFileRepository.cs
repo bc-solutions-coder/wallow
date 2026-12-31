@@ -10,6 +10,8 @@ public interface IStoredFileRepository
     Task<IReadOnlyList<StoredFile>> GetByBucketIdAsync(StorageBucketId bucketId, string? pathPrefix = null, CancellationToken cancellationToken = default);
     Task<PagedResult<StoredFile>> GetByBucketIdPagedAsync(StorageBucketId bucketId, string? pathPrefix, int page, int pageSize, CancellationToken cancellationToken = default);
     Task<long> GetTotalSizeBytesAsync(CancellationToken cancellationToken = default);
+    /// <summary>Commits a new file or pending reservation under the tenant quota lock.</summary>
+    Task<bool> TryAddWithinQuotaAsync(StoredFile file, long quotaBytes, CancellationToken cancellationToken);
     void Add(StoredFile file);
     void Remove(StoredFile file);
     Task SaveChangesAsync(CancellationToken cancellationToken = default);

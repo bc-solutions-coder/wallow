@@ -1,8 +1,8 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
 using Wallow.Identity.Api.Controllers;
+using Wallow.Identity.Application.ApiKeys.CreateApiKey;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Shared.Contracts.Identity;
 using Wallow.Shared.Kernel.Identity.Authorization;
@@ -16,6 +16,7 @@ public partial class ApiKeysControllerTests
     private static readonly string[] _storageReadScope = ["storage.read"];
     private static readonly string[] _twoScopes = ["storage.read", "inquiries.write"];
     private readonly IApiKeyService _apiKeyService;
+    private readonly IScopeSubsetValidator _scopeSubsetValidator = Substitute.For<IScopeSubsetValidator>();
     private readonly ITenantContext _tenantContext;
     private readonly Wallow.Shared.Kernel.Services.ICurrentUserService _currentUserService;
     private readonly ApiKeysController _controller;
@@ -30,12 +31,8 @@ public partial class ApiKeysControllerTests
         _currentUserService = Substitute.For<Wallow.Shared.Kernel.Services.ICurrentUserService>();
         _currentUserService.GetCurrentUserId().Returns(_userId);
 
-        IConfiguration configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { { "ApiKeys:MaxPerUser", "10" } })
-            .Build();
-
-        IScopeSubsetValidator scopeSubsetValidator = Substitute.For<IScopeSubsetValidator>();
-        _controller = new ApiKeysController(_apiKeyService, scopeSubsetValidator, _tenantContext, _currentUserService, configuration);
+        _controller = new ApiKeysController(_apiKeyService,
+            new CreateApiKeyWorkflow(_apiKeyService, _scopeSubsetValidator), _tenantContext, _currentUserService);
 
         ClaimsPrincipal user = new(new ClaimsIdentity(new[]
         {

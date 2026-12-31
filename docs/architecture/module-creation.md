@@ -25,6 +25,37 @@ access only through a public contract.
 5. Run the module suite and the [pre-PR checklist](#pre-pr-checklist). If an operation changes
    the HTTP contract, follow the [API development guide](../development/api-development.md).
 
+### Choose the owner
+
+Find the code that decides the outcome before introducing a request or handler. A vertical slice
+groups the HTTP action with the operation it exposes. Use A-Frame for decisions with effects.
+Load the facts in a feature-local workflow or handler, apply a domain rule to values, then commit
+the change and its required outgoing work. Keep claims, streams and HTTP responses at the edge.
+Test the decision without a database and the effect through the real persistence boundary.
+
+Paths below start in `api/src/Modules/{Name}/Wallow.{Name}/` and the matching
+`api/tests/Modules/{Name}/Wallow.{Name}.Tests/`.
+
+| Behavior | Start here | Check the behavior |
+| --- | --- | --- |
+| Existing service owns a read | Identity · `Features/Users/GetUsers/UsersController.GetUsers.cs` calls `SearchUsersAsync` | `Features/Users/GetUsers/UsersControllerTests.GetUsers.cs` |
+| Read needs its own projection | Inquiries · `Features/GetInquiries/GetInquiriesHandler.cs` | `Features/GetInquiries/GetInquiriesHandlerTests.cs` |
+| Write decides a state transition | Inquiries · `Features/UpdateInquiryStatus/UpdateInquiryStatusHandler.cs` | `Features/UpdateInquiryStatus/UpdateInquiryStatusAllTransitionsTests.cs` |
+| Independent reaction to a committed fact | Notifications · `EventHandlers/InquiryStatusChangedNotificationHandler.cs` | `EventHandlers/InquiryStatusChangedNotificationHandlerTests.cs` |
+
+Keep a direct read when one call already owns the operation. For a write, keep reusable invariants
+on the aggregate. Put a rule specific to one operation beside its action under the
+`Wallow.{Name}.Domain.Policies.{Operation}` namespace. Pass the rule values, including the
+current time when it matters. Keep EF, HTTP, provider calls and messaging in the workflow.
+A command with pipeline behavior belongs to a single Wolverine handler. For a local workflow
+that owns a stream or secret, register a scoped class and call its `ExecuteAsync` directly.
+
+Reuse an existing request when it describes the same operation. For example, notification type
+settings use `SetChannelEnabledCommand`. Keep the shared `UploadFileCommand` contract at its
+existing address. Signed Storage streams stay outside the SDK and validate their signature,
+expiry and path at the HTTP boundary. OpenIddict owns protocol exchanges. Test those routes
+directly. Never add a forwarding handler to satisfy a folder convention.
+
 ### Read example
 
 Open `api/src/Modules/Inquiries/Wallow.Inquiries/Features/GetInquiries/`.
@@ -60,10 +91,11 @@ scripts/wallow-navigate.py http ApiKeysCreateApiKey
 1. Start at `api/src/Modules/Identity/Wallow.Identity/`. Read `ScopesController.cs`
    for the route, then `Features/Scopes/GetApiScopes/ScopesController.GetApiScopes.cs`.
    The action is named `List` and calls `IApiScopeRepository.GetAllAsync` directly.
-   The colocated query handler serves a separate entry point.
-2. Open `ApiKeysController.cs`, then `Features/ApiKeys/CreateApiKey/`. The action
-   checks permissions, requested scopes and the quota before calling `IApiKeyService`.
-   Follow the binding in `Extensions/IdentityInfrastructureExtensions.cs` to
+   The catalog has no second message entry point. Check omitted, empty and unknown categories.
+2. Open `ApiKeysController.cs`, then `Features/ApiKeys/CreateApiKey/`. The action binds
+   the caller. The scoped `CreateApiKeyWorkflow` checks permitted scopes and calls
+   `IApiKeyService`. The repository checks the owner’s quota inside the issuing
+   transaction. Follow the binding in `Extensions/IdentityInfrastructureExtensions.cs` to
    `Services/ApiKeyService.cs`. Check tenant isolation and revocation in
    [ApiKeyLifecycleTests](https://github.com/bc-solutions-coder/wallow/blob/main/api/tests/Modules/Identity/Wallow.Identity.IntegrationTests/ApiKeys/ApiKeyLifecycleTests.cs).
 

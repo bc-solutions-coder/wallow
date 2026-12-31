@@ -1,0 +1,7 @@
+Id,Class,Signature,Cron,Flag,Registration,Entry
+system-heartbeat,Wallow.Api.Jobs.SystemHeartbeatJob,Task ExecuteAsync(),*/5 * * * *,always,api/src/Wallow.Api/Program.cs:568,api/src/Wallow.Api/Jobs/SystemHeartbeatJob.cs
+retry-failed-emails,Wallow.Notifications.Infrastructure.Jobs.RetryFailedEmailsJob,Task ExecuteAsync(CancellationToken cancellationToken = default),*/5 * * * *,Notifications,api/src/Wallow.Api/Program.cs:575,api/src/Modules/Notifications/Wallow.Notifications/Jobs/RetryFailedEmailsJob.cs
+openiddict-token-pruning,Wallow.Identity.Infrastructure.Jobs.OpenIddictTokenPruningJob,Task ExecuteAsync(),0 */4 * * *,always,api/src/Wallow.Api/Program.cs:586,api/src/Modules/Identity/Wallow.Identity/Jobs/OpenIddictTokenPruningJob.cs
+expired-invitation-pruning,Wallow.Identity.Infrastructure.Jobs.ExpiredInvitationPruningJob,Task ExecuteAsync(),0 * * * *,always,api/src/Wallow.Api/Program.cs:591,api/src/Modules/Identity/Wallow.Identity/Jobs/ExpiredInvitationPruningJob.cs
+session-pruning,Wallow.Identity.Infrastructure.Jobs.SessionPruningJob,Task<int> ExecuteAsync(),Cron.Daily(),always,api/src/Wallow.Api/Program.cs:596,api/src/Modules/Identity/Wallow.Identity/Jobs/SessionPruningJob.cs
+storage-orphaned-object-sweep,Wallow.Storage.Infrastructure.Jobs.OrphanedObjectSweepJob,Task<int> ExecuteAsync(CancellationToken ct),Cron.Daily(),Storage,api/src/Wallow.Api/Program.cs:603,api/src/Modules/Storage/Wallow.Storage/Jobs/OrphanedObjectSweepJob.cs

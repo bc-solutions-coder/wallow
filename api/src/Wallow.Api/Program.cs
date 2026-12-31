@@ -24,10 +24,12 @@ using Wallow.Api.Jobs;
 using Wallow.Api.Logging;
 using Wallow.Api.Middleware;
 using Wallow.Api.Services;
+using Wallow.Branding.Infrastructure.Modules;
 using Wallow.Identity.Application.Commands.BootstrapAdmin;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Application.Queries.IsSetupRequired;
 using Wallow.Identity.Infrastructure.Authorization;
+using Wallow.Identity.Infrastructure.Handlers;
 using Wallow.Identity.Infrastructure.Jobs;
 using Wallow.Identity.Infrastructure.Middleware;
 using Wallow.Identity.Infrastructure.MultiTenancy;
@@ -267,6 +269,14 @@ try
         if (enabledModules.IsModuleEnabled<NotificationsModule>())
         {
             opts.ConfigureInquiryDelivery();
+        }
+
+        if (enabledModules.IsModuleEnabled<BrandingModule>())
+        {
+            // Keep the two existing separated receiver addresses. A failed post-commit flush
+            // must leave both audit and display-name synchronization recoverable.
+            opts.LocalQueue(typeof(AuthAuditEventHandlers).FullName!.ToLowerInvariant()).UseDurableInbox();
+            opts.LocalQueue(typeof(ClientBrandingUpdatedHandler).FullName!.ToLowerInvariant()).UseDurableInbox();
         }
 
         // Enable endpoint durability policies outside Testing.
@@ -567,6 +577,11 @@ try
                 job => job.ExecuteAsync(CancellationToken.None),
                 "*/5 * * * *");
         }
+        else
+        {
+            // A previous enabled deployment may have persisted this schedule.
+            jobManager.RemoveIfExists("retry-failed-emails");
+        }
 
         jobManager.AddOrUpdate<OpenIddictTokenPruningJob>(
             "openiddict-token-pruning",
@@ -589,6 +604,11 @@ try
                 "storage-orphaned-object-sweep",
                 job => job.ExecuteAsync(CancellationToken.None),
                 Cron.Daily());
+        }
+        else
+        {
+            // A previous enabled deployment may have persisted this schedule.
+            jobManager.RemoveIfExists("storage-orphaned-object-sweep");
         }
 
     }

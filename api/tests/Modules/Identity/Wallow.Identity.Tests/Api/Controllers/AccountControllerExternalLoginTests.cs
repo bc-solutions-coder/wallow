@@ -23,6 +23,7 @@ public partial class AccountControllerExternalLoginTests
     private readonly UserManager<WallowUser> _userManager;
     private readonly IRedirectUriValidator _redirectUriValidator;
     private readonly IAuthenticationSchemeProvider _authSchemeProvider;
+    private readonly IAuthenticationService _authenticationService = Substitute.For<IAuthenticationService>();
     private readonly IMfaExemptionChecker _mfaExemptionChecker;
     private readonly IMfaPartialAuthService _mfaPartialAuthService;
     private readonly IOrganizationMfaPolicyService _orgMfaPolicyService;
@@ -79,10 +80,7 @@ public partial class AccountControllerExternalLoginTests
             Substitute.For<IEmailChangeRateLimiter>());
 
         DefaultHttpContext httpContext = new();
-        IAuthenticationService authService = Substitute.For<IAuthenticationService>();
-        authService.SignOutAsync(Arg.Any<HttpContext>(), Arg.Any<string>(), Arg.Any<AuthenticationProperties>())
-            .Returns(Task.CompletedTask);
-        httpContext.RequestServices = new TestServiceProvider(authService);
+        httpContext.RequestServices = new TestServiceProvider(_authenticationService);
 
         _controller.ControllerContext = new ControllerContext
         {
@@ -105,13 +103,15 @@ public partial class AccountControllerExternalLoginTests
         return user;
     }
 
-    private void SetupExternalLoginInfo(string provider = "Google", string email = "test@example.com")
+    private void SetupExternalLoginInfo(string provider = "Google", string? email = "test@example.com")
     {
-        ClaimsIdentity identity = new(new[]
+        ClaimsIdentity identity = new();
+        if (email is not null)
         {
-            new Claim(ClaimTypes.Email, email),
-            new Claim("email_verified", "true")
-        });
+            identity.AddClaim(new Claim(ClaimTypes.Email, email));
+            identity.AddClaim(new Claim("email_verified", "true"));
+        }
+
         ClaimsPrincipal principal = new(identity);
         ExternalLoginInfo info = new(principal, provider, "provider-key-123", provider);
 

@@ -4,6 +4,7 @@ using NSubstitute.ExceptionExtensions;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Identity;
+using Wallow.Identity.Domain.Policies.CreateApiKey;
 using Wallow.Identity.Infrastructure.Services;
 using Wallow.Shared.Kernel.Identity;
 
@@ -30,7 +31,7 @@ public sealed class ApiKeyServiceTests
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
         ApiKey? saved = null;
-        _repository.AddAsync(Arg.Do<ApiKey>(key => saved = key), ct).Returns(Task.CompletedTask);
+        _repository.TryAddAsync(Arg.Do<ApiKey>(key => saved = key), ct).Returns(new ApiKeyQuotaDecision(true, 10));
         string[]? scopes = expiring ? ["inquiries.read", "inquiries.write"] : null;
         DateTimeOffset? expiry = expiring ? _clock.GetUtcNow().AddDays(1) : null;
 
@@ -38,6 +39,7 @@ public sealed class ApiKeyServiceTests
 
         issued.Success.Should().BeTrue();
         issued.ApiKey.Should().StartWith("sk_live_");
+        issued.ToString().Should().NotContain(issued.ApiKey!);
         issued.Prefix.Should().Be(issued.ApiKey![..16]);
         saved.Should().NotBeNull();
         saved!.HashedKey.Should().NotBeNullOrEmpty().And.NotBe(issued.ApiKey);
@@ -64,10 +66,24 @@ public sealed class ApiKeyServiceTests
     }
 
     [Fact]
+    public async Task Create_WhenAtLimit_ReturnsNoIdentityOrCredential()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        _repository.TryAddAsync(Arg.Any<ApiKey>(), ct).Returns(new ApiKeyQuotaDecision(false, 2));
+        ApiKeyCreateResult result = await _service.CreateApiKeyAsync("Report", _owner, _tenant.Value, ct: ct);
+
+        result.Failure.Should().Be(ApiKeyCreationFailure.LimitReached);
+        result.Success.Should().BeFalse();
+        result.KeyId.Should().BeNull();
+        result.ApiKey.Should().BeNull();
+        result.Prefix.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Create_WhenPersistenceFails_ReturnsNoCredential()
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
-        _repository.AddAsync(Arg.Any<ApiKey>(), ct).ThrowsAsync(new InvalidOperationException("Database unavailable"));
+        _repository.TryAddAsync(Arg.Any<ApiKey>(), ct).ThrowsAsync(new InvalidOperationException("Database unavailable"));
 
         ApiKeyCreateResult issued = await _service.CreateApiKeyAsync("Report", _owner, _tenant.Value, ct: ct);
 
@@ -136,7 +152,7 @@ public sealed class ApiKeyServiceTests
     public async Task Create_WhenPersistenceIsCancelled_PropagatesCancellation()
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
-        _repository.AddAsync(Arg.Any<ApiKey>(), ct).ThrowsAsync(new OperationCanceledException(ct));
+        _repository.TryAddAsync(Arg.Any<ApiKey>(), ct).ThrowsAsync(new OperationCanceledException(ct));
 
         Func<Task> issue = () => _service.CreateApiKeyAsync("Report", _owner, _tenant.Value, ct: ct);
 

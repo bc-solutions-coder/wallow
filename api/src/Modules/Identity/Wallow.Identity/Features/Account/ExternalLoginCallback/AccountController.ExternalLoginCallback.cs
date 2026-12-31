@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using Wallow.Identity.Application.Helpers;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
+using Wallow.Identity.Domain.Policies.ExternalLoginCallback;
 
 namespace Wallow.Identity.Api.Controllers;
 
@@ -57,54 +58,29 @@ public sealed partial class AccountController
 
         if (signInResult.Succeeded)
         {
-            await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
-
-            string? signedInEmail = ExternalLoginClaimsHelper.ExtractEmail(info.Principal.Claims);
-            WallowUser? signedInUser = signedInEmail is not null
-                ? await signInManager.UserManager.FindByEmailAsync(signedInEmail)
-                : null;
-
-            if (signedInUser is not null && signedInUser.MfaEnabled
-                && !await mfaExemptionChecker.IsExemptAsync(signedInUser, HttpContext.RequestAborted))
+            try
             {
-                await HttpContext.SignOutAsync();
-                await mfaPartialAuthService.IssuePartialCookieAsync(
-                    new MfaPartialAuthPayload(
-                        signedInUser.Id.ToString(),
-                        signedInEmail!,
-                        $"external:{info.LoginProvider}",
-                        false,
-                        timeProvider.GetUtcNow()),
-                    HttpContext.RequestAborted);
+                await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
 
-                string encodedReturn = Uri.EscapeDataString(returnUrl);
-                return Redirect($"{authUrl}/mfa/challenge?returnUrl={encodedReturn}{clientIdQuery}");
-            }
-
-            if (signedInUser is not null && !signedInUser.MfaEnabled)
-            {
-                OrgMfaPolicyResult? orgPolicy = await orgMfaPolicyService.CheckAsync(signedInUser.Id, HttpContext.RequestAborted);
-                if (orgPolicy is { RequiresMfa: true })
+                // SignInManager sets the local principal from the provider link. The provider's
+                // email can change or be absent on a subsequent callback.
+                WallowUser? signedInUser = await signInManager.UserManager.GetUserAsync(User);
+                if (signedInUser is null)
                 {
-                    if (!orgPolicy.IsInGracePeriod)
-                    {
-                        await HttpContext.SignOutAsync();
-                        await mfaPartialAuthService.IssuePartialCookieAsync(
-                            new MfaPartialAuthPayload(
-                                signedInUser.Id.ToString(),
-                                signedInEmail!,
-                                $"external:{info.LoginProvider}",
-                                false,
-                                timeProvider.GetUtcNow()),
-                            HttpContext.RequestAborted);
-
-                        string encodedReturn = Uri.EscapeDataString(returnUrl);
-                        return Redirect($"{authUrl}/mfa/challenge?returnUrl={encodedReturn}{clientIdQuery}");
-                    }
+                    await HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
+                    LogExternalLoginFailed(info.LoginProvider, "Unable to resolve signed-in account");
+                    return Redirect($"{authUrl}/login?error=external_login_failed");
                 }
-            }
 
-            return Redirect(returnUrl);
+                return await FinishExternalSignInAsync(signedInUser, info.LoginProvider, returnUrl,
+                    flowClientId, alreadySignedIn: true);
+            }
+            catch
+            {
+                // ExternalLoginSignInAsync has already issued a cookie. A failed MFA check must not leave it live.
+                await HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
+                throw;
+            }
         }
 
         string? email = ExternalLoginClaimsHelper.ExtractEmail(info.Principal.Claims);
@@ -124,9 +100,9 @@ public sealed partial class AccountController
             IdentityResult addLoginResult = await signInManager.UserManager.AddLoginAsync(existingUser, info);
             if (addLoginResult.Succeeded)
             {
-                await signInManager.SignInAsync(existingUser, isPersistent: false);
                 await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
-                return Redirect(returnUrl);
+                return await FinishExternalSignInAsync(existingUser, info.LoginProvider, returnUrl,
+                    flowClientId, alreadySignedIn: false);
             }
 
             LogExternalLoginFailed(info.LoginProvider, "Failed to link external login to existing account");
@@ -164,5 +140,34 @@ public sealed partial class AccountController
         string encodedEmail = Uri.EscapeDataString(email);
         string encodedName = Uri.EscapeDataString($"{firstName} {lastName}");
         return Redirect($"{authUrl}/accept-terms?returnUrl={encodedReturnUrl}&email={encodedEmail}&name={encodedName}{clientIdQuery}");
+    }
+
+    private async Task<IActionResult> FinishExternalSignInAsync(WallowUser user, string provider,
+        string destination, string? clientId, bool alreadySignedIn)
+    {
+        CancellationToken ct = HttpContext.RequestAborted;
+        bool enrolled = user.MfaEnabled;
+        bool exempt = enrolled && await mfaExemptionChecker.IsExemptAsync(user, ct);
+        OrgMfaPolicyResult? organization = enrolled ? null : await orgMfaPolicyService.CheckAsync(user.Id, ct);
+
+        ExternalSignInStep step = ExternalSignInPolicy.Decide(enrolled, exempt,
+            organization?.RequiresMfa == true, organization?.IsInGracePeriod == true);
+        if (step != ExternalSignInStep.SignIn)
+        {
+            // Enrollment prefers an application cookie over partial auth. Clear any prior session first.
+            await HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
+            await mfaPartialAuthService.IssuePartialCookieAsync(
+                new MfaPartialAuthPayload(user.Id.ToString(), user.Email!, $"external:{provider}", false, timeProvider.GetUtcNow()), ct);
+            string encodedReturn = Uri.EscapeDataString(destination);
+            string route = step == ExternalSignInStep.Enroll ? "enroll" : "challenge";
+            return Redirect($"{GetRequiredAuthUrl()}/mfa/{route}?returnUrl={encodedReturn}{BuildClientIdQuery(clientId)}");
+        }
+
+        if (!alreadySignedIn)
+        {
+            await signInManager.SignInAsync(user, isPersistent: false);
+        }
+
+        return Redirect(destination);
     }
 }

@@ -2,14 +2,14 @@
 
 ## Overview
 
-The Branding module manages per-client visual customization for OAuth/OIDC applications. Each client application (registered via OpenIddict) can have its own display name, tagline, logo, and theme colors. Branding data is tenant-scoped and cached in a dedicated bounded memory cache.
+The Branding module manages per-client visual customization for OAuth/OIDC applications. Each client application (registered via OpenIddict) can have its own display name, tagline, logo, and theme colors. Branding data is tenant-scoped. Identity owns the separate organization-wide branding settings.
 
 ## Key Features
 
 - **Client branding as an org sub-resource**: registration creates each application's branding row; the owning organization reads and replaces it and removes the logo under `…/organizations/{orgId}/clients/{clientId}/branding`
 - **Logo management**: Upload/replace/delete logos through `IStorageProvider`, whose default provider is `Local` (see `Storage/README.md`); S3-compatible backends such as GarageHQ are opt-in. Magic-byte validation for PNG, JPEG, and WebP
 - **Curated theme validation**: JSON theme restricted to `primary` and `primaryForeground` per `light`/`dark` mode, colors validated as oklch or hex
-- **Caching**: Keyed `IMemoryCache` ("BrandingCache") with 5-minute sliding expiration and 1000-entry size limit
+- **Caching**: The keyed `BrandingCache` holds up to 1,000 signed logo URLs for five minutes each. Reads never extend that lifetime.
 - **Ownership enforcement**: the caller needs `OrganizationClientsManage`, access through the current tenant, global administration or a membership granting `CanManageClientsAsync`, and the client must be that organization's own application — resolved through `IOrganizationClientDirectory`, never OpenIddict
 - **Reserved display name**: the end-user-facing display name may never case-insensitively equal the fork's app name (`ForkBrandingOptions`)
 - **Multi-tenancy**: Automatic tenant isolation via EF Core query filters
@@ -20,8 +20,9 @@ Branding's [vertical slices](../../../../docs/architecture/overview.md) call mod
 directly. Start with [GetBranding](Wallow.Branding/Features/GetBranding),
 [UpsertBranding](Wallow.Branding/Features/UpsertBranding) or
 [DeleteLogo](Wallow.Branding/Features/DeleteLogo). The partial controller root holds the
-route and common ownership and image checks. [Services](Wallow.Branding/Services) owns the
-cache and storage coordination. [EventHandlers](Wallow.Branding/EventHandlers) receives
+route and common ownership and image checks. The feature workflows own the write sequence.
+[BrandingWrite](Wallow.Branding/Services/BrandingWrite.cs) evicts cached signatures and reconciles
+uncertain commits using [LogoRemovalPolicy](Wallow.Branding/Domain/LogoRemovalPolicy.cs). [EventHandlers](Wallow.Branding/EventHandlers) receives
 client lifecycle events. The public branding provider stays in Shared.Contracts for Identity.
 
 **Database Schema**: `branding` (PostgreSQL), table `client_brandings`
@@ -49,9 +50,10 @@ The sole entity in this module. Stores branding configuration for an OAuth clien
 
 There is no anonymous read by client id. The sign-in screens get branding through Identity's
 transaction-scoped `GET /v1/identity/auth/authorize-context`, which reads this module's row via
-the `IClientBrandingProvider` contract in `Shared.Contracts` (its `FindAsync` shares the bounded
-memory cache; the contract's display-name sync read deliberately bypasses it; no HTTP response
-cache, so an edit shows on the next sign-in).
+the `IClientBrandingProvider` contract in `Shared.Contracts`. Each read checks the primary row,
+so another server can replace or remove a logo without sharing a cache. Only a signature
+for the same immutable key can be reused. Each signature lasts an hour. Synchronization
+reads the current stored display name directly.
 
 Management (org sub-resource): `/v1/identity/organizations/{orgId}/clients/{clientId}/branding`
 
@@ -74,7 +76,17 @@ Consumed (Wolverine, in-memory):
 | `ClientDeletedEvent` | Removes the branding row and its logo |
 | `OrganizationDeletedEvent` | Removes the deleted organization's branding rows and logos |
 
-Controller writes use `SaveChangesAndPublishAsync` to commit the change and outbox event
+PUT trims names and taglines. Omitting the tagline or theme clears it. Omitting the
+logo preserves it. PUT returns the submitted JSON formatting when it still represents
+the saved theme. A differing concurrent theme wins. The update fact includes the owner,
+client, actor, source IP and display name.
+
+When Storage is disabled, reads return a null logo URL. Text and theme updates preserve
+the stored key. Upload or removal of an existing logo returns 503 without changing the
+row. Removing an absent logo still returns 204. Lifecycle deletion still removes rows and
+logs any keys that need manual reconciliation when Storage returns.
+
+Write workflows use `SaveChangesAndPublishAsync` to commit the change and outbox event
 together, then invalidate the client's entry in `BrandingCache`. For a new row,
 `UseTenant` sets the repository context to the owning organization before `Add`.
 
@@ -114,9 +126,18 @@ Uses the shared `DefaultConnection` connection string. No additional configurati
 ## Testing
 
 ```bash
-./scripts/run-tests.sh branding
-./scripts/run-tests.sh branding integration
+scripts/wallow-navigate.py http OrganizationClientBrandingUpsertBranding
+scripts/wallow-navigate.py message ClientBrandingUpdatedEvent
+./scripts/run-tests.sh branding all
 ```
+
+`LogoWriteTests` exercises PostgreSQL with substituted storage and delivery.
+`BrandingDeliveryTests` in the API integration suite uses PostgreSQL and the real
+Wolverine outbox, interrupting only the post-commit dispatch. The two Identity
+queues recover audit and display-name synchronization independently. Preserve
+both receiver addresses through a rollback. Verify the committed key on the
+primary before removing staged objects or replaying a write. See the
+[messaging guide](../../../../docs/architecture/messaging.md) for receiver checks.
 
 ## EF Core Migrations
 

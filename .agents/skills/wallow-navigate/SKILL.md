@@ -31,7 +31,9 @@ Follow the action's injected service or pass its command/query to the message lo
 For Identity, open the partial action in `Wallow.Identity/Features/{Resource}/{Operation}/`
 and the controller root in `Wallow.Identity/`. `ScopesList` maps to `Scopes/GetApiScopes`
 and reads through `IApiScopeRepository`. `ApiKeysCreateApiKey` maps to `ApiKeys/CreateApiKey`
-and calls `IApiKeyService`. Follow the C# test paths in the lookup. Tests either mirror
+and calls `CreateApiKeyWorkflow.ExecuteAsync`. Follow `IApiKeyService` into
+`ApiKeyRepository.TryAddAsync` for owner-wide admission. `InquiriesGetSummaries` shows
+the dispatched read path. Follow the C# test paths in the lookup. Tests either mirror
 the feature path or use a shared scenario recorded in
 `api/tests/Wallow.Architecture.Tests/Modules/SharedFeatureTests.json`.
 

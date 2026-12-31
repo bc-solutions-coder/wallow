@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Identity;
+using Wallow.Identity.Domain.Policies.CreateApiKey;
 using Wallow.Shared.Kernel.Identity;
 
 namespace Wallow.Identity.Infrastructure.Services;
@@ -32,12 +33,17 @@ public sealed partial class ApiKeyService(
 
         try
         {
-            await apiKeyRepository.AddAsync(key, ct);
+            ApiKeyQuotaDecision decision = await apiKeyRepository.TryAddAsync(key, ct);
+            if (!decision.Allowed)
+            {
+                return ApiKeyCreateResult.Rejected(ApiKeyCreationFailure.LimitReached,
+                    $"You have reached the maximum of {decision.Limit} API keys per user. Revoke an existing key before creating a new one.");
+            }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             LogCreationFailed(ex, userId);
-            return new ApiKeyCreateResult(false, null, null, null, "Failed to create API key");
+            return ApiKeyCreateResult.Rejected(ApiKeyCreationFailure.StoreUnavailable, "Failed to create API key");
         }
 
         LogCreated(key.Id.Value, userId, tenantId);

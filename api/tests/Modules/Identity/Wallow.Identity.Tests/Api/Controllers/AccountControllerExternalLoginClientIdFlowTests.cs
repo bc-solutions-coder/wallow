@@ -204,7 +204,7 @@ public partial class AccountControllerExternalLoginClientIdFlowTests
         WallowUser user = CreateUser(mfaEnabled);
         _signInManager.ExternalLoginSignInAsync(Provider, ProviderKey, false, true)
             .Returns(Microsoft.AspNetCore.Identity.SignInResult.Success);
-        _userManager.FindByEmailAsync(TestEmail).Returns(user);
+        _userManager.GetUserAsync(_controller.User).Returns(user);
         _mfaExemptionChecker.IsExemptAsync(user, Arg.Any<CancellationToken>()).Returns(false);
         _orgMfaPolicyService.CheckAsync(user.Id, Arg.Any<CancellationToken>())
             .Returns(new OrgMfaPolicyResult(orgRequiresMfa, IsInGracePeriod: false));

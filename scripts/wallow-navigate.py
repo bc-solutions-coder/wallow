@@ -24,6 +24,7 @@ class Operation:
     aliases: set[str]
     lines: list[tuple[str, str]]
     errors: list[str]
+    entries: list[tuple[str, str, str]]
 
 
 def sources(*folders):
@@ -158,6 +159,101 @@ def actions(files):
     return prefixes, methods
 
 
+def argument_type(body, offset):
+    """Resolve only visible constructions and typed locals, never a folder or method name."""
+    arg = re.match(r"\s*(?:new\s+([\w.]+)|(\w+)\s*(?=[,)]))", body[offset:])
+    if not arg:
+        return None
+    if arg[1]:
+        return arg[1].split(".")[-1]
+    declaration = re.search(
+        rf"\b(?:var\s+{arg[2]}\s*=\s*new\s+([\w.]+)|([A-Z]\w*)\s+{arg[2]}\b)", body[:offset]
+    )
+    if declaration:
+        return (declaration[1] or declaration[2]).split(".")[-1]
+    return None
+
+
+def service_candidates(files, contract, method):
+    """Find implementations by declared interface, including methods in another partial."""
+    classes = {contract}
+    for _, text in files:
+        if contract in text:
+            classes.update(re.findall(rf"\bclass\s+(\w+)[^;{{}}]*:[^;{{}}]*\b{contract}\b", text))
+    for file, text in files:
+        if method not in text:
+            continue
+        for cls in re.finditer(r"\bclass\s+(\w+)(.*?)(?=\bclass\s+|\Z)", text, re.DOTALL):
+            if cls[1] in classes:
+                for match in re.finditer(rf"\bpublic\s+[\w<>,.? \t]+\s+{method}\s*\(", cls[2]):
+                    yield location(file, text, cls.start(2) + match.start())
+
+
+def action_trace(files, controller, link, body):
+    """Source calls are observable. DI resolution and Wolverine registration are candidates."""
+    injected = {}
+    for _, text in files:
+        if controller not in text:
+            continue
+        for ctor in re.finditer(rf"\bclass\s+{controller}\s*\(([^)]*)\)", text):
+            for contract, name in re.findall(r"\b(\w+)(?:<[^>]+>)?\s+(\w+)\b", ctor[1]):
+                injected[name] = contract
+
+    # Ignore comments and quoted examples without changing source line numbers.
+    body = re.sub(
+        r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"',
+        lambda m: "\n" * m[0].count("\n"),
+        body,
+        flags=re.DOTALL,
+    )
+    for request in re.findall(r"\[FromBody\]\s+(\w+)", body):
+        yield "HTTP body", request
+    path, line = link.rsplit(":", 1)
+    seen = set()
+    for call in re.finditer(r"\b(\w+)\.(\w+)(?:<[^;()]+>)?\s*\(", body):
+        receiver, method = call.groups()
+        contract = injected.get(receiver)
+        if not contract and not method.endswith("Async"):
+            continue
+        symbol = f"{receiver}.{method}"
+        number = int(line) + body.count("\n", 0, call.start())
+        site = f"{path}:{number}"
+        if contract == "IMessageBus":
+            seen.add(symbol)
+            request = argument_type(body, call.end())
+            yield "bus call", f"{symbol}  {site}"
+            if not request:
+                yield "unresolved", f"{symbol} message type"
+                continue
+            yield "message", request
+            seen.add(request)
+            candidates = [
+                location(file, text, pos)
+                for file, text in files
+                if request in text
+                for role, pos in message_matches(text, request)
+                if role == "handler"
+            ]
+            for candidate in candidates:
+                yield "handler candidate", candidate
+            if not candidates:
+                yield "unresolved", f"no first-parameter handler for {request}"
+        elif symbol not in seen:
+            seen.add(symbol)
+            yield "direct call", f"{symbol}  {site}"
+            candidates = list(service_candidates(files, contract, method)) if contract else []
+            for candidate in candidates:
+                yield "service candidate", f"{contract}  {candidate}"
+            if not candidates:
+                yield "unresolved", f"{contract or receiver}.{method} implementation"
+    hints = re.findall(r"\b(?!FromQuery\b)[A-Z]\w+(?:Command|Query|Event)\b|\b\w+\.\w+Async\b", body)
+    for reference in dict.fromkeys(hints):
+        if reference not in seen:
+            yield "reference only", reference
+    if not seen:
+        yield "unresolved", "check local helpers and indirect calls"
+
+
 def feature_tests(action, source, shared):
     """Use the same mirrors and shared scenarios as the architecture tests."""
     tests = Path("api/tests")
@@ -182,14 +278,14 @@ def feature_tests(action, source, shared):
             yield location(path, text, match.start())
 
 
-def operations():
+def operations(backend=None):
     shared = json.loads(
         Path("api/tests/Wallow.Architecture.Tests/Modules/SharedFeatureTests.json").read_text()
     )
     snapshot = SPEC.read_text()
     sdk = SDK.read_text()
     query = QUERY.read_text()
-    prefixes, methods = actions(sources("api/src/Modules"))
+    prefixes, methods = actions(backend if backend is not None else sources("api/src/Modules"))
     functions = {
         m[1]: m
         for m in re.finditer(r"^export const (\w+) = .*?^\}\);", sdk, re.MULTILINE | re.DOTALL)
@@ -239,6 +335,7 @@ def operations():
                 errors.append("SDK function missing or verb/path mismatch")
             if len(methods[key]) != 1:
                 errors.append(f"expected one controller action, found {len(methods[key])}")
+            entries = []
             for cls, method, http, tail, link, body in methods[key]:
                 action = f"{cls}Controller.{method}"
                 lines.append((action, link))
@@ -252,12 +349,8 @@ def operations():
                 url = re.sub(r":\w+\}", "}", url)
                 if f"{http} {url}" != route:
                     errors.append(f"controller declares {http} {url}")
-                hints = re.findall(
-                    r"\b(?!FromQuery\b)[A-Z]\w+(?:Command|Query|Event)\b|\b\w+\.\w+Async\b", body
-                )
-                if hints:
-                    lines.append(("in action", ", ".join(dict.fromkeys(hints))))
-            yield Operation(key, route, aliases, lines, errors)
+                entries.append((f"{cls}Controller", link, body))
+            yield Operation(key, route, aliases, lines, errors, entries)
 
 
 def http(term):
@@ -267,7 +360,8 @@ def http(term):
         raise ValueError("Use a repository-relative, non-generated TypeScript path.")
     symbols = set(re.findall(r"\b\w+\b", files[Path(term)])) if by_file else {term.casefold()}
     matches = []
-    for op in operations():
+    backend = list(sources("api/src"))
+    for op in operations(backend):
         if symbols & (op.aliases if by_file else {a.casefold() for a in op.aliases}):
             matches.append(op)
     if not matches:
@@ -293,6 +387,9 @@ def http(term):
                 print(f"  {role}  {location(file, text, ref.start())}")
         for label, value in op.lines:
             print(f"  {label}  {value}")
+        for entry in op.entries:
+            for label, value in action_trace(backend, *entry):
+                print(f"  {label}  {value}")
         failures.extend(f"{op.key}: {error}" for error in op.errors)
     if failures:
         raise ValueError("\n".join(failures))

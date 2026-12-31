@@ -40,12 +40,12 @@ public sealed class WebPushConfiguration(
     {
         TenantPushConfiguration? configuration = await repository.GetByPlatformAsync(PushPlatform.WebPush, cancellationToken);
         WebPushCredentials? previous = configuration is null ? null : WebPushCredentials.Parse(encryptor.Decrypt(configuration.EncryptedCredentials));
-        if (configuration is null || previous is null || !previous.IsValidReplacementFor(null) || !previous.Keys.Any(key => key.Id == keyId)) { return false; }
-        WebPushCredentials next = previous with
+        if (configuration is null || previous is null || !previous.IsValidReplacementFor(null) ||
+            previous.Retire(keyId) is not { } next)
         {
-            CurrentKeyId = previous.CurrentKeyId == keyId ? null : previous.CurrentKeyId,
-            Keys = previous.Keys.Select(key => key.Id == keyId ? key with { Retired = true, PrivateKey = null } : key).ToArray(),
-        };
+            return false;
+        }
+
         configuration.UpdateCredentials(encryptor.Encrypt(JsonSerializer.Serialize(next, JsonSerializerOptions.Web)), timeProvider);
         await repository.UpsertAsync(configuration, cancellationToken);
         return true;
@@ -62,7 +62,7 @@ public sealed class WebPushConfiguration(
     public async Task<bool> IsAvailableAsync(string? keyId, CancellationToken cancellationToken)
     {
         WebPushCredentials? credentials = await GetCredentialsAsync(cancellationToken);
-        return credentials is not null && credentials.Keys.Any(key => key.Id == keyId && !key.Retired);
+        return credentials?.IsAvailable(keyId) == true;
     }
 
     public async Task<WebPushPublicKey?> GetCurrentKeyAsync(CancellationToken cancellationToken)
@@ -97,8 +97,7 @@ public sealed class WebPushConfiguration(
             return false;
         }
         WebPushCredentials? credentials = await GetCredentialsAsync(cancellationToken);
-        return credentials is not null && (existingSubscription || credentials.CurrentKeyId == keyId)
-            && credentials.Keys.Any(key => key.Id == keyId && !key.Retired);
+        return credentials?.CanRegister(keyId, existingSubscription) == true;
     }
 
     public Task<bool> ValidateReplacementAsync(string credentials, string? previousCredentials, CancellationToken cancellationToken)

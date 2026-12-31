@@ -17,6 +17,22 @@ Keep commands and service interfaces local unless other projects need the contra
 `Storage/Commands/UploadFileCommand.cs` lives in Shared.Contracts and is dispatched by
 `StorageController`. Identity owns its API key service and uses it directly.
 
+Start with the operation. A bounded read can use one service directly, as
+`OrganizationClientBrandingController.GetBranding` does after checking ownership.
+`GetFilesByBucketHandler` owns the paged file query. A write with several effects
+belongs in its feature workflow. For example, `UpsertBrandingWorkflow` loads the row,
+applies the aggregate change and commits the fact. `LogoRemovalPolicy` decides which
+keys are safe to remove without calling the database or the storage provider.
+
+Follow an operation and its outgoing fact from the repository root.
+
+```bash
+scripts/wallow-navigate.py http OrganizationClientBrandingUpsertBranding
+scripts/wallow-navigate.py message ClientBrandingUpdatedEvent
+./scripts/run-tests.sh branding all
+./scripts/run-tests.sh arch
+```
+
 Domain events (`IDomainEvent`, `api/src/Shared/Wallow.Shared.Kernel/Domain/IDomainEvent.cs`) are an
 internal implementation detail of a module. Integration events (`IIntegrationEvent`,
 `api/src/Shared/Wallow.Shared.Contracts/IIntegrationEvent.cs`) are the published contract — once
@@ -171,7 +187,15 @@ make the transactional path the only path production takes but no test does. Out
 `UseDurableOutboxOnAllSendingEndpoints()`. Those policies alone do not persist local queues.
 [InquiryDeliveryExtensions](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Notifications/Wallow.Notifications/Registration/InquiryDeliveryExtensions.cs)
 explicitly enables a durable inbox on each of the eight local Inquiries queues in every environment
-where Notifications is enabled.
+where Notifications is enabled. The submission, status and comment facts reach three,
+two and three independent receivers respectively. With Notifications disabled those
+local receivers are absent.
+
+When Branding is enabled, the host uses the existing separated queues for Identity's
+`AuthAuditEventHandlers` and `ClientBrandingUpdatedHandler`. Both have explicit durable
+inboxes. The audit queue also handles other Identity events. The Branding repository
+commits the row and fact before flushing. After a failed flush, recover the saved
+envelopes. Repeating the HTTP mutation could create a second fact.
 
 | Behaviour | Effect |
 |-----------|--------|
@@ -250,6 +274,12 @@ The [integration checks](https://github.com/bc-solutions-coder/wallow/blob/main/
 compare consumer signatures with Wolverine’s actual registrations with Notifications enabled and disabled.
 They also replay a fixed v1 Branding envelope through the registered serializer and both Identity consumers.
 
+The two settings-change records belong to the shared kernel. They are outside the
+public event catalog. `CachedSettingsService` invalidates entries directly on writes.
+`SettingsCacheInvalidationHandlers` can also receive explicit messages. Its plural
+name requires the Wolverine marker. The integration test invokes both through the
+bus and checks that a different tenant's cache entry survives.
+
 ## Adding a New Integration Event
 
 1. Put a past-tense sealed record inheriting `IntegrationEvent` in the owner's public contracts.
@@ -257,6 +287,39 @@ They also replay a fixed v1 Branding envelope through the registered serializer 
 2. Map the fact once. Carry the tenant and original event identity into the transaction.
 3. Add a receiving handler in the consuming module and make its effect idempotent.
 4. Verify actual delivery and rollback in the API integration suite. Check both AsyncAPI endpoints.
+
+### Add a receiver to an existing fact
+
+1. Trace the message with `scripts/wallow-navigate.py message InquirySubmittedEvent`.
+   Check its owning contract, producers, existing receivers and the relevant module flags.
+   A command has one owner. Add a receiver to a fact when an independent effect is needed.
+2. Put a public `Handle` or `HandleAsync` method on a class ending in `Handler` in the
+   consuming module's `EventHandlers` directory. Take the event first. Use one module
+   context. Restore the supplied tenant and check that referenced records belong to it.
+3. For work that must survive a restart, configure a durable local inbox at the actual
+   receiver address. The separated queues above use the lower-case fully qualified
+   handler name. Register the queue with the same module flag in Testing and production.
+   Verify the publisher commits the outgoing envelope with the business write.
+4. Add receiver tests in the consuming module. Cover duplicate delivery, cancellation,
+   wrong tenant and a failed sibling. Update `PublicEventCatalogTests` for any intentional
+   catalog change. Run `./scripts/run-tests.sh api integration` with Docker. Check the
+   enabled and disabled handler graph, then dispatch through the real host. Follow
+   `BrandingDeliveryTests` or `InquiryDeliveryTests` to interrupt the post-commit flush
+   and prove recovery of each expected effect.
+
+### Roll back a delivery change
+
+Stop new sends first. Keep compatible receivers active while the old queue drains.
+Preserve serialized type names, aliases, queue addresses, tenant headers and event IDs.
+When moving a handler, keep the original route readable until stored, delayed and
+failed work has been accounted for. Verify a saved envelope against the rollback
+version before restoring writes.
+
+Reconcile the committed row, durable acknowledgement and provider record before replay.
+A lost email acknowledgement can leave a delivered email with no local confirmation.
+Do not resend blindly. Recover only the outstanding effect. Keep uncertain logo keys
+until the primary row establishes ownership. Remove old routing and registration
+together only after the queue is clear.
 
 ## Related Documentation
 

@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Identity;
+using Wallow.Identity.Domain.Policies.CreateApiKey;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Shared.Kernel.Identity;
 using Wallow.Shared.Kernel.MultiTenancy;
@@ -12,11 +14,13 @@ public sealed class ApiKeyRepository : IApiKeyRepository
 {
     private readonly IdentityDbContext _context;
     private readonly TimeProvider _timeProvider;
+    private readonly int _limit;
 
-    public ApiKeyRepository(IdentityDbContext context, TimeProvider timeProvider, ITenantContext tenant)
+    public ApiKeyRepository(IdentityDbContext context, TimeProvider timeProvider, ITenantContext tenant, IConfiguration configuration)
     {
         _context = context;
         _timeProvider = timeProvider;
+        _limit = configuration.GetValue("ApiKeys:MaxPerUser", 10);
 
         // Bearer validation may have opened this scoped context before tenant resolution.
         if (tenant.IsResolved)
@@ -25,10 +29,52 @@ public sealed class ApiKeyRepository : IApiKeyRepository
         }
     }
 
-    public async Task AddAsync(ApiKey key, CancellationToken ct)
+    public async Task<ApiKeyQuotaDecision> TryAddAsync(ApiKey key, CancellationToken ct)
     {
-        _context.ApiKeys.Add(key);
-        await _context.SaveChangesAsync(ct);
+        if (key.TenantId != _context.CurrentTenantId)
+        {
+            throw new InvalidOperationException("API key issuance requires the selected tenant.");
+        }
+
+        // The key and its hash are stable across retries. A commit timeout can mean success.
+        try
+        {
+            ApiKeyQuotaDecision decision = await _context.Database.CreateExecutionStrategy()
+                .ExecuteInTransactionAsync(IssueAsync, VerifyAsync, ct);
+            if (decision.Allowed)
+            {
+                _context.ChangeTracker.AcceptAllChanges();
+            }
+
+            return decision;
+        }
+        finally
+        {
+            // Never let a later SaveChanges flush an insert from an aborted issuance.
+            _context.Entry(key).State = EntityState.Detached;
+        }
+
+        async Task<ApiKeyQuotaDecision> IssueAsync(CancellationToken token)
+        {
+            // An owner need not have a local user row. Hold a transaction lock across tenants
+            // and take a fresh READ COMMITTED snapshot for the count after any wait.
+            string owner = $"identity.api_keys:{key.OwnerId:N}";
+            await _context.Database.ExecuteSqlAsync(
+                $"SELECT pg_advisory_xact_lock(hashtextextended({owner}, 0))", token);
+            int active = await CountActiveByOwnerAsync(key.OwnerId, token);
+            ApiKeyQuotaDecision decision = ApiKeyCreationPolicy.CheckQuota(active, _limit);
+            if (decision.Allowed)
+            {
+                _context.ApiKeys.Add(key);
+                await _context.SaveChangesAsync(acceptAllChangesOnSuccess: false, token);
+            }
+
+            return decision;
+        }
+
+        Task<bool> VerifyAsync(CancellationToken token) =>
+            _context.ApiKeys.AnyAsync(candidate => candidate.Id == key.Id &&
+                candidate.OwnerId == key.OwnerId && candidate.HashedKey == key.HashedKey, token);
     }
 
     public Task<int> CountActiveByOwnerAsync(Guid ownerId, CancellationToken ct)

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Wallow.Identity.Domain.Errors;
+using Wallow.Identity.Domain.Policies.AssignRole;
 using Wallow.Shared.Api.Problems;
 using Wallow.Shared.Kernel.Identity.Authorization;
 
@@ -23,8 +24,7 @@ public partial class UsersController
     public async Task<ActionResult> RemoveRole(Guid userId, string roleName, CancellationToken ct,
         [FromQuery] Guid? expectedOrganizationId = null)
     {
-        // A switch in another tab changes the session even when this roster remains visible.
-        if (expectedOrganizationId.HasValue && expectedOrganizationId.Value != tenantContext.TenantId.Value)
+        if (MembershipRolePolicy.OrganizationChanged(tenantContext.TenantId.Value, expectedOrganizationId))
         {
             return this.Problem(IdentityErrors.ActiveOrganizationChanged);
         }

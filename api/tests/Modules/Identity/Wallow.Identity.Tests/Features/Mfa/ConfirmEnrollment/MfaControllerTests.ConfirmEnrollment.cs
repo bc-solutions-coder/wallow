@@ -1,7 +1,9 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Wallow.Identity.Api.Controllers;
+using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Errors;
 using Wallow.Shared.Api.Problems;
@@ -11,6 +13,36 @@ namespace Wallow.Identity.Tests.Api.Controllers;
 
 public partial class MfaControllerTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ConfirmEnrollment_WithOnlyExternalPartialCookie_UpgradesOnlyAfterValidCode(bool valid)
+    {
+        _controller.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity());
+        WallowUser user = WallowUser.Create("Test", "User", "test@example.com", TimeProvider.System);
+        string userId = user.Id.ToString();
+        MfaPartialAuthPayload partial = new(userId, user.Email!, "external:Provider", false, TimeProvider.System.GetUtcNow());
+        _mfaPartialAuthService.ValidatePartialCookieAsync(Arg.Any<CancellationToken>()).Returns(partial);
+        _mfaService.ValidateTotpAsync("secret", "123456", Arg.Any<CancellationToken>()).Returns(valid);
+        _userManager.FindByIdAsync(userId).Returns(user);
+        _mfaService.GenerateBackupCodesAsync(Arg.Any<CancellationToken>()).Returns(new List<string> { "code1" });
+        _userManager.UpdateAsync(user).Returns(IdentityResult.Success);
+
+        IActionResult result = await _controller.ConfirmEnrollment(
+            new MfaConfirmRequest("secret", "123456"), CancellationToken.None);
+
+        if (!valid)
+        {
+            result.Should().BeOfType<ProblemResult>().Subject.Code.Should().Be(IdentityErrors.MfaCodeInvalid.Code);
+            await _mfaPartialAuthService.DidNotReceive().UpgradeToFullAuthAsync(
+                Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
+            return;
+        }
+
+        result.Should().BeOfType<OkObjectResult>();
+        await _mfaPartialAuthService.Received(1).UpgradeToFullAuthAsync(userId, false, CancellationToken.None);
+    }
+
     [Fact]
     public async Task ConfirmEnrollment_WithInvalidCode_ReturnsBadRequest()
     {

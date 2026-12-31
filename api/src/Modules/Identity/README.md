@@ -23,6 +23,13 @@ The module provides:
 - **ASP.NET Core Identity**: `WallowUser` and `WallowRole` stored in the `identity` PostgreSQL schema
 - **SignalR Support**: Query string token authentication for WebSocket connections
 
+For a linked external login, the authenticated local account determines MFA even when
+the provider changes or omits its email claim. Wallow sends enrolled users who need a
+code to `/mfa/challenge`. When the organization requires enrollment and the grace period
+has expired, Wallow sends users without a device to `/mfa/enroll`. Both routes use a
+partial session until verification succeeds. Auth validates absolute return URLs against
+the redirect allowlist for the requesting client before continuing.
+
 ### Authorization
 - **Permission-Based RBAC**: Granular permissions across Users, Roles, Organizations, API Keys, and Admin
 - **Role Expansion**: Roles expanded to permissions at request time via `PermissionExpansionMiddleware`
@@ -73,19 +80,25 @@ scripts/wallow-navigate.py http ApiKeysCreateApiKey
   route. [List](Wallow.Identity/Features/Scopes/GetApiScopes/ScopesController.GetApiScopes.cs)
   requires `ScopeRead`, calls [ApiScopeRepository.GetAllAsync](Wallow.Identity/Repositories/ApiScopeRepository.cs)
   through `IApiScopeRepository` and maps the rows to `ApiScopeDto`. The catalog is global.
-  A category filters it before ordering by category and code. The
-  [query handler](Wallow.Identity/Features/Scopes/GetApiScopes/GetApiScopesHandler.cs)
-  is a separate entry point. See the [controller and query tests](../../../tests/Modules/Identity/Wallow.Identity.Tests/Features/Scopes/GetApiScopes/).
+  A nonblank category filters by exact match before ordering by category and code.
+  The [controller tests](../../../tests/Modules/Identity/Wallow.Identity.Tests/Features/Scopes/GetApiScopes/ScopesControllerTests.cs)
+  and [HTTP tests](../../../tests/Modules/Identity/Wallow.Identity.IntegrationTests/Scopes/ApiScopesTests.cs)
+  check authorization, a single catalog query and public metadata.
 - **Create an API key.** [CreateApiKey](Wallow.Identity/Features/ApiKeys/CreateApiKey/ApiKeysController.CreateApiKey.cs)
-  checks the caller, selected tenant, requested scopes and owner quota before calling
-  [ApiKeyService](Wallow.Identity/Services/ApiKeyService.cs). Follow the write through
-  [ApiKeyRepository](Wallow.Identity/Repositories/ApiKeyRepository.cs). Check the
+  checks the caller and organization, then passes claims and request values to
+  [CreateApiKeyWorkflow](Wallow.Identity/Features/ApiKeys/CreateApiKey/CreateApiKeyWorkflow.cs).
+  [ApiKeyCreationPolicy](Wallow.Identity/Features/ApiKeys/CreateApiKey/ApiKeyCreationPolicy.cs)
+  checks scope names and permissions. The workflow verifies the service account's
+  allowed scopes when applicable and calls [ApiKeyService](Wallow.Identity/Services/ApiKeyService.cs)
+  to generate the credential.
+  [ApiKeyRepository](Wallow.Identity/Repositories/ApiKeyRepository.cs) checks the
+  owner quota and inserts the hash in one transaction. Check the
   [creation tests](../../../tests/Modules/Identity/Wallow.Identity.Tests/Features/ApiKeys/CreateApiKey/)
   and [key lifecycle](../../../tests/Modules/Identity/Wallow.Identity.IntegrationTests/ApiKeys/ApiKeyLifecycleTests.cs).
 
 For a new operation, put the partial action, its inputs and any local handler together.
-Keep shared HTTP types under `Http/`, policies in services and state changes on domain
-entities. Mirror the resource and operation in the test project. See the
+Keep shared HTTP types under `Http/`, value-only policies in the domain namespace
+and state changes on domain entities. Mirror the resource and operation in the test project. See the
 [module creation guide](../../../../docs/architecture/module-creation.md#add-a-feature).
 
 ### Registration
@@ -283,7 +296,17 @@ key and returns the secret once. GET lists the current user's keys in the select
 tenant and DELETE `/{keyId}` revokes one.
 Listings include expired keys and omit revoked keys. Requested scopes must be
 allowed for the caller. The [per-user limit](../../../../docs/getting-started/configuration.md#api-keys)
-counts active keys across the user's organizations.
+counts active keys across the user's organizations. Creation takes a PostgreSQL
+transaction lock on the owner before counting. Revoked keys and keys expiring
+at or before the current time leave the quota. An exhausted quota returns 422
+with `ApiKeys.LimitReached`.
+
+One issuance uses the same key ID and hash across database retries. After a
+lost commit acknowledgement, Identity checks for that key in its tenant before
+retrying. The [HTTP and service tests](../../../tests/Wallow.Api.Tests/Integration/Identity/ApiKeyIssuanceTests.cs)
+exercise simultaneous requests and interrupted commits. Drain old issuers or
+pause key creation during rollout and rollback. Only resume when all issuers
+enforce the owner lock.
 
 [IdentityDbContext](Wallow.Identity/Persistence/IdentityDbContext.cs)
 owns `identity.api_keys`. Identity migrations create the table. PostgreSQL stores

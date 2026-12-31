@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Wallow.Branding.Api.Contracts.Requests;
 using Wallow.Branding.Api.Controllers;
+using Wallow.Branding.Application;
 using Wallow.Branding.Application.DTOs;
 using Wallow.Branding.Application.Exceptions;
 using Wallow.Branding.Application.Interfaces;
@@ -39,15 +40,20 @@ public sealed class OrganizationClientBrandingControllerTests
         _directory.FindAsync(_orgId, ClientId, Arg.Any<CancellationToken>())
             .Returns(new OrganizationClientInfo(ClientId, _orgId, OrganizationClientKind.Application));
 
-        _sut = new OrganizationClientBrandingController(
-            _repository,
+        _sut = CreateController(_storageProvider);
+    }
+
+    private OrganizationClientBrandingController CreateController(IStorageProvider? storage)
+    {
+        ClientLogoStorage logos = new(NullLogger<ClientLogoStorage>.Instance, storage);
+        BrandingWrite completion = new(_repository, _brandingService, logos, NullLogger<BrandingWrite>.Instance);
+        return new OrganizationClientBrandingController(
+            new UpsertBrandingWorkflow(_repository, logos, completion, TimeProvider.System),
             _brandingService,
-            _storageProvider,
+            new DeleteLogoWorkflow(_repository, logos, completion, TimeProvider.System),
             _directory,
             _tenantContext,
-            Options.Create(new ForkBrandingOptions()),
-            TimeProvider.System,
-            NullLogger<OrganizationClientBrandingController>.Instance)
+            Options.Create(new ForkBrandingOptions()))
         {
             ControllerContext = new ControllerContext
             {
@@ -301,6 +307,60 @@ public sealed class OrganizationClientBrandingControllerTests
                 && e.ActorId == _userId
                 && e.DisplayName == "New Name"),
             Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task UpsertBranding_WhenOnlyNameIsSubmitted_ClearsOptionalTextAndPreservesLogo()
+    {
+        ClientBranding existing = ClientBranding.Create(ClientId, "Old", "Tagline", "old.png", "{}");
+        _repository.GetByClientIdAsync(ClientId, Arg.Any<CancellationToken>()).Returns(existing);
+        _sut.HttpContext.Connection.RemoteIpAddress = System.Net.IPAddress.Loopback;
+
+        await _sut.UpsertBranding(_orgId, ClientId, Request("  New  "), null, TestContext.Current.CancellationToken);
+
+        existing.DisplayName.Should().Be("New");
+        existing.LogoStorageKey.Should().Be("old.png");
+        existing.Tagline.Should().BeNull();
+        existing.ThemeJson.Should().BeNull();
+        await _repository.Received(1).SaveChangesAndPublishAsync(
+            Arg.Is<ClientBrandingUpdatedEvent>(e => e.IpAddress == "127.0.0.1" && e.DisplayName == "New"),
+            Arg.Any<CancellationToken>());
+        _storageProvider.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Write_ForServiceAccount_DeniesBothMutationsBeforeTouchingStorageOrRows()
+    {
+        _directory.FindAsync(_orgId, ClientId, Arg.Any<CancellationToken>())
+            .Returns(new OrganizationClientInfo(ClientId, _orgId, OrganizationClientKind.ServiceAccount));
+        CancellationToken ct = TestContext.Current.CancellationToken;
+
+        (await _sut.UpsertBranding(_orgId, ClientId, Request(), FormFile(PngBytes(), "logo.png", "image/png"), ct))
+            .Result.Should().BeOfType<NotFoundResult>();
+        (await _sut.DeleteLogo(_orgId, ClientId, ct)).Should().BeOfType<NotFoundResult>();
+
+        _repository.ReceivedCalls().Should().BeEmpty();
+        _storageProvider.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task StorageDisabled_TextStillSaves_LogoChangesDoNotMutateTheCommittedKey()
+    {
+        OrganizationClientBrandingController controller = CreateController(null);
+        ClientBranding row = ClientBranding.Create(ClientId, "Old", logoStorageKey: "old.png");
+        _repository.GetByClientIdAsync(ClientId, Arg.Any<CancellationToken>()).Returns(row);
+        CancellationToken ct = TestContext.Current.CancellationToken;
+
+        (await controller.UpsertBranding(_orgId, ClientId, Request("New"), null, ct))
+            .Result.Should().BeOfType<OkObjectResult>();
+        (await controller.UpsertBranding(_orgId, ClientId, Request("Rejected"), FormFile(PngBytes(), "x", "image/png"), ct))
+            .Result.Should().BeOfType<StatusCodeResult>().Which.StatusCode.Should().Be(503);
+        (await controller.DeleteLogo(_orgId, ClientId, ct)).Should().BeOfType<StatusCodeResult>()
+            .Which.StatusCode.Should().Be(503);
+
+        row.DisplayName.Should().Be("New");
+        row.LogoStorageKey.Should().Be("old.png");
+        await _repository.Received(1).SaveChangesAndPublishAsync(Arg.Any<IIntegrationEvent>(), ct);
     }
 
     [Fact]
