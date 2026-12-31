@@ -1,45 +1,49 @@
-# Codebase Memory for Wallow
+# Optional local Codebase Memory
 
-Open the Wallow checkout in a trusted Codex client that reads project MCP settings.
-[The project configuration](../../.codex/config.toml) starts the server over stdio.
-The first launch downloads a pinned [Codebase Memory MCP release](https://github.com/DeusData/codebase-memory-mcp/releases/tag/v0.13.0),
-verifies the archive SHA-256 and caches the executable. Linux uses the portable build.
-The launcher enables automatic indexing on connection and disables the web UI in
-a separate Wallow cache under `${XDG_CACHE_HOME:-$HOME/.cache}/wallow/codebase-memory`.
-It leaves the user's global client configuration and other projects' settings alone.
+[Wallow navigation](../../.agents/skills/wallow-navigate/SKILL.md) works offline
+with Git and Python 3.10+. A fresh checkout leaves Codebase Memory off. Codex
+Cloud needs no install step for navigation.
 
-## Codex Cloud
+## Enable MCP in one local checkout
 
-Use an environment with this Wallow revision checked out. To preinstall the binary
-in a reusable environment, add the following to its **Install script**, adjusting the
-checkout path if needed, and save the setup for future chats.
+From the root of a trusted checkout, copy the [example](../../.codex/config.toml.example)
+to the Git-ignored project configuration.
 
 ```sh
-bash /workspace/wallow/scripts/codebase-memory.sh setup
+cp -n .codex/config.toml.example .codex/config.toml
+codex mcp get codebase-memory-mcp
 ```
 
-A fresh machine needs Bash, Git, curl, tar, a SHA-256 utility and HTTPS access to
-GitHub release assets during setup. The index is local to the machine and checkout.
-An environment snapshot can preinstall the binary without shipping an index.
-A new checkout can take a little time to index.
+The copy skips an existing file. If you already have local settings, merge just
+the `[mcp_servers.codebase-memory-mcp]` section into that file. Restart Codex in
+the checkout to start the server and index the project. To turn it off, remove
+that section and restart Codex. Leave other settings intact.
 
-Clients that do not load project MCP settings can use the same binary through
-`scripts/codebase-memory.sh cli`. This also installs it on first demand if setup
-was skipped. A shell install alone cannot add native tools to a running chat.
-If an existing Codebase Memory daemon is using a different cache, use the source
-lookups until that session closes. Avoid interrupting other sessions.
+## Run a one-off query without MCP
 
-## Verify a fresh session
+Run the [launcher](../../scripts/codebase-memory.sh) directly. Refresh the index
+after edits because CLI queries do not keep a watcher running. Replace `PROJECT`
+with the name listed for this checkout.
 
-- For a trusted local Codex CLI, run `codex mcp get codebase-memory-mcp` inside Wallow.
-  For a connected client, check that the native `list_projects` tool sees this checkout.
-- For the shell, run `scripts/codebase-memory.sh setup` to check the version and
-  `scripts/codebase-memory.sh index` to build or refresh the index.
-- Use [wallow-navigate](../../.agents/skills/wallow-navigate/SKILL.md) to follow
-  `inquiriesSubmitMutation` into `SubmitInquiryCommand`. These lookups need no server.
-- Run `python3 -m unittest discover -s scripts/ci -p 'test_wallow_navigate.py'`
-  and `scripts/wallow-navigate.py check` to verify the lookup tools.
+```sh
+scripts/codebase-memory.sh index
+scripts/codebase-memory.sh cli list_projects --format json
+scripts/codebase-memory.sh cli trace_path --project PROJECT --function-name SendMagicLink --direction outbound --include-overrides --depth 1
+```
 
-To update the release, change the version and platform digests together in
-[the launcher](../../scripts/codebase-memory.sh). Keep downloaded binaries and graph
-databases out of Git.
+With native MCP, use `list_projects` and `index_status` to confirm the checkout
+and wait for indexing. Use `index_repository` with the absolute checkout path
+if needed. Find qualified names with `search_graph` and follow outbound calls
+with `trace_path` and `include_overrides=true`. Verify registrations in source.
+
+## First launch
+
+Both options use Bash on Linux or macOS. The launcher downloads a
+[pinned release](https://github.com/DeusData/codebase-memory-mcp/releases/tag/v0.13.0)
+with curl, verifies the archive with `sha256sum` or `shasum` and extracts it
+with tar. It disables the web UI and stores the binary and local graph under
+`${XDG_CACHE_HOME:-$HOME/.cache}/wallow/codebase-memory`. Disabling MCP leaves
+the cache in place.
+
+To preinstall the binary and check its version, run `scripts/codebase-memory.sh setup`.
+When upgrading the launcher, update the version and platform digests together.
