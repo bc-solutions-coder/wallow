@@ -20,6 +20,16 @@ and [CompletePresignedUpload](Wallow.Storage/Features/CompletePresignedUpload). 
 formats stable. The shared upload command remains in Shared.Contracts for other callers.
 [Providers](Wallow.Storage/Providers) and [Scanning](Wallow.Storage/Scanning) serve both paths.
 The host preserves the previous Hangfire type name for queued orphan sweeps.
+Use the settings service directly for resolved settings and overrides. For a paged
+file list, keep the prefix filter and page bounds in the existing
+[GetFilesByBucket](Wallow.Storage/Features/GetFilesByBucket) path. Keep the shared
+`UploadFileCommand` routed to one handler.
+
+When disabling Storage, drain uploads and in-flight sweeps first. The host removes the
+`storage-orphaned-object-sweep` schedule. Already queued jobs still require a compatible
+worker. Keep the job type, key format and signing contract stable. Drain old upload
+writers before relying on the quota lock. A rollback must preserve that check on both
+write paths.
 
 **Database Schema**: `storage` (PostgreSQL)
 
@@ -206,8 +216,15 @@ The Storage module does not publish integration events. It operates as a foundat
 ## Testing
 
 ```bash
-./scripts/run-tests.sh storage
+scripts/wallow-navigate.py http StorageDownload
+scripts/wallow-navigate.py message UploadFileCommand
+./scripts/run-tests.sh storage all
 ```
+
+`StorageReservationTests` overlaps the two admission paths using PostgreSQL and local
+storage. `LocalStorageControllerTests` checks the signed streams and invalid signatures.
+The API integration suite owns host registration and module flags. See the
+[messaging guide](../../../../docs/architecture/messaging.md) for receiver and rollback checks.
 
 ## EF Core Migrations
 

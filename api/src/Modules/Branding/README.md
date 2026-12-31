@@ -125,13 +125,18 @@ Uses the shared `DefaultConnection` connection string. No additional configurati
 ## Testing
 
 ```bash
-./scripts/run-tests.sh branding
+scripts/wallow-navigate.py http OrganizationClientBrandingUpsertBranding
+scripts/wallow-navigate.py message ClientBrandingUpdatedEvent
 ./scripts/run-tests.sh branding all
 ```
 
 `LogoWriteTests` exercises PostgreSQL with substituted storage and delivery.
 `BrandingDeliveryTests` in the API integration suite uses PostgreSQL and the real
-Wolverine outbox, interrupting only the post-commit dispatch.
+Wolverine outbox, interrupting only the post-commit dispatch. The two Identity
+queues recover audit and display-name synchronization independently. Preserve
+both receiver addresses through a rollback. Verify the committed key on the
+primary before removing staged objects or replaying a write. See the
+[messaging guide](../../../../docs/architecture/messaging.md) for receiver checks.
 
 ## EF Core Migrations
 
