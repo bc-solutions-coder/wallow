@@ -60,13 +60,6 @@ public sealed class GetUploadPresignedUrlHandler(
                 new Error(StorageErrors.FileExtensionNotAllowed, $"File extension '{extension}' is not allowed for this tenant"));
         }
 
-        long usedBytes = await fileRepository.GetTotalSizeBytesAsync(cancellationToken);
-        if (usedBytes + query.SizeBytes > limits.QuotaBytes)
-        {
-            return Result.Failure<PresignedUploadResult>(
-                new Error(StorageErrors.QuotaExceeded, $"Upload of {query.SizeBytes} bytes would exceed the tenant storage quota of {limits.QuotaBytes} bytes"));
-        }
-
         string storageKey = BuildStorageKey(query.TenantId, query.BucketName, query.Path, fileId, extension);
 
         TenantId tenantId = TenantId.Create(query.TenantId);
@@ -80,8 +73,11 @@ public sealed class GetUploadPresignedUrlHandler(
             query.UserId,
             query.Path);
 
-        fileRepository.Add(storedFile);
-        await fileRepository.SaveChangesAsync(cancellationToken);
+        if (!await fileRepository.TryAddWithinQuotaAsync(storedFile, limits.QuotaBytes, cancellationToken))
+        {
+            return Result.Failure<PresignedUploadResult>(
+                new Error(StorageErrors.QuotaExceeded, $"Upload of {query.SizeBytes} bytes would exceed the tenant storage quota of {limits.QuotaBytes} bytes"));
+        }
 
         TimeSpan maxExpiry = TimeSpan.FromMinutes(presignedUrlOptions.Value.MaxUploadExpiryMinutes);
         TimeSpan expiry = query.Expiry ?? _defaultExpiry;

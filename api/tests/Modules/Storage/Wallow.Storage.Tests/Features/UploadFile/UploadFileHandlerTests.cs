@@ -25,6 +25,8 @@ public class UploadFileHandlerTests
     {
         _bucketRepository = Substitute.For<IStorageBucketRepository>();
         _fileRepository = Substitute.For<IStoredFileRepository>();
+        _fileRepository.TryAddWithinQuotaAsync(Arg.Any<StoredFile>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
+            .Returns(true);
         _storageProvider = Substitute.For<IStorageProvider>();
         _fileScanner = Substitute.For<IFileScanner>();
         _fileScanner.ScanAsync(Arg.Any<Stream>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -118,9 +120,9 @@ public class UploadFileHandlerTests
             command.ContentType,
             Arg.Any<CancellationToken>());
 
-        _fileRepository.Received(1).Add(Arg.Is<StoredFile>(file =>
-            file.Id.Value == result.Value.FileId && file.TenantId.Value == command.TenantId && file.UploadedBy == command.UserId));
-        await _fileRepository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+        await _fileRepository.Received(1).TryAddWithinQuotaAsync(Arg.Is<StoredFile>(file =>
+            file.Id.Value == result.Value.FileId && file.TenantId.Value == command.TenantId && file.UploadedBy == command.UserId),
+            1024L * 1024 * 1024, Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -180,8 +182,8 @@ public class UploadFileHandlerTests
             Arg.Any<string>(),
             Arg.Any<CancellationToken>());
 
-        _fileRepository.Received(2).Add(Arg.Any<StoredFile>());
-        await _fileRepository.Received(2).SaveChangesAsync(Arg.Any<CancellationToken>());
+        await _fileRepository.Received(2).TryAddWithinQuotaAsync(
+            Arg.Any<StoredFile>(), Arg.Any<long>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -277,6 +279,36 @@ public class UploadFileHandlerTests
         result.Error.Message.Should().Contain("quota");
         await _storageProvider.DidNotReceive().UploadAsync(
             Arg.Any<Stream>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Handle_UploadOrCommitFailure_NeverDeletesAnUnverifiedObject(bool providerFails)
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        UploadFileCommand command = CreateCommand();
+        await using Stream content = command.Content;
+        _bucketRepository.GetByNameAsync(command.BucketName, ct)
+            .Returns(StorageBucket.Create(TenantId.Create(command.TenantId), command.BucketName));
+        if (providerFails)
+        {
+            _storageProvider.UploadAsync(content, Arg.Any<string>(), command.ContentType, ct)
+                .Returns(Task.FromException<string>(new IOException("upload failed")));
+        }
+        else
+        {
+            _fileRepository.TryAddWithinQuotaAsync(Arg.Any<StoredFile>(), Arg.Any<long>(), ct)
+                .Returns(Task.FromException<bool>(new IOException("commit unknown")));
+        }
+
+        Func<Task> upload = () => _handler.Handle(command, ct);
+
+        await upload.Should().ThrowAsync<IOException>();
+        await _storageProvider.Received(1).UploadAsync(content, Arg.Any<string>(), command.ContentType, ct);
+        await _fileRepository.Received(providerFails ? 0 : 1)
+            .TryAddWithinQuotaAsync(Arg.Any<StoredFile>(), Arg.Any<long>(), ct);
+        await _storageProvider.DidNotReceive().DeleteAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     private static UploadFileCommand CreateCommand(

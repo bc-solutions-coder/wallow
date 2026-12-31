@@ -60,7 +60,7 @@ public sealed class UploadFileHandler(
         }
 
         long usedBytes = await fileRepository.GetTotalSizeBytesAsync(cancellationToken);
-        if (usedBytes + command.SizeBytes > limits.QuotaBytes)
+        if (command.SizeBytes > limits.QuotaBytes - usedBytes)
         {
             return Result.Failure<UploadResult>(
                 new Error(StorageErrors.QuotaExceeded, $"Upload of {command.SizeBytes} bytes would exceed the tenant storage quota of {limits.QuotaBytes} bytes"));
@@ -98,8 +98,14 @@ public sealed class UploadFileHandler(
             command.IsPublic,
             command.Metadata);
 
-        fileRepository.Add(storedFile);
-        await fileRepository.SaveChangesAsync(cancellationToken);
+        if (!await fileRepository.TryAddWithinQuotaAsync(storedFile, limits.QuotaBytes, cancellationToken))
+        {
+            // A concurrent reservation won. Only this confirmed rejection allows immediate
+            // removal. An ambiguous commit leaves the object for the existing reference sweep.
+            await storageProvider.DeleteAsync(storageKey, cancellationToken);
+            return Result.Failure<UploadResult>(
+                new Error(StorageErrors.QuotaExceeded, $"Upload of {command.SizeBytes} bytes would exceed the tenant storage quota of {limits.QuotaBytes} bytes"));
+        }
 
         return new UploadResult(
             storedFile.Id.Value,

@@ -125,6 +125,20 @@ For a presigned upload, PUT the bytes to the returned URL, then call
 it. Repeated completion returns the final status. Unfinished uploads remain pending and
 cannot be downloaded. Pending and rejected rows both count toward the tenant quota.
 
+The direct upload and presigned paths share `StoredFileRepository.TryAddWithinQuotaAsync`.
+A direct upload checks capacity before scanning, then stages a unique object. Both paths
+serialize final admission by tenant in PostgreSQL. If the staged upload loses that check,
+only its own uncommitted key is removed. An uncertain commit leaves the object in place
+for the existing reference sweep. Provider operations stay outside database retries.
+
+Despite its name, `GetUploadPresignedUrlQuery` saves a pending reservation before signing.
+A failed signature or expired URL leaves the reservation intact. Explicit deletion releases
+the bytes. A late completion can still scan an uploaded object. The sweep protects referenced
+keys in every tenant, including pending and rejected rows.
+
+The authenticated download redirect and URL endpoint both dispatch `GetPresignedUrlQuery`.
+The redirect returns 302. The signed local GET and PUT are separate streaming adapters.
+
 ## Storage Providers
 
 ### LocalStorageProvider
