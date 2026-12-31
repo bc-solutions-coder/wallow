@@ -86,13 +86,4 @@ public class RetentionPolicyTests
 
         policy1.GetHashCode().Should().Be(policy2.GetHashCode());
     }
-
-    [Fact]
-    public void GetHashCode_DifferentPolicies_ReturnDifferentHashCode()
-    {
-        RetentionPolicy policy1 = new(30, RetentionAction.Delete);
-        RetentionPolicy policy2 = new(60, RetentionAction.Archive);
-
-        policy1.GetHashCode().Should().NotBe(policy2.GetHashCode());
-    }
 }

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Infrastructure.Data;
 using Wallow.Identity.Infrastructure.Persistence;
@@ -15,34 +16,91 @@ using Wallow.Tests.Common.Helpers;
 
 namespace Wallow.Api.Tests.Integration.NotificationJourney;
 
-internal sealed class JourneyHost(TenantId tenant) : WebApplicationFactory<Program>
+internal sealed class JourneyHost(TenantId tenant, bool identity = false) : WebApplicationFactory<Program>
 {
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<TenantId, byte> _identityOwners = new();
+
+    // Add the generated organization to the test gateway's allowlist before its creation event.
+    internal void ActivateTenant(TenantId owner)
+    {
+        _identityOwners.TryAdd(owner, 0);
+        Services.GetRequiredService<IOptionsMonitorCache<ManagedEmailOptions>>().TryRemove(Options.DefaultName);
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(Environments.Development);
+        builder.UseSetting("Inquiries:AdminEmail", "Team+Case@example.org");
+        if (identity)
+        {
+            builder.UseSetting("Notifications:ManagedEmail:IdentityEnabled", "true");
+            builder.UseSetting("AuthUrl", "https://auth.example.org");
+            builder.UseSetting("ServiceUrls:AuthUrl", "https://auth.example.org");
+            builder.UseSetting("Branding:AppName", "Wallow");
+        }
         builder.ConfigureTestServices(services =>
         {
-            // Supply test credentials only. Keep permission expansion, authorization,
-            // tenant resolution, durable messaging and all application services intact.
-            services.AddAuthentication(options =>
+            if (!identity)
             {
-                options.DefaultAuthenticateScheme = "Journey";
-                options.DefaultChallengeScheme = "Journey";
-                options.DefaultForbidScheme = "Journey";
-            }).AddScheme<AuthenticationSchemeOptions, TestAuthHandler>("Journey", _ => { });
+                // Supply test credentials only. Keep permission expansion, authorization,
+                // tenant resolution, durable messaging and all application services intact.
+                services.AddAuthentication(options =>
+                {
+                    options.DefaultAuthenticateScheme = "Journey";
+                    options.DefaultChallengeScheme = "Journey";
+                    options.DefaultForbidScheme = "Journey";
+                }).AddScheme<AuthenticationSchemeOptions, TestAuthHandler>("Journey", _ => { });
+            }
             services.Configure<ManagedEmailOptions>(options =>
             {
+                options.IdentityEnabled = identity;
+                if (identity)
+                {
+                    foreach (TenantId owner in _identityOwners.Keys)
+                    {
+                        foreach (string purpose in new[] { "OrganizationCreated", "OrganizationMemberAdded", "OrganizationMemberRemoved",
+                            "UserRoleChanged", "AccessRequested", "OrganizationSuspendedByPlatform", "ClientSuspendedByPlatform",
+                            "OrganizationDeleted", "InvitationCreated" })
+                        {
+                            bool optional = purpose is "OrganizationCreated" or "OrganizationMemberAdded";
+                            AddRoute(purpose, optional ? EmailPolicy.Preference : EmailPolicy.Required, optional ? purpose : null, owner);
+                        }
+                    }
+                    foreach (string purpose in new[] { "MagicLinkRequested", "OtpCodeRequested", "EmailVerificationRequested",
+                        "PasswordResetRequested", "EmailVerified", "PasswordChanged" })
+                    {
+                        options.PlatformRoutes.Add(new EmailRoute
+                        {
+                            Purpose = purpose,
+                            SenderProfile = "identity",
+                            Policy = EmailPolicy.Required,
+                            Enabled = true,
+                            Revision = "journey",
+                            Origin = "https://probe",
+                            ConfigurationKey = "wallowtest",
+                            Tag = "email",
+                            Username = "wallow",
+                            Password = Environment.GetEnvironmentVariable("APPRISE_TEST_SENDER_PASSWORD")!
+                        });
+                    }
+                }
                 options.EnqueueEnabled = true;
                 options.DispatchEnabled = true;
-                foreach (EmailPolicy policy in new[] { EmailPolicy.Guest, EmailPolicy.Preference })
+                AddRoute("InquiryStatusChanged", EmailPolicy.Guest, null);
+                AddRoute("InquiryStatusChanged", EmailPolicy.Preference, "InquiryStatusChanged");
+                AddRoute("InquirySubmitted", EmailPolicy.Required, null);
+                AddRoute("InquiryCommentAdded", EmailPolicy.Guest, null);
+                AddRoute("InquiryCommentAdded", EmailPolicy.Preference, "InquiryComment");
+
+                void AddRoute(string purpose, EmailPolicy policy, string? type, TenantId? identityOwner = null)
                 {
                     options.Routes.Add(new EmailRoute
                     {
-                        TenantId = tenant.Value,
-                        Purpose = "InquiryStatusChanged",
-                        SenderProfile = "inquiries",
+                        TenantId = (identityOwner ?? tenant).Value,
+                        Purpose = purpose,
+                        SenderProfile = identityOwner is null ? "inquiries" : "identity",
                         Policy = policy,
-                        NotificationType = policy == EmailPolicy.Guest ? null : "InquiryStatusChanged",
+                        NotificationType = type,
                         Enabled = true,
                         Revision = "journey",
                         Origin = "https://probe",
@@ -70,12 +128,12 @@ internal sealed class JourneyHost(TenantId tenant) : WebApplicationFactory<Progr
         await db.SaveChangesAsync(ct);
     }
 
-    public HttpClient As(TenantId org, string scopes)
+    public HttpClient As(TenantId org, string scopes, Guid? user = null)
     {
         HttpClient client = CreateClient();
         client.DefaultRequestHeaders.Add("Authorization", "Bearer journey");
         client.DefaultRequestHeaders.Add("X-Test-Tenant-Id", org.Value.ToString());
-        client.DefaultRequestHeaders.Add("X-Test-User-Id", Guid.NewGuid().ToString());
+        client.DefaultRequestHeaders.Add("X-Test-User-Id", (user ?? Guid.NewGuid()).ToString());
         client.DefaultRequestHeaders.Add("X-Test-Roles", "journey");
         client.DefaultRequestHeaders.Add("X-Test-Scopes", scopes);
         return client;

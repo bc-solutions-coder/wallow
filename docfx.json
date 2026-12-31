@@ -4,15 +4,13 @@
       "src": [
         {
           "files": [
-            "api/src/Modules/*/*.Domain/*.csproj",
-            "api/src/Modules/*/*.Application/*.csproj",
-            "api/src/Modules/*/*.Api/*.csproj",
+            "api/src/Modules/*/*/*.csproj",
             "api/src/Shared/**/*.csproj",
             "api/src/Wallow.Api/*.csproj"
-          ],
-          "exclude": ["api/src/Modules/*/*.Infrastructure/*.csproj"]
+          ]
         }
       ],
+      "noRestore": true,
       "dest": ".docfx/api",
       "filter": "docfx/filterConfig.yml"
     }
@@ -35,7 +33,7 @@
       "_appTitle": "Wallow",
       "_appFooter": "Wallow Platform",
       "_enableSearch": true,
-      "_description": "Wallow is a .NET 11 modular monolith starter platform with multi-tenancy, Clean Architecture, DDD, CQRS, and Wolverine messaging.",
+      "_description": "Wallow is a .NET 11 modular monolith for multi-tenant SaaS using Vertical Slice Architecture, A-Frame Architecture and Wolverine messaging.",
       "_ogImage": "https://raw.githubusercontent.com/bc-solutions-coder/wallow/main/assets/social-preview.png",
       "_ogType": "website"
     },

@@ -111,13 +111,7 @@ export function createBrowserQueue(relay: URL) {
         const candidate = merge(batch, sanitizeFaroBatch(JSON.parse(next.wire)));
         const candidateWire = JSON.stringify({ ...candidate, context });
         if (
-          [
-            candidate.logs,
-            candidate.exceptions,
-            candidate.events,
-            candidate.measurements,
-            candidate.traces.resourceSpans,
-          ].some((items) => Array.isArray(items) && items.length > BROWSER_LIMITS.events) ||
+          faroEventCount(candidate) > BROWSER_LIMITS.events ||
           encoder.encode(candidateWire).byteLength > BROWSER_LIMITS.batchBytes
         ) {
           break;
@@ -169,9 +163,7 @@ export function createBrowserQueue(relay: URL) {
     if (current !== generation) {
       return;
     }
-    if (signal.aborted) {
-      clear();
-    } else if (context === undefined) {
+    if (!signal.aborted && context === undefined) {
       await resetContext();
     }
   }

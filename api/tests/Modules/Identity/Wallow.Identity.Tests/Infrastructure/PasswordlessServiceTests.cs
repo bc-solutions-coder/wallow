@@ -1,13 +1,12 @@
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using StackExchange.Redis;
+using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Errors;
 using Wallow.Identity.Infrastructure.Options;
 using Wallow.Identity.Infrastructure.Services;
-using Wallow.Shared.Contracts.Identity.Events;
 using Wallow.Shared.Infrastructure.RateLimiting;
 using Wallow.Shared.Kernel.Errors;
 using Wallow.Shared.Kernel.Identity;
@@ -23,6 +22,7 @@ public sealed class PasswordlessServiceTests
     private readonly IMessageBus _messageBus;
     private readonly UserManager<WallowUser> _userManager;
     private readonly PasswordlessService _sut;
+    private readonly IIdentityMailIssuer _mail = Substitute.For<IIdentityMailIssuer>();
     private readonly PasswordlessOptions _options;
     private readonly Guid _tenantId = Guid.NewGuid();
 
@@ -35,9 +35,8 @@ public sealed class PasswordlessServiceTests
         _userManager = Substitute.For<UserManager<WallowUser>>(
             Substitute.For<IUserStore<WallowUser>>(), null, null, null, null, null, null, null, null);
         TenantContext tc = new(); tc.SetTenant(new TenantId(_tenantId));
-        IDataProtectionProvider dp = DataProtectionProvider.Create("test");
         _options = new() { RateLimitMaxRequests = 3, RateLimitWindow = TimeSpan.FromMinutes(15), MagicLinkTtl = TimeSpan.FromMinutes(10), OtpTtl = TimeSpan.FromMinutes(5) };
-        _sut = new PasswordlessService(mux, _messageBus, _userManager, dp, Options.Create(_options), NullLogger<PasswordlessService>.Instance, new RedisFixedWindowCounter(mux));
+        _sut = new PasswordlessService(_mail, _messageBus, _userManager, Options.Create(_options), NullLogger<PasswordlessService>.Instance, new RedisFixedWindowCounter(mux));
     }
 
 
@@ -126,7 +125,7 @@ public sealed class PasswordlessServiceTests
     }
 
     [Fact]
-    public async Task ValidateMagicLink_BadSignature_Fails()
+    public async Task ValidateMagicLink_InvalidOperation_Fails()
     {
         Result<string> r = await _sut.ValidateMagicLinkAsync("raw.badsig", CancellationToken.None);
         r.IsFailure.Should().BeTrue();
@@ -166,73 +165,21 @@ public sealed class PasswordlessServiceTests
     [Fact]
     public async Task ValidateOtp_Expired_Fails()
     {
-        _redis.StringGetAsync(Arg.Any<RedisKey>(), Arg.Any<CommandFlags>()).Returns(RedisValue.Null);
-        Result<string> r = await _sut.ValidateOtpAsync("u@t.com", "123456", CancellationToken.None);
-        r.IsFailure.Should().BeTrue();
-        r.Error.Code.Should().Be(IdentityErrors.AuthOtpInvalid.Code);
+        WallowUser user = WallowUser.Create("A", "B", "u@t.com", TimeProvider.System);
+        _userManager.FindByEmailAsync("u@t.com").Returns(user);
+        Result<string> result = await _sut.ValidateOtpAsync("u@t.com", "123456", CancellationToken.None);
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be(IdentityErrors.AuthOtpInvalid.Code);
     }
 
     [Fact]
-    public async Task ValidateOtp_WrongCode_Fails()
+    public async Task ValidateOtp_ValidCode_UsesAccountScopedClaim()
     {
-        _redis.StringGetAsync(Arg.Any<RedisKey>(), Arg.Any<CommandFlags>()).Returns(new RedisValue("999999"));
-        Result<string> r = await _sut.ValidateOtpAsync("u@t.com", "123456", CancellationToken.None);
-        r.IsFailure.Should().BeTrue();
-        r.Error.Code.Should().Be(IdentityErrors.AuthOtpInvalid.Code);
-    }
-
-    [Fact]
-    public async Task ValidateOtp_ValidCode_Succeeds()
-    {
-        _redis.StringGetAsync(Arg.Any<RedisKey>(), Arg.Any<CommandFlags>()).Returns(new RedisValue("123456"));
-        Result<string> r = await _sut.ValidateOtpAsync("u@t.com", "123456", CancellationToken.None);
+        WallowUser user = WallowUser.Create("A", "B", "u@t.com", TimeProvider.System);
+        _userManager.FindByEmailAsync("U@t.com").Returns(user);
+        _mail.TryClaimAsync(user.Id, "OtpCodeRequested", "123456").Returns(Guid.NewGuid());
+        Result<string> r = await _sut.ValidateOtpAsync("U@t.com", "123456", CancellationToken.None);
         r.IsSuccess.Should().BeTrue();
-        await _redis.Received(1).KeyDeleteAsync(Arg.Any<RedisKey>(), Arg.Any<CommandFlags>());
-    }
-
-    // Send and verification use separate service instances but share data protection.
-    // A generated magic link must remain verifiable across that request boundary.
-    [Fact]
-    public async Task MagicLink_SendThenVerify_AcrossSeparateScopes_Succeeds()
-    {
-        IDataProtectionProvider sharedProvider = DataProtectionProvider.Create("Wallow.Identity.Passwordless");
-
-        IDatabase redis = Substitute.For<IDatabase>();
-        redis.StringIncrementAsync(Arg.Any<RedisKey>(), Arg.Any<long>(), Arg.Any<CommandFlags>()).Returns(1L);
-        redis.StringGetAsync(Arg.Any<RedisKey>(), Arg.Any<CommandFlags>()).Returns(new RedisValue("scoped@t.com"));
-
-        IMessageBus sendBus = Substitute.For<IMessageBus>();
-        MagicLinkRequestedEvent? published = null;
-        await sendBus.PublishAsync(Arg.Do<MagicLinkRequestedEvent>(e => published = e));
-
-        WallowUser user = WallowUser.Create("A", "B", "scoped@t.com", TimeProvider.System);
-
-        PasswordlessService sendScope = CreateService(sharedProvider, redis, sendBus, user);
-        Result sendResult = await sendScope.SendMagicLinkAsync("scoped@t.com", CancellationToken.None);
-        sendResult.IsSuccess.Should().BeTrue();
-        published.Should().NotBeNull();
-
-        PasswordlessService verifyScope = CreateService(sharedProvider, redis, Substitute.For<IMessageBus>(), user);
-        Result<string> verifyResult = await verifyScope.ValidateMagicLinkAsync(published!.Token, CancellationToken.None);
-
-        verifyResult.IsSuccess.Should().BeTrue();
-        verifyResult.Value.Should().Be("scoped@t.com");
-    }
-
-    private PasswordlessService CreateService(
-        IDataProtectionProvider dataProtectionProvider,
-        IDatabase redis,
-        IMessageBus messageBus,
-        WallowUser user)
-    {
-        IConnectionMultiplexer mux = Substitute.For<IConnectionMultiplexer>();
-        mux.GetDatabase(Arg.Any<int>(), Arg.Any<object>()).Returns(redis);
-        UserManager<WallowUser> userManager = Substitute.For<UserManager<WallowUser>>(
-            Substitute.For<IUserStore<WallowUser>>(), null, null, null, null, null, null, null, null);
-        userManager.FindByEmailAsync(user.Email!).Returns(user);
-        TenantContext tc = new();
-        tc.SetTenant(new TenantId(_tenantId));
-        PasswordlessOptions opts = new() { RateLimitMaxRequests = 3, RateLimitWindow = TimeSpan.FromMinutes(15), MagicLinkTtl = TimeSpan.FromMinutes(10), OtpTtl = TimeSpan.FromMinutes(5) };
-        return new PasswordlessService(mux, messageBus, userManager, dataProtectionProvider, Options.Create(opts), NullLogger<PasswordlessService>.Instance, new RedisFixedWindowCounter(mux));
+        r.Value.Should().Be(user.Email);
     }
 }

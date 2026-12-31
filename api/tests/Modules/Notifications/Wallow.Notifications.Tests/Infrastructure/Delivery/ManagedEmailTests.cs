@@ -15,6 +15,7 @@ using Wallow.Notifications.Domain.Channels.Email.Enums;
 using Wallow.Notifications.Infrastructure.Delivery;
 using Wallow.Notifications.Infrastructure.Extensions;
 using Wallow.Notifications.Infrastructure.Persistence;
+using Wallow.Shared.Contracts.Identity;
 using Wallow.Shared.Contracts.Inquiries;
 using Wallow.Shared.Contracts.Inquiries.Events;
 using Wallow.Shared.Kernel.Extensions;
@@ -23,7 +24,7 @@ using Wallow.Shared.Kernel.MultiTenancy;
 
 namespace Wallow.Notifications.Tests.Infrastructure.Delivery;
 
-public sealed class ManagedEmailTests : IAsyncDisposable
+public sealed partial class ManagedEmailTests : IAsyncDisposable
 {
     private sealed class Clock : TimeProvider
     {
@@ -55,6 +56,7 @@ public sealed class ManagedEmailTests : IAsyncDisposable
     {
         public HttpStatusCode Status { get; set; } = HttpStatusCode.OK;
         public string Body { get; set; } = """{"error":null,"details":[]}""";
+        public string? FailRecipient { get; set; }
         public List<string> Sent { get; } = [];
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -64,6 +66,10 @@ public sealed class ManagedEmailTests : IAsyncDisposable
             request.Headers.Authorization!.Scheme.Should().Be("Basic");
             request.Content!.Headers.ContentLength.Should().BeGreaterThan(0);
             Sent.Add(await request.Content.ReadAsStringAsync(cancellationToken));
+            if (FailRecipient is not null && Sent[^1].Contains(FailRecipient, StringComparison.Ordinal))
+            {
+                return new HttpResponseMessage(HttpStatusCode.UnprocessableEntity);
+            }
             if (Status == HttpStatusCode.RequestTimeout)
             {
                 throw new TaskCanceledException();
@@ -79,6 +85,7 @@ public sealed class ManagedEmailTests : IAsyncDisposable
     private readonly Transport _transport = new();
     private readonly ServiceProvider _services;
     private readonly ManagedEmailOptions _settings;
+    private readonly IIdentityMailReader _identity = Substitute.For<IIdentityMailReader>();
     private readonly IInquiryStatusReader _reader = Substitute.For<IInquiryStatusReader>();
     private readonly ManagedEmail _request;
     private readonly EmailRoute _route = new()
@@ -107,6 +114,7 @@ public sealed class ManagedEmailTests : IAsyncDisposable
         ServiceCollection services = new();
         services.AddSingleton(config);
         services.AddSingleton(_reader);
+        services.AddSingleton(_identity);
         services.AddLogging();
         services.AddSingleton(Substitute.For<IHostEnvironment>());
         services.AddSharedKernel();

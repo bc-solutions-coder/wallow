@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using Wallow.Branding.Application;
 using Wallow.Branding.Application.Interfaces;
 using Wallow.Branding.Domain.Entities;
 using Wallow.Branding.Infrastructure.Handlers;
@@ -23,7 +24,23 @@ public sealed class OrganizationDeletedHandlerTests
     public OrganizationDeletedHandlerTests()
     {
         _sut = new OrganizationDeletedHandler(
-            _repository, _service, _storage, NullLogger<OrganizationDeletedHandler>.Instance);
+            _repository, _service, new ClientLogoStorage(NullLogger<ClientLogoStorage>.Instance, _storage),
+            NullLogger<OrganizationDeletedHandler>.Instance);
+    }
+
+    [Fact]
+    public async Task HandleAsync_WhenOneObjectCannotBeRemoved_StillEvictsAllRowsAndCleansOtherLogos()
+    {
+        ClientBranding first = ClientBranding.Create("one", "One", logoStorageKey: "one.png");
+        ClientBranding second = ClientBranding.Create("two", "Two", logoStorageKey: "two.png");
+        _repository.ListAsync(Arg.Any<CancellationToken>()).Returns([first, second]);
+        _storage.DeleteAsync("one.png", Arg.Any<CancellationToken>()).Returns(Task.FromException(new IOException()));
+
+        await _sut.HandleAsync(Deleted(), TestContext.Current.CancellationToken);
+
+        _service.Received().InvalidateCache("one");
+        _service.Received().InvalidateCache("two");
+        await _storage.Received().DeleteAsync("two.png", Arg.Any<CancellationToken>());
     }
 
     [Fact]

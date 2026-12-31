@@ -18,6 +18,7 @@ namespace Wallow.Identity.Tests.Infrastructure;
 
 public sealed class InvitationServiceTests : IDisposable
 {
+    private readonly IIdentityMailIssuer _mail = Substitute.For<IIdentityMailIssuer>();
     private readonly IInvitationRepository _invRepo;
     private readonly IMessageBus _messageBus;
     private readonly IdentityDbContext _dbContext;
@@ -45,6 +46,7 @@ public sealed class InvitationServiceTests : IDisposable
 
         // Use the real role resolver so tests observe the seeded baseline role.
         _sut = new InvitationService(
+            _mail,
             _invRepo, _memberships, _messageBus, _tp, tc, new DefaultMemberRoleResolver(_dbContext), _dbContext);
     }
 
@@ -88,6 +90,7 @@ public sealed class InvitationServiceTests : IDisposable
         r.TenantId.Value.Should().Be(_tenantId);
         r.Token.Should().NotBeNullOrEmpty();
         _invRepo.Received(1).Add(Arg.Any<Invitation>());
+        _mail.AssertPublished<InvitationCreatedEvent>(_messageBus);
         await _messageBus.Received(1).PublishAsync(Arg.Is<InvitationCreatedEvent>(e => e.Email == "i@t.com"));
     }
 
@@ -131,6 +134,7 @@ public sealed class InvitationServiceTests : IDisposable
         membership.Should().NotBeNull();
         membership!.Status.Should().Be(MembershipStatus.Active);
         membership.RoleIds.Should().ContainSingle().Which.Should().Be(roleId);
+        _mail.AssertPublished<OrganizationMemberAddedEvent>(_messageBus);
         await _messageBus.Received(1).PublishAsync(Arg.Any<OrganizationMemberAddedEvent>());
     }
 

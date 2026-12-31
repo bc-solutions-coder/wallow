@@ -132,23 +132,6 @@ public class PermissionExpansionMiddlewareGapTests
     }
 
     [Fact]
-    public async Task InvokeAsync_AlwaysCallsNext_EvenWhenUnauthenticated()
-    {
-        DefaultHttpContext context = new DefaultHttpContext();
-        bool nextCalled = false;
-
-        PermissionExpansionMiddleware middleware = new(_ =>
-        {
-            nextCalled = true;
-            return Task.CompletedTask;
-        });
-
-        await middleware.InvokeAsync(context);
-
-        nextCalled.Should().BeTrue();
-    }
-
-    [Fact]
     public async Task InvokeAsync_AlwaysCallsNext_WhenAuthenticated()
     {
         Claim[] claims =

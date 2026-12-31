@@ -294,14 +294,6 @@ describe("ConsentScreen — the consent prompt", () => {
 
     expect(page.getByTestId("consent-error").query()).toBeNull();
   });
-
-  it("drops the pre-registration placeholder marker", async () => {
-    await renderWithClient(<ConsentScreen returnUrl={RETURN_URL} />);
-
-    await expect.element(page.getByTestId("consent-heading")).toBeInTheDocument();
-
-    expect(page.getByTestId("route-placeholder").query()).toBeNull();
-  });
 });
 
 describe("ConsentScreen — approve", () => {

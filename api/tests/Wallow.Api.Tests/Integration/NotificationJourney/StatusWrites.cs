@@ -78,7 +78,7 @@ internal static class StatusWrites
 
     public static async Task CompeteAsync(InquiriesDbContext db, HttpClient writer, InquiryId id, CancellationToken ct)
     {
-        // Readers can both load New. Release the lock only after both UPDATEs are waiting.
+        // Readers can both load New. Release the lock only after both guarded readers are waiting.
         await using NpgsqlConnection gate = new(db.Database.GetConnectionString());
         await gate.OpenAsync(ct);
         await using NpgsqlTransaction transaction = await gate.BeginTransactionAsync(ct);
@@ -95,7 +95,7 @@ internal static class StatusWrites
             await using NpgsqlCommand waiting = new("""
                 SELECT count(*) FROM pg_stat_activity
                 WHERE datname = current_database() AND wait_event_type = 'Lock'
-                AND query ILIKE '%UPDATE%inquiries%'
+                AND query ILIKE '%inquiries%FOR UPDATE%'
                 """, observer);
             return (long)(await waiting.ExecuteScalarAsync(ct))! == 2;
         }, "both writers did not reach the guarded update", ct);

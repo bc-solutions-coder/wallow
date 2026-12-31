@@ -250,7 +250,7 @@ public class SimpleEmailTemplateServiceTests
 
         string result = await _service.RenderAsync("passwordreset", model, TestContext.Current.CancellationToken);
 
-        result.Should().Contain("expire in 24 hours");
+        result.Should().Contain("Only the latest unexpired link can be used.");
         result.Should().Contain("Password Reset Request");
     }
 

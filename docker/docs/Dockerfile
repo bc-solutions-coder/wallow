@@ -8,17 +8,17 @@ RUN node generate-docs-theme.mjs && \
 FROM mcr.microsoft.com/dotnet/sdk:11.0-alpine AS build
 WORKDIR /build
 COPY api/global.json ./
-COPY api/Directory.Build.props api/Directory.Packages.props api/Wallow.slnx api/
-COPY --parents api/src/**/*.csproj ./
-COPY --parents api/tests/**/*.csproj ./
-RUN dotnet restore api/Wallow.slnx
-COPY api/src/ api/src/
-COPY docs/ docs/
-COPY docfx.json ./
-COPY docfx/ docfx/
-COPY .config/ .config/
-COPY --from=theme /main.css docfx/templates/wallow/public/main.css
-RUN dotnet tool restore && dotnet docfx docfx.json
+COPY --parents api/global.json api/Directory.Build.props api/Directory.Build.targets api/Directory.Packages.props \
+    api/Wallow.slnx tests/observability/ api/src/ api/tests/Directory.Build.props api/tests/**/*.csproj \
+    .config/ .nvmrc package.json pnpm-lock.yaml apps/*/package.json packages/*/package.json \
+    docker/docker-compose.yml scripts/docs-stack/*.cs scripts/docs-stack/*.csproj \
+    scripts/docs-stack/*.props scripts/docs-stack/*.sh docs/ docfx.json docfx/ ./
+# Grpc.Tools bundles a glibc-linked protoc for the OpenTelemetry schemas.
+RUN --mount=type=cache,id=wallow-docs-nuget,target=/root/.nuget/packages \
+    --mount=type=bind,from=theme,source=/main.css,target=/build/docfx/templates/wallow/public/main.css \
+    apk add --no-cache gcompat && \
+    dotnet restore api/Wallow.slnx && dotnet tool restore && \
+    sh scripts/docs-stack/generate.sh && dotnet docfx docfx.json
 
 FROM nginx:alpine
 RUN apk upgrade --no-cache

@@ -19,11 +19,11 @@ The pattern it demonstrates is
   `createWallowBffServer()` preset in `src/lib/bff.server.ts`. `/bff/*` is the
   OIDC tunnel (login, callback, user, logout, front- and back-channel logout
   receivers); `/api/*` is the proxy that attaches the session's bearer token
-  server-side, so the browser never holds a token.
+  server-side, keeping access and refresh tokens out of browser JavaScript.
 - **Server-side sessions via `REDIS_URL`** — set it and the preset stores
   sessions in Valkey/Redis (the `redis` dependency satisfies the SDK's optional
-  peer); unset, it falls back to sealed-cookie sessions, which nothing can
-  revoke. Production wants the store.
+  peer). Without it, the preset seals the session into an HttpOnly cookie.
+  Use Valkey in production for [server-side revocation](../../docs/integrations/bff-pattern.md#choosing-a-session-store).
 - **One page** (`src/routes/index.tsx`): sign in with a `returnTo`, session
   status from `getCurrentUser`, a typed API call (`usersGetCurrentUser`) through
   the proxy, and a CSRF-gated `logout()` — all through `createWallowSdk`
@@ -39,24 +39,29 @@ acceptance suite, `apps/wallow-web/e2e-cross-app/external-origin-login.spec.ts`.
 
 ## Run it against the local stack
 
-All commands from the repo root. Node 24 (`.nvmrc`), pnpm via `packageManager`.
+1. Follow [local setup](../../docs/getting-started/developer-guide.md#getting-started)
+   to run Web, Auth and the API. Verify sign-in before adding the external app.
 
-1. **Start the backend** — `pnpm backend` (Aspire; the API — which is also the
-   OIDC issuer — on `http://localhost:5001` per the README's Local Services
-   table).
 2. **Register a client**: in wallow-web, under your organization's Clients,
    register a client with redirect URI `http://localhost:3010/bff/callback` and
-   post-logout redirect URI `http://localhost:3010/`. Copy the one-time reveal's
-   env block.
+   post-logout redirect URI `http://localhost:3010/`. For this demo request
+   `openid profile email offline_access`. Reading your own profile does not
+   require directory access. Copy the one-time reveal's env block.
 3. **Configure**: `cp apps/minimal-app/.env.example apps/minimal-app/.env`,
    paste the reveal block over the placeholder lines, and uncomment
-   `COOKIE_SECURE=false` (plain-http localhost only). Optionally register a
+   `COOKIE_SECURE=false` (plain HTTP localhost only). Keep `BFF_APP_ID=minimal`
+   so the default cookie name and Valkey session keys differ from Web’s.
+   For Aspire use `http://localhost:3002` as issuer. The API and optional
+   direct discovery URL use port `5001`. See the
+   [origin table](../../docs/integrations/bff-pattern.md#the-issuer-differs-per-environment).
+   Optionally register a
    service account too and fill the `OIDC_SERVICE_*` trio to enable
    `POST /contact`.
+   For a single-process demo, omit `REDIS_URL` or set it to the authenticated
+   Valkey endpoint for your [local mode](../../docs/getting-started/developer-guide.md#local-services).
 4. **Boot it**:
 
    ```bash
-   pnpm install
    pnpm --filter @bc-solutions-coder/example-minimal-app dev   # http://localhost:3010
    ```
 

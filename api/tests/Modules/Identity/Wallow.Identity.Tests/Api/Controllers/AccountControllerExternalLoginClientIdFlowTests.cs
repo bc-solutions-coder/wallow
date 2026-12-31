@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
-using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -22,7 +21,7 @@ namespace Wallow.Identity.Tests.Api.Controllers;
 /// <see cref="AuthenticationProperties"/> so the provider callback URL remains unchanged.
 /// Redirects to the auth app carry client_id; controller arguments use clientId.
 /// </summary>
-public class AccountControllerExternalLoginClientIdFlowTests
+public partial class AccountControllerExternalLoginClientIdFlowTests
 {
     private const string AuthUrl = "http://localhost:5002";
     private const string ClientId = "client-a";
@@ -86,6 +85,7 @@ public class AccountControllerExternalLoginClientIdFlowTests
         _orgMfaPolicyService = Substitute.For<IOrganizationMfaPolicyService>();
 
         _controller = new AccountController(
+            Substitute.For<IIdentityMailIssuer>(),
             _signInManager,
             configuration,
             _redirectUriValidator,
@@ -205,7 +205,7 @@ public class AccountControllerExternalLoginClientIdFlowTests
         WallowUser user = CreateUser(mfaEnabled);
         _signInManager.ExternalLoginSignInAsync(Provider, ProviderKey, false, true)
             .Returns(Microsoft.AspNetCore.Identity.SignInResult.Success);
-        _userManager.FindByEmailAsync(TestEmail).Returns(user);
+        _userManager.GetUserAsync(_controller.User).Returns(user);
         _mfaExemptionChecker.IsExemptAsync(user, Arg.Any<CancellationToken>()).Returns(false);
         _orgMfaPolicyService.CheckAsync(user.Id, Arg.Any<CancellationToken>())
             .Returns(new OrgMfaPolicyResult(orgRequiresMfa, IsInGracePeriod: false));
@@ -222,180 +222,6 @@ public class AccountControllerExternalLoginClientIdFlowTests
             .Returns(Microsoft.AspNetCore.Identity.SignInResult.Failed);
         _userManager.FindByEmailAsync(TestEmail).Returns((WallowUser?)null);
     }
-
-    #region ExternalLogin stashes the client id in the challenge
-
-    [Fact]
-    public async Task ExternalLogin_StashesRequestClientIdInChallengeProperties()
-    {
-        SetupRegisteredProvider();
-        SetupExternalAuthenticationProperties();
-        AllowEveryReturnUrl();
-
-        IActionResult result = await _controller.ExternalLogin(Provider, ClientAUrl, ClientId);
-
-        ChallengeResult challenge = result.Should().BeOfType<ChallengeResult>().Subject;
-        challenge.Properties.Should().NotBeNull();
-        challenge.Properties!.Items.Should().ContainKey(ClientIdItemKey)
-            .WhoseValue.Should().Be(ClientId);
-    }
-
-    /// <summary>
-    /// Omit the challenge property when no client ID was supplied.
-    /// </summary>
-    [Fact]
-    public async Task ExternalLogin_WithoutClientId_StashesNothingInChallengeProperties()
-    {
-        SetupRegisteredProvider();
-        SetupExternalAuthenticationProperties();
-        AllowEveryReturnUrl();
-
-        IActionResult result = await _controller.ExternalLogin(Provider, ClientAUrl, clientId: null);
-
-        ChallengeResult challenge = result.Should().BeOfType<ChallengeResult>().Subject;
-        challenge.Properties.Should().NotBeNull();
-        challenge.Properties!.Items.Should().NotContainKey(ClientIdItemKey);
-    }
-
-    /// <summary>
-    /// Keep the client ID in challenge properties so it does not alter the provider callback URL.
-    /// </summary>
-    [Fact]
-    public async Task ExternalLogin_DoesNotAddClientIdToTheProviderCallbackUrl()
-    {
-        SetupRegisteredProvider();
-        SetupExternalAuthenticationProperties();
-        AllowEveryReturnUrl();
-
-        await _controller.ExternalLogin(Provider, ClientAUrl, ClientId);
-
-        _callbackUrlContext.Should().NotBeNull();
-        RouteValueDictionary routeValues = new(_callbackUrlContext!.Values);
-        routeValues.Should().ContainKey("returnUrl");
-        routeValues.Should().NotContainKey("clientId");
-        routeValues.Should().NotContainKey(ClientIdItemKey);
-    }
-
-    #endregion
-
-    #region ExternalLoginCallback recovers the stashed client id
-
-    [Fact]
-    public async Task ExternalLoginCallback_RecoversClientIdStashedByTheChallenge()
-    {
-        AllowOnlyForClient(ClientAUrl, ClientId);
-        SetupLinkedAccount(stashedClientId: ClientId);
-
-        // Model a callback that receives its client ID only from challenge properties.
-        IActionResult result = await _controller.ExternalLoginCallback(ClientAUrl, clientId: null);
-
-        RedirectResult redirect = result.Should().BeOfType<RedirectResult>().Subject;
-        redirect.Url.Should().Be(ClientAUrl);
-    }
-
-    [Fact]
-    public async Task ExternalLoginCallback_PassesTheStashedClientIdToTheRedirectValidator()
-    {
-        AllowOnlyForClient(ClientAUrl, ClientId);
-        SetupLinkedAccount(stashedClientId: ClientId);
-
-        await _controller.ExternalLoginCallback(ClientAUrl, clientId: null);
-
-        await _redirectUriValidator.Received(1)
-            .IsAllowedAsync(ClientAUrl, ClientId, Arg.Any<CancellationToken>());
-    }
-
-    /// <summary>
-    /// An explicit client ID must still reach redirect validation.
-    /// </summary>
-    [Fact]
-    public async Task ExternalLoginCallback_WithExplicitClientId_StillValidatesAgainstIt()
-    {
-        AllowOnlyForClient(ClientAUrl, ClientId);
-        SetupLinkedAccount(stashedClientId: null);
-
-        IActionResult result = await _controller.ExternalLoginCallback(ClientAUrl, ClientId);
-
-        RedirectResult redirect = result.Should().BeOfType<RedirectResult>().Subject;
-        redirect.Url.Should().Be(ClientAUrl);
-    }
-
-    #endregion
-
-    #region The hand-offs back to the auth app carry client_id
-
-    [Fact]
-    public async Task ExternalLoginCallback_NewUser_AcceptTermsRedirectCarriesClientId()
-    {
-        AllowEveryReturnUrl();
-        SetupUnknownAccount(stashedClientId: ClientId);
-
-        IActionResult result = await _controller.ExternalLoginCallback(ClientAUrl, clientId: null);
-
-        RedirectResult redirect = result.Should().BeOfType<RedirectResult>().Subject;
-        redirect.Url.Should().Contain("/accept-terms?");
-        redirect.Url.Should().Contain(ClientIdQueryParam);
-    }
-
-    /// <summary>
-    /// Omit client_id from the accept-terms redirect when no client ID was supplied.
-    /// </summary>
-    [Fact]
-    public async Task ExternalLoginCallback_NewUserWithoutClientId_AcceptTermsRedirectCarriesNone()
-    {
-        AllowEveryReturnUrl();
-        SetupUnknownAccount(stashedClientId: null);
-
-        IActionResult result = await _controller.ExternalLoginCallback(ClientAUrl, clientId: null);
-
-        RedirectResult redirect = result.Should().BeOfType<RedirectResult>().Subject;
-        redirect.Url.Should().Contain("/accept-terms?");
-        redirect.Url.Should().NotContain(ClientIdItemKey);
-    }
-
-    [Fact]
-    public async Task ExternalLoginCallback_UserWithMfaEnabled_MfaChallengeRedirectCarriesClientId()
-    {
-        AllowEveryReturnUrl();
-        SetupLinkedAccount(stashedClientId: ClientId, mfaEnabled: true);
-
-        IActionResult result = await _controller.ExternalLoginCallback(ClientAUrl, clientId: null);
-
-        RedirectResult redirect = result.Should().BeOfType<RedirectResult>().Subject;
-        redirect.Url.Should().Contain("/mfa/challenge?");
-        redirect.Url.Should().Contain(ClientIdQueryParam);
-    }
-
-    [Fact]
-    public async Task ExternalLoginCallback_OrgRequiresMfaOutsideGrace_MfaChallengeRedirectCarriesClientId()
-    {
-        AllowEveryReturnUrl();
-        SetupLinkedAccount(stashedClientId: ClientId, mfaEnabled: false, orgRequiresMfa: true);
-
-        IActionResult result = await _controller.ExternalLoginCallback(ClientAUrl, clientId: null);
-
-        RedirectResult redirect = result.Should().BeOfType<RedirectResult>().Subject;
-        redirect.Url.Should().Contain("/mfa/challenge?");
-        redirect.Url.Should().Contain(ClientIdQueryParam);
-    }
-
-    /// <summary>
-    /// Preserve the client ID when redirecting back to accept terms.
-    /// </summary>
-    [Fact]
-    public async Task CompleteExternalRegistration_TermsRequiredBounce_CarriesClientId()
-    {
-        AllowEveryReturnUrl();
-
-        IActionResult result = await _controller.CompleteExternalRegistration(
-            acceptedTerms: false, returnUrl: ClientAUrl, clientId: ClientId);
-
-        RedirectResult redirect = result.Should().BeOfType<RedirectResult>().Subject;
-        redirect.Url.Should().Contain("accept-terms?error=terms_required");
-        redirect.Url.Should().Contain(ClientIdQueryParam);
-    }
-
-    #endregion
 
     /// <summary>
     /// Minimal service provider so HttpContext.SignOutAsync resolves IAuthenticationService.

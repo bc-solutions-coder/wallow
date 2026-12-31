@@ -4,10 +4,8 @@
 
 # Wallow
 
-**A fork-first base platform for multi-tenant SaaS: a .NET modular monolith API plus a
-TypeScript workspace of shared packages and React frontends.**
-
-Fork it, add your domain modules, build your screens from the shared packages.
+**A fork-first starter for multi-tenant SaaS with a .NET 11 modular monolith,
+React apps and a TypeScript SDK.**
 
 *Pre-release: Wallow has not been deployed outside local development yet, and breaking changes
 to `main` are expected.*
@@ -15,7 +13,7 @@ to `main` are expected.*
 [![CI](https://github.com/bc-solutions-coder/wallow/actions/workflows/ci.yml/badge.svg)](https://github.com/bc-solutions-coder/wallow/actions/workflows/ci.yml)
 [![.NET](https://img.shields.io/badge/.NET-11.0-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![License](https://img.shields.io/badge/license-Apache_2.0-green.svg)](LICENSE)
+[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 </div>
 
@@ -23,25 +21,34 @@ to `main` are expected.*
 
 ## What is Wallow?
 
-Wallow is the infrastructure layer SaaS products keep rebuilding: identity and RBAC,
-multi-tenant data isolation, notifications, file storage, API keys, and
-per-client branding. You fork this repo, keep all of that, and write only your product's
-modules and screens.
+Wallow provides identity and role-based access, tenant isolation, notifications, file
+storage, API keys and per-client branding. Fork the repo to add your product's features.
 
-One repo, two toolchains:
-
-- **`api/`** is a .NET 11 modular monolith. Each of the [six modules](api/src/Wallow.Modules.Registry/WallowModuleRegistry.cs)
-  owns its PostgreSQL schema. Modules use shared contracts for events and service calls.
-  The React apps provide the UI. See [the backend guide](api/README.md).
+- **`api/`** is a .NET 11 modular monolith. Each of the [registered modules](api/src/Wallow.Modules.Registry/WallowModuleRegistry.cs)
+  owns its PostgreSQL schema. Modules use public contracts for events and service calls.
+  See [the backend guide](api/README.md).
 - **`apps/` + `packages/`** are a pnpm workspace: a TypeScript SDK for same-origin OIDC (the
   BFF pattern), a shared component catalog, and three TanStack Start frontends.
 
-Forks stay mergeable. `.gitattributes` merge drivers protect fork-owned config when you pull
-upstream improvements, and rebranding is a single file, `packages/styles/branding.json`. No
-source changes needed.
+Customize the [branding settings](packages/styles/branding.json) for your fork.
+Review [merge driver behavior](docs/getting-started/fork-guide.md#merge-driver-setup)
+when syncing configuration with upstream.
 
-New here? Start with the [fork guide](docs/getting-started/fork-guide.md) or the
-[developer guide](docs/getting-started/developer-guide.md).
+## Architecture
+
+Like [FullStackHero](https://github.com/fullstackhero/dotnet-starter-kit), Wallow
+uses **Vertical Slice Architecture** within a modular monolith. Start with the
+operation you want to change. For example, the
+[UpdateInquiryStatus slice](api/src/Modules/Inquiries/Wallow.Inquiries/Features/UpdateInquiryStatus/)
+groups the HTTP action, command, validator, handler and event mapper together.
+
+The write follows **A-Frame Architecture**. The handler loads the inquiry and saves
+the result. The inquiry itself decides which status changes are valid, so you can
+[test that rule](api/tests/Modules/Inquiries/Wallow.Inquiries.Tests/Domain/Entities/InquiryStatusTransitionTests.cs)
+without starting the API or PostgreSQL.
+
+[Trace the operation](docs/architecture/overview.md) ·
+[Add a feature](docs/architecture/module-creation.md#add-a-feature)
 
 ## Repository layout
 
@@ -56,23 +63,17 @@ New here? Start with the [fork guide](docs/getting-started/fork-guide.md) or the
 
 ## Quick start
 
-You need the [.NET 11 SDK](https://dotnet.microsoft.com/download),
-[Docker](https://www.docker.com/get-started), and [Node 24](https://nodejs.org/) with pnpm
-(versions pinned in `.nvmrc` and `package.json`).
+Follow the [developer guide](docs/getting-started/developer-guide.md#getting-started)
+to install dependencies and start Wallow with Aspire. It launches the API and both
+React apps in one command. If you want to run processes individually, choose
+[manual Compose](docs/getting-started/developer-guide.md#manual-compose) instead.
 
-```bash
-pnpm install                              # workspace dependencies
-pnpm backend:infra                        # Postgres, Valkey, GarageHQ, Mailpit, Grafana
-pnpm backend                              # Aspire AppHost: API + both React apps + migration + seeder
-```
+See [local services](docs/getting-started/developer-guide.md#local-services) for ports,
+the development account and how to check your first sign-in.
 
-That's the whole stack. To run pieces individually:
-
-```bash
-dotnet run --project api/src/Wallow.Api                       # API   → http://localhost:5001
-pnpm --filter @bc-solutions-coder/wallow-web dev              # Web   → http://localhost:3000
-pnpm --filter @bc-solutions-coder/wallow-auth dev             # Auth  → http://localhost:3002
-```
+[Trace your first inquiry](docs/getting-started/observability.md) to see the API, Web
+and Auth together in Grafana or connect an existing collector. For a packaged deployment,
+choose [disabled, bundled or centralized telemetry](docs/operations/deployment.md#choose-an-observability-mode).
 
 ## Testing and quality gates
 
@@ -87,23 +88,6 @@ Backend detail (tiers, coverage, the integration category) is in
 [`api/README.md`](api/README.md); the full picture is in the
 [testing guide](docs/development/testing.md).
 
-## Local services
-
-| Service | URL |
-|---------|-----|
-| API | http://localhost:5001 |
-| API docs (Scalar) | http://localhost:5001/scalar/v1 |
-| Web (TanStack) | http://localhost:3000 |
-| Auth (TanStack) | http://localhost:3002 |
-| Minimal app | http://localhost:3010 |
-| Docs | http://localhost:5004 |
-| Mailpit | http://localhost:8025 |
-| GarageHQ (S3) | http://localhost:3900 |
-| Grafana | http://localhost:3001 |
-
-See [configuration](docs/getting-started/configuration.md) for credentials and the
-[developer guide](docs/getting-started/developer-guide.md) for local services.
-
 ## Documentation
 
 | Guide | Description |
@@ -115,6 +99,7 @@ See [configuration](docs/getting-started/configuration.md) for credentials and t
 | [Module creation](docs/architecture/module-creation.md) | Adding new modules |
 | [Deployment](docs/operations/deployment.md) | CI/CD, Docker, and production setup |
 | [Versioning](docs/operations/versioning.md) | Conventional Commits and release-please |
+| [Signal catalog](docs/development/telemetry-contract.md#signal-catalog-v1) | Extend a module with logs, metrics and spans |
 | [Observability](docs/operations/observability.md) | Logging, tracing, and dashboards |
 | [Frontend setup](docs/development/frontend-setup.md) | The pnpm workspace, Vite, and TanStack Start |
 | [Component library](docs/development/component-library.md) | The shared `@bc-solutions-coder/ui` catalog |
@@ -127,4 +112,4 @@ See [configuration](docs/getting-started/configuration.md) for credentials and t
 
 ## License
 
-[Apache 2.0](LICENSE)
+[MIT License](LICENSE)

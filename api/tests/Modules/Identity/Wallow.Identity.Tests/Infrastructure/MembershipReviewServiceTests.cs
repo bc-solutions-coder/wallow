@@ -22,6 +22,7 @@ namespace Wallow.Identity.Tests.Infrastructure;
 /// </summary>
 public sealed class MembershipReviewServiceTests : IDisposable
 {
+    private readonly IIdentityMailIssuer _mail = Substitute.For<IIdentityMailIssuer>();
     private readonly IdentityDbContext _dbContext;
     private readonly IMessageBus _messageBus = Substitute.For<IMessageBus>();
     private readonly IDefaultMemberRoleResolver _roleResolver = Substitute.For<IDefaultMemberRoleResolver>();
@@ -52,6 +53,7 @@ public sealed class MembershipReviewServiceTests : IDisposable
         _roleResolver.ResolveAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_defaultRoleId);
 
         _sut = new MembershipReviewService(
+            _mail,
             new MembershipRepository(_dbContext),
             _dbContext,
             _roleResolver,
@@ -253,6 +255,7 @@ public sealed class MembershipReviewServiceTests : IDisposable
 
         await _sut.ApproveAsync(_orgId, requester.Id, _actorId, TestContext.Current.CancellationToken);
 
+        _mail.AssertPublished<OrganizationMemberAddedEvent>(_messageBus);
         await _messageBus.Received(1).PublishAsync(Arg.Is<OrganizationMemberAddedEvent>(e =>
             e.OrganizationId == _orgId && e.UserId == requester.Id && e.Email == "ada@acme.test"));
     }
@@ -328,6 +331,7 @@ public sealed class MembershipReviewServiceTests : IDisposable
         await _sut.LeaveAsync(_orgId, member.Id, TestContext.Current.CancellationToken);
 
         await _accessRevoker.Received(1).RevokeMembershipAsync(member.Id, _orgId, Arg.Any<CancellationToken>());
+        _mail.AssertPublished<OrganizationMemberRemovedEvent>(_messageBus);
         await _messageBus.Received(1).PublishAsync(Arg.Is<OrganizationMemberRemovedEvent>(e =>
             e.OrganizationId == _orgId && e.UserId == member.Id && e.Email == "ada@acme.test"));
     }

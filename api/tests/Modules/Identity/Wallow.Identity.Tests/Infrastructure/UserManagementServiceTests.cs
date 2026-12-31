@@ -18,6 +18,7 @@ namespace Wallow.Identity.Tests.Infrastructure;
 
 public sealed class UserManagementServiceTests : IDisposable
 {
+    private readonly IIdentityMailIssuer _mail = Substitute.For<IIdentityMailIssuer>();
     private readonly UserManager<WallowUser> _userManager;
     private readonly RoleManager<WallowRole> _roleManager;
     private readonly IMessageBus _messageBus;
@@ -53,6 +54,7 @@ public sealed class UserManagementServiceTests : IDisposable
         _dbContext = new IdentityDbContext(dbOptions,
             Microsoft.AspNetCore.DataProtection.DataProtectionProvider.Create("test"));
         _sut = new UserManagementService(
+            _mail,
             _userManager,
             _roleManager,
             _dbContext,
@@ -334,6 +336,7 @@ public sealed class UserManagementServiceTests : IDisposable
         await _sut.AssignRoleAsync(userId, _organizationId, "admin", Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         membership.RoleIds.Should().Contain(adminRoleId);
+        _mail.AssertPublished<UserRoleChangedEvent>(_messageBus);
         await _messageBus.Received(1).PublishAsync(Arg.Is<UserRoleChangedEvent>(e =>
             e.UserId == userId && e.NewRole == "admin" && e.OldRole == "user"));
     }
@@ -418,6 +421,7 @@ public sealed class UserManagementServiceTests : IDisposable
         await _sut.RemoveRoleAsync(userId, _organizationId, "admin", Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         membership.RoleIds.Should().NotContain(adminRoleId);
+        _mail.AssertPublished<UserRoleChangedEvent>(_messageBus);
         await _messageBus.Received(1).PublishAsync(Arg.Is<UserRoleChangedEvent>(e =>
             e.OldRole == "admin" && e.NewRole == "user"));
     }

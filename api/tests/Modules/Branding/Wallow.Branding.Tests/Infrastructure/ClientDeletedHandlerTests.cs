@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using Wallow.Branding.Application;
 using Wallow.Branding.Application.Interfaces;
 using Wallow.Branding.Domain.Entities;
 using Wallow.Branding.Infrastructure.Handlers;
@@ -16,7 +17,21 @@ public sealed class ClientDeletedHandlerTests
 
     public ClientDeletedHandlerTests()
     {
-        _sut = new ClientDeletedHandler(_repository, _service, _storage, NullLogger<ClientDeletedHandler>.Instance);
+        _sut = new ClientDeletedHandler(_repository, _service, new ClientLogoStorage(NullLogger<ClientLogoStorage>.Instance, _storage),
+            NullLogger<ClientDeletedHandler>.Instance);
+    }
+
+    [Fact]
+    public async Task HandleAsync_WhenSaveFails_LeavesTheLogoReadable()
+    {
+        ClientBranding branding = ClientBranding.Create("app-one", "App One", logoStorageKey: "branding/app-one/logo.png");
+        _repository.GetByClientIdAsync("app-one", Arg.Any<CancellationToken>()).Returns(branding);
+        _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException(new IOException()));
+
+        Func<Task> act = () => _sut.HandleAsync(Deleted("app-one"), TestContext.Current.CancellationToken);
+
+        await act.Should().ThrowAsync<IOException>();
+        await _storage.DidNotReceive().DeleteAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

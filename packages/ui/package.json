@@ -58,7 +58,7 @@
     "@storybook/addon-vitest": "^11.1.2",
     "@storybook/react-vite": "^11.1.2",
     "@tanstack/react-router": "^1.172.1",
-    "@types/node": "^24.0.0",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "react": "catalog:react",

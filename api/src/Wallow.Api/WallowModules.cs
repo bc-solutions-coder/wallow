@@ -2,13 +2,15 @@
 using System.Reflection;
 using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.FeatureManagement;
-using Wallow.ApiKeys.Api.Controllers;
 using Wallow.Branding.Api.Controllers;
+using Wallow.Branding.Infrastructure.Modules;
 using Wallow.Identity.Api.Controllers;
 using Wallow.Inquiries.Api.Controllers;
 using Wallow.Modules.Registry;
 using Wallow.Notifications.Api.Controllers;
+using Wallow.Shared.Contracts.Branding;
 using Wallow.Shared.Infrastructure.Core.Auditing;
 using Wallow.Shared.Infrastructure.Modules;
 using Wallow.Shared.Infrastructure.Plugins;
@@ -31,9 +33,10 @@ internal static partial class WallowModules
         ("Branding", typeof(OrganizationClientBrandingController).Assembly),
         ("Notifications", typeof(NotificationsController).Assembly),
         ("Storage", typeof(StorageController).Assembly),
-        ("ApiKeys", typeof(ApiKeysController).Assembly),
         ("Inquiries", typeof(InquiriesController).Assembly),
     ];
+
+    internal static IEnumerable<(string ModuleName, Assembly ApiAssembly)> ControllerAssemblies => _moduleApiAssemblies;
 
     /// <summary>
     /// Registers the enabled module set and plugins. Pass the returned set to later host setup.
@@ -56,6 +59,13 @@ internal static partial class WallowModules
 
 
         services.AddWallowPlugins(configuration);
+
+        // Identity also serves authorize-context when client branding is disabled.
+        // Keep the existing OpenIddict display-name fallback and never query a disabled context.
+        if (!enabledModules.IsModuleEnabled<BrandingModule>())
+        {
+            services.TryAddSingleton<IClientBrandingProvider, DisabledClientBrandingProvider>();
+        }
 
         return enabledModules;
     }

@@ -26,9 +26,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\src\Wallow.TelemetryGateway\Wallow.TelemetryGateway.csproj" Aliases="telemetry" />
     <ProjectReference Include="..\..\..\..\src\Wallow.Api\Wallow.Api.csproj" />
-    <ProjectReference Include="..\..\..\..\src\Modules\Identity\Wallow.Identity.Domain\Wallow.Identity.Domain.csproj" />
-    <ProjectReference Include="..\..\..\..\src\Modules\Identity\Wallow.Identity.Application\Wallow.Identity.Application.csproj" />
-    <ProjectReference Include="..\..\..\..\src\Modules\Identity\Wallow.Identity.Infrastructure\Wallow.Identity.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Identity\Wallow.Identity\Wallow.Identity.csproj" />
     <ProjectReference Include="..\..\..\Wallow.Tests.Common\Wallow.Tests.Common.csproj" />
   </ItemGroup>
 

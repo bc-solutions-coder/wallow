@@ -2,26 +2,31 @@
 
 ## Overview
 
-The Notifications module handles multi-channel notification delivery (email, SMS, in-app, push) and user notification preferences. It is a consumer-only module: it listens to integration events from other modules via Wolverine in-memory messaging and dispatches notifications through the appropriate channels.
+The Notifications module handles multi-channel notification delivery (email, SMS, in-app, push) and user notification preferences. It is a consumer-only module: it listens to integration events from other modules through Wolverine local queues and dispatches notifications through the appropriate channels.
 
 Each notification channel has its own domain entities, delivery pipeline, and status tracking with retry support. Users can configure per-channel and per-notification-type preferences to control what they receive.
 
 ## Architecture
 
-```
-src/Modules/Notifications/
-+-- Wallow.Notifications.Domain         # Entities, Value Objects, Enums, Domain Events
-+-- Wallow.Notifications.Application    # Commands, Queries, Handlers, Event Handlers, DTOs
-+-- Wallow.Notifications.Infrastructure # EF Core, Repositories, Provider Integrations, Jobs
-+-- Wallow.Notifications.Api            # Controllers, Request/Response Contracts
-```
+Look under [Features](Wallow.Notifications/Features) for the
+[vertical slice](../../../../docs/architecture/overview.md) that handles an HTTP operation
+or delayed push delivery.
+[EventHandlers](Wallow.Notifications/EventHandlers) owns recipient selection. Follow
+[Channels](Wallow.Notifications/Channels) for delivery policies. Each of the eight Inquiries
+subscriptions uses a separate durable local queue. In-app delivery deduplicates by event,
+tenant, user and notification kind. External email delivery remains subject to provider retries.
+The host preserves the previous Hangfire type name for queued email retries.
 
 **Database Schema**: `notifications` (PostgreSQL)
 
-Integration event handlers in `Wallow.Notifications.Application/EventHandlers/` select
+Integration event handlers in `Wallow.Notifications/EventHandlers/` select
 recipients and delegate delivery to channel services. Email and SMS check preferences
-when the request includes both a user ID and a notification type. In-app delivery saves
-before sending the realtime update. Push queues one `DeliverPushCommand` per eligible
+when the request includes both a user ID and a notification type. A public inquiry reply
+uses the linked submitter’s ID and the `InquiryComment` setting in the inquiry tenant.
+Muting email globally (`*`) or for that type suppresses delivery. The operation receipt remains. Guests
+receive email without an account lookup. Internal comments create no email or in-app
+notification. In-app delivery saves before sending the realtime update to the specified
+user in the resolved tenant. Push queues one `DeliverPushCommand` per eligible
 device and schedules retries independently.
 
 ## Notification Channels
@@ -31,31 +36,50 @@ device and schedules retries independently.
 - **EmailMessage** (Aggregate Root): Tracks email delivery with subject, body, recipient, status, and retry count.
 - **EmailPreference**: Per-user, per-notification-type opt-in/out for email delivery.
 - **Value Objects**: `EmailAddress` (validated format), `EmailContent` (subject + body).
-- **Status**: `Pending -> Sent | Failed` (failed messages can be retried up to 3 times).
+- **Legacy status**: `Pending -> Sent | Failed` (failed messages can be retried up to 3 times).
 - **Provider**: Configurable via `Notifications:Email:Provider` (defaults to SMTP). Uses Polly resilience pipeline.
 - **Background Job**: The [API host](../../Wallow.Api/Program.cs) schedules `RetryFailedEmailsJob` every five minutes when Notifications is enabled.
 
 #### Managed email delivery
 
-Inquiry status changes use the managed queue. Other email flows still use
-`IEmailDeliveryService.SendAsync` and their existing provider. The
-[status event handlers](Wallow.Notifications.Application/EventHandlers/) validate
-the producer's tenant header and transition against Inquiries before enqueueing
-or publishing an SSE frame. The `InquiriesRead` permission grants access to the
-same-tenant update. An email outage leaves this stream independent.
+[Inquiry handlers](Wallow.Notifications/EventHandlers/) validate the tenant header
+and committed facts with Inquiries. Each email, inbox or realtime receiver works
+independently. A public reply goes to the original submitter. An internal comment
+creates no submitter mail or inbox entry. Only authorized same-tenant readers get
+the appropriate inquiry stream. Inbox previews require the recipient and
+`notifications.read`. The inbox write precedes the preview.
 
-For each participating tenant, configure both routes with purpose `InquiryStatusChanged`
-and sender profile `inquiries`. The `Guest` route has no notification type. The
-`Preference` route requires type `InquiryStatusChanged`. Both send only to the exact
-submitted address. A later account link can veto a pending guest message through
-the account's wildcard or status-specific email preference. It cannot redirect mail.
-Run [the HTTP journey](../../../../scripts/test-notification-journey.sh) with Docker and
-the repository SDK to verify delivery against a private Mailpit.
+All four switches under `Notifications:ManagedEmail` default to false.
+Configure routes and keys before enabling any producer. Restart all replicas
+together when changing which implementation owns new requests.
 
-Both switches under `Notifications:ManagedEmail` default to false. `EnqueueEnabled`
-controls new submissions. `DispatchEnabled` lets the worker scan committed rows every
-five seconds. A pause leaves queued rows in place. It cannot cancel an in-flight POST.
-Never fall back to direct SMTP for an operation already submitted to the queue.
+| Switch | Effect |
+|---|---|
+| `EnqueueEnabled` | Admit new inquiry operations and managed Identity operations. A disabled inquiry receiver needs an explicit replay. |
+| `DispatchEnabled` | Scan committed work every five seconds and permit immediate shared submissions. Pause this first to preserve queued work. A pause cannot cancel an in-flight POST. |
+| `IdentityEnabled` | Mark new Identity receipts for Apprise and permit their admission and dispatch. Keep enqueue and dispatch on while issuing managed credentials. |
+| `SharedEnabled` | Select the immediate Apprise implementation of `IEmailService` at startup. Legacy retry jobs retain their original provider. |
+
+The legacy provider setting `Notifications:Email:Provider` only selects SMTP.
+An unrecognized value fails startup. Configure Apprise through the switches above. A managed operation cannot switch to SMTP on failure.
+Before disabling Identity routing, drain its queue or pause dispatch. Disabling
+Identity alone pauses platform work and can block pending tenant mail.
+
+| Purpose | Sender profile | Policy and destination |
+|---|---|---|
+| `InquirySubmitted` | `inquiries` | Required, configured admin mailbox matching the committed fingerprint |
+| `InquiryCommentAdded` | `inquiries` | Guest or Preference with type `InquiryComment` |
+| `InquiryStatusChanged` | `inquiries` | Guest or Preference with type `InquiryStatusChanged` |
+| `OrganizationCreated`, `OrganizationMemberAdded` | `identity` | Preference with the exact purpose as type |
+| `OrganizationMemberRemoved`, `UserRoleChanged`, `AccessRequested`, `InvitationCreated`, `OrganizationSuspendedByPlatform`, `ClientSuspendedByPlatform`, `OrganizationDeleted` | `identity` | Required, frozen tenant audience |
+| `EmailVerificationRequested`, `EmailVerified`, `PasswordResetRequested`, `PasswordChanged`, `MagicLinkRequested`, `OtpCodeRequested` | `identity` | Required, one platform mailbox through `PlatformRoutes` |
+| `SharedEmail` | `default` or an enrolled From mailbox | Required, one tenant recipient per call |
+
+Configure both Guest and Preference routes for replies and status changes.
+A later account link can veto queued guest mail without redirecting it.
+Required notices have no preference type. Put platform routes in the separate
+collection without a tenant ID. Only the six named Identity operations qualify.
+An absent tenant on a tenant operation is an error.
 
 Each entry in `Routes` must uniquely match `TenantId`, `Purpose`, `SenderProfile`, `Policy`
 and `NotificationType`. Use `Guest` only for recipients without a linked user, with no
@@ -78,8 +102,9 @@ receipts. Pause both switches and retain the schema when rolling back applicatio
 
 Managed messages store the exact mailbox and policy context using ASP.NET Core Data
 Protection. Share and retain the key ring across worker instances and restarts.
-Subject and HTML remain in the existing message columns. Apply content retention
-policies to those columns. The legacy retry job excludes all managed messages.
+Inquiry subjects and HTML remain in the existing columns and require content
+retention limits. Identity rows contain references and placeholders. The worker
+gets the protected payload from Identity when it is ready to send. The legacy retry job excludes all managed messages.
 
 The worker commits a one-minute claim, then a versioned attempt before network I/O.
 `Accepted` records gateway acceptance only. A lost acknowledgement or expired active
@@ -90,13 +115,49 @@ terminal. Enable `RejectsBeforeSendOn429` only when the trusted gateway guarante
 30 and 120 seconds respectively, with at most three total attempts. A longer Retry-After
 is honored up to one hour. Stop if the delay exceeds that limit or reaches expiry.
 
+#### Identity and shared email rollout
+
+Apply the Inquiries `CaptureInquiryNotices`, Notifications `PlatformIdentityMail`
+and Identity `DigestInvitationTokens` migrations after their predecessors. Back up
+the databases first. Keep the digest migration on rollback. Drain old credential
+events and review legacy plaintext retry records before deploying the new
+contracts. Retire outstanding credentials that lack a valid issuance record
+and reissue as needed. Keep the Data Protection key ring shared and durable.
+Identity depends on a trusted, persistent Valkey instance with single-node
+atomic multi-key operations. Only store secrets in protected configuration.
+
+The Identity issuer snapshots the operation and audience. Notifications treats
+the event as a wake-up, validates the issuance record, and saves the entire
+deduplicated batch including empty results. Each mailbox has an independent
+outcome. Platform due work lives in `notifications.platform_email_messages`
+and shares the tenant delivery state machine. A send checks current validity
+without redeeming credentials. Replacement or revocation after the final check
+can race a POST. Redemption must still succeed at Identity. Never log callback
+URLs, credentials, raw messages, addresses or Apprise title headers.
+
+Identity business writes, receipt creation and event publication are separate.
+A crash before durable publication can lose a notice. Reconcile by operation
+ID and reissue credentials or invitations through Identity. For administrative
+notices, confirm the business change and the original recipient set before
+intervening. Legacy SMTP remains best effort and may retry internally.
+
+Shared methods complete on confirmed Apprise acceptance. They throw on rejection
+or uncertainty. Reconcile an ambiguous result before another submission. A
+request has one POST and no durable retry. Uploads use `template[recipient]`,
+`attach` and a UTF-8 `X-Apprise-Title` header. The client clears its temporary
+byte copy on completion. Allow 10 MiB of file content plus form overhead at
+ingress, set `APPRISE_ATTACH_SIZE=10` and `APPRISE_UPLOAD_MAX_MEMORY_SIZE=11`
+on the dedicated upload route and disable request/header logging. Multipart
+HTML is limited to 32,768 characters. Supply the exact MIME type. The generic
+binary type is safe only for extensionless, `.bin` and `.dat` names.
+
 See the [isolated test procedure](../../../../docs/development/testing.md#apprise-email-smoke-test).
 
 ### SMS
 
 - **SmsMessage** (Aggregate Root): Tracks SMS delivery with phone number, body (max 1600 chars), status, and retry count.
 - **Value Object**: `PhoneNumber` (E.164 format validation).
-- **Status**: `Pending -> Sent | Failed`.
+- **Legacy status**: `Pending -> Sent | Failed`.
 - **Provider**: Twilio (configured via `TwilioSettings`), falls back to `NullSmsProvider` when unconfigured.
 
 ### In-App
@@ -222,7 +283,7 @@ Internal application-triggered notifications can still specify their intended re
 
 ```bash
 dotnet ef migrations add MigrationName \
-    --project api/src/Modules/Notifications/Wallow.Notifications.Infrastructure \
+    --project api/src/Modules/Notifications/Wallow.Notifications \
     --startup-project api/src/Wallow.Api \
     --context NotificationsDbContext
 ```
@@ -231,3 +292,19 @@ dotnet ef migrations add MigrationName \
 
 - [Backend development and testing](../../../README.md)
 - Integration event catalogue: [`Wallow.Shared.Contracts/README.md`](../../Shared/Wallow.Shared.Contracts/README.md)
+
+## Follow a preference or push change
+
+The HTTP action owns binding and authorization. Follow its actual call with
+`scripts/wallow-navigate.py http UserNotificationSettingsSetNotificationTypeEnabled`. The type toggle
+uses the channel-enabled command. The push configuration actions call the key service
+directly. [WebPushCredentials](Wallow.Notifications/Services/WebPushCredentials.cs) decides
+which credentials can serve a registration and when an old key can retire.
+[WebPushConfiguration](Wallow.Notifications/Services/WebPushConfiguration.cs) owns configuration,
+key generation and persistence. Keep provider calls and private material there.
+
+`DeliverPush` is queued by `SendPushHandler`. The message-only `ArchiveNotification`,
+`GetChannelPreferences`, `GetEmailPreferences`, `SetChannelPreference` and
+`UpdateEmailPreferences` handlers have no matching HTTP action. Preserve their identities for
+existing senders and stored envelopes. Check the public catalog, handler compilation and
+module integration tests before changing delivery or queue names.

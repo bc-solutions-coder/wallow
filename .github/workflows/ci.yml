@@ -36,6 +36,7 @@ jobs:
         name: Classify complete change set
         env:
           EVENT: ${{ github.event_name }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: python3 "$GITHUB_WORKSPACE/scripts/ci/validation.py" classify --event "$EVENT" --base "$BASE" --head "$HEAD"
@@ -127,6 +128,14 @@ jobs:
         run:
           dotnet test api/Wallow.slnx --no-build --configuration Release --filter "Category!=Integration&Category!=E2E" --verbosity normal
           --blame-hang-timeout 60s --collect "XPlat Code Coverage" --settings api/tests/coverage.runsettings --results-directory ./TestResults
+      - name: Build the external registration proof with the current API
+        run: dotnet build api/tools/Wallow.ObservabilityProof --configuration Release --verbosity quiet
+      - name: Check signal freshness and failure handling
+        run: python3 -B -m unittest discover -s docker/observability -p test_freshness.py
+      - name: Evaluate dashboard queries with synthetic series and logs
+        run: python3 docker/observability/verify-dashboard-queries.py
+      - name: Check release selectors and read all signals through bundled Grafana
+        run: python3 scripts/ci/observability-compose.py --live
       - name: Upload unit test coverage
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -200,6 +209,9 @@ jobs:
       - name: Verify inquiry status from HTTP through SSE and Apprise
         timeout-minutes: 18
         run: ./scripts/test-notification-journey.sh --no-build
+      - name: Verify Identity callbacks and passwordless sign-in from private test mail
+        timeout-minutes: 12
+        run: ./scripts/test-notification-journey.sh --identity-no-build
       - name: Run integration tests
         run:
           dotnet test api/Wallow.slnx --no-build --configuration Release --filter "Category=Integration" --verbosity normal --blame-hang-timeout 5m --collect
@@ -215,7 +227,7 @@ jobs:
           path: ./TestResults/**/coverage.cobertura.xml
           if-no-files-found: error
           retention-days: 7
-    timeout-minutes: 30
+    timeout-minutes: 45
   cross-tenant-tests:
     needs:
       - changes
@@ -467,7 +479,7 @@ jobs:
       - name: Enable corepack
         run: corepack enable
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -483,7 +495,7 @@ jobs:
           name: wallow-deploy-${{ github.sha }}-${{ github.run_attempt }}
           path: wallow-deploy.tar.gz
           if-no-files-found: error
-      - name: Test production install, backup, update and rollback
+      - name: Test production install, mode switches, backup, update and rollback
         run: ./scripts/ci/deployment-smoke.sh
       - name: Run E2E suites
         env:
@@ -558,6 +570,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Install workflow and documentation parser
+        run: python3 -m pip install --disable-pip-version-check PyYAML==6.0.3
+      - name: Check current guides, navigation and issue templates
+        run: python3 scripts/ci/docs_check.py
       - name: Test current CI contracts
         run: python3 -m unittest discover -s scripts/ci -p 'test_*.py'
       - name: Download verified actionlint
@@ -571,8 +587,6 @@ jobs:
           tar -xzf actionlint.tar.gz actionlint
       - name: Run actionlint
         run: '"$RUNNER_TEMP/actionlint/actionlint" -color -config-file "$GITHUB_WORKSPACE/.github/actionlint.yaml"'
-      - name: Install workflow policy parser
-        run: python3 -m pip install --disable-pip-version-check PyYAML==6.0.3
       - name: Enforce immutable action references
         run: python3 "$GITHUB_WORKSPACE/scripts/ci/action_policy.py"
       - name: Validate publication catalog
@@ -584,6 +598,7 @@ jobs:
     needs: changes
     timeout-minutes: 10
   docs:
+    if: needs.changes.outputs.route != 'deferred'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -598,7 +613,7 @@ jobs:
       - name: Enable corepack
         run: corepack enable
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -606,15 +621,14 @@ jobs:
         run: pnpm install --frozen-lockfile --filter @bc-solutions-coder/testing
       - name: Install Playwright browser
         run: pnpm --filter ./packages/testing exec playwright install --with-deps chromium
-      - name: Generate theme CSS
-        run: |
-          mkdir -p docfx/templates/wallow/public
-          node scripts/generate-docs-theme.mjs packages/styles/branding.json
       - name: Restore tools and build docs
         run: |
-          dotnet restore api/Wallow.slnx
           dotnet tool restore
-          dotnet docfx docfx.json
+          ./scripts/docs-serve.sh --build-only
+      - name: Test technology stack generation
+        run: node --test scripts/docs-stack.test.mjs
+      - name: Check rendered guide links and fragments
+        run: python3 scripts/ci/docs_check.py --site
       - name: Test rendered theme contrast
         run: pnpm --filter @bc-solutions-coder/testing test:docfx
       - name: Archive validated site
@@ -743,7 +757,9 @@ jobs:
       docs-only: ${{ needs.changes.outputs.route == 'docs' }}
       profile: ${{ needs.changes.outputs.profile }}
   required:
-    name: CI / required
+    # A skipped required job can satisfy branch protection. Leave that check
+    # absent until a maintainer re-runs all jobs on the Dependabot revision.
+    name: ${{ needs.changes.outputs.route == 'deferred' && 'Dependabot / Re-run all jobs to validate' || 'CI / required' }}
     needs:
       - changes
       - policy
@@ -764,10 +780,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Explain deferred validation
+        if: needs.changes.outputs.route == 'deferred'
+        env:
+          POLICY_RESULT: ${{ needs.policy.result }}
+        run: |
+          echo 'Full CI is required before merge. Select **Re-run all jobs** on the latest CI run.' >> "$GITHUB_STEP_SUMMARY"
+          test "$POLICY_RESULT" = success
+      - if: needs.changes.outputs.route != 'deferred'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - name: Require complete validation evidence
+        if: needs.changes.outputs.route != 'deferred'
         env:
           RESULTS: ${{ toJSON(needs) }}
           ROUTE: ${{ needs.changes.outputs.route }}

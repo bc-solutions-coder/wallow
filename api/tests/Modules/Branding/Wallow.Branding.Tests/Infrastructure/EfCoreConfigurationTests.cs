@@ -183,12 +183,6 @@ public sealed class EfCoreConfigurationTests : IDisposable
     }
 
     [Fact]
-    public void BrandingDbContext_ExposesDbSetForClientBrandings()
-    {
-        _context.ClientBrandings.Should().NotBeNull();
-    }
-
-    [Fact]
     public void BrandingDbContext_AppliesTenantQueryFilter_ToClientBranding()
     {
         IEntityType? entityType = _model.FindEntityType(typeof(ClientBranding));

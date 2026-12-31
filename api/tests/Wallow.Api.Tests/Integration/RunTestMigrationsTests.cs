@@ -1,12 +1,10 @@
 using System.Reflection;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Wallow.ApiKeys.Infrastructure.Persistence;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Shared.Infrastructure.Core.Auditing;
 using Wallow.Shared.Infrastructure.Modules;
@@ -96,19 +94,15 @@ public sealed class RunTestMigrationsTests : IDisposable
     }
 
     [Fact]
-    public async Task TestHostBoot_MigratesAModuleThatIsEnabledOnlyByConfiguration()
+    public async Task TestHostBoot_CreatesTheApiKeyTableInIdentity()
     {
-        // Enable the normally disabled module before service registration reads the flag.
-        using WebApplicationFactory<Program> apiKeysEnabled = _factory.WithWebHostBuilder(builder =>
-            builder.UseSetting("FeatureManagement:Modules.ApiKeys", "true"));
+        await using AsyncServiceScope scope = _factory.Services.CreateAsyncScope();
+        IdentityDbContext context = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
 
-        await using AsyncServiceScope scope = apiKeysEnabled.Services.CreateAsyncScope();
-        ApiKeysDbContext context = scope.ServiceProvider.GetRequiredService<ApiKeysDbContext>();
-
-        IEnumerable<string> applied = await context.Database.GetAppliedMigrationsAsync(cancellationToken: TestContext.Current.CancellationToken);
-
-        applied.Should().NotBeEmpty(
-            "a module enabled by configuration is part of the enabled set and must be migrated with it");
+        // Execute against the freshly migrated PostgreSQL database, even if there are no keys.
+        await context.ApiKeys.AnyAsync(TestContext.Current.CancellationToken);
+        context.Model.FindEntityType(typeof(Wallow.Identity.Domain.Entities.ApiKey))!
+            .GetSchema().Should().Be("identity");
     }
 
     public void Dispose()

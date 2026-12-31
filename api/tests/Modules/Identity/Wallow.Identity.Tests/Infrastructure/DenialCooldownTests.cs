@@ -52,6 +52,7 @@ public sealed class DenialCooldownTests : IDisposable
             .Returns(new List<string> { "owner@acme.test" });
 
         _enrollment = new UserEnrollmentService(
+            Substitute.For<IIdentityMailIssuer>(),
             _dbContext,
             new MembershipRepository(_dbContext),
             _roleResolver,
@@ -61,6 +62,7 @@ public sealed class DenialCooldownTests : IDisposable
             NullLogger<UserEnrollmentService>.Instance);
 
         _review = new MembershipReviewService(
+            Substitute.For<IIdentityMailIssuer>(),
             new MembershipRepository(_dbContext),
             _dbContext,
             _roleResolver,

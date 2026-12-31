@@ -10,7 +10,7 @@ import { getStartedHref } from "@shared/lib/site-links";
  * PublicLayout (Wallow-ffpq.3.6) — the chrome wrapped around the public
  * marketing page. It renders a top navbar (logo/app-name linking "/",
  * Features/Docs/GitHub links, and a "Get Started" CTA into the BFF login) and a
- * footer ("Apache 2.0 Licensed", GitHub + Docs links) around its `children`.
+ * footer ("MIT License", GitHub + Docs links) around its `children`.
  *
  * All links are plain anchors (not TanStack `Link`s) so the chrome renders
  * standalone under `react-dom/server`/jsdom without a router context — the same
@@ -119,7 +119,7 @@ function FooterContent() {
       {/* `onSidebar` because the footer is the page's second inverted band: the
           default `text-foreground` would land dark-on-dark. */}
       <Text as="span" variant="bodySm" color="onSidebar">
-        Apache 2.0 Licensed
+        MIT License
       </Text>
       <FooterLinks />
     </div>

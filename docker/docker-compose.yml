@@ -1,5 +1,7 @@
 # docker-compose.yml
-# Base infrastructure services - used by all environments
+# Standalone development infrastructure and local docs. Do not run alongside
+# Aspire on the same ports. The docs site binds to 127.0.0.1:5004.
+# Production and E2E have separate Compose files.
 
 services:
   # ============================================
@@ -65,32 +67,29 @@ services:
   # ============================================
   # OBSERVABILITY
   # ============================================
-  # Two exporters reach Alloy, and they do NOT share a port. Both read
-  # OTEL_EXPORTER_OTLP_ENDPOINT, so the value depends on which one is exporting:
-  #
-  #   The .NET API (dotnet run, not in Docker) — OpenTelemetry .NET, OTLP/gRPC:
-  #     OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317
-  #     OTEL_SERVICE_NAME=wallow-api
-  #
-  #   The Node apps (wallow-web, wallow-auth) — @bc-solutions-coder/logger, which
-  #   POSTs OTLP/JSON over HTTP and has no gRPC transport at all:
-  #     OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
-  #     OTEL_SERVICE_NAME=wallow-web
-  #
-  # 4317 is gRPC, 4318 is HTTP; Alloy receives on both (alloy/config.alloy). Giving
-  # the Node logger 4317 does not fall back to HTTP — the POST fails, and because a
-  # valid batch answers 204 regardless of collector health, nothing surfaces the loss.
-  # OTEL_SERVICE_NAME — logical service name shown in traces/metrics/logs
-  # ============================================
-  # ============================================
-  # OTLP COLLECTOR (Grafana Alloy)
-  # ============================================
+  # Local servers send OTLP/HTTP protobuf to http://localhost:4318.
+  # Explicit gRPC clients can use port 4317.
   alloy:
     image: grafana/alloy:v1.23.0
     container_name: ${COMPOSE_PROJECT_NAME:-wallow}-alloy
     ports:
       - "127.0.0.1:4317:4317" # OTLP gRPC
       - "127.0.0.1:4318:4318" # OTLP HTTP
+    environment:
+      NO_PROXY: "localhost,127.0.0.1,grafana-lgtm"
+      no_proxy: "localhost,127.0.0.1,grafana-lgtm"
+    healthcheck:
+      test:
+        - CMD
+        - /bin/bash
+        - -ec
+        - |
+          exec 3<>/dev/tcp/127.0.0.1/12345
+          printf 'GET /-/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3
+          grep -q 'Alloy is ready' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 10
     volumes:
       - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
     networks:
@@ -103,6 +102,7 @@ services:
     ports:
       - "127.0.0.1:3001:3000" # Grafana UI
     environment:
+      - GF_AUTH_ANONYMOUS_ENABLED=false
       - GF_SECURITY_ADMIN_PASSWORD=${GF_ADMIN_PASSWORD:?GF_ADMIN_PASSWORD must be set in docker/.env}
     volumes:
       # Mount custom dashboards into grafana-lgtm's provisioning path

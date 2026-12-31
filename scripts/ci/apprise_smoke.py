@@ -2,6 +2,7 @@
 
 import os
 import secrets
+import sys
 from email import policy
 from email.parser import BytesParser
 
@@ -33,7 +34,7 @@ def api(path, login, payload=None, expected=200):
     method = "GET" if payload is None else "POST"
     response = http.request(
         method, API + path, auth=login, headers={"Accept": "application/json"},
-        json=payload, timeout=10, allow_redirects=False,
+        json=payload, timeout=(10, 60), allow_redirects=False,
     )
     check(response.status_code == expected,
           f"{method} {path} expected HTTP {expected}, got {response.status_code}")
@@ -41,23 +42,23 @@ def api(path, login, payload=None, expected=200):
         return response.json()
 
 
-def provision():
+def provision(key="wallowtest", route_yaml=ROUTE):
     admin = (os.environ["APPRISE_USER"], os.environ["APPRISE_PASSWORD"])
     sender = ("wallow", os.environ["APPRISE_TEST_SENDER_PASSWORD"])
     status = api("/status", admin)
     check(status["stateful_enabled"] and not status["stateless_enabled"],
           "Expected saved routes only")
     api("/notify", admin, {"body": "stateless disabled"}, 403)
-    route = {"format": "yaml", "config": ROUTE}
-    api("/add/wallowtest", admin, route)
-    api("/auth/wallowtest", admin, {
+    route = {"format": "yaml", "config": route_yaml}
+    api(f"/add/{key}", admin, route)
+    api(f"/auth/{key}", admin, {
         "access": "locked", "username": sender[0], "password": sender[1],
     })
-    check(api("/auth/wallowtest", admin)["access"] == "locked", "Expected locked login")
+    check(api(f"/auth/{key}", admin)["access"] == "locked", "Expected locked login")
     # Exercise the actual permission boundary rather than inferring it from a health flag.
-    api("/json/urls/wallowtest", sender, expected=403)
-    api("/add/wallowtest", sender, route, expected=403)
-    saved = api("/json/urls/wallowtest", admin)
+    api(f"/json/urls/{key}", sender, expected=403)
+    api(f"/add/{key}", sender, route, expected=403)
+    saved = api(f"/json/urls/{key}", admin)
     check(len(saved["urls"]) == 1 and saved["tags"] == ["email"],
           "Expected one saved email route")
     print("Locked sender cannot read or replace the saved configuration")
@@ -92,6 +93,8 @@ def main():
     print(f"Apprise API {api_version}, core {apprise.__version__}", flush=True)
     check(api_version == apprise.__version__ == "2.5.0", "Unexpected Apprise versions")
     sender = provision()
+    if len(sys.argv) > 1 and sys.argv[1] == "managed":
+        provision("wallowreports", ROUTE.replace("notifications@example.org", "reports@example.org"))
     known = {}
     check(mailbox() == known, "Expected a fresh Mailpit instance")
     for recipient in ("Guest+case@example.org", "Another.User@example.net"):

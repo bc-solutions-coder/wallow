@@ -23,6 +23,21 @@ public class TenantStampingMiddlewareTests
     }
 
     [Fact]
+    public void Before_PreservesAnEnrolledLocalTenantAcrossWorkerScopes()
+    {
+        Guid producer = Guid.NewGuid();
+        ITenantContext worker = Substitute.For<ITenantContext>();
+        worker.IsResolved.Returns(true);
+        worker.TenantId.Returns(TenantId.New());
+        Envelope envelope = new() { Destination = new Uri("local://notifications") };
+        envelope.Headers["X-Tenant-Id"] = producer.ToString();
+
+        TenantStampingMiddleware.Before(envelope, worker);
+
+        envelope.Headers["X-Tenant-Id"].Should().Be(producer.ToString());
+    }
+
+    [Fact]
     public void Before_WhenTenantIsNotResolved_DoesNotSetHeader()
     {
         ITenantContext tenantContext = Substitute.For<ITenantContext>();

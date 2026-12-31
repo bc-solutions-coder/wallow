@@ -7,7 +7,7 @@ namespace Wallow.Shared.Infrastructure.Modules;
 
 /// <summary>
 /// Host registration, handler discovery and migration metadata.
-/// See docs/architecture/module-creation.md, Step 7, for module authoring rules.
+/// See docs/architecture/module-creation.md for module authoring rules.
 /// </summary>
 public interface IWallowModule
 {
@@ -22,9 +22,9 @@ public interface IWallowModule
     bool IsCore { get; }
 
     /// <summary>
-    /// Gets the assemblies for Wolverine discovery and AsyncAPI generation. Always include both
-    /// the Application assembly and Infrastructure assembly, even when empty. Anchor the latter
-    /// on the module type so moving a handler cannot silently remove the assembly from discovery.
+    /// Gets the assemblies for Wolverine discovery and AsyncAPI generation.
+    /// Return the module's runtime assembly once, for example <c>[typeof(InquiriesModule).Assembly]</c>.
+    /// Contracts projects contain no handlers.
     /// </summary>
     IReadOnlyList<Assembly> HandlerAssemblies { get; }
 

@@ -16,6 +16,7 @@ using Wallow.Notifications.Domain.Preferences.Entities;
 using Wallow.Notifications.Infrastructure.Delivery;
 using Wallow.Notifications.Infrastructure.Extensions;
 using Wallow.Notifications.Infrastructure.Persistence;
+using Wallow.Shared.Contracts.Identity;
 using Wallow.Shared.Kernel.Extensions;
 using Wallow.Shared.Kernel.Identity;
 using Wallow.Shared.Kernel.MultiTenancy;
@@ -25,7 +26,7 @@ namespace Wallow.Notifications.Tests.Infrastructure.Delivery;
 // scripts/test-apprise.sh --managed supplies an isolated Compose network and a locked login.
 [Trait("Category", "E2E")]
 [Trait("Fixture", "ManagedEmail")]
-public sealed class ManagedEmailJourneyTests
+public sealed partial class ManagedEmailJourneyTests
 {
     private sealed class Clock : TimeProvider
     {
@@ -48,13 +49,16 @@ public sealed class ManagedEmailJourneyTests
         Password = Environment.GetEnvironmentVariable("APPRISE_TEST_SENDER_PASSWORD")!
     };
 
-    private static ServiceProvider Services(Clock clock)
+    private static ServiceProvider Services(Clock clock, bool sharedEnabled = false, IIdentityMailReader? identity = null)
     {
         string password = Environment.GetEnvironmentVariable("APPRISE_TEST_DB_PASSWORD")!;
         ArgumentException.ThrowIfNullOrEmpty(password);
         ArgumentException.ThrowIfNullOrEmpty(Environment.GetEnvironmentVariable("APPRISE_TEST_SENDER_PASSWORD"));
         IConfiguration config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
+            ["Notifications:ManagedEmail:SharedEnabled"] = sharedEnabled ? "true" : "false",
+            ["AuthUrl"] = "https://auth.example.org",
+            ["ServiceUrls:WebUrl"] = "https://web.example.org",
             ["ConnectionStrings:DefaultConnection"] =
                 $"Host=apprise-postgres;Database=wallow;Username=postgres;Password={password}"
         }).Build();
@@ -63,6 +67,10 @@ public sealed class ManagedEmailJourneyTests
         ServiceCollection services = new();
         services.AddSingleton(environment);
         services.AddSingleton(config);
+        if (identity is not null)
+        {
+            services.AddSingleton(identity);
+        }
         services.AddLogging();
         services.AddSharedKernel();
         services.AddSingleton<TimeProvider>(clock);
@@ -188,8 +196,14 @@ public sealed class ManagedEmailJourneyTests
         await VerifyLegacyIsolationAsync(scope.ServiceProvider, first, clock, ct);
         Func<Task> downgrade = () => db.Database.MigrateAsync(original, ct);
         await downgrade.Should().ThrowAsync<PostgresException>().WithMessage("*Managed email receipts exist*");
+        // EF commits each successful downgrade separately, including the empty platform table.
+        await db.Database.MigrateAsync(ct);
         (await db.EmailOperations.AnyAsync(o => o.SourceId == empty.SourceId, ct)).Should().BeTrue();
         await VerifyMailAsync(first, ct);
+        await VerifySharedEmailAsync(ct);
+        await VerifyIdentityMailAsync(ct);
+        await downgrade.Should().ThrowAsync<PostgresException>().WithMessage("*Keep platform delivery receipts*");
+        (await db.PlatformEmails.AnyAsync(ct)).Should().BeTrue();
     }
 
     private static async Task VerifyLegacyIsolationAsync(IServiceProvider provider, ManagedEmail request, Clock clock,

@@ -11,7 +11,7 @@ Wallow's realtime system is split into two channels:
                         +-------------------------------------------+
                         |              Client (Browser)             |
                         |                                           |
-                        |   EventSource (/events)    SignalR Hub    |
+                        |   SSE client (/events)     SignalR Hub    |
                         |   <- notifications          <-> presence  |
                         |   <- events                 <-> groups    |
                         |   <- alerts                 <-> page ctx  |
@@ -38,7 +38,7 @@ Wallow's realtime system is split into two channels:
 
 | Use Case | Channel | Why |
 |----------|---------|-----|
-| Push notifications | SSE | One-way, supports audience scoping |
+| In-app notifications | SSE | One-way updates on an open connection. See [browser push](../development/browser-push.md) for background notifications. |
 | Event broadcasts (inquiry updates) | SSE | One-way with permission filtering |
 | Presence / online status | SignalR | Bidirectional, needs group management |
 | Page context tracking | SignalR | Bidirectional, updates shared state |
@@ -49,12 +49,20 @@ Wallow's realtime system is split into two channels:
 ### Endpoint
 
 ```
-GET /events?subscribe=inquiries,notifications
+GET /events?subscribe=Inquiries,Notifications
 Authorization: Bearer <jwt>
 Accept: text/event-stream
 ```
 
-The route is mapped with `RequireAuthorization()`, so any authenticated principal works -- a Bearer token as shown, or the BFF's same-origin cookie session. The `subscribe` query param limits which modules' events are delivered. Each SSE event is a JSON-serialized `RealtimeEnvelope`.
+This is a direct API request. The [SSE endpoint](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.Api/Endpoints/SseEndpoint.cs)
+requires authorization and a resolved tenant. It returns HTTP 400 if tenant resolution
+fails. For a [BFF](../integrations/bff-pattern.md) client, the BFF must forward an
+authenticated streaming request. Its session cookie belongs to the BFF. Keep bearer
+tokens on the server.
+
+Use the exact, case-sensitive `RealtimeEnvelope.Module` names, separated by commas
+without spaces. Omitting `subscribe` creates an empty subscription. The API sends
+each matching envelope as JSON in an SSE `data` field.
 
 ### ISseDispatcher
 
@@ -72,12 +80,17 @@ public interface ISseDispatcher
 
 ### Audience Selection
 
-| Method | When to Use | Example |
-|--------|-------------|---------|
-| `SendToTenantAsync` | All tenant members should see it | Inquiry status changed |
-| `SendToTenantPermissionAsync` | Only users with a specific permission | Internal inquiry comment (`inquiries.manage`) |
-| `SendToTenantRoleAsync` | Only users in a specific role | Admin-only alerts |
-| `SendToUserAsync` | Targeted to one user | Personal notification, direct message |
+| Method | How the dispatcher routes the envelope |
+|--------|----------------------------------------|
+| `SendToTenantAsync` | Publishes to the tenant channel, retaining any audience fields the caller supplied. |
+| `SendToTenantPermissionAsync` | Sets `RequiredPermission` before publishing to the tenant channel. |
+| `SendToTenantRoleAsync` | Sets `RequiredRole` before publishing to the tenant channel. |
+| `SendToUserAsync` | Publishes to the user channel. It leaves the envelope unchanged. |
+
+[User connections](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.Api/Services/SseConnectionManager.cs)
+are selected by user ID across the user's active connections. Use a tenant channel
+and an explicit `TargetUserId` when a new message must reach only that user within
+one tenant.
 
 ### RealtimeEnvelope
 
@@ -99,17 +112,14 @@ public sealed record RealtimeEnvelope(
 }
 ```
 
-The `ISseDispatcher` implementation stamps `RequiredPermission`, `RequiredRole`, or `TargetUserId` onto the envelope before publishing to Valkey. The SSE connection inspects these fields to decide whether to forward the event.
-
 ### SSE Connection Filtering
 
-When an event arrives via Valkey pub/sub, each local SSE connection applies these filters in order:
-
-1. Module in subscribe list? No -- skip
-2. `RequiredPermission` set? Check JWT claims -- skip if missing
-3. `RequiredRole` set? Check JWT claims -- skip if missing
-4. `TargetUserId` set? Check connection user ID -- skip if mismatch
-5. Write to connection's bounded `Channel<T>` and send via SSE response stream
+[RedisSseDispatcher](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.Api/Services/RedisSseDispatcher.cs)
+publishes to Valkey. `SseRedisSubscriber` selects local connections by tenant or
+user according to the channel. For each candidate, `SseConnectionManager.ShouldDeliver`
+checks the module subscription, then any required permission, role and target user ID
+against the connection's saved state. Each connection buffers up to 100 envelopes
+and drops the oldest when full.
 
 ### SSE Infrastructure
 
@@ -121,7 +131,7 @@ When an event arrives via Valkey pub/sub, each local SSE connection applies thes
 | `SseConnectionState` | `api/src/Wallow.Api/Services/` | Per-connection metadata (user, tenant, modules, permissions, roles) |
 | `SseRedisSubscriber` | `api/src/Wallow.Api/Services/` | Background service that subscribes to Valkey and fans out to connections |
 | `SseEndpoint` | `api/src/Wallow.Api/Endpoints/` | HTTP GET `/events` endpoint |
-| `RealtimeAccessRevoker` | `api/src/Wallow.Api/Services/` | Implements `IRealtimeAccessRevoker` -- closes one user's SSE streams and hub sockets in one tenant |
+| `RealtimeAccessRevoker` | `api/src/Wallow.Api/Services/` | Closes local connections by user and tenant or by client ID |
 | `RealtimeConnectionRegistry` | `api/src/Wallow.Api/Services/` | Tracks open hub connections (with their `HubCallerContext`) so a revocation can abort them |
 | `SignalRRealtimeDispatcher` | `api/src/Wallow.Api/Services/` | Implements `IRealtimeDispatcher` over the SignalR hub context |
 | `SubClaimUserIdProvider` | `api/src/Wallow.Api/Hubs/` | Resolves the SignalR user identifier from the `sub`/NameIdentifier claim so `Clients.User(...)` targets the right user |
@@ -130,20 +140,20 @@ When an event arrives via Valkey pub/sub, each local SSE connection applies thes
 
 | Channel Pattern | Purpose |
 |----------------|---------|
-| `sse:tenant:{tenantId}` | Tenant-scoped events (broadcast, permission-scoped, role-scoped) |
-| `sse:user:{userId}` | User-targeted events |
+| `sse:tenant:{tenantId}` | Tenant-scoped events, including broadcasts and filters by permission, role or target user |
+| `sse:user:{userId}` | User-targeted events across tenants |
 
 ### Mid-Session JWT Limitation
 
-SSE connections extract permissions and roles from JWT claims at connection time. If a user's permissions or roles change mid-session, the SSE connection continues filtering based on the original claims until the client reconnects.
-
-Membership revocation is the exception: `IRealtimeAccessRevoker` (`api/src/Shared/Wallow.Shared.Contracts/Realtime/IRealtimeAccessRevoker.cs`), implemented by `RealtimeAccessRevoker` (`api/src/Wallow.Api/Services/`), actively closes both the SSE streams and the hub sockets one user holds in one tenant. Identity's `MembershipAccessRevoker` invokes it after revoking the user's tokens, because revoking a token says nothing to a socket that is already open. The passive caveat above still applies to plain role or permission changes, which revoke nothing.
-
-This is not a security boundary -- API endpoints enforce permissions on every request. The SSE filter prevents leaking event data to the client UI, but the source of truth for authorization remains the API layer.
+The server captures permissions and roles from the authenticated principal when
+the stream opens. Reconnect to refresh them. [RealtimeAccessRevoker](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.Api/Services/RealtimeAccessRevoker.cs)
+can also close existing SSE and hub connections in the current API process,
+either for a user within a tenant or by client ID. Continue to enforce permissions
+on every API request.
 
 ## SignalR
 
-SignalR handles bidirectional real-time features. It is not used for notifications or event broadcasts -- those go through SSE.
+SignalR handles bidirectional features and broadcasts presence changes to groups.
 
 ### RealtimeHub
 
@@ -151,7 +161,7 @@ Located at `api/src/Wallow.Api/Hubs/RealtimeHub.cs`, mapped to `/hubs/realtime`.
 
 | Hub Method | Purpose | Direction |
 |------------|---------|-----------|
-| `JoinGroup` | Client joins a SignalR group (validated against allowed prefixes and tenant) | Client -> Server |
+| `JoinGroup` | Client requests an allowed group prefix. Tenant-prefixed groups also check the tenant ID. | Client -> Server |
 | `LeaveGroup` | Client leaves a SignalR group | Client -> Server |
 | `UpdatePageContext` | Client reports current page; triggers `PageViewersUpdated` broadcast | Client -> Server |
 
@@ -172,30 +182,12 @@ public interface IRealtimeDispatcher
 
 ### Presence Service
 
-`IPresenceService` (in `api/src/Shared/Wallow.Shared.Contracts/Realtime/IPresenceService.cs`) tracks user presence across server instances using Valkey. All operations are tenant-scoped:
-
-```csharp
-public interface IPresenceService
-{
-    Task TrackConnectionAsync(Guid tenantId, string userId, string connectionId, CancellationToken ct = default);
-    Task RemoveConnectionAsync(string connectionId, CancellationToken ct = default);
-    Task SetPageContextAsync(Guid tenantId, string connectionId, string pageContext, CancellationToken ct = default);
-    Task<IReadOnlyList<UserPresence>> GetOnlineUsersAsync(Guid tenantId, CancellationToken ct = default);
-    Task<IReadOnlyList<UserPresence>> GetUsersOnPageAsync(Guid tenantId, string pageContext, CancellationToken ct = default);
-    Task<bool> IsUserOnlineAsync(Guid tenantId, string userId, CancellationToken ct = default);
-    Task<string?> GetUserIdByConnectionAsync(string connectionId, CancellationToken ct = default);
-}
-```
-
-Valkey data structures for presence (tenant-scoped):
-
-| Key Pattern | Type | Purpose |
-|-------------|------|---------|
-| `presence:{tenantId}:conn2user` | Hash | Maps connection ID to user ID |
-| `presence:{tenantId}:user:{userId}` | Set | All connections for a user |
-| `presence:connpage:{connectionId}` | String | Current page for a connection |
-| `presence:{tenantId}:page:{pageContext}` | Set | All connections viewing a page |
-| `presence:conn:tenant:{connectionId}` | String | Maps connection to its tenant (for cleanup) |
+[IPresenceService](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Shared/Wallow.Shared.Contracts/Realtime/IPresenceService.cs)
+tracks connections, page context and online users across API instances.
+The service groups viewers and user connections by tenant. At disconnect it
+looks up the tenant by connection ID before cleaning up membership. See the
+[Valkey presence keys and expiration rules](caching.md#presence-tracking)
+for connection-only lookups and the hash that relies on explicit cleanup.
 
 ### Group Naming Conventions
 
@@ -211,28 +203,34 @@ SignalR uses Valkey as a backplane to synchronize messages across API instances.
 
 ## Handler Checklist
 
-When adding a new event handler that sends realtime events:
-
-1. **Sensitive data?** Use `SendToTenantPermissionAsync` or `SendToTenantRoleAsync`; otherwise use `SendToTenantAsync` for broadcast
-2. **Targeted to a specific user?** Use `SendToUserAsync`
-3. **Bidirectional (needs client response)?** Use SignalR (`IRealtimeDispatcher`), not SSE
-4. **Set the `module` parameter** in `RealtimeEnvelope.Create()` so clients can filter by subscription
+1. Choose the channel and audience. Check tenant and user scope before sending sensitive data.
+2. Set the exact module name in `RealtimeEnvelope.Create()`.
+3. Test delivery and exclusion with the actual permission claims and subscriptions.
+4. Use SignalR if the interaction requires a client response.
 
 ## Current SSE Handler Reference
 
-| Handler | Dispatch Method | Audience |
-|---------|----------------|----------|
-| `InquiryCommentAddedSseHandler` (internal) | `SendToTenantPermissionAsync` | `inquiries.manage` |
-| `InquiryCommentAddedSseHandler` (public) | `SendToTenantAsync` | All tenant members |
-| `InquirySubmittedSseHandler` | `SendToTenantPermissionAsync` | `inquiries.read` |
-| `InquiryStatusChangedSseHandler` | `SendToTenantPermissionAsync` | `inquiries.read` |
-| `SseNotificationService.BroadcastToTenantAsync` | `SendToTenantAsync` | All tenant members |
-| `SseNotificationService.SendToUserAsync` | `SendToUserAsync` | Specific user |
-| Presence events | **SignalR** (`IRealtimeDispatcher`) | Via SignalR groups |
+Notifications handles the [Inquiries events](https://github.com/bc-solutions-coder/wallow/tree/main/api/src/Modules/Notifications/Wallow.Notifications/EventHandlers)
+only when a tenant is resolved. The table describes routing before connection filtering.
 
-The three inquiry SSE handlers live in the Notifications module, at
-`api/src/Modules/Notifications/Wallow.Notifications.Application/EventHandlers/` -- Inquiries
-publishes the integration events; Notifications owns their realtime fan-out.
+| Handler | Dispatch method | Audience or filter |
+|---------|-----------------|--------------------|
+| `InquiryCommentAddedSseHandler` for internal comments or public comments by the submitter | `SendToTenantPermissionAsync` | `InquiriesRead` |
+| `InquiryCommentAddedSseHandler` for other public replies | `SendToTenantAsync` | `TargetUserId` selects the linked submitter in the inquiry tenant. Guests receive no SSE reply. |
+| `InquirySubmittedSseHandler` | `SendToTenantAsync` | Envelope requires `InquiriesRead` |
+| `InquiryStatusChangedSseHandler` | `SendToTenantAsync` | Envelope requires `InquiriesRead` |
+| `SseNotificationService.SendToUserAsync` | `SendToTenantAsync` | `TargetUserId` selects the notification recipient in the resolved tenant. |
+
+The SSE filter compares literal permission claims.
+[ScopePermissionMapper](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Shared/Wallow.Shared.Kernel/Identity/Authorization/ScopePermissionMapper.cs)
+maps the `inquiries.read` scope to `InquiriesRead`. The handlers use that permission for
+staff updates. Comment delivery also requires the message tenant to match the resolved scope.
+
+A reader who also submitted the inquiry retains staff access to internal comments over
+HTTP and SSE. A submitter without `InquiriesRead` sees only public comments. Internal
+comments never generate in-app previews or email, regardless of the submitter’s roles.
+The [authenticated stream tests](https://github.com/bc-solutions-coder/wallow/blob/main/api/tests/Wallow.Api.Tests/Integration/Inquiries/InquiryHttpTests.Realtime.cs)
+exercise both subscriptions across concurrent sessions, revocation and reconnect.
 
 ## Troubleshooting
 
@@ -240,11 +238,11 @@ publishes the integration events; Notifications owns their realtime fan-out.
 
 **Events not arriving:**
 - Verify the `subscribe` query param includes the event's module
-- Check that the user's JWT contains the required permission/role claims
+- Compare the connection's permission and role claims with the exact strings in the envelope
 - Verify Valkey pub/sub is connected (check `SseRedisSubscriber` logs)
 
 **Stale permission filtering:**
-- Permissions are read from JWT at connection time -- if permissions changed, the client must reconnect
+- Reconnect with refreshed credentials after a permission change.
 
 **Connection drops:**
 - `EventSource` handles automatic reconnection
@@ -281,5 +279,5 @@ Enable detailed logging:
 
 - [Caching](caching.md) — the Valkey instance backing pub/sub and the SignalR backplane
 - [Authorization](authorization.md) — where the permission and role claims the SSE filter reads come from
-- [Messaging](messaging.md) — `ISseDispatcher` and the events modules publish through it
+- [Messaging](messaging.md) — how modules publish and handle integration events
 - [Observability](../operations/observability.md) — connection and delivery telemetry

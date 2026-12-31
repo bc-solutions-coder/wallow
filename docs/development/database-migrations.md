@@ -1,323 +1,133 @@
-# Database Migrations in Wallow
+# Database migrations
 
-This document explains how database table creation and migrations work in Wallow's modular monolith architecture.
+## Contexts and history
 
-## Overview
+Each context writes `"__EFMigrationsHistory"` in its own PostgreSQL schema.
+The [module registry](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.Modules.Registry/WallowModuleRegistry.cs)
+lists five modules. The [migration host](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.MigrationService/Program.cs)
+adds the host-owned audit context separately.
 
-Wallow uses **EF Core Migrations** for all modules. Each module owns its own PostgreSQL **schema** and has isolated storage.
+| Owner | Context | Schema | Migration phase |
+| --- | --- | --- | --- |
+| Identity, including API keys | `IdentityDbContext` | `identity` | Core |
+| Host authentication audit | `AuthAuditDbContext` | `auth_audit` | After Identity |
+| Branding | `BrandingDbContext` | `branding` | Parallel features |
+| Notifications | `NotificationsDbContext` | `notifications` | Parallel features |
+| Storage | `StorageDbContext` | `storage` | Parallel features |
+| Inquiries | `InquiriesDbContext` | `inquiries` | Parallel features |
 
-### Key Principles
+The `AddIdentityApiKeys` migration creates an empty `identity.api_keys`
+table for [API key storage and validation](database-development.md#api-key-storage).
+It does not import existing credentials. If an installation has prior keys,
+review credential continuity before upgrading.
 
-1. **One schema per module** - Each module uses a separate PostgreSQL schema (e.g., `inquiries`, `identity`, `notifications`)
-2. **Isolated migration history** - Each schema has its own `__EFMigrationsHistory` table
-3. **Migrations run out-of-process** - A dedicated `Wallow.MigrationService` worker applies migrations before the API starts. The API does **not** migrate at startup (the only exception is the `Testing` environment; see [Where Migrations Run](#3-where-migrations-run))
-4. **Multi-tenancy support** - DbContexts derive from `TenantAwareDbContext<TContext>`, which applies tenant query filters at runtime; design-time factories construct the context without a tenant
+[ModuleMigrations](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.MigrationService/ModuleMigrations.cs)
+registers each module's `DbContextTypes` with its declared `SchemaName`.
+The worker uses `ConnectionStrings:DefaultConnection` and migrates the entire
+shipped registry, including optional features disabled in the API. The
+[worker](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.MigrationService/MigrationWorker.cs)
+runs the core list sequentially, then starts the feature runners together.
+A nonzero exit can leave some contexts already migrated.
 
-## Architecture
+## Where migrations run
 
-```
-Module Infrastructure Layer
-├── Modules/
-│   └── {Module}Module.cs             # IWallowModule: Schema const, DbContextTypes, SchemaName
-├── Persistence/
-│   ├── {Module}DbContext.cs          # EF Core DbContext (TenantAwareDbContext<T>)
-│   ├── {Module}DbContextFactory.cs   # Design-time factory for the dotnet ef CLI
-│   └── Configurations/
-│       └── {Entity}Configuration.cs  # Entity type configurations
-└── Migrations/
-    ├── {timestamp}_{Name}.cs              # Migration code
-    ├── {timestamp}_{Name}.Designer.cs     # Migration metadata
-    └── {Module}DbContextModelSnapshot.cs  # Current model state
-```
+| Environment | Runner |
+| --- | --- |
+| Aspire | AppHost starts `wallow-migrations` before seeding and API startup. |
+| Standalone development | The API alone does not migrate. Use the [manual Compose sequence](../getting-started/developer-guide.md#manual-compose) with a disposable target. |
+| API `Testing` environment | `RunTestMigrationsAsync` in [WallowModules](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.Api/WallowModules.cs) migrates enabled modules and the audit context inline. |
+| E2E and production Compose | `wallow-migrations` must complete successfully before the seeder runs. |
 
-## How Migrations Work
+The [migration project](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.MigrationService/Wallow.MigrationService.csproj)
+uses the .NET 11 ASP.NET base image and repository `wallow-migrations`.
+Use the matching image set from [CI and publication](../operations/ci-publication.md).
+Production execution belongs to the [deployment workflow](../operations/deployment.md).
 
-### 1. DbContext Setup
+## Creating migrations
 
-Each module's DbContext derives from `TenantAwareDbContext<TContext>` (in
-`Wallow.Shared.Infrastructure.Core.Persistence`) and sets its schema in `OnModelCreating`.
-The base class supplies `ApplyTenantQueryFilters`, which adds a `TenantId` filter to every
-entity implementing `ITenantScoped` — modules do not hand-write query filters:
+1. Change the model and entity mappings in the owning module. Check that
+   the model's default schema, module registration, infrastructure registration
+   and design-time factory all agree. For a new module, follow
+   [module creation](../architecture/module-creation.md).
+2. From the repository root restore the .NET tools. Choose the module project
+   and context explicitly. For example, **only after making a corresponding
+   Inquiries model change**, scaffold a named migration.
 
-```csharp
-public sealed class InquiriesDbContext : TenantAwareDbContext<InquiriesDbContext>
-{
-    public DbSet<Inquiry> Inquiries => Set<Inquiry>();
-    public DbSet<InquiryComment> InquiryComments => Set<InquiryComment>();
+   ```bash
+   dotnet tool restore
+   dotnet ef migrations add AddSubmissionStatusField \
+     --project api/src/Modules/Inquiries/Wallow.Inquiries \
+     --startup-project api/src/Wallow.Api \
+     --context InquiriesDbContext
+   ```
 
-    public InquiriesDbContext(DbContextOptions<InquiriesDbContext> options)
-        : base(options)
-    {
-        ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTracking;
-    }
+   `InquiriesDbContextFactory` uses localhost and `WALLOW_DB_PASSWORD` for
+   design time. Check the factory for the chosen context before using any
+   database-connected tooling. Runtime worker configuration is separate.
+3. Review `Up`, `Down`, designer metadata and the model snapshot together.
+   Inspect SQL for dropped data, locks, backfills and dependencies across
+   parallel features. Handle existing rows and upgrades explicitly. Test
+   both a clean start and an upgrade from the prior schema with representative
+   records. Verify tenant ownership, counts and application reads after migration.
+4. Commit the migration and snapshot with the model change. Keep migrations
+   already applied to shared environments intact. Introduce corrections as
+   reviewed forward migrations.
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
-    {
-        modelBuilder.HasDefaultSchema(InquiriesModule.Schema);
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(InquiriesDbContext).Assembly);
+### Identity model check
 
-        ApplyTenantQueryFilters(modelBuilder);
-    }
-}
-```
-
-### 2. DI Registration
-
-In `{Module}InfrastructureExtensions.cs`, each module registers a **pooled DbContext factory**
-with a **schema-specific migration history table**:
-
-```csharp
-services.AddPooledDbContextFactory<InquiriesDbContext>((sp, options) =>
-{
-    NpgsqlConnectionStringBuilder builder = new(defaultConnectionString)
-    {
-        MaxPoolSize = maxPoolSize,
-        MinPoolSize = minPoolSize
-    };
-    options.UseNpgsql(builder.ConnectionString, npgsql =>
-    {
-        // CRITICAL: Each module has its own migration history table in its schema
-        npgsql.MigrationsHistoryTable("__EFMigrationsHistory", InquiriesModule.Schema);
-        npgsql.EnableRetryOnFailure(
-            maxRetryCount: 5,
-            maxRetryDelay: TimeSpan.FromSeconds(30),
-            errorCodesToAdd: null);
-        npgsql.CommandTimeout(30);
-    });
-    options.AddInterceptors(sp.GetRequiredService<TenantSaveChangesInterceptor>());
-});
-
-services.AddTenantAwareScopedContext<InquiriesDbContext>();
-```
-
-`InquiriesModule.Schema` is an `internal const string` on the module's `IWallowModule`
-implementation, and it is the **one** place the schema name is written: the DbContext's
-`HasDefaultSchema`, this `MigrationsHistoryTable` call, the design-time factory and the module's own
-`SchemaName` property all resolve to it. `Wallow.MigrationService` does not repeat the string either
-— it reads `IWallowModule.SchemaName` off the registry (see §4), so there is nothing to keep in sync
-by hand.
-
-### 3. Where Migrations Run
-
-Modules have no startup hook — the per-module `Initialize{Module}ModuleAsync` methods were all no-ops
-and have been deleted. Migration is the job of `Wallow.MigrationService`.
-
-`InitializeWallowModulesAsync` in `api/src/Wallow.Api/WallowModules.cs` has exactly one
-in-process migration path, guarded by the environment:
-
-```csharp
-// In Testing environment, run EF Core migrations inline since the separate
-// MigrationService (used in production/Aspire) is not available. The test factory
-// spins up a fresh Postgres container with no schema.
-if (app.Environment.IsEnvironment("Testing"))
-{
-    await RunTestMigrationsAsync(app.Services, enabledModules);
-}
-```
-
-`enabledModules` is the exact set `AddWallowModules` registered. `RunTestMigrationsAsync` migrates
-the core modules' contexts sequentially (`IdentityDbContext` — Identity's schema must exist before
-seeding), then the host-owned auth-audit context (`AuthAuditDbContext`), then
-every feature module's `DbContextTypes` in parallel. A disabled module simply is not in
-`enabledModules`, so nothing has to probe DI to skip it. Outside the `Testing` environment nothing in
-the API touches `Database.MigrateAsync()`.
-
-### 4. The Migration Service
-
-`api/src/Wallow.MigrationService/` is a worker project (`Microsoft.NET.Sdk.Worker`) that:
-
-1. Reads the `DefaultConnection` connection string and throws if it is missing.
-2. Registers the host-owned auth-audit context (`AuthAuditDbContext`) by hand —
-   it belongs to no module — and then calls `ModuleMigrations.AddModuleDbContexts`, which walks
-   `WallowModuleRegistry.All` and registers every module's `DbContextTypes` pinned to that module's
-   own `SchemaName`. There is **no hand-maintained list of contexts or schema strings** in this
-   project.
-3. Groups them into `CoreMigrationRunners` (`ModuleMigrations.CreateRunners(isCore: true, …)` — that
-   is Identity — plus `AuthAuditDbContext`) and `FeatureMigrationRunners`
-   (`CreateRunners(isCore: false, …)` — the other five modules).
-4. Runs `MigrationWorker`, which migrates core contexts **sequentially**, then all feature
-   contexts **in parallel** via `Task.WhenAll`, and finally calls
-   `lifetime.StopApplication()` so the process exits.
-
-Each runner is a `DbContextMigrationRunner<TContext>` that resolves the context from a fresh
-scope and calls `Database.MigrateAsync(cancellationToken)`.
-
-This host reads the registry **unfiltered** — it deliberately ignores `FeatureManagement:Modules.*`
-and migrates every module the platform ships, so a disabled module can be switched back on without a
-migration step.
-
-Under Aspire (`pnpm backend` / `dotnet run --project api/src/Wallow.AppHost`) the ordering is
-wired explicitly in `api/src/Wallow.AppHost/Program.cs`:
-
-```csharp
-IResourceBuilder<ProjectResource> migrations = builder.AddProject<Projects.Wallow_MigrationService>("wallow-migrations")
-    .WithReference(postgres, connectionName: "DefaultConnection")
-    .WaitFor(postgres);
-
-IResourceBuilder<ProjectResource> seeder = builder.AddProject<Projects.Wallow_SeederService>("wallow-seeder")
-    .WithReference(postgres, connectionName: "DefaultConnection")
-    .WaitForCompletion(migrations);
-```
-
-The API in turn uses `.WaitForCompletion(seeder)`, so the chain is
-Postgres → migrations → seeder → API.
-
-### 5. Design-Time Factory
-
-For `dotnet ef` CLI commands to work, each module needs an `IDesignTimeDbContextFactory<T>`.
-The real implementations take no tenant context — `TenantAwareDbContext` defaults its tenant
-to `default` and query filters are irrelevant at design time:
-
-```csharp
-public sealed class InquiriesDbContextFactory : IDesignTimeDbContextFactory<InquiriesDbContext>
-{
-    public InquiriesDbContext CreateDbContext(string[] args)
-    {
-        DbContextOptionsBuilder<InquiriesDbContext> optionsBuilder = new();
-
-        string password = Environment.GetEnvironmentVariable("WALLOW_DB_PASSWORD") ?? "wallow";
-        optionsBuilder.UseNpgsql(
-            $"Host=localhost;Database=wallow;Username=wallow;Password={password}",
-            npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "inquiries"));
-
-        return new InquiriesDbContext(optionsBuilder.Options);
-    }
-}
-```
-
-Override the local password with the `WALLOW_DB_PASSWORD` environment variable when your dev
-Postgres does not use the default credentials.
-
-## Creating Migrations
-
-### Command
+Identity and API keys share `IdentityDbContext`. The runtime project contains the
+existing migrations and snapshot. Moving files into that project requires no new
+migration. After `dotnet tool restore`, compare the model with the snapshot.
 
 ```bash
-dotnet ef migrations add {MigrationName} \
-    --project api/src/Modules/{Module}/Wallow.{Module}.Infrastructure \
-    --startup-project api/src/Wallow.Api \
-    --context {Module}DbContext
+dotnet ef migrations has-pending-model-changes \
+  --project api/src/Modules/Identity/Wallow.Identity \
+  --startup-project api/src/Wallow.Api \
+  --context IdentityDbContext
 ```
 
-### Example
+For a model change, follow the [Identity migration command](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Identity/README.md#ef-core-migrations)
+to keep files in `Migrations/` and preserve the `Wallow.Identity.Infrastructure.Migrations`
+namespace. The [factory](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Identity/Wallow.Identity/Persistence/IdentityDbContextFactory.cs)
+uses localhost and `WALLOW_DB_PASSWORD`. Verify that an upgrade preserves existing
+rows in `identity.api_keys` and the applied IDs in `identity."__EFMigrationsHistory"`.
 
-```bash
-# Add initial migration for Inquiries module
-dotnet ef migrations add InitialCreate \
-    --project api/src/Modules/Inquiries/Wallow.Inquiries.Infrastructure \
-    --startup-project api/src/Wallow.Api \
-    --context InquiriesDbContext
+## Investigate a failed migration
 
-# Add a new migration for schema changes
-dotnet ef migrations add AddSubmissionStatusField \
-    --project api/src/Modules/Inquiries/Wallow.Inquiries.Infrastructure \
-    --startup-project api/src/Wallow.Api \
-    --context InquiriesDbContext
+Pause retries and writes. Verify the Docker endpoint or database host, project,
+database, role, intended version and primary server. Preserve sanitized logs
+and a [verified backup](../operations/deployment.md#confirm-the-target-and-take-a-backup)
+before repair. Use a read-only connection for inspection.
+
+```sql
+SELECT current_database(), current_user, pg_is_in_recovery();
+SELECT table_schema, table_name
+FROM information_schema.tables
+WHERE table_name = '__EFMigrationsHistory'
+ORDER BY table_schema;
 ```
 
-## Module Status Reference
+For each relevant history table **confirmed to exist**, inspect the recorded
+IDs. For example, for Identity run the following query.
 
-### EF Core Modules
-
-| Module | Schema | Has Migrations | Has Factory |
-|--------|--------|----------------|-------------|
-| Identity | `identity` | Yes | Yes |
-| Storage | `storage` | Yes | Yes |
-| Notifications | `notifications` | Yes | Yes |
-| Inquiries | `inquiries` | Yes | Yes |
-| ApiKeys | `apikeys` | Yes | Yes |
-| Branding | `branding` | Yes | Yes |
-
-### Shared Infrastructure
-
-| Context | Schema | Has Migrations | Notes |
-|---------|--------|----------------|-------|
-| AuthAuditDbContext | `auth_audit` | Yes | Authentication audit trail |
-
-## Troubleshooting
-
-### "Table already exists" error
-
-Stop retries and confirm the connection, schema and context. Compare the deployed schema and
-its `__EFMigrationsHistory` rows with the migrations for that release. A pre-existing table
-alone cannot tell you which migrations ran. For persistent data, verify a restorable backup
-and test the repair on a copy before changing the database. See
-[Updates and recovery](../operations/deployment.md#updates-and-recovery).
-
-### "No migrations have been applied"
-
-First check the target database, selected context, existing migration files and per-schema
-history table. Compare the module's `MigrationsHistoryTable()` registration with the
-`SchemaName` exposed by `IWallowModule`. Generate an initial migration only for a new
-context that has no migrations. Never mark an unapplied migration as complete.
-
-### "Could not load type for DbContext"
-
-Missing `IDesignTimeDbContextFactory`:
-- Create a factory class implementing `IDesignTimeDbContextFactory<TContext>` next to the
-  DbContext, following `InquiriesDbContextFactory`
-
-### A new DbContext never gets migrated
-
-Both hosts derive the contexts they migrate from the module registry, so there is nothing to register
-in `Wallow.MigrationService/Program.cs`. Check instead that:
-
-- the context is listed in the owning module's `IWallowModule.DbContextTypes`, and
-- the module itself is an entry in `WallowModuleRegistry.All`
-  (`api/src/Wallow.Modules.Registry/WallowModuleRegistry.cs`).
-
-`Wallow.Modules.Registry` already references every module's Infrastructure project, so no
-`ProjectReference` needs adding to `Wallow.MigrationService.csproj` either.
-
-## Production Migrations
-
-In production and staging, migrations are **not** applied by the application. The
-`wallow-migrations` container runs `Wallow.MigrationService` to completion before the app
-services start; app services depend on it with `condition: service_completed_successfully`.
-
-### How the Image Is Built
-
-The .NET SDK builds the migration image with `PublishContainer`. Check
-`api/src/Wallow.MigrationService/Wallow.MigrationService.csproj` for the image repository
-and `ContainerBaseImage`. The SDK pin lives in `api/global.json` and the target framework in
-`api/Directory.Build.props`.
-
-`.github/workflows/ci.yml` builds the Linux x64 and arm64 images.
-`.github/workflows/publish.yml` publishes validated CI artifacts. See
-[CI and publication](../operations/ci-publication.md) for selection and retry rules.
-
-### Environments
-
-| Environment | Migration Strategy |
-|-------------|-------------------|
-| Development (Aspire, `pnpm backend`) | `wallow-migrations` project resource; seeder and API wait for its completion |
-| Development (`dotnet run --project api/src/Wallow.Api` alone) | None — run `Wallow.MigrationService` or `dotnet ef database update` yourself |
-| Testing (Testcontainers) | Inline `RunTestMigrationsAsync` in `WallowModules` |
-| E2E (`docker-compose.test.yml`) | `wallow-migrations` service (`service_completed_successfully`) |
-| Staging / Production | `wallow-migrations` service (`service_completed_successfully`) |
-
-### Building the Migration Image Locally
-
-```bash
-dotnet publish api/src/Wallow.MigrationService/Wallow.MigrationService.csproj \
-    -c Release /t:PublishContainer \
-    -p:ContainerImageTag=local
+```sql
+SELECT "MigrationId", "ProductVersion"
+FROM identity."__EFMigrationsHistory"
+ORDER BY "MigrationId";
 ```
 
-### Running Migrations Manually
-
-The service reads the standard ASP.NET Core configuration key `ConnectionStrings:DefaultConnection`,
-so the environment variable is `ConnectionStrings__DefaultConnection`:
-
-```bash
-docker run --rm --network wallow \
-    -e ConnectionStrings__DefaultConnection="Host=postgres;Port=5432;Database=wallow;Username=wallow;Password=wallow" \
-    wallow-migrations:local
-```
-
-Or without containers:
-
-```bash
-ConnectionStrings__DefaultConnection="Host=localhost;Port=5432;Database=wallow;Username=wallow;Password=wallow" \
-    dotnet run --project api/src/Wallow.MigrationService
-```
+- **Table already exists or missing history.** Compare migration IDs from
+  the deployed version with actual tables, columns, constraints, indexes and
+  data in each affected schema. Verify the schema selected by the factory
+  and the worker. A missing history row alone cannot establish whether a
+  change ran. Avoid edits to history, schema drops or replaying all migrations
+  against a shared database.
+- **Context missing.** Check the selected project, design-time factory,
+  `IWallowModule.DbContextTypes` and `WallowModuleRegistry.All`. Inspect
+  the host registration separately for `AuthAuditDbContext`.
+- **Partial upgrade.** Reproduce the failure on an isolated restore.
+  Reconcile the schema and data with a reviewed repair or restore a coherent
+  snapshot. Retry the pinned target only when the remaining migrations are
+  safe. Verify all histories, the worker and seeder exit codes and API
+  readiness. An [image rollback](../operations/deployment.md#updates-and-recovery)
+  requires compatibility with the resulting database.

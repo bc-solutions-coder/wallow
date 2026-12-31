@@ -1,10 +1,12 @@
 # Wallow backend
 
-The .NET 11 solution (`Wallow.slnx`): a modular monolith where each module is an autonomous
-bounded context following Clean Architecture. Modules use `Shared.Contracts` for Wolverine events
-and service interfaces. For example, Branding calls the storage provider for logo URLs. Each module owns its own PostgreSQL
-schema. Tenant isolation is row-level: every tenant-scoped entity carries a `TenantId` enforced
-by EF global query filters, with the tenant resolved from JWT claims per request.
+Wallow is a .NET 11 [modular monolith](../docs/architecture/overview.md).
+The API can host all five business modules in one process. Each owns its
+domain rules, PostgreSQL schema and HTTP actions. Modules communicate through public
+contracts for Wolverine events and service interfaces. For example, Branding calls
+the storage provider for logo URLs. EF global query filters use `TenantId` to isolate
+tenant-scoped rows. Authentication can establish the tenant from claims or
+[an API key](src/Modules/Identity/README.md#api-keys-v1identityauthkeys).
 
 ## Layout
 
@@ -18,14 +20,13 @@ src/
 ├── Wallow.ServiceDefaults/      # Aspire defaults: telemetry, health checks, resilience
 ├── Wallow.TelemetryGateway/     # Telemetry ingestion and operator access
 ├── Modules/
-│   ├── Identity/                # Auth, users, organizations, RBAC
+│   ├── Identity/                # Auth, API keys, users, organizations, RBAC
 │   ├── Storage/                 # File storage (S3-compatible)
 │   ├── Notifications/           # In-app, email, SMS, and push notifications
 │   ├── Inquiries/               # Contact-form inquiry submission
-│   ├── ApiKeys/                 # API keys for service accounts
 │   └── Branding/                # Per-client login branding
 └── Shared/
-    ├── Wallow.Shared.Contracts/                 # Cross-module integration events
+    ├── Wallow.Shared.Contracts/                 # Cross-module events, commands and interfaces
     ├── Wallow.Shared.Kernel/                    # DDD building blocks, multi-tenancy, JWT claim helpers
     ├── Wallow.Shared.Api/                       # Shared API utilities (Result → IActionResult, health check)
     ├── Wallow.Shared.Infrastructure/            # Settings framework and module coordination
@@ -34,9 +35,12 @@ src/
     └── Wallow.Shared.Infrastructure.Plugins/    # Plugin loading and extension points
 ```
 
-Each module has Domain, Application, Infrastructure and Api projects.
-Check the project references and architecture tests for dependency rules. The API is headless: the React apps in `../apps/` are the
-only UIs.
+Each module builds one runtime assembly from `src/Modules/{Name}/Wallow.{Name}/`.
+Operations live in `Features/{Operation}/`. [Identity](src/Modules/Identity/README.md#architecture)
+groups them under `Features/{Resource}/{Operation}/`, including API keys. Namespaces such
+as `Wallow.Identity.Api.Controllers` still identify responsibilities inside the runtime.
+Inquiries also publishes an event-only contracts project. Architecture tests check project
+references and namespace boundaries. The React apps in `../apps/` provide the UIs.
 
 [Identity architecture](../docs/adr/0001-identity-behind-the-oidc-seam.md) ·
 [Module creation](../docs/architecture/module-creation.md)
@@ -45,9 +49,10 @@ only UIs.
 
 | Area | How it works |
 |------|--------------|
-| Clean Architecture | Strict per-module dependency rules, verified by architecture tests |
+| Vertical Slice Architecture | One folder per operation, with the action, local types and any validator and handler together |
+| A-Frame Architecture | Handlers or services coordinate I/O around decisions made by domain code. See [inquiry status changes](src/Modules/Inquiries/README.md#change-a-rule-or-a-query). |
 | Domain-Driven Design | Entities, value objects, domain events, bounded contexts |
-| CQRS | Command/query separation with Wolverine as the mediator |
+| CQRS | Wolverine dispatches commands and queries. A slice can also call a module service directly. |
 | Multi-tenancy | Row-level isolation via `TenantId` global query filters, tenant resolved from JWT claims, global-admin or operator override via `X-Tenant-Id` |
 | Events | Wolverine in-process delivery with PostgreSQL message storage |
 | Identity & RBAC | OpenIddict + ASP.NET Core Identity with roles granted per organization |
@@ -73,19 +78,11 @@ only UIs.
 
 ## Running
 
-From the repository root, run `pnpm backend` to start the API and both React apps
-through Aspire. Aspire runs migrations and seeding before the API.
-
-To run the API separately, start the infrastructure and prepare the local database first.
-
-```bash
-pnpm backend:infra
-dotnet run --project api/src/Wallow.MigrationService
-dotnet run --project api/src/Wallow.SeederService   # reads api/seed.json by default
-dotnet run --project api/src/Wallow.Api             # http://localhost:5001
-```
-
+Use the [developer guide](../docs/getting-started/developer-guide.md#getting-started)
+for Aspire or [manual Compose](../docs/getting-started/developer-guide.md#manual-compose)
+to debug the API separately. Both paths prepare the database before starting the API.
 Only the `Testing` environment applies migrations inside the API.
+
 See [database migrations](../docs/development/database-migrations.md) and
 [backend checks](AGENTS.md#checks).
 
@@ -99,7 +96,8 @@ From the repo root:
 ```bash
 ./scripts/run-tests.sh                    # fast suites, coverage runsettings applied
 ./scripts/run-tests.sh all                # the same plus every Category=Integration test (needs Docker)
-./scripts/run-tests.sh identity           # one module
+./scripts/run-tests.sh identity           # Identity unit tests
+./scripts/run-tests.sh api/tests/Modules/Identity/Wallow.Identity.IntegrationTests integration
 ```
 
 A bare run excludes `Category=Integration`. Use `./scripts/run-tests.sh api integration`
@@ -122,3 +120,7 @@ secrets for development credentials and `Section__Key` environment variables for
 | Observability | OpenTelemetry OTLP endpoints, service name |
 
 See the [configuration guide](../docs/getting-started/configuration.md) for environment settings.
+
+## Telemetry in a fork
+
+Follow [Trace your first inquiry](../docs/getting-started/observability.md) to run migrations and seeding, select a direct collector and verify a renamed API. ServiceDefaults owns the SDK providers. Modules can follow [the inquiry example](../docs/development/telemetry-contract.md#extend-the-inquiry-example) without registering a new provider or collector route.

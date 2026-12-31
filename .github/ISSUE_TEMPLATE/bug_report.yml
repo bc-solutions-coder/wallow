@@ -23,10 +23,10 @@ body:
       description: Which module is affected?
       options:
         - Identity
-        - Storage
-        - Communications
-        - Billing
+        - Branding
         - Notifications
+        - Storage
+        - Inquiries
         - Shared / Infrastructure
         - Other / Unknown
     validations:

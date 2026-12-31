@@ -13,7 +13,6 @@ using Wallow.Identity.Api.Contracts.Requests;
 using Wallow.Identity.Api.Controllers;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
-using Wallow.Shared.Contracts.Identity.Events;
 using Wolverine;
 
 namespace Wallow.Identity.Tests.Api.Controllers;
@@ -21,7 +20,7 @@ namespace Wallow.Identity.Tests.Api.Controllers;
 /// <summary>
 /// Checks that redirect validation receives the requesting client ID.
 /// </summary>
-public class AccountControllerClientScopedRedirectTests
+public partial class AccountControllerClientScopedRedirectTests
 {
     private const string AuthUrl = "http://localhost:5002";
     private const string ClientId = "client-a";
@@ -34,6 +33,7 @@ public class AccountControllerClientScopedRedirectTests
     private const string TestEmail = "client-scoped@test.com";
     private const string TestPassword = "Password123!";
 
+    private readonly IIdentityMailIssuer _mail = Substitute.For<IIdentityMailIssuer>();
     private readonly AccountController _controller;
     private readonly SignInManager<WallowUser> _signInManager;
     private readonly UserManager<WallowUser> _userManager;
@@ -74,6 +74,7 @@ public class AccountControllerClientScopedRedirectTests
         redis.GetDatabase(Arg.Any<int>(), Arg.Any<object>()).Returns(_redisDb);
 
         _controller = new AccountController(
+            _mail,
             _signInManager,
             configuration,
             _redirectUriValidator,
@@ -146,7 +147,8 @@ public class AccountControllerClientScopedRedirectTests
         _signInManager.GetExternalLoginInfoAsync(Arg.Any<string>()).Returns(info);
         _signInManager.ExternalLoginSignInAsync(provider, "provider-key-123", false, true)
             .Returns(Microsoft.AspNetCore.Identity.SignInResult.Success);
-        _userManager.FindByEmailAsync(TestEmail).Returns((WallowUser?)null);
+        _userManager.GetUserAsync(_controller.User)
+            .Returns(WallowUser.Create("Test", "User", TestEmail, TimeProvider.System));
     }
 
     /// <summary>
@@ -168,197 +170,7 @@ public class AccountControllerClientScopedRedirectTests
         return doc.RootElement.GetProperty("signInTicket").GetString()!;
     }
 
-    #region ExternalLogin
-
-    [Fact]
-    public async Task ExternalLogin_ValidatesReturnUrlAgainstRequestClientId()
-    {
-        SetupRegisteredProvider();
-        AllowOnlyForClient(ClientAUrl, ClientId);
-
-        IActionResult result = await _controller.ExternalLogin("Google", ClientAUrl, ClientId);
-
-        result.Should().BeOfType<ChallengeResult>();
-    }
-
-    [Fact]
-    public async Task ExternalLogin_PassesRequestClientIdToRedirectValidator()
-    {
-        SetupRegisteredProvider();
-        AllowOnlyForClient(ClientAUrl, ClientId);
-
-        await _controller.ExternalLogin("Google", ClientAUrl, ClientId);
-
-        await _redirectUriValidator.Received(1)
-            .IsAllowedAsync(ClientAUrl, ClientId, Arg.Any<CancellationToken>());
-    }
-
-    #endregion
-
-    #region ExternalLoginCallback
-
-    [Fact]
-    public async Task ExternalLoginCallback_ValidatesReturnUrlAgainstRequestClientId()
-    {
-        AllowOnlyForClient(ClientAUrl, ClientId);
-        SetupExternalLoginInfo();
-
-        IActionResult result = await _controller.ExternalLoginCallback(ClientAUrl, ClientId);
-
-        RedirectResult redirect = result.Should().BeOfType<RedirectResult>().Subject;
-        redirect.Url.Should().Be(ClientAUrl);
-    }
-
-    [Fact]
-    public async Task ExternalLoginCallback_PassesRequestClientIdToRedirectValidator()
-    {
-        AllowOnlyForClient(ClientAUrl, ClientId);
-        SetupExternalLoginInfo();
-
-        await _controller.ExternalLoginCallback(ClientAUrl, ClientId);
-
-        await _redirectUriValidator.Received(1)
-            .IsAllowedAsync(ClientAUrl, ClientId, Arg.Any<CancellationToken>());
-    }
-
-    #endregion
-
-    #region CompleteExternalRegistration
-
-    [Fact]
-    public async Task CompleteExternalRegistration_ValidatesReturnUrlAgainstRequestClientId()
-    {
-        AllowOnlyForClient(ClientAUrl, ClientId);
-
-        IActionResult result = await _controller.CompleteExternalRegistration(
-            acceptedTerms: false, returnUrl: ClientAUrl, clientId: ClientId);
-
-        RedirectResult redirect = result.Should().BeOfType<RedirectResult>().Subject;
-        redirect.Url.Should().Contain(Uri.EscapeDataString(ClientAUrl));
-    }
-
-    [Fact]
-    public async Task CompleteExternalRegistration_PassesRequestClientIdToRedirectValidator()
-    {
-        AllowOnlyForClient(ClientAUrl, ClientId);
-
-        await _controller.CompleteExternalRegistration(
-            acceptedTerms: false, returnUrl: ClientAUrl, clientId: ClientId);
-
-        await _redirectUriValidator.Received(1)
-            .IsAllowedAsync(ClientAUrl, ClientId, Arg.Any<CancellationToken>());
-    }
-
-    #endregion
-
-    #region ExchangeTicket
-
-    [Fact]
-    public async Task ExchangeTicket_ValidatesReturnUrlAgainstRequestClientId()
-    {
-        AllowOnlyForClient(ClientAUrl, ClientId);
-        string ticket = await CreateTicketViaLogin();
-
-        IActionResult result = await _controller.ExchangeTicket(ticket, ClientAUrl, ClientId);
-
-        RedirectResult redirect = result.Should().BeOfType<RedirectResult>().Subject;
-        redirect.Url.Should().Be(ClientAUrl);
-    }
-
-    [Fact]
-    public async Task ExchangeTicket_PassesRequestClientIdToRedirectValidator()
-    {
-        AllowOnlyForClient(ClientAUrl, ClientId);
-        string ticket = await CreateTicketViaLogin();
-
-        await _controller.ExchangeTicket(ticket, ClientAUrl, ClientId);
-
-        await _redirectUriValidator.Received(1)
-            .IsAllowedAsync(ClientAUrl, ClientId, Arg.Any<CancellationToken>());
-    }
-
-    #endregion
-
-    #region ValidateRedirectUri
-
-    [Fact]
-    public async Task ValidateRedirectUri_ValidatesAgainstRequestClientId()
-    {
-        AllowOnlyForClient(ClientAUrl, ClientId);
-
-        IActionResult result = await _controller.ValidateRedirectUri(ClientAUrl, ClientId, CancellationToken.None);
-
-        OkObjectResult ok = result.Should().BeOfType<OkObjectResult>().Subject;
-        string json = System.Text.Json.JsonSerializer.Serialize(ok.Value);
-        json.Should().Contain("true");
-    }
-
-    [Fact]
-    public async Task ValidateRedirectUri_PassesRequestClientIdToRedirectValidator()
-    {
-        AllowOnlyForClient(ClientAUrl, ClientId);
-
-        await _controller.ValidateRedirectUri(ClientAUrl, ClientId, CancellationToken.None);
-
-        await _redirectUriValidator.Received(1)
-            .IsAllowedAsync(ClientAUrl, ClientId, Arg.Any<CancellationToken>());
-    }
-
-    #endregion
-
-    #region SignOut
-
-    [Fact]
-    public async Task SignOut_ValidatesPostLogoutRedirectUriAgainstRequestClientId()
-    {
-        AllowOnlyForClient(ClientAUrl, ClientId);
-
-        IActionResult result = await _controller.SignOut(ClientAUrl, ClientId);
-
-        RedirectResult redirect = result.Should().BeOfType<RedirectResult>().Subject;
-        redirect.Url.Should().Contain("post_logout_redirect_uri=");
-    }
-
-    [Fact]
-    public async Task SignOut_PassesRequestClientIdToRedirectValidator()
-    {
-        AllowOnlyForClient(ClientAUrl, ClientId);
-
-        await _controller.SignOut(ClientAUrl, ClientId);
-
-        await _redirectUriValidator.Received(1)
-            .IsAllowedAsync(ClientAUrl, ClientId, Arg.Any<CancellationToken>());
-    }
-
-    #endregion
-
     #region Register
-
-    [Fact]
-    public async Task Register_ValidatesReturnUrlAgainstRequestClientId()
-    {
-        AllowOnlyForClient(ClientAUrl, ClientId);
-        SetupSuccessfulRegistration();
-
-        await _controller.Register(new AccountRegisterRequest(
-            TestEmail, TestPassword, TestPassword, ClientId, null, ClientAUrl));
-
-        await _messageBus.Received(1).PublishAsync(Arg.Is<EmailVerificationRequestedEvent>(e =>
-            e.VerifyUrl.Contains($"returnUrl={Uri.EscapeDataString(ClientAUrl)}", StringComparison.Ordinal)));
-    }
-
-    [Fact]
-    public async Task Register_PassesRequestClientIdToRedirectValidator()
-    {
-        AllowOnlyForClient(ClientAUrl, ClientId);
-        SetupSuccessfulRegistration();
-
-        await _controller.Register(new AccountRegisterRequest(
-            TestEmail, TestPassword, TestPassword, ClientId, null, ClientAUrl));
-
-        await _redirectUriValidator.Received(1)
-            .IsAllowedAsync(ClientAUrl, ClientId, Arg.Any<CancellationToken>());
-    }
 
     private void SetupSuccessfulRegistration()
     {

@@ -24,8 +24,8 @@ public sealed class RecordingLogger<T> : ILogger<T>
         Func<TState, Exception?, string> formatter)
     {
         ArgumentNullException.ThrowIfNull(formatter);
-        _entries.Add(new LogEntry(logLevel, eventId, formatter(state, exception)));
+        _entries.Add(new LogEntry(logLevel, eventId, formatter(state, exception), exception));
     }
 }
 
-public sealed record LogEntry(LogLevel Level, EventId EventId, string Message);
+public sealed record LogEntry(LogLevel Level, EventId EventId, string Message, Exception? Exception);

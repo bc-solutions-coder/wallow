@@ -1,6 +1,6 @@
 # Working on the .NET backend
 
-Run commands from the repository root. [Backend setup](README.md#running) covers Aspire,
+Run commands from the repository root. [Backend setup](../docs/getting-started/developer-guide.md#getting-started) covers Aspire,
 seeding and migrations. Build with `dotnet build api/Wallow.slnx` and format C# changes
 with `dotnet format api/Wallow.slnx`.
 
@@ -17,11 +17,28 @@ with `dotnet format api/Wallow.slnx`.
 
 ## Implementation
 
+- Start in `src/Modules/{Name}/Wallow.{Name}/Features/{Operation}/`. Identity groups
+  operations by resource under `Features/{Resource}/{Operation}/`. Run
+  `scripts/wallow-navigate.py http ScopesList` for a read or
+  `scripts/wallow-navigate.py http ApiKeysCreateApiKey` for a write.
+- Keep the partial action, operation-specific types and any handler and validator together.
+  Follow the [architecture overview](../docs/architecture/overview.md) for vertical slices
+  and A-Frame writes. Let the handler or service coordinate I/O and the domain decide.
+  Use one service call for a direct read (`ScopesList`), a handler for a projection
+  (`InquiriesGetSummaries`), a domain decision between load and save
+  (`UpdateInquiryStatus`), or an independent receiver for a committed fact
+  (`InquiryStatusChangedNotificationHandler`). A scoped feature workflow can own
+  a credential or stream that should stay local. Keep effects out of domain decisions.
+  Mirror the feature path in the test project. For existing multi-operation tests, check
+  `tests/Wallow.Architecture.Tests/Modules/SharedFeatureTests.json`.
+  See the [module guide](../docs/architecture/module-creation.md) for registration and ownership.
+
 - Follow [C# settings](.editorconfig) for explicit types. Use `ClaimsPrincipalExtensions`
   for claims and `[LoggerMessage]` for structured logging. Mark types partial when
   required by a source generator.
 - Keep each module's persistence private. Share events, commands and service interfaces
-  through [Shared.Contracts](src/Shared/Wallow.Shared.Contracts/). For new modules update
+  through module-owned contracts or [Shared.Contracts](src/Shared/Wallow.Shared.Contracts/).
+  For new modules update
   both the [registry](src/Wallow.Modules.Registry/WallowModuleRegistry.cs) and the
   [host controller map](src/Wallow.Api/WallowModules.cs), including project references.
 - Follow [handler isolation](../docs/architecture/messaging.md#handler-isolation).
@@ -43,8 +60,9 @@ In XML comments, avoid consecutive hyphens. They make project files invalid XML.
 - [Identity](src/Modules/Identity/README.md) uses services for organization clients.
   `Organization.Create` derives the tenant ID from the organization ID. Tenant overrides
   depend on global-admin or operator claims, independently of client ID prefixes.
-- [ApiKeys](src/Modules/ApiKeys/README.md) persists to PostgreSQL before populating Valkey.
-  Cache misses use the hash-only repository overload. The tenant overload matches the supplied ID.
+  API keys use Identity persistence. The unique hash lookup can run before tenant
+  resolution. Only that lookup and the owner-wide quota count bypass tenant filters.
+  Preserve tenant and owner checks when listing or revoking keys.
 - [Branding](src/Modules/Branding/README.md) uses the event's client kind in the registration
   handler to avoid pulling Identity's context into the transaction. Set the owning tenant
   before adding a branding row. Preserve atomic publication and cache invalidation.

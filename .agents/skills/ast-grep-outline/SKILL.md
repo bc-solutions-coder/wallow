@@ -5,6 +5,8 @@ description: Use when exploring or modifying a codebase and you need a cheap str
 
 # Use ast-grep outline
 
+First check `ast-grep outline --help`. If unavailable, use `rg` and the [Wallow navigation tools](../wallow-navigate/SKILL.md).
+
 `ast-grep outline` prints a compact structural map of source code with line
 numbers: top-level **items** (imports, functions, classes, structs,
 interfaces, modules, enums) and their direct **members** (fields, methods,

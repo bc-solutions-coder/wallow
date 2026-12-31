@@ -37,6 +37,14 @@ internal sealed class StatusObservers(JourneyHost host, TenantId tenant, TenantI
         await VerifyIsolationAsync(ct);
     }
 
+    public async Task ExpectInquiryAsync(Guid id, string type, CancellationToken ct)
+    {
+        JsonElement update = await NextAsync(_streams[0], ct);
+        update.GetProperty("Type").GetString().Should().Be(type);
+        update.GetProperty("Payload").GetProperty("InquiryId").GetGuid().Should().Be(id);
+        await VerifyIsolationAsync(ct);
+    }
+
     public async Task VerifyIsolationAsync(CancellationToken ct)
     {
         ISseDispatcher dispatcher = host.Services.GetRequiredService<ISseDispatcher>();
@@ -51,7 +59,7 @@ internal sealed class StatusObservers(JourneyHost host, TenantId tenant, TenantI
         }
     }
 
-    private static async Task<JsonElement> NextAsync(StreamReader stream, CancellationToken ct)
+    internal static async Task<JsonElement> NextAsync(StreamReader stream, CancellationToken ct)
     {
         using CancellationTokenSource deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
         deadline.CancelAfter(TimeSpan.FromSeconds(30));

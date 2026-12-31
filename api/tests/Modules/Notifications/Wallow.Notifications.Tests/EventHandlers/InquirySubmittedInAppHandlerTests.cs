@@ -17,6 +17,7 @@ public class InquirySubmittedInAppHandlerTests
 
         InquirySubmittedEvent @event = new()
         {
+            TenantId = Guid.NewGuid(),
             InquiryId = Guid.NewGuid(),
             Name = "Jane Doe",
             Email = "jane@test.com",
@@ -28,7 +29,8 @@ public class InquirySubmittedInAppHandlerTests
             AdminUserIds = [adminId1, adminId2]
         };
 
-        await InquirySubmittedInAppHandler.Handle(@event, _delivery, TestContext.Current.CancellationToken);
+        InquiryProof proof = new(@event);
+        await InquirySubmittedInAppHandler.Handle(@event, proof.Envelope, proof.Audience, _delivery, TestContext.Current.CancellationToken);
 
         await _delivery.Received(2).SendAsync(
             Arg.Is<InAppNotification>(request =>
@@ -49,6 +51,7 @@ public class InquirySubmittedInAppHandlerTests
     {
         InquirySubmittedEvent @event = new()
         {
+            TenantId = Guid.NewGuid(),
             InquiryId = Guid.NewGuid(),
             Name = "Jane Doe",
             Email = "jane@test.com",
@@ -60,7 +63,11 @@ public class InquirySubmittedInAppHandlerTests
             AdminUserIds = []
         };
 
-        await InquirySubmittedInAppHandler.Handle(@event, _delivery, TestContext.Current.CancellationToken);
+        InquiryProof proof = new(@event);
+        await InquirySubmittedInAppHandler.Handle(@event, proof.Envelope, proof.Audience, _delivery, TestContext.Current.CancellationToken);
+
+        await InquirySubmittedInAppHandler.Handle(@event with { AdminUserIds = null! }, proof.Envelope,
+            proof.Audience, _delivery, TestContext.Current.CancellationToken);
 
         await _delivery.DidNotReceive().SendAsync(
             Arg.Any<InAppNotification>(),
@@ -74,6 +81,7 @@ public class InquirySubmittedInAppHandlerTests
 
         InquirySubmittedEvent @event = new()
         {
+            TenantId = Guid.NewGuid(),
             InquiryId = Guid.NewGuid(),
             Name = "John Smith",
             Email = "john@example.com",
@@ -85,7 +93,8 @@ public class InquirySubmittedInAppHandlerTests
             AdminUserIds = [adminId]
         };
 
-        await InquirySubmittedInAppHandler.Handle(@event, _delivery, TestContext.Current.CancellationToken);
+        InquiryProof proof = new(@event);
+        await InquirySubmittedInAppHandler.Handle(@event, proof.Envelope, proof.Audience, _delivery, TestContext.Current.CancellationToken);
 
         await _delivery.Received(1).SendAsync(
             Arg.Is<InAppNotification>(request =>

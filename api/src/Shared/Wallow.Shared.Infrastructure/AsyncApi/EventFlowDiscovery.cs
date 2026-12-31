@@ -1,5 +1,7 @@
 using System.Reflection;
 using Wallow.Shared.Contracts;
+using Wolverine;
+using Wolverine.Attributes;
 
 namespace Wallow.Shared.Infrastructure.AsyncApi;
 
@@ -28,82 +30,54 @@ public sealed class EventFlowDiscovery
 
     public IReadOnlyList<EventFlowInfo> Discover(IEnumerable<Assembly> assemblies)
     {
-        List<Assembly> assemblyList = assemblies.ToList();
+        Assembly[] sources = assemblies.Distinct().ToArray();
+        return Discover(sources, sources);
+    }
 
-        List<Type> eventTypes = assemblyList
+    public IReadOnlyList<EventFlowInfo> Discover(
+        IEnumerable<Assembly> contractAssemblies,
+        IEnumerable<Assembly> handlerAssemblies)
+    {
+        Dictionary<Type, List<ConsumerInfo>> consumers = contractAssemblies.Distinct()
             .SelectMany(SafeGetTypes)
-            .Where(t => typeof(IIntegrationEvent).IsAssignableFrom(t)
-                && !t.IsAbstract && !t.IsInterface)
-            .ToList();
+            .Where(type => typeof(IIntegrationEvent).IsAssignableFrom(type) && !type.IsAbstract && !type.IsInterface)
+            .Distinct()
+            .ToDictionary(type => type, _ => new List<ConsumerInfo>());
 
-        List<(MethodInfo Method, Type DeclaringType)> handlers = assemblyList
-            .SelectMany(SafeGetTypes)
-            .Where(t => t.IsClass)
-            .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Static)
-                .Where(m => m.Name is "Handle" or "HandleAsync")
-                .Select(m => (Method: m, DeclaringType: t)))
-            .ToList();
-
-        List<Type> sagaTypes = assemblyList
-            .SelectMany(SafeGetTypes)
-            .Where(IsSagaType)
-            .ToList();
-
-        List<EventFlowInfo> flows = [];
-        foreach (Type eventType in eventTypes)
+        const BindingFlags methods = BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly;
+        foreach (Type type in handlerAssemblies.Distinct().SelectMany(SafeGetTypes).Where(type => type.IsClass).Distinct())
         {
-            string sourceModule = ExtractModuleFromContractsNamespace(eventType);
-            string exchangeName = eventType.FullName ?? eventType.Name;
-
-            List<ConsumerInfo> consumers = [];
-
-            foreach ((MethodInfo method, Type declaringType) in handlers)
+            bool saga = IsSagaType(type);
+            if (type.IsDefined(typeof(WolverineIgnoreAttribute)) || (!saga && !IsHandlerType(type)))
             {
+                continue;
+            }
+
+            foreach (MethodInfo method in type.GetMethods(methods))
+            {
+                bool startsSaga = saga && method.IsStatic && method.Name == "Start";
+                if ((!startsSaga && method.Name is not ("Handle" or "HandleAsync")) ||
+                    method.IsDefined(typeof(WolverineIgnoreAttribute)))
+                {
+                    continue;
+                }
+
                 ParameterInfo[] parameters = method.GetParameters();
-                if (parameters.Length > 0 && parameters[0].ParameterType == eventType)
+                if (method.IsAbstract || parameters.Length == 0 ||
+                    !consumers.TryGetValue(parameters[0].ParameterType, out List<ConsumerInfo>? handlers))
                 {
-                    string module = ExtractModuleFromHandlerNamespace(declaringType);
-                    consumers.Add(new ConsumerInfo(module, declaringType.Name, method.Name, IsSaga: false));
+                    continue;
                 }
+
+                handlers.Add(new ConsumerInfo(ExtractModuleFromHandlerNamespace(type), type.Name, method.Name, saga));
             }
-
-            bool isSagaTrigger = false;
-            foreach (Type sagaType in sagaTypes)
-            {
-                foreach (MethodInfo startMethod in sagaType.GetMethods(BindingFlags.Public | BindingFlags.Static)
-                    .Where(m => m.Name == "Start"))
-                {
-                    ParameterInfo[] parameters = startMethod.GetParameters();
-                    if (parameters.Length > 0 && parameters[0].ParameterType == eventType)
-                    {
-                        string module = ExtractModuleFromHandlerNamespace(sagaType);
-                        consumers.Add(new ConsumerInfo(module, sagaType.Name, "Start", IsSaga: true));
-                        isSagaTrigger = true;
-                    }
-                }
-
-                foreach (MethodInfo handleMethod in sagaType.GetMethods(BindingFlags.Public | BindingFlags.Instance)
-                    .Where(m => m.Name is "Handle" or "HandleAsync"))
-                {
-                    ParameterInfo[] parameters = handleMethod.GetParameters();
-                    if (parameters.Length > 0 && parameters[0].ParameterType == eventType)
-                    {
-                        string module = ExtractModuleFromHandlerNamespace(sagaType);
-                        consumers.Add(new ConsumerInfo(module, sagaType.Name, handleMethod.Name, IsSaga: true));
-                    }
-                }
-            }
-
-            flows.Add(new EventFlowInfo(
-                eventType,
-                eventType.Name,
-                sourceModule,
-                exchangeName,
-                consumers,
-                isSagaTrigger));
         }
 
-        return flows.OrderBy(f => f.SourceModule).ThenBy(f => f.EventTypeName).ToList();
+        return consumers.Select(pair => new EventFlowInfo(
+                pair.Key, pair.Key.Name, ExtractModuleFromContractsNamespace(pair.Key),
+                pair.Key.FullName ?? pair.Key.Name, pair.Value,
+                pair.Value.Any(consumer => consumer.IsSaga && consumer.HandlerMethodName == "Start")))
+            .OrderBy(flow => flow.SourceModule).ThenBy(flow => flow.EventTypeName).ToList();
     }
 
     private static string ExtractModuleFromContractsNamespace(Type type)
@@ -137,6 +111,14 @@ public sealed class EventFlowDiscovery
         int dotIndex = remainder.IndexOf('.', StringComparison.Ordinal);
         return dotIndex > 0 ? remainder[..dotIndex] : remainder;
     }
+
+    // Wolverine matches the singular suffix. A plural class such as AuthAuditEventHandlers
+    // needs an explicit marker. Merely having a public Handle method does not register it.
+    private static bool IsHandlerType(Type type) =>
+        type.Name.EndsWith("Handler", StringComparison.Ordinal) ||
+        type.Name.EndsWith("Consumer", StringComparison.Ordinal) ||
+        type.IsDefined(typeof(WolverineHandlerAttribute)) ||
+        typeof(IWolverineHandler).IsAssignableFrom(type);
 
     private static bool IsSagaType(Type type) =>
         !type.IsAbstract && type.IsClass &&

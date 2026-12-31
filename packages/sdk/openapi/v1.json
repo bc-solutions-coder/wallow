@@ -2,7 +2,7 @@
   "openapi": "3.2.0",
   "info": {
     "title": "Wallow API",
-    "description": "A modular monolith API built with Clean Architecture, DDD, and CQRS",
+    "description": "A multi-tenant modular monolith API using Vertical Slice Architecture, A-Frame Architecture and Wolverine messaging.",
     "contact": {
       "name": "Wallow"
     },
@@ -12,10 +12,10 @@
     "/v1/identity/auth/keys": {
       "post": {
         "tags": [
-          "ApiKeys"
+          "Identity"
         ],
         "summary": "Create an API key for the current user.",
-        "description": "Requires ApiKeyManage and an organization tenant. Requested scopes must be recognized and covered by the\ncaller's permissions; service accounts must also stay within their permitted scopes. Creation is subject\nto the configured per-user key limit. The response returns the full key once; retain it securely because\nsubsequent reads return metadata only.",
+        "description": "Requires a user ID, ApiKeyManage and an organization tenant. Requested scopes must be\nrecognized and covered by the caller's permissions. The per-user limit counts active keys\nacross organizations. Store the secret securely. Subsequent reads return metadata only.",
         "operationId": "ApiKeysCreateApiKey",
         "requestBody": {
           "content": {
@@ -132,7 +132,7 @@
       },
       "get": {
         "tags": [
-          "ApiKeys"
+          "Identity"
         ],
         "summary": "List the current user's unrevoked API keys.",
         "description": "Requires ApiKeyManage. Returns keys owned by the current user in the current tenant, newest first,\nincluding expired keys that have not been revoked. The response contains metadata only and never returns\nplaintext keys.",
@@ -233,7 +233,7 @@
     "/v1/identity/auth/keys/{keyId}": {
       "delete": {
         "tags": [
-          "ApiKeys"
+          "Identity"
         ],
         "summary": "Revoke an API key.",
         "description": "Requires ApiKeyManage and ownership of the key in the current tenant. Revocation permanently prevents\nauthentication with the key; repeating a successful revocation returns no content. Returns 404 for an\ninvalid or unknown key ID or a key owned by another user.",
@@ -11584,6 +11584,232 @@
         }
       }
     },
+    "/v1/inquiries/submitted/summaries": {
+      "get": {
+        "tags": [
+          "Inquiries"
+        ],
+        "summary": "List summaries of inquiries submitted by the current user.",
+        "description": "Uses the signed-in submitter. Service accounts and missing user IDs return an empty page.\nNewest first. Use limit=25 (default) or up to 100 items. Repeat the same status filter\nwith nextCursor within 15 minutes. Restart from page one if the cursor expires.",
+        "operationId": "InquiriesGetSubmittedSummaries",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 25
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InquirySummaryPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/inquiries/summaries": {
+      "get": {
+        "tags": [
+          "Inquiries"
+        ],
+        "summary": "List inquiry summaries in the current tenant.",
+        "description": "Requires InquiriesRead in the active tenant.\nNewest first. Use limit=25 (default) or up to 100 items. Repeat the same status filter\nwith nextCursor within 15 minutes. Restart from page one if the cursor expires.",
+        "operationId": "InquiriesGetSummaries",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 25
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InquirySummaryPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/inquiries/{id}": {
       "get": {
         "tags": [
@@ -16659,7 +16885,7 @@
           "The API key does not exist or does not belong to you.",
           "You must belong to an organization to create API keys.",
           "A requested scope exceeds your current permissions.",
-          "Service account ID cannot be empty",
+          "API key owner ID cannot be empty",
           "The client id is not recognised.",
           "The sign-in did not include an email address.",
           "Confirm your email address before signing in.",
@@ -17006,6 +17232,59 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "InquirySummary": {
+        "required": [
+          "id",
+          "name",
+          "company",
+          "status",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "company": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "InquirySummaryPage": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InquirySummary"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

@@ -46,7 +46,8 @@ const RETURN_URL = "/connect/authorize?client_id=web";
 /** The bail target for an unsafe returnUrl, matching the ConsentScreen port. */
 const ERROR_HREF = "/error?reason=invalid_redirect_uri";
 
-/** The three endpoints this screen touches. */
+const VALIDATE_ENDPOINT = "/v1/identity/auth/redirect-uri/validate";
+const EXTERNAL_URL = "https://client.example.com/callback?state=xyz&code=123";
 const TOTP_ENDPOINT = "/v1/identity/mfa/enroll/totp";
 const CONFIRM_ENDPOINT = "/v1/identity/mfa/enroll/confirm";
 const EXCHANGE_ENDPOINT = "/v1/identity/mfa/enroll/exchange-token";
@@ -133,6 +134,7 @@ function program(
     totp?: EndpointResponder;
     confirm?: EndpointResponder;
     exchange?: EndpointResponder;
+    validate?: EndpointResponder;
   } = {},
 ): void {
   const totp: EndpointResponder = overrides.totp ?? okTotp;
@@ -141,6 +143,9 @@ function program(
 
   harness.respond((call: SdkCall) => {
     switch (call.path) {
+      case VALIDATE_ENDPOINT: {
+        return overrides.validate?.() ?? Response.json({ allowed: false });
+      }
       case TOTP_ENDPOINT: {
         return totp();
       }
@@ -487,17 +492,6 @@ describe("MfaEnrollForm — confirming the code", () => {
 });
 
 describe("MfaEnrollForm — a confirmed code", () => {
-  it("shows the backup codes", async () => {
-    // This is the only moment these codes are ever visible.
-    const user = userEvent.setup();
-    renderForm();
-    await waitForSecret();
-
-    await submitCode(user);
-
-    await expect.element(page.getByTestId("mfa-enroll-backup-codes")).toBeInTheDocument();
-  });
-
   it("shows every code the API returned", async () => {
     // A truncated list locks the user out later.
     const user = userEvent.setup();
@@ -818,13 +812,19 @@ describe("MfaEnrollForm — the open-redirect guard", () => {
     expect(harness.calls).toHaveLength(0);
   });
 
-  it("refuses an absolute return url", async () => {
-    renderForm({ returnUrl: "https://evil.example.com/steal" });
+  it.each([
+    ["denied", () => Response.json({ allowed: false })],
+    ["malformed", () => Response.json({ allowed: "true" })],
+    ["unavailable", failWithStatus(SERVER_ERROR)],
+  ] as const)("blocks token exchange and enrollment when validation is %s", async (_, validate) => {
+    program({ validate });
+    renderForm({ returnUrl: "https://evil.example.com/steal", enrollToken: ENROLL_TOKEN });
 
     await vi.waitFor(() => {
       expect(mocks.navigate).toHaveBeenCalledWith({ href: ERROR_HREF });
     });
-    expect(harness.calls).toHaveLength(0);
+    expect(harness.calls.map((call) => call.path)).toEqual([VALIDATE_ENDPOINT]);
+    expect(page.getByTestId("mfa-enroll-secret").query()).toBeNull();
   });
 
   it("refuses an empty-string return url", async () => {
@@ -907,6 +907,51 @@ describe("/mfa/enroll route", () => {
     const target: URL = await awaitHandoff();
     expect(relative(target)).toBe(RETURN_URL);
   });
+
+  it.each(["returnUrl=/first&returnUrl=/second", "client_id=first&client_id=second", "client_id="])(
+    "refuses ambiguous enrollment parameters before any request for %s",
+    async (search) => {
+      renderRouteAt(`/mfa/enroll?${search}`);
+      await vi.waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ href: ERROR_HREF }));
+      expect(harness.calls).toHaveLength(0);
+    },
+  );
+
+  it.each(["client-a", undefined])(
+    "waits for approval, enrolls with just the partial cookie and resumes external login for %s",
+    async (clientId) => {
+      const user = userEvent.setup();
+      const verdict = Promise.withResolvers<Response>();
+      program({ validate: () => verdict.promise });
+      const params = new URLSearchParams({ returnUrl: EXTERNAL_URL });
+      if (clientId) {
+        params.set("client_id", clientId);
+      }
+      renderRouteAt(`/mfa/enroll?${params.toString()}`);
+
+      await vi.waitFor(() => expect(callsTo(VALIDATE_ENDPOINT)).toHaveLength(1));
+      const probe = new URL(callsTo(VALIDATE_ENDPOINT)[0]!.url).searchParams;
+      expect(probe.get("uri")).toBe(EXTERNAL_URL);
+      expect(probe.get("clientId")).toBe(clientId ?? null);
+      expect(harness.calls).toHaveLength(1);
+      expect(page.getByTestId("mfa-enroll-begin-setup").query()).toBeNull();
+      expect(page.getByTestId("mfa-enroll-secret").query()).toBeNull();
+
+      verdict.resolve(Response.json({ allowed: true }));
+      await waitForSecret();
+      await submitCode(user);
+      await expect.element(page.getByTestId("mfa-enroll-backup-codes")).toBeInTheDocument();
+      expect(harness.calls.map((call) => call.path)).toEqual([
+        VALIDATE_ENDPOINT,
+        TOTP_ENDPOINT,
+        CONFIRM_ENDPOINT,
+      ]);
+      expect(callsTo(CONFIRM_ENDPOINT)[0]?.body).toEqual({ secret: SECRET, code: CODE });
+      await user.click(page.getByTestId("mfa-enroll-done"));
+      const target = await awaitHandoff();
+      expect(target.href).toBe(EXTERNAL_URL);
+    },
+  );
 
   it("threads the enrollToken from the query string into the exchange", async () => {
     // The settings-triggered flow: the Web app links here with `?enrollToken=…`.

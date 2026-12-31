@@ -12,6 +12,7 @@ using Wallow.Shared.Kernel.Services;
 using Wallow.Storage.Api.Contracts.Requests;
 using Wallow.Storage.Api.Contracts.Responses;
 using Wallow.Storage.Api.Controllers;
+using Wallow.Storage.Application.Commands.CompletePresignedUpload;
 using Wallow.Storage.Application.Commands.CreateBucket;
 using Wallow.Storage.Application.Commands.DeleteBucket;
 using Wallow.Storage.Application.Commands.DeleteFile;
@@ -503,18 +504,6 @@ public class StorageControllerTests
             Arg.Any<CancellationToken>());
     }
 
-    [Fact]
-    public async Task Upload_WithNonGuidUserClaim_ReturnsUnauthorized()
-    {
-        _currentUserService.GetCurrentUserId().Returns((Guid?)null);
-        IFormFile file = CreateMockFormFile("test.txt", "text/plain", 100);
-
-        IActionResult result = await _controller.Upload(file, "test-bucket", cancellationToken: CancellationToken.None);
-
-        ObjectResult objectResult = result.Should().BeAssignableTo<ObjectResult>().Subject;
-        objectResult.StatusCode.Should().Be(StatusCodes.Status401Unauthorized);
-    }
-
     #endregion
 
     #region GetFile
@@ -740,6 +729,39 @@ public class StorageControllerTests
 
         ObjectResult objectResult = result.Should().BeAssignableTo<ObjectResult>().Subject;
         objectResult.StatusCode.Should().Be(StatusCodes.Status404NotFound);
+    }
+
+    #endregion
+
+    #region CompletePresignedUpload
+
+    [Theory]
+    [InlineData(FileStatus.Available, "Available")]
+    [InlineData(FileStatus.Rejected, "Rejected")]
+    public async Task CompletePresignedUpload_ReturnsScanDecisionEvenWhenRejected(FileStatus status, string expected)
+    {
+        Guid fileId = Guid.NewGuid();
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        _bus.InvokeAsync<Result<CompletePresignedUploadResult>>(new CompletePresignedUploadCommand(fileId), ct)
+            .Returns(Result.Success(new CompletePresignedUploadResult(fileId, status)));
+
+        IActionResult result = await _controller.CompletePresignedUpload(fileId, ct);
+
+        OkObjectResult ok = result.Should().BeOfType<OkObjectResult>().Subject;
+        ok.Value.Should().Be(new CompleteUploadResponse(fileId, expected));
+    }
+
+    [Fact]
+    public async Task CompletePresignedUpload_WhenFileNotFound_Returns404()
+    {
+        Guid fileId = Guid.NewGuid();
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        _bus.InvokeAsync<Result<CompletePresignedUploadResult>>(new CompletePresignedUploadCommand(fileId), ct)
+            .Returns(Result.Failure<CompletePresignedUploadResult>(StorageErrors.FileNotFound));
+
+        IActionResult result = await _controller.CompletePresignedUpload(fileId, ct);
+
+        result.Should().BeAssignableTo<ObjectResult>().Subject.StatusCode.Should().Be(StatusCodes.Status404NotFound);
     }
 
     #endregion

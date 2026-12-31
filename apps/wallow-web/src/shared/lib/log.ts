@@ -10,16 +10,25 @@
  * series; the ingest route rejects a batch whose event name is not a dotted
  * low-cardinality name.
  */
-import { createLogger, type Logger } from "@bc-solutions-coder/logger";
+import { initializeBrowserTelemetry } from "@bc-solutions-coder/telemetry";
+import { createLogger } from "@bc-solutions-coder/logger";
 import { readCsrfCookie } from "@bc-solutions-coder/sdk";
 
 /** Where the ingest route is mounted. Same-origin: the page never talks to a collector. */
 const LOG_ENDPOINT = "/bff/logs";
 
-export const log: Logger = createLogger({
-  service: "wallow-web",
-  endpoint: LOG_ENDPOINT,
-  // The BFF's double-submit cookie is the one token source — the same source
-  // the SDK's own request interceptor reads.
-  getCsrfToken: readCsrfCookie,
-});
+// Only the server-selected, same-origin relay can activate Faro.
+export const browserTelemetry =
+  typeof document !== "undefined" &&
+  document.querySelector('meta[name="wallow-telemetry"]') !== null
+    ? initializeBrowserTelemetry({ relayPath: "/bff/telemetry" })
+    : undefined;
+export const log =
+  browserTelemetry?.logger ??
+  createLogger({
+    service: "wallow-web",
+    endpoint: LOG_ENDPOINT,
+    // The BFF's double-submit cookie is the one token source — the same source
+    // the SDK's own request interceptor reads.
+    getCsrfToken: readCsrfCookie,
+  });

@@ -13,7 +13,7 @@ The module provides:
 - Multi-tenancy support enabling tenant isolation across all modules
 - Service account lifecycle management (OpenIddict client credentials)
 - Developer app registration (OpenIddict authorization code applications)
-- API key permissions for the [ApiKeys module](../ApiKeys/README.md)
+- [API key creation, validation and revocation](#api-keys-v1identityauthkeys)
 
 ## Key Features
 
@@ -22,6 +22,13 @@ The module provides:
 - **Endpoints**: `/connect/authorize`, `/connect/token`, `/connect/logout`, `/connect/userinfo`
 - **ASP.NET Core Identity**: `WallowUser` and `WallowRole` stored in the `identity` PostgreSQL schema
 - **SignalR Support**: Query string token authentication for WebSocket connections
+
+For a linked external login, the authenticated local account determines MFA even when
+the provider changes or omits its email claim. Wallow sends enrolled users who need a
+code to `/mfa/challenge`. When the organization requires enrollment and the grace period
+has expired, Wallow sends users without a device to `/mfa/enroll`. Both routes use a
+partial session until verification succeeds. Auth validates absolute return URLs against
+the redirect allowlist for the requesting client before continuing.
 
 ### Authorization
 - **Permission-Based RBAC**: Granular permissions across Users, Roles, Organizations, API Keys, and Admin
@@ -37,7 +44,7 @@ The module provides:
 - **Self-service registration**: an organization admin or manager registers a confidential
   authorization-code application (`kind: application`) or a client-credentials service account
   (`kind: service-account`) on the org-scoped client surface (`OrganizationClientsController`
-  / `OrganizationClientService`), gated by `OrganizationClientsManage`
+  / [OrganizationClientService](Wallow.Identity/Services/OrganizationClientService.cs)), gated by `OrganizationClientsManage`
 - **Client ID derivation**: `app-<org-slug>-<name-slug>` / `sa-<org-slug>-<name-slug>`; name and
   id are immutable
 - **Organization binding**: registration binds both kinds to the organization, so a service
@@ -54,26 +61,64 @@ The module provides:
 
 ## Architecture
 
-### Clean Architecture Layers
+[Wallow.Identity](Wallow.Identity/Wallow.Identity.csproj) builds one runtime assembly.
+Identity groups [vertical slices](../../../../docs/architecture/overview.md) by resource.
+Start under `Wallow.Identity/Features/{Resource}/{Operation}/`. The `Wallow.Identity.Api`,
+`.Application`, `.Domain` and `.Infrastructure` namespaces describe responsibilities
+within that assembly.
 
-```
-src/Modules/Identity/
-+-- Wallow.Identity.Domain         # Entities, Enums, Domain Events
-+-- Wallow.Identity.Application    # Interfaces, DTOs, Commands, Queries
-+-- Wallow.Identity.Infrastructure # DbContext, OpenIddict, Authorization, Middleware
-+-- Wallow.Identity.Api            # Controllers, Auth endpoints, Module registration
+### Find an operation
+
+Run from the repository root.
+
+```sh
+scripts/wallow-navigate.py http ScopesList
+scripts/wallow-navigate.py http ApiKeysCreateApiKey
 ```
 
-**Database Schema**: `identity` (PostgreSQL)
+- **Read scopes.** [ScopesController](Wallow.Identity/ScopesController.cs) owns the
+  route. [List](Wallow.Identity/Features/Scopes/GetApiScopes/ScopesController.GetApiScopes.cs)
+  requires `ScopeRead`, calls [ApiScopeRepository.GetAllAsync](Wallow.Identity/Repositories/ApiScopeRepository.cs)
+  through `IApiScopeRepository` and maps the rows to `ApiScopeDto`. The catalog is global.
+  A nonblank category filters by exact match before ordering by category and code.
+  The [controller tests](../../../tests/Modules/Identity/Wallow.Identity.Tests/Features/Scopes/GetApiScopes/ScopesControllerTests.cs)
+  and [HTTP tests](../../../tests/Modules/Identity/Wallow.Identity.IntegrationTests/Scopes/ApiScopesTests.cs)
+  check authorization, a single catalog query and public metadata.
+- **Create an API key.** [CreateApiKey](Wallow.Identity/Features/ApiKeys/CreateApiKey/ApiKeysController.CreateApiKey.cs)
+  checks the caller and organization, then passes claims and request values to
+  [CreateApiKeyWorkflow](Wallow.Identity/Features/ApiKeys/CreateApiKey/CreateApiKeyWorkflow.cs).
+  [ApiKeyCreationPolicy](Wallow.Identity/Features/ApiKeys/CreateApiKey/ApiKeyCreationPolicy.cs)
+  checks scope names and permissions. The workflow verifies the service account's
+  allowed scopes when applicable and calls [ApiKeyService](Wallow.Identity/Services/ApiKeyService.cs)
+  to generate the credential.
+  [ApiKeyRepository](Wallow.Identity/Repositories/ApiKeyRepository.cs) checks the
+  owner quota and inserts the hash in one transaction. Check the
+  [creation tests](../../../tests/Modules/Identity/Wallow.Identity.Tests/Features/ApiKeys/CreateApiKey/)
+  and [key lifecycle](../../../tests/Modules/Identity/Wallow.Identity.IntegrationTests/ApiKeys/ApiKeyLifecycleTests.cs).
+
+For a new operation, put the partial action, its inputs and any local handler together.
+Keep shared HTTP types under `Http/`, value-only policies in the domain namespace
+and state changes on domain entities. Mirror the resource and operation in the test project. See the
+[module creation guide](../../../../docs/architecture/module-creation.md#add-a-feature).
+
+### Registration
+
+[WallowModuleRegistry](../../Wallow.Modules.Registry/WallowModuleRegistry.cs) lists
+[IdentityModule](Wallow.Identity/IdentityModule.cs) first. Identity is required and
+supplies one handler assembly, `IdentityDbContext` and the `identity` schema.
+[AddIdentityModule](Wallow.Identity/Extensions/IdentityModuleExtensions.cs) registers
+the Identity and API key error catalogs, application services and infrastructure.
+[WallowModules](../../Wallow.Api/WallowModules.cs) identifies the controller assembly
+through `UsersController`. See the [job aliases](../../../../docs/architecture/background-jobs.md#stored-job-names)
+before moving any pruning job.
 
 ### Middleware Pipeline
 
-The following middleware executes in strict order:
-
-1. **Authentication** - JWT Bearer validation via OpenIddict
-2. **TenantResolutionMiddleware** - Parses JWT `org_id` claim, sets `ITenantContext`
-3. **PermissionExpansionMiddleware** - Expands roles to granular permission claims via `RolePermissionLookup`
-4. **Authorization** - ASP.NET Core policy-based authorization with `[HasPermission]` attribute
+[Program.cs](../../Wallow.Api/Program.cs) runs ASP.NET authentication before
+[API key validation](Wallow.Identity/Authorization/ApiKeyAuthenticationMiddleware.cs).
+A valid key establishes the principal and tenant. Mixed credentials return 401.
+Tenant resolution and permission expansion run before policy authorization.
+See [authentication](../../../../docs/architecture/authentication.md#api-keys).
 
 ## Domain Entities
 
@@ -89,17 +134,6 @@ The following middleware executes in strict order:
 - **ApiScope** - System-defined OAuth2 scopes grantable to registered clients
 - **RegisteredClient** - An organization's registered application or service account, bound to the OpenIddict application by client id
 
-## Commands and Queries
-
-Organization clients (applications and service accounts) go through `OrganizationClientService`
-directly rather than Wolverine messages.
-
-### Scope Queries
-
-| Query | Description |
-|-------|-------------|
-| `GetApiScopesQuery` | List available API scopes |
-
 ## Integration Events Published
 
 Identity publishes integration events via Wolverine covering user and client lifecycle,
@@ -108,7 +142,48 @@ passwordless, MFA, organization lifecycle, membership transitions, and invitatio
 the records themselves live in `src/Shared/Wallow.Shared.Contracts/Identity/Events/`. This README
 deliberately does not restate the list, because a partial copy here has drifted before.
 
+### Identity email operations
+
+[IdentityMailVault](Wallow.Identity/Services/IdentityMailVault.cs) issues a protected
+Valkey receipt keyed by the event ID. Notifications reads it through
+`IIdentityMailReader` before sending. Events carry empty credential fields. The
+receipt supplies the original payload, authorized addresses, ownership and deadline.
+It records `Notifications:ManagedEmail:IdentityEnabled` at issuance so replay cannot
+switch between transports. When Notifications is disabled, Identity skips receipts
+for notices and invitations. Account credentials still require a current operation.
+
+Each account has a separate current generation for verification, password reset,
+magic links and OTPs. Valkey publishes the protected operation and generation
+together. An atomic compare-and-set admits one matching redemption. Reissuing a
+credential, changing the account security stamp or reaching the original deadline
+invalidates the old operation. A password-policy rejection can release the claim
+only while that generation is still current. It cannot extend the deadline.
+
+Keep Valkey and the Data Protection key ring available across API and worker
+restarts. Use a single Valkey primary for the two-key issuance script. Valkey
+Cluster deployments with keys in different hash slots cannot run this operation.
+Clearing a key or losing a receipt fails closed. Before the cutover,
+drain outstanding deliveries. Earlier account links and codes have no current
+operation and must be requested again. An active unconfirmed account can request
+verification through repeat registration using its existing password. Accounts
+without a local password use the passwordless registration option. Reissue is
+limited to one attempt per account per minute, ignores the second return URL,
+and neither modifies the account nor signs it in.
+
+Stop **all** old Identity readers and writers before applying
+`20261231214000_DigestInvitationTokens`. Old readers compare the token column
+directly and must never run against digests.
+The migration digests existing invitation tokens in place. Previously issued
+invitation links still resolve. The database stores only the digest and rejects
+plaintext writes. Renewal rotates the token while preserving the invitation ID.
+Revocation, renewal and acceptance check the original status and digest when
+saving. A downgrade refuses to run while any invitation remains. Retain the
+migration on rollback and use a compatible application build.
+
 ## Integration Events Consumed
+
+`OrganizationDeletedHandler` revokes the deleted tenant's API keys. It uses the
+organization in the event, which may differ from the publisher's active tenant.
 
 `ClientBrandingUpdatedHandler` reads the current display name from `IClientBrandingProvider`
 and updates OpenIddict. Reading the latest value makes event redelivery safe.
@@ -121,8 +196,11 @@ deletion, and changes to the desired telemetry configuration.
 > Routes are served at `/v1/...`. The `/api` prefix only exists when a reverse proxy adds
 > it via the opt-in PathBase (`api/src/Wallow.Api/Program.cs`).
 
-The tables below are a guide, not a contract. `packages/sdk/openapi/v1.json` is generated from the
-controllers and is the authoritative endpoint list.
+See `packages/sdk/openapi/v1.json` for SDK operations. For the protocol routes below,
+open the [OpenIddict adapters](Wallow.Identity/OpenIddict/). The authenticated
+[isolated organization helper](Wallow.Identity/TestSupportController.cs) is available
+only in Development. [IdentityAdapterTests](../../../tests/Wallow.Architecture.Tests/Modules/IdentityAdapterTests.cs)
+checks the verbs and routes of these exceptions to the feature layout.
 
 ### Auth (`/connect`)
 
@@ -173,7 +251,7 @@ controllers and is the authoritative endpoint list.
 | PUT | `/{id}/enrollment` | Update enrollment policy | OrganizationsManageMembers |
 | GET | `/{id}/branding` | Get organization branding | OrganizationsRead |
 | PUT | `/{id}/branding` | Update organization branding | OrganizationsUpdate |
-| POST | `/{id}/branding/logo` | Upload branding logo | OrganizationsUpdate |
+| POST | `/{id}/branding/logo` | Return a proposed URL from the filename without storing the file or changing branding | OrganizationsUpdate |
 | GET | `/{id}/settings` | Get organization settings | OrganizationsRead |
 | PUT | `/{id}/settings` | Update organization settings | OrganizationsUpdate |
 
@@ -250,8 +328,34 @@ on the Organization Clients routes above with `kind: service-account`. See
 
 ### API Keys (`/v1/identity/auth/keys`)
 
-Owned by the ApiKeys module — see [`../ApiKeys/README.md`](../ApiKeys/README.md). Every action
-requires `ApiKeyManage`.
+The [controller](Wallow.Identity/ApiKeysController.cs) defines the route. Its
+[actions](Wallow.Identity/Features/ApiKeys/) require `ApiKeyManage`. POST creates a
+key and returns the secret once. GET lists the current user's keys in the selected
+tenant and DELETE `/{keyId}` revokes one.
+Listings include expired keys and omit revoked keys. Requested scopes must be
+allowed for the caller. The [per-user limit](../../../../docs/getting-started/configuration.md#api-keys)
+counts active keys across the user's organizations. Creation takes a PostgreSQL
+transaction lock on the owner before counting. Revoked keys and keys expiring
+at or before the current time leave the quota. An exhausted quota returns 422
+with `ApiKeys.LimitReached`.
+
+One issuance uses the same key ID and hash across database retries. After a
+lost commit acknowledgement, Identity checks for that key in its tenant before
+retrying. The [HTTP and service tests](../../../tests/Wallow.Api.Tests/Integration/Identity/ApiKeyIssuanceTests.cs)
+exercise simultaneous requests and interrupted commits. Drain old issuers or
+pause key creation during rollout and rollback. Only resume when all issuers
+enforce the owner lock.
+
+[IdentityDbContext](Wallow.Identity/Persistence/IdentityDbContext.cs)
+owns `identity.api_keys`. Identity migrations create the table. PostgreSQL stores
+the credential hash, user ID, tenant, display prefix, scopes and usage metadata.
+[Authentication](../../../../docs/architecture/authentication.md#api-keys) uses a
+separate validation scope. The exact hash lookup and the per-owner quota count
+bypass tenant filtering. Listing and revocation require the active tenant and owner.
+
+Run `./scripts/run-tests.sh identity` for unit tests and
+`./scripts/run-tests.sh api/tests/Modules/Identity/Wallow.Identity.IntegrationTests integration`
+with Docker for persistence, revocation and organization deletion coverage.
 
 ### API Scopes (`/v1/identity/scopes`)
 
@@ -261,24 +365,30 @@ requires `ApiKeyManage`.
 
 ## Configuration
 
-OpenIddict configuration (encryption/signing certificates, client registrations) is managed through `IdentityDbContext` and seeded at startup via `ApiScopeSeeder`. Development uses auto-generated encryption/signing certificates.
+[Identity registration](Wallow.Identity/Extensions/IdentityInfrastructureExtensions.cs)
+uses OpenIddict development certificates in Development and Testing. Other environments
+load signing and encryption certificates from configured files. See [key rotation](../../../../docs/operations/key-rotation.md).
+[ApiScopeSeeder](Wallow.Identity/Data/ApiScopeSeeder.cs) adds missing
+scope codes. The [seeder worker](../../Wallow.SeederService/SeederWorker.cs) uses
+`PreRegisteredClientSyncService` to synchronize configured clients.
 
 ## Dependencies
 
 | Dependency | Purpose |
 |------------|---------|
 | `Wallow.Shared.Kernel` | `ITenantContext`, `TenantId`, base entity types |
-| `Wallow.Shared.Contracts` | Integration event definitions |
+| `Wallow.Shared.Contracts` | Cross-module service interfaces and integration events |
+| `Wallow.Shared.Infrastructure` | `IWallowModule` and shared registration support |
+| `Wallow.Shared.Api` | HTTP problem responses and shared API helpers |
 
 ## Adding a New Permission
 
-`PermissionType` is a `public static class` of `public const string` members in
-`Wallow.Shared.Kernel/Identity/Authorization/PermissionType.cs` — not an enum, and not in this
-module's Domain layer.
+[PermissionType](../../Shared/Wallow.Shared.Kernel/Identity/Authorization/PermissionType.cs)
+defines permissions as public string constants.
 
 1. Add a `public const string` to `PermissionType` (Kernel)
 2. Map it to the roles that should carry it in `RolePermissionMapping` (Kernel).
-   `RolePermissionLookup` in Identity Infrastructure is a passthrough to that mapping
+   [RolePermissionLookup](Wallow.Identity/Authorization/RolePermissionLookup.cs) delegates to that mapping.
 3. If scope-based, add the mapping to `ScopePermissionMapper` (Kernel).
    `PermissionExpansionMiddleware` only calls it
 4. Apply `[HasPermission(PermissionType.NewPermission)]` to controller actions
@@ -296,11 +406,29 @@ module's Domain layer.
 
 ## EF Core Migrations
 
+From the repository root, restore the local tools and check the model before scaffolding.
+The [design-time factory](Wallow.Identity/Persistence/IdentityDbContextFactory.cs) targets
+localhost and uses `WALLOW_DB_PASSWORD`. Keep the existing
+[migrations](Wallow.Identity/Migrations/), snapshot and `identity."__EFMigrationsHistory"`.
+
 ```bash
-dotnet ef migrations add MigrationName \
-    --project api/src/Modules/Identity/Wallow.Identity.Infrastructure \
+dotnet tool restore
+dotnet ef migrations has-pending-model-changes \
+    --project api/src/Modules/Identity/Wallow.Identity \
     --startup-project api/src/Wallow.Api \
     --context IdentityDbContext
+```
+
+Only scaffold after an intentional model change. Replace `MigrationName` with a
+descriptive name and follow the [migration review steps](../../../../docs/development/database-migrations.md#creating-migrations).
+
+```bash
+dotnet ef migrations add MigrationName \
+    --project api/src/Modules/Identity/Wallow.Identity \
+    --startup-project api/src/Wallow.Api \
+    --context IdentityDbContext \
+    --output-dir Migrations \
+    --namespace Wallow.Identity.Infrastructure.Migrations
 ```
 
 ## Related Documentation

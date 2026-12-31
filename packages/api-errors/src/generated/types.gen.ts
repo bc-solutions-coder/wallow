@@ -45,7 +45,7 @@ export const ErrorCode = {
      */
     API_KEYS_SCOPE_EXCEEDS_PERMISSIONS: 'ApiKeys.ScopeExceedsPermissions',
     /**
-     * Service account ID cannot be empty
+     * API key owner ID cannot be empty
      */
     API_KEYS_SERVICE_ACCOUNT_ID_REQUIRED: 'ApiKeys.ServiceAccountIdRequired',
     /**

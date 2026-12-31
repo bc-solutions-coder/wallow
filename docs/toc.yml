@@ -2,16 +2,22 @@
   href: index.md
 - name: Getting Started
   items:
-    - name: Fork Guide
-      href: getting-started/fork-guide.md
     - name: Developer Guide
       href: getting-started/developer-guide.md
+    - name: Technology Stack
+      href: getting-started/technology-stack.md
     - name: Onboarding
       href: getting-started/onboarding.md
+    - name: Trace your first inquiry
+      href: getting-started/observability.md
+    - name: Fork Guide
+      href: getting-started/fork-guide.md
     - name: Configuration
       href: getting-started/configuration.md
 - name: Architecture
   items:
+    - name: Architecture Overview
+      href: architecture/overview.md
     - name: Module Creation
       href: architecture/module-creation.md
     - name: Authentication
@@ -56,6 +62,8 @@
       href: development/forms.md
     - name: Logging
       href: development/logging.md
+    - name: Telemetry contract and signal catalog
+      href: development/telemetry-contract.md
 - name: Operations
   items:
     - name: CI and publication
@@ -68,6 +76,8 @@
       href: operations/key-rotation.md
     - name: Observability
       href: operations/observability.md
+    - name: Observability validation and recovery
+      href: operations/observability-validation.md
     - name: Request Correlation
       href: operations/request-correlation.md
     - name: Audit Events

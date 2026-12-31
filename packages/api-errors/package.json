@@ -2,7 +2,7 @@
   "name": "@bc-solutions-coder/api-errors",
   "version": "2.0.0",
   "description": "Wallow API failure model: the ApiFailure type, the response and error parser, and the failure message resolver",
-  "license": "Apache-2.0",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/bc-solutions-coder/wallow.git",
@@ -41,7 +41,7 @@
   "devDependencies": {
     "@bc-solutions-coder/config": "workspace:*",
     "@hey-api/openapi-ts": "0.99.0",
-    "@types/node": "^24.0.0",
+    "@types/node": "^26.6.12",
     "typescript": "catalog:tooling",
     "vite": "^8.1.7",
     "vitest": "^5.1.2"

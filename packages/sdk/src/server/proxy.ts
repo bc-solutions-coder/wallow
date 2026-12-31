@@ -77,6 +77,8 @@ const LOGIN_PATH: string = "/account/login";
 
 /** A request to forward upstream, retryable because the body is materialised. */
 export interface ForwardRequest {
+  /** Optional transport for each API attempt. OIDC discovery and token exchange stay separate. */
+  fetch?: typeof globalThis.fetch | undefined;
   /** Absolute URL of the downstream API endpoint. */
   target: string;
   /** HTTP method to forward. */
@@ -369,7 +371,7 @@ async function attemptForward(request: ForwardRequest, session: BffSession): Pro
   headers.set("authorization", `Bearer ${session.accessToken}`);
 
   try {
-    return await fetch(request.target, {
+    return await (request.fetch ?? globalThis.fetch)(request.target, {
       method: request.method,
       headers,
       body: request.body,
@@ -720,6 +722,7 @@ export function createApiProxy(
     ttlSeconds: config.sessionTtlSeconds,
   }),
   trustedProxies: TrustedProxies = TRUST_NO_PROXIES,
+  transport?: typeof globalThis.fetch,
 ): ApiProxyHandler {
   return async (request: PeerRequest): Promise<Response> => {
     // Minted before anything else and stamped onto whatever comes back, so the
@@ -734,6 +737,7 @@ export function createApiProxy(
       config,
       store,
       trustedProxies,
+      transport,
     );
     response.headers.set(REQUEST_ID_HEADER, requestId);
     return response;
@@ -753,6 +757,7 @@ async function proxyRequest(
   config: BffConfig,
   store: SessionStore,
   trustedProxies: TrustedProxies,
+  transport?: typeof globalThis.fetch,
 ): Promise<Response> {
   const url: URL = new URL(request.url);
 
@@ -815,6 +820,21 @@ async function proxyRequest(
     currentRef = await writeSession(cookies, config, store, fresh);
   }
 
+  // A tab can still have the previous viewer’s query keys after a sign-in or
+  // organization switch in another tab. Expectations can only reject a read.
+  // They do not select the user, organization or bearer and are never forwarded.
+  const expectedUser = request.headers.get("x-wallow-expected-subject");
+  const expectedOrg = request.headers.get("x-wallow-expected-organization");
+  if (
+    (expectedUser !== null && expectedUser !== fresh.user.sub) ||
+    (expectedOrg !== null && expectedOrg !== (fresh.user.organizationId ?? ""))
+  ) {
+    return problemResponse(FORBIDDEN_STATUS, ErrorCode.AUTH_FORBIDDEN, {
+      requestId,
+      headers: cookies,
+    });
+  }
+
   const target: string | null = upstreamTarget(config, path, url.search);
   if (target === null) {
     return problemResponse(NOT_FOUND_STATUS, ErrorCode.HTTP_NOT_FOUND, {
@@ -860,7 +880,7 @@ async function proxyRequest(
   let result: ForwardResult;
   try {
     result = await forwardWithResilience(
-      { target, method, headers: forwardHeaders, body },
+      { target, method, headers: forwardHeaders, body, fetch: transport },
       config,
       store,
       fresh,

@@ -52,7 +52,7 @@ internal sealed class RegistrationFixture(WallowApiFactory factory) : Organizati
             {
                 ["Telemetry:ControlEndpoint"] = control,
                 ["Telemetry:ManagementSecret"] = secret,
-                ["Telemetry:IngestionEndpoint"] = "http://gateway:8080",
+                ["Telemetry:IngestionEndpoint"] = control,
             })));
         using HttpClient caller = application.CreateClient();
         foreach (KeyValuePair<string, IEnumerable<string>> header in Client.DefaultRequestHeaders)
@@ -111,6 +111,9 @@ internal sealed class RegistrationFixture(WallowApiFactory factory) : Organizati
         upload.EnsureSuccessStatusCode();
         JsonElement sourceContext = await maps.GetFromJsonAsync<JsonElement>(mapPath + "?line=1&column=30");
         int apiPort = int.Parse(Environment.GetEnvironmentVariable("PROOF_API_PORT")!, System.Globalization.CultureInfo.InvariantCulture);
+        Environment.SetEnvironmentVariable("OTEL_SDK_DISABLED", "false");
+        Environment.SetEnvironmentVariable("WALLOW_OTLP_ALLOW_HTTP", "true");
+        Environment.SetEnvironmentVariable("WALLOW_OTLP_TRUSTED_PROXIES", "127.0.0.1,::1");
         Environment.SetEnvironmentVariable("Telemetry__Export__Endpoint", control);
         Environment.SetEnvironmentVariable("Telemetry__Export__Credential", apiTelemetry.GetProperty("credential").GetString());
         Environment.SetEnvironmentVariable("Telemetry__Export__Environment", "test");
@@ -131,8 +134,11 @@ internal sealed class RegistrationFixture(WallowApiFactory factory) : Organizati
             activity.SetStatus(ActivityStatusCode.Error);
             ProofLog.BackgroundFailure(observed.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Wallow.Proof"), "fixture");
         }
-        await observed.Services.GetRequiredService<IndependentTelemetry>().FlushAsync(CancellationToken.None);
-        Console.WriteLine($"Independent export: {observed.Services.GetRequiredService<IndependentTelemetry>().Stats()}");
+        await observed.Services.GetRequiredService<TelemetryDelivery>().FlushAsync(CancellationToken.None);
+        foreach (SignalDelivery signal in observed.Services.GetRequiredService<TelemetryDelivery>().Snapshot())
+        {
+            Console.WriteLine(signal);
+        }
         await File.WriteAllTextAsync(output, JsonSerializer.Serialize(new
         {
             application = clientId,
@@ -141,7 +147,7 @@ internal sealed class RegistrationFixture(WallowApiFactory factory) : Organizati
             environment = "test",
             release = "external-browser-1",
             apiApplication = apiClientId,
-            apiEndpoint = $"http://host.docker.internal:{apiPort}",
+            apiEndpoint = $"http://127.0.0.1:{apiPort}",
             serverTrace,
             sourceContext,
         }));
@@ -154,7 +160,7 @@ internal sealed class RegistrationFixture(WallowApiFactory factory) : Organizati
         string stop = Environment.GetEnvironmentVariable("PROOF_STOP_FILE")!;
         DateTimeOffset stopDeadline = DateTimeOffset.UtcNow.AddMinutes(10);
         while (!File.Exists(stop) && DateTimeOffset.UtcNow < stopDeadline) { await Task.Delay(200); }
-        await observed.Services.GetRequiredService<IndependentTelemetry>().FlushAsync(CancellationToken.None);
+        await observed.Services.GetRequiredService<TelemetryDelivery>().FlushAsync(CancellationToken.None);
     }
 }
 
@@ -163,7 +169,7 @@ internal sealed class ProofApiFactory : WallowApiFactory
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
-        builder.UseContentRoot(Path.GetFullPath("api/src/Wallow.Api"));
+        builder.UseContentRoot(Environment.GetEnvironmentVariable("PROOF_API_ROOT") ?? Path.GetFullPath("api/src/Wallow.Api"));
     }
 }
 

@@ -395,6 +395,7 @@ public sealed class PasswordlessServiceAdditionalGapTests
     private readonly IMessageBus _messageBus;
     private readonly UserManager<WallowUser> _userManager;
     private readonly PasswordlessService _sut;
+    private readonly IIdentityMailIssuer _mail = Substitute.For<IIdentityMailIssuer>();
     private readonly Guid _tenantId = Guid.NewGuid();
 
     public PasswordlessServiceAdditionalGapTests()
@@ -407,7 +408,6 @@ public sealed class PasswordlessServiceAdditionalGapTests
             Substitute.For<IUserStore<WallowUser>>(), null, null, null, null, null, null, null, null);
         TenantContext tc = new();
         tc.SetTenant(new TenantId(_tenantId));
-        IDataProtectionProvider dp = DataProtectionProvider.Create("test");
         PasswordlessOptions opts = new()
         {
             RateLimitMaxRequests = 3,
@@ -415,7 +415,7 @@ public sealed class PasswordlessServiceAdditionalGapTests
             MagicLinkTtl = TimeSpan.FromMinutes(10),
             OtpTtl = TimeSpan.FromMinutes(5)
         };
-        _sut = new PasswordlessService(mux, _messageBus, _userManager, dp, Options.Create(opts), NullLogger<PasswordlessService>.Instance, new RedisFixedWindowCounter(mux));
+        _sut = new PasswordlessService(_mail, _messageBus, _userManager, Options.Create(opts), NullLogger<PasswordlessService>.Instance, new RedisFixedWindowCounter(mux));
     }
 
     [Fact]
@@ -451,33 +451,10 @@ public sealed class PasswordlessServiceAdditionalGapTests
     [Fact]
     public async Task ValidateMagicLinkAsync_ExpiredToken_ReturnsFailure()
     {
-        // Obtain a protected token through the send path.
-        _redis.StringIncrementAsync(Arg.Any<RedisKey>(), Arg.Any<long>(), Arg.Any<CommandFlags>()).Returns(1L);
-        WallowUser user = WallowUser.Create("A", "B", "valid@t.com", TimeProvider.System);
-        _userManager.FindByEmailAsync("valid@t.com").Returns(user);
-
-        string? capturedToken = null;
-        await _messageBus.PublishAsync(Arg.Do<object>(e =>
-        {
-            System.Reflection.PropertyInfo? tokenProp = e.GetType().GetProperty("Token");
-            if (tokenProp != null)
-            {
-                capturedToken = tokenProp.GetValue(e) as string;
-            }
-        }));
-
-        await _sut.SendMagicLinkAsync("valid@t.com", CancellationToken.None);
-
-        if (capturedToken is not null)
-        {
-            // Simulate missing Redis state for the issued token.
-            _redis.StringGetAsync(Arg.Any<RedisKey>(), Arg.Any<CommandFlags>()).Returns(RedisValue.Null);
-
-            Result<string> result = await _sut.ValidateMagicLinkAsync(capturedToken, CancellationToken.None);
-
-            result.IsFailure.Should().BeTrue();
-            result.Error.Code.Should().Be(IdentityErrors.AuthTokenExpired.Code);
-        }
+        string token = $"{Guid.NewGuid():N}.expired";
+        Result<string> result = await _sut.ValidateMagicLinkAsync(token, CancellationToken.None);
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be(IdentityErrors.AuthTokenExpired.Code);
     }
 
     [Fact]

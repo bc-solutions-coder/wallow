@@ -14,6 +14,7 @@
 **/azds.yaml
 **/charts
 **/docker-compose*
+!docker/docker-compose.yml
 **/Dockerfile*
 **/node_modules
 **/.output
@@ -43,3 +44,7 @@ README.md
 **/.wallow
 **/seed.local.json
 **/wallow-deploy.tar.gz
+
+# Observability credentials and per-service header maps
+docker/observability/*.local
+docker/otlp-secrets/

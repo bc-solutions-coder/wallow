@@ -1,93 +1,55 @@
 using Wallow.Notifications.Application.Channels.Email.Delivery;
-using Wallow.Notifications.Application.Channels.Email.Interfaces;
 using Wallow.Notifications.Application.EventHandlers;
 using Wallow.Shared.Contracts.Inquiries.Events;
 
 namespace Wallow.Notifications.Tests.EventHandlers;
 
-public class InquiryCommentAddedNotificationHandlerTests
+public sealed class InquiryCommentAddedNotificationHandlerTests
 {
     private readonly IEmailDeliveryService _delivery = Substitute.For<IEmailDeliveryService>();
-    private readonly IEmailTemplateService _templateService = Substitute.For<IEmailTemplateService>();
-
-    public InquiryCommentAddedNotificationHandlerTests()
+    private readonly InquiryCommentAddedEvent _comment = new()
     {
-        _templateService.RenderAsync(Arg.Any<string>(), Arg.Any<object>(), Arg.Any<CancellationToken>())
-            .Returns(callInfo => Task.FromResult("<html>rendered</html>"));
+        TenantId = Guid.NewGuid(),
+        InquiryId = Guid.NewGuid(),
+        InquiryCommentId = Guid.NewGuid(),
+        AuthorId = Guid.NewGuid().ToString(),
+        AuthorName = "Agent <svg>",
+        IsInternal = false,
+        SubmitterName = "Ada <script>",
+        SubmitterEmail = "Guest+Case@example.org",
+        InquirySubject = "Question",
+        CommentContent = "A <button> & reply"
+    };
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task QueuesExactlyTheSubmittedAddressAndEscapesTheReply(bool linked)
+    {
+        InquiryCommentAddedEvent message = _comment with { SubmitterUserId = linked ? Guid.NewGuid() : null };
+        InquiryProof proof = new(message);
+        _delivery.EnqueueAsync(Arg.Any<ManagedEmail>(), Arg.Any<CancellationToken>()).Returns(new EmailSubmission(SubmissionStatus.Recorded));
+
+        await InquiryCommentAddedNotificationHandler.Handle(message, proof.Envelope, proof.Audience, _delivery, TestContext.Current.CancellationToken);
+
+        await _delivery.Received(1).EnqueueAsync(Arg.Is<ManagedEmail>(request =>
+            request.SourceId == message.EventId &&
+            request.Destinations.Single().Mailbox == message.SubmitterEmail &&
+            request.Policy == (linked ? EmailPolicy.Preference : EmailPolicy.Guest) &&
+            request.NotificationType == (linked ? "InquiryComment" : null) &&
+            request.Html.Contains("&lt;button&gt; &amp; reply") && request.Html.Contains("&lt;svg&gt;") &&
+            request.Html.Contains("&lt;script&gt;") && !request.Html.Contains("<script>")), Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task Handle_SendsEmailToSubmitter_WhenNotInternal()
+    public async Task InternalCommentsNeverReachEmailEvenWhenTheEnvelopeSaysPublic()
     {
-        InquiryCommentAddedEvent @event = new()
-        {
-            InquiryCommentId = Guid.NewGuid(),
-            InquiryId = Guid.NewGuid(),
-            TenantId = Guid.NewGuid(),
-            AuthorId = Guid.NewGuid().ToString(),
-            AuthorName = "Support Agent",
-            IsInternal = false,
-            SubmitterEmail = "submitter@test.com",
-            SubmitterName = "Jane Doe",
-            InquirySubject = "Billing Question",
-            CommentContent = "We have resolved your issue."
-        };
+        InquiryCommentAddedEvent note = _comment with { IsInternal = true };
+        InquiryProof proof = new(note);
 
-        await InquiryCommentAddedNotificationHandler.Handle(@event, _templateService, _delivery, TestContext.Current.CancellationToken);
-
-        await _delivery.Received(1).SendAsync(
-            Arg.Is<EmailDelivery>(request =>
-                request.To == "submitter@test.com" &&
-                request.Subject == "New Comment on Your Inquiry"),
-            Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task Handle_SkipsEmail_WhenIsInternal()
-    {
-        InquiryCommentAddedEvent @event = new()
-        {
-            InquiryCommentId = Guid.NewGuid(),
-            InquiryId = Guid.NewGuid(),
-            TenantId = Guid.NewGuid(),
-            AuthorId = Guid.NewGuid().ToString(),
-            AuthorName = "Internal Agent",
-            IsInternal = true,
-            SubmitterEmail = "submitter@test.com",
-            SubmitterName = "Jane Doe",
-            InquirySubject = "Internal Note",
-            CommentContent = "This is an internal note."
-        };
-
-        await InquiryCommentAddedNotificationHandler.Handle(@event, _templateService, _delivery, TestContext.Current.CancellationToken);
-
-        await _delivery.DidNotReceive().SendAsync(
-            Arg.Any<EmailDelivery>(),
-            Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task Handle_UsesInquiryCommentTemplate()
-    {
-        InquiryCommentAddedEvent @event = new()
-        {
-            InquiryCommentId = Guid.NewGuid(),
-            InquiryId = Guid.NewGuid(),
-            TenantId = Guid.NewGuid(),
-            AuthorId = Guid.NewGuid().ToString(),
-            AuthorName = "Alice Smith",
-            IsInternal = false,
-            SubmitterEmail = "bob@test.com",
-            SubmitterName = "Bob",
-            InquirySubject = "Feature Request",
-            CommentContent = "Thank you for your feedback."
-        };
-
-        await InquiryCommentAddedNotificationHandler.Handle(@event, _templateService, _delivery, TestContext.Current.CancellationToken);
-
-        await _templateService.Received(1).RenderAsync(
-            "inquirycomment",
-            Arg.Any<object>(),
-            Arg.Any<CancellationToken>());
+        await InquiryCommentAddedNotificationHandler.Handle(note, proof.Envelope, proof.Audience, _delivery, TestContext.Current.CancellationToken);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => InquiryCommentAddedNotificationHandler.Handle(
+            _comment, proof.Envelope, proof.Audience, _delivery, TestContext.Current.CancellationToken));
+        _delivery.ReceivedCalls().Should().BeEmpty();
     }
 }

@@ -4,6 +4,9 @@ How to fork Wallow, configure modules, add new functionality, and stay in sync w
 
 ---
 
+[Trace your first inquiry](observability.md) to check a renamed fork with local Grafana
+or connect directly to your existing collector. See the [signal catalog](../development/telemetry-contract.md#signal-catalog-v1) before extending a module.
+
 ## Overview
 
 Wallow is designed as a base platform that teams fork and extend. Each fork becomes an independent product while retaining the ability to pull improvements from the upstream Wallow repository.
@@ -24,35 +27,31 @@ wallow (upstream)          your-product (fork)
 
 ## Prerequisites
 
-For repository validation, main Turbo caching, and publication credentials, follow [Configure CI and publication](../operations/ci-publication.md).
-
-- .NET 11 SDK
-- Node 24 (see `.nvmrc`) and pnpm 11.24.0 — the React apps and every shared package live in a pnpm workspace, and Approach A's very first customization step edits a file inside it
-- Docker and Docker Compose
-- PostgreSQL (via Docker or standalone)
-- Git
-
----
+Clone your fork and run the unmodified project using the
+[developer guide](developer-guide.md#getting-started) before customizing it.
+For repository validation, Turbo caching and publishing, see
+[Configure CI and publication](../operations/ci-publication.md).
 
 ## Trademark and Attribution
 
-See the `NOTICE` file in the repository root. "Wallow" is a trademark of BC Solutions Ltd. If you distribute a derivative product under a different name, you must:
-
-- Remove or replace the Wallow name and branding (see Approach B below)
-- Retain the `NOTICE` file and MIT license attribution
-- Not use "Wallow" in your product name without written permission
-
----
+Wallow uses the [MIT License](https://github.com/bc-solutions-coder/wallow/blob/main/LICENSE).
+Include the copyright and permission notices in all copies or substantial portions
+of the software. Under [NOTICE](https://github.com/bc-solutions-coder/wallow/blob/main/NOTICE),
+using the Wallow name to identify a derivative product requires prior written
+permission from BC Solutions Ltd.
 
 ## Approach A (Recommended): Keep Namespaces, Customize via Config
 
 The simplest fork strategy is to **keep all `Wallow.*` namespaces unchanged** and customize the user-facing product identity through configuration only:
 
-1. **Fork and clone** the repository
-2. **Edit `packages/styles/branding.json`** to set your product name, icon, tagline, landing-page toggle, and theme colors
-3. **Edit `api/src/Wallow.Api/appsettings.json`** to configure connection strings, the SMTP sender name, and the OpenTelemetry service name
-4. **Edit `api/seed.json`** to set your bootstrap organization, roles, and admin account
-5. **Set up the merge driver** so upstream merges don't overwrite your config (see "Merge Driver Setup" below)
+1. Set your product name, icon, tagline, landing page and theme in
+   [branding.json](https://github.com/bc-solutions-coder/wallow/blob/main/packages/styles/branding.json).
+   See [branding settings](configuration.md#branding) for the available keys.
+2. Set the SMTP sender in `api/src/Wallow.Api/appsettings.json`.
+   Set a distinct `OTEL_SERVICE_NAME` in each server's environment.
+   Keep connection secrets in local overrides or deployment settings.
+3. Customize the bootstrap organization, roles and development administrator in `api/seed.json`.
+4. Decide how to handle [upstream changes to configuration](#merge-driver-setup) in each clone.
 
 > **Production seeds differently.** `api/seed.json` is the development seed; production uses the
 > committed `docker/seed.production.json`, which is **secret-less** (client secrets are injected
@@ -61,72 +60,32 @@ The simplest fork strategy is to **keep all `Wallow.*` namespaces unchanged** an
 > of configuration. Edit that file in place for your fork's clients; see the
 > [Deployment Guide](../operations/deployment.md#the-production-seed-file).
 
-This approach has **zero risk of silent failures** and gives you the easiest upstream sync path. All fork identity in the React apps -- page titles, auth screens, theme colors -- is resolved from `packages/styles/branding.json` by `packages/styles`, so no source changes are needed. See the [Configuration Guide](configuration.md) for the full key reference.
-
 ### Merge Driver Setup
 
-The repository ships a `.gitattributes` that marks fork-owned files with `merge=ours`. Activate the merge driver:
+[.gitattributes](https://github.com/bc-solutions-coder/wallow/blob/main/.gitattributes)
+marks settings, branding, seeds and selected Docker environment paths with `merge=ours`.
+If you want to keep the fork's file during a content merge, enable the driver in
+each clone where you merge upstream into your fork.
 
 ```bash
-git config merge.ours.driver true
+git config --local merge.ours.driver true
+git check-attr merge -- api/src/Wallow.Api/appsettings.Development.json packages/styles/branding.json
 ```
 
-The entries it covers are:
+| Change since the common ancestor | Result of merging upstream into the fork |
+| --- | --- |
+| Only upstream edited the file | Git takes the upstream file without calling the driver. |
+| Only the fork edited the file | Git keeps the fork's file. |
+| Both edited the file and Git invokes the driver | The driver returns success and leaves the entire fork file in place. Even independent upstream edits can disappear silently. |
 
-| Pattern | What it protects |
-|---------|------------------|
-| `appsettings*.json` | Every app settings file, in every project |
-| `branding.json` | Fork branding and theme (`packages/styles/branding.json`) |
-| `docker/.env` | Your local Compose credentials |
-| `docker/.env.example` | Fork-specific additions to the example env |
-| `seed.json` | Bootstrap tenant, roles, and admin (`api/seed.json`) |
-| `docker/seed.production.json` | The committed, secret-less production seed |
+The setting is local to this clone. Hosted merges and other clones may use different
+drivers. Deletions and renames can still require conflict resolution.
+`docker/.env` is normally untracked. Compare it privately with the updated example.
 
-Check the merge attributes for each path. Files outside this list use normal Git merge
-behavior, including agent instructions. Resolve conflicts against your fork's current setup.
-
-#### The protection is unconditional -- diff these files after every sync
-
-`merge=ours` does not weigh the two sides. It resolves the file to your fork's version and reports
-success: no conflict markers, no merge message, nothing in `git status`. That is exactly what you
-want for the *values* in these files -- your connection strings, your bootstrap admin, your palette
--- but it applies just as unconditionally to upstream changes to a file's *shape*: a key upstream
-renames, a key upstream deletes, a block upstream adds. Your fork keeps whatever it had, and the
-merge looks clean.
-
-So make "diff the protected files against upstream" a step in every sync. After merging:
-
-```bash
-git ls-files | git check-attr --stdin merge | grep ': merge: ours$' | sed 's/: merge: ours$//' \
-  | xargs git diff upstream/main --
-```
-
-That asks git itself which tracked paths carry `merge=ours` -- so it stays correct if the pattern
-list grows, and it expands `appsettings*.json` to every environment overlay -- then diffs each one
-against upstream's copy. `docker/.env` never appears because it is untracked by design; diff it
-against `docker/.env.example` instead. Everything the command prints is either a deliberate fork
-customization or drift you have not reconciled yet, and only you can tell those apart, so read the
-output rather than automate it. Reconciling is manual by definition: hand-apply the upstream key
-changes you want, and leave your own values in place.
-
-**Worked example -- the `Modules.*` flag cleanup.** Upstream deleted two `FeatureManagement` keys
-from `appsettings.json` and `appsettings.Production.json` -- `Modules.Identity`, which never did
-anything because Identity is a core module and is registered regardless, and
-`Modules.Configuration`, which named a module that has never existed -- along with a dead top-level
-`Wallow:Modules` block that nothing read. A fork that merges that change keeps all three. They are
-inert, so the application behaves identically; they are also a lie about which modules exist, and
-`Wallow.Architecture.Tests` now asserts otherwise. Its `ModuleFeatureFlagTests` loads the real
-checked-in `appsettings*.json` files and fails if the declared `Modules.*` set is anything but
-exactly the non-core modules in `WallowModuleRegistry.All`, or if a second `Wallow:Modules` block is
-present. An unreconciled fork therefore gets a red test suite with no compile error and nothing
-pointing back at the merge that caused it. Delete the stale keys from your copy and it goes green;
-the flags that legitimately remain are described under [Configuring Modules](#configuring-modules).
-
-The same trap bites `branding.json` in the other direction -- a fork whose palette predates a token
-upstream *added* never receives it -- which is why new theme tokens ship with a fallback. See the
-[Configuration Guide](configuration.md).
-
----
+After [syncing](#syncing-upstream-changes), review both the incoming changes and
+the remaining differences. Carry over new, renamed and deleted keys while preserving
+intentional customizations. For example, an obsolete module flag can fail architecture
+tests even if the application still starts.
 
 ## Approach B (Advanced): Full Namespace Rename
 
@@ -198,35 +157,45 @@ Should return nothing.
 | `docker/.env` | `COMPOSE_PROJECT_NAME` |
 | `docker/docker-compose.yml` | Network name, container prefixes |
 | `docker/docker-compose.production.yml` | Image names (`ghcr.io/<org>/<image>`), container names |
-| `api/src/Wallow.Api/appsettings.json` | `OpenTelemetry:ServiceName`, `Smtp:DefaultFromName` |
+| `api/src/Wallow.Api/appsettings.json` | `Smtp:DefaultFromName`, `Logging:NamespacePrefix` |
 | `packages/styles/branding.json` | `appName`, `tagline`, `appIcon` |
 | `api/Directory.Build.props`, `api/Directory.Packages.props` | Any hardcoded product name or assembly prefix |
 | `.github/workflows/*.yml` | Database names, connection strings, deploy paths, image names |
 
-**There is no root `Dockerfile`.** The .NET images are produced by the .NET SDK container tooling -- `dotnet publish /t:PublishContainer` in `.github/workflows/ci.yml` and `deploy.yml` -- driven by the `<ContainerRepository>` properties in `api/src/Wallow.Api/Wallow.Api.csproj`, `Wallow.MigrationService.csproj`, and `Wallow.SeederService.csproj`. Rename those properties rather than editing a Dockerfile. The only Dockerfiles in the repository build the React apps (`apps/wallow-web/Dockerfile`, `apps/wallow-auth/Dockerfile`) and supporting infrastructure images (`docker/docs/`, `docker/images/*/`).
+The .NET SDK builds container images from the API, migration and seeder projects.
+Check their `ContainerRepository` properties and the image tags in
+[CI](https://github.com/bc-solutions-coder/wallow/blob/main/.github/workflows/ci.yml),
+Compose and the publication catalog together. The apps, including the minimal example,
+have their own Dockerfiles. Build them with the repository root as context.
 
 ### 6. Rename the frontend workspace (optional)
 
-Renaming the .NET namespaces does not touch the pnpm workspace. If you also want to re-scope the TypeScript packages, change the `name` fields in each `packages/*/package.json` and `apps/*/package.json` from `@bc-solutions-coder/*` to your own scope, update the matching `workspace:*` dependency keys, update `.npmrc` for your registry, and re-run `pnpm install` to regenerate the lockfile.
+For a new package scope, update workspace manifests and dependency keys, imports,
+registry mapping, filters in scripts and workflows, and the lockfile. Follow the
+[fork publication checklist](../operations/ci-publication.md#fork-configuration)
+before enabling any destination.
 
 ### 7. Handler discovery — nothing to rename
 
 Wolverine's handler discovery has **no assembly-name prefix to update**. `Program.cs` builds its
 discovery list from `enabledModules.SelectMany(module => module.HandlerAssemblies)`, and each module
 declares its own assemblies with `typeof(...)` anchors inside its `IWallowModule` implementation
-(`api/src/Modules/{Module}/*.Infrastructure/Modules/{Module}Module.cs`). Renaming namespaces moves
-those anchors and the discovery list follows automatically — a rename that broke one would be a
-compile error, not a silently empty scan.
+(for example `api/src/Modules/Inquiries/Wallow.Inquiries/InquiriesModule.cs`). Renaming
+namespaces moves those anchors. Preserve persisted message names, local queue addresses
+and Hangfire type names separately if upgrading an existing installation.
 
 ### 8. Build and verify
 
 ```bash
 dotnet restore api/YourProduct.slnx
 dotnet build api/YourProduct.slnx
-./scripts/run-tests.sh
+./scripts/run-tests.sh api/YourProduct.slnx all
+pnpm check
 ```
 
-Fix any remaining `Wallow` references the compiler surfaces.
+The full backend run needs Docker. Pass the renamed solution explicitly until you
+have updated the script's default solution and project aliases. Check CI and DocFX
+inputs for paths the compiler cannot verify.
 
 ### Silent Failure Checklist
 
@@ -235,11 +204,11 @@ These components reference `"Wallow"` as a string literal and will **fail silent
 | Component | File | What breaks |
 |-----------|------|-------------|
 | **ModuleEnricher** | `api/src/Wallow.Api/Logging/ModuleEnricher.cs` | Log enrichment stops tagging module names |
-| **OpenTelemetry ServiceName** | `api/src/Wallow.Api/appsettings*.json` → `OpenTelemetry:ServiceName` | Traces/metrics report wrong service name |
+| **OpenTelemetry service** | `OTEL_SERVICE_NAME` in each server environment | Traces/metrics report wrong service name |
 | **Diagnostics ActivitySource** | `api/src/Shared/Wallow.Shared.Kernel/Diagnostics.cs` | Custom traces stop appearing (`new ActivitySource("Wallow")`) |
 | **SMTP DefaultFromName** | `api/src/Wallow.Api/appsettings.json` → `Smtp:DefaultFromName` | Emails show "Wallow" as sender |
 | **branding.json** | `packages/styles/branding.json` → `appName` | React app titles and auth screens show "Wallow" |
-| **Email templates** | `SimpleEmailTemplateService` in the Notifications module (`api/src/Modules/Notifications/Wallow.Notifications.Infrastructure/Services/`) | Email bodies may contain hardcoded product name |
+| **Email templates** | `SimpleEmailTemplateService` in the Notifications module (`api/src/Modules/Notifications/Wallow.Notifications/Services/`) | Email bodies may contain hardcoded product name |
 | **Container repositories** | `<ContainerRepository>` in `Wallow.Api.csproj`, `Wallow.MigrationService.csproj`, `Wallow.SeederService.csproj` | Published images keep the upstream image names |
 
 After renaming, search for remaining literal references:
@@ -253,55 +222,17 @@ grep -r '"Wallow"' --include='*.cs' --include='*.json' \
 
 ## Frontend Authentication Policy: BFF-only
 
-Every frontend in this repository authenticates through a **Backend-For-Frontend**: the browser
-never holds an access token, a confidential server-side client runs the authorization-code flow,
-and the token set lives in a sealed `httpOnly` session cookie. Your fork inherits that default,
-so it is worth stating plainly what kind of rule it is.
+Use a confidential client and a backend for frontend (BFF) for applications that
+own a user session. The server handles the code exchange and keeps bearer tokens out
+of browser JavaScript. Browser requests still need CSRF protection. In this workspace,
+Web owns the session. Auth serves the sign-in screens and forwards requests to the
+API without maintaining a separate BFF session.
 
-**It is a policy choice, not a standards mandate.** The IETF's *OAuth 2.0 for Browser-Based
-Applications* is still an Internet-Draft (`draft-ietf-oauth-browser-based-apps`) in the RFC
-Editor queue, with no RFC number assigned — treat any doc or commit message claiming otherwise
-as wrong. That draft *ranks* three architectures in decreasing order of security rather than
-mandating one:
-
-1. **Backend-For-Frontend** — "strongly recommended for business applications, sensitive
-   applications, and applications that handle personal data"
-2. **Token-mediating backend** — the server holds the tokens but the browser drives the calls
-3. **Browser-based public client** — tokens in the browser, PKCE only
-
-Wallow adopts tier 1 for everything and does not ship the other two. That is a layer of policy
-on top of the ranking, and it is the right default for a fork-first platform: every downstream
-deployment inherits whatever this repository chooses, so the choice should be the one that is
-safe when nobody revisits it.
-
-**The argument that decides it is §5.1.3 of the draft.** Even with browser tokens protected
-perfectly, an attacker with XSS on your origin can run a *silent* authorization-code flow in a
-hidden iframe and mint entirely fresh tokens of their own. The draft is blunt that there are no
-practical countermeasures for a frontend in that position — short token lifetimes and refresh
-rotation do not help, because the attacker is not stealing your token, they are getting their
-own. Only a confidential-client BFF defeats it: the attacker obtains an authorization code they
-cannot exchange without the server-side secret.
-
-**If your fork needs a different tier**, the escape hatch is a token-mediating backend (the
-Curity "token handler" pattern) — the server still owns the tokens and the confidential client,
-but hands the browser short-lived, narrowly-scoped credentials. Taking it means owning that
-decision explicitly:
-
-- Keep the confidential client and the server-side token store. Do not move a refresh token into
-  the browser under any circumstances.
-- Audience-restrict and scope-narrow whatever the browser does receive, so an XSS compromise
-  yields the smallest possible authority.
-- Document the deviation in your fork's own docs. Upstream's guides, defaults, and E2E fixtures
-  all assume the BFF, and a silent divergence is how a deployment ends up with neither model
-  implemented completely.
-
-The mechanics of the supported path — mounting the tunnel, the CSRF gate, session stores, and
-per-request SDK instances — are in the
-[BFF Pattern](../integrations/bff-pattern.md) and
-[TypeScript SDK](../integrations/typescript-sdk.md) guides, with a start-to-finish walkthrough in
-the [Integration Cookbook](../integrations/integration-cookbook.md).
-
----
+For a new client, follow [external app registration](../integrations/external-app.md)
+and the [integration cookbook](../integrations/integration-cookbook.md).
+See the [BFF pattern](../integrations/bff-pattern.md) for session storage, CSRF
+and logout. If your fork changes this policy, document the new trust boundary and
+update the login journeys that depend on it.
 
 ## Origins, Issuer, and the Ingress Contract
 
@@ -382,7 +313,9 @@ If you operate a fork that processes personal data of EU residents, you are the 
 
 ## Configuring Modules
 
-Wallow ships with multiple modules. Most are enabled by default and can be toggled via feature flags -- no source code changes required. Identity is always registered (not behind a feature flag).
+The [module registry](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.Modules.Registry/WallowModuleRegistry.cs)
+lists five modules. Identity is required and owns API keys. Branding, Storage,
+Notifications and Inquiries are optional.
 
 ### Enabling and disabling modules
 
@@ -394,13 +327,12 @@ Modules are controlled by the `FeatureManagement` section in `appsettings.json`.
     "Modules.Branding": true,
     "Modules.Storage": true,
     "Modules.Notifications": true,
-    "Modules.Inquiries": true,
-    "Modules.ApiKeys": false
+    "Modules.Inquiries": true
   }
 }
 ```
 
-Only the five optional modules appear. Identity is a core module: it is always registered, so it has no flag and adding one would toggle nothing.
+Only the four optional modules have switches. Identity and its API keys are always registered.
 
 To disable a module, set its value to `false`:
 
@@ -422,302 +354,31 @@ Its **database schema is still migrated**, though: `Wallow.MigrationService` del
 
 ### Module-specific configuration
 
-Each module reads its own configuration section from `appsettings.json`. See the [Configuration Guide](configuration.md) for the sections a fork is most likely to change (`Smtp`, `Storage`, `OpenTelemetry`, etc.); `appsettings.json` itself remains the complete list.
+Each module reads its own configuration section from `appsettings.json`. See the [Configuration Guide](configuration.md) for the sections a fork is most likely to change (`Smtp`, `Storage`, `Logging`, etc.); `appsettings.json` itself remains the complete list.
 
 ### Environment-specific overrides
 
-Use `appsettings.{Environment}.json` or environment variables to configure modules per deployment target:
-
-```bash
-# Disable storage in development
-env 'FeatureManagement__Modules.Storage=false' dotnet run --project api/src/Wallow.Api
-
-# Configure SMTP for production
-Smtp__Host=smtp.example.com
-Smtp__Port=587
-Smtp__UseSsl=true
-```
-
----
+Follow the [configuration guide](configuration.md#environment-specific-configuration)
+for environment overrides. For a feature flag, preserve the period inside the module
+name. For example, the environment key for `FeatureManagement:Modules.Storage` is
+`FeatureManagement__Modules.Storage`.
 
 ## Adding a New Module
 
-The canonical step-by-step walkthrough is the
-[Module Creation Guide](../architecture/module-creation.md); follow it with your fork's
-namespace substituted for `Wallow` if you took Approach B (so
-`YourProduct.YourModule.Domain/Application/Infrastructure/Api` under
-`api/src/Modules/YourModule/`). In outline: create the four class libraries with the Clean
-Architecture references, put integration event records in
-`Shared.Contracts/YourModule/Events/`, implement `IWallowModule` once in the module's
-Infrastructure layer, add one entry to `WallowModuleRegistry.All`, add a row for one of the
-module's controller types to `_moduleApiAssemblies` in `WallowModules.cs`, add the four
-projects to the solution file, and declare the module's
-`FeatureManagement:Modules.YourModule` flag. Wolverine discovers handlers in exactly the
-assemblies the module's `HandlerAssemblies` names — no assembly scan, no name prefix — so a
-renamed namespace changes nothing about discovery.
-
-Two fork-specific notes the walkthrough does not dwell on:
-
-- **Api must not reference its own module's Infrastructure.**
-  `CleanArchitectureTests.ApiLayer_ShouldNotDependOn_InfrastructureLayer` asserts exactly that,
-  per module. The module's DI registration therefore belongs in Infrastructure — an
-  `AddYourModuleInfrastructure(...)` extension that the composition root calls — not in the
-  module's Api project.
-- The test reads IL rather than the project file, so an unused `ProjectReference` slips past it
-  (`Wallow.Identity.Api.csproj` carries one and still passes). Do not treat that as permission:
-  add the reference and the first type you use across the boundary fails the suite.
-
-The flag your module declares is how a fork ships it disabled by default — see
-[Configuring Modules](#configuring-modules) above, and [Adding Plugins and
-Extensions](#adding-plugins-and-extensions) below for when a plugin fits better than a module.
-
----
-
-## Configuring Multi-Tenancy for New Modules
-
-Every module that stores tenant-specific data must integrate with the multi-tenancy infrastructure from `Shared.Kernel`.
-
-### 1. Mark domain entities as tenant-scoped
-
-Implement `ITenantScoped` on any entity that belongs to a tenant:
-
-```csharp
-using YourProduct.Shared.Kernel.MultiTenancy;
-
-public class Order : AggregateRoot, ITenantScoped
-{
-    public string OrderNumber { get; private set; }
-    public TenantId TenantId { get; set; }
-}
-```
-
-### 2. Derive from `TenantAwareDbContext<T>`
-
-Do **not** hand-write `HasQueryFilter` per entity. `TenantAwareDbContext<T>` (namespace `Wallow.Shared.Infrastructure.Core.Persistence`) carries the tenant plumbing, and one call to `ApplyTenantQueryFilters(modelBuilder)` applies the filter to every entity that implements the tenant-scoped interface — including the ones you add later:
-
-```csharp
-public sealed class OrderDbContext : TenantAwareDbContext<OrderDbContext>
-{
-    public DbSet<Order> Orders => Set<Order>();
-
-    public OrderDbContext(DbContextOptions<OrderDbContext> options) : base(options)
-    {
-        ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTracking;
-    }
-
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
-    {
-        modelBuilder.HasDefaultSchema("orders");
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(OrderDbContext).Assembly);
-
-        ApplyTenantQueryFilters(modelBuilder);
-    }
-}
-```
-
-`HasQueryFilter` appears in exactly two files across `api/src`, both inside the shared base class. A per-entity filter in your module is a filter someone will forget on the next entity.
-
-### 3. Register the context
-
-Register a pooled factory, then the tenant-aware scoped wrapper and the read context. The interceptor that stamps `TenantId` on new entities goes on the factory's options:
-
-```csharp
-services.AddPooledDbContextFactory<OrderDbContext>((sp, options) =>
-{
-    options.UseNpgsql(connectionString, npgsql =>
-        npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "orders"));
-    options.AddInterceptors(sp.GetRequiredService<TenantSaveChangesInterceptor>());
-});
-
-services.AddTenantAwareScopedContext<OrderDbContext>();
-services.AddReadDbContext<OrderDbContext>(configuration);
-```
-
-`AddTenantAwareScopedContext<T>()` is what resolves the current tenant per scope and hands it to the pooled instance — pooling and a constructor-injected `ITenantContext` are incompatible, which is the reason the base class takes the tenant from the scope rather than from its constructor.
-
-### 4. Create a design-time factory
-
-`dotnet ef` constructs the context outside the DI container, so give it an
-`IDesignTimeDbContextFactory<T>` in your Infrastructure project's `Persistence` folder. Because the context takes no `ITenantContext` in its constructor, the factory needs nothing but a connection string:
-
-```csharp
-public class OrderDbContextFactory : IDesignTimeDbContextFactory<OrderDbContext>
-{
-    public OrderDbContext CreateDbContext(string[] args)
-    {
-        DbContextOptionsBuilder<OrderDbContext> optionsBuilder = new();
-
-        string password = Environment.GetEnvironmentVariable("WALLOW_DB_PASSWORD") ?? "wallow";
-        optionsBuilder.UseNpgsql($"Host=localhost;Database=wallow;Username=wallow;Password={password}");
-
-        return new OrderDbContext(optionsBuilder.Options);
-    }
-}
-```
-
-Every module ships one of these; `InquiriesDbContextFactory` is an example.
-
-### 5. Raw SQL
-
-The global filter is an EF Core construct, so anything that bypasses EF bypasses the filter. If you drop to raw SQL — `FromSql` on the read context, or any hand-written query — you must filter by tenant yourself:
-
-```sql
-WHERE tenant_id = @TenantId
-```
-
-Pass the ambient `ITenantContext.TenantId.Value` as the parameter. This is the one place in a module where forgetting a `WHERE` clause is a cross-tenant data leak rather than a bug.
-
----
-
-## Adding API Endpoints
-
-Controllers live in the `Api` layer of your module and depend only on `Application`.
-
-### 1. Create a controller
-
-In `YourProduct.YourModule.Api/Controllers/`:
-
-```csharp
-[ApiController]
-[Route("api/[controller]")]
-public class OrdersController : ControllerBase
-{
-    private readonly IMessageBus _bus;
-
-    public OrdersController(IMessageBus bus)
-    {
-        _bus = bus;
-    }
-
-    [HttpPost]
-    [HasPermission(PermissionType.OrdersCreate)]
-    public async Task<IActionResult> Create([FromBody] CreateOrderRequest request)
-    {
-        Result<OrderDto> result = await _bus.InvokeAsync<Result<OrderDto>>(
-            new CreateOrderCommand(request.CustomerId, request.Items));
-        return result.ToActionResult();
-    }
-
-    [HttpGet("{id:guid}")]
-    [HasPermission(PermissionType.OrdersRead)]
-    public async Task<IActionResult> GetById(Guid id)
-    {
-        Result<OrderDto> result = await _bus.InvokeAsync<Result<OrderDto>>(
-            new GetOrderByIdQuery(id));
-        return result.ToActionResult();
-    }
-}
-```
-
-### 2. Add permissions
-
-If your module needs new permissions, add string constants to `PermissionType` in `api/src/Shared/Wallow.Shared.Kernel/Identity/Authorization/PermissionType.cs` and update the role-to-permission mapping in the Identity module's `RolePermissionMapping.cs`.
-
-### 3. Request/Response contracts
-
-Define request and response types in the Api layer:
-
-```csharp
-public record CreateOrderRequest(Guid CustomerId, List<OrderItemRequest> Items);
-public record OrderItemRequest(Guid ProductId, int Quantity);
-```
-
-DTOs live in the Application layer. Requests and responses live in the Api layer.
-
----
-
-## Adding Domain Events and Consumers
-
-### Define the event
-
-Add integration events to `Shared.Contracts` so any module can consume them:
-
-```
-api/src/Shared/YourProduct.Shared.Contracts/YourModule/Events/OrderPlacedEvent.cs
-```
-
-```csharp
-namespace YourProduct.Shared.Contracts.YourModule.Events;
-
-public sealed record OrderPlacedEvent : IntegrationEvent
-{
-    public required Guid OrderId { get; init; }
-    public required Guid CustomerId { get; init; }
-    public required decimal Total { get; init; }
-}
-```
-
-Events use primitive types only -- no strongly-typed domain IDs. This keeps serialization simple across module boundaries. Name events in past tense. They are facts, not commands.
-
-### Publish the event
-
-From any handler, publish after the operation succeeds:
-
-```csharp
-await bus.PublishAsync(new OrderPlacedEvent
-{
-    OrderId = order.Id,
-    CustomerId = order.CustomerId,
-    Total = order.Total
-});
-```
-
-### Create a consumer in another module
-
-In the consuming module's Application or Infrastructure layer, Wolverine discovers handlers by convention:
-
-```csharp
-// In Notifications.Application/EventHandlers/
-public static class OrderPlacedEventHandler
-{
-    public static async Task HandleAsync(
-        OrderPlacedEvent @event,
-        INotificationService notifications,
-        CancellationToken ct)
-    {
-        await notifications.CreateAsync(
-            @event.CustomerId,
-            $"Order {@event.OrderId} placed for {@event.Total:C}",
-            ct);
-    }
-}
-```
-
-Wolverine discovers handlers by convention inside the assemblies the module declared in
-`HandlerAssemblies` — which is always both its `.Application` and its `.Infrastructure` assembly — so
-a handler in either layer needs no manual registration.
-
----
-
-## Adding Migrations
-
-Each module manages its own migrations through its Infrastructure project.
-
-### Create a migration
-
-```bash
-dotnet ef migrations add InitialCreate \
-    --project api/src/Modules/YourModule/YourProduct.YourModule.Infrastructure \
-    --startup-project api/src/YourProduct.Api \
-    --context YourModuleDbContext
-```
-
-### Apply the migration
-
-`Wallow.MigrationService` applies every module's migrations, and Aspire runs it before the API starts — so `pnpm backend` is the normal way to get a new migration onto your local database. Register your context with the migration service when you add the module.
-
-To apply one context by hand instead:
-
-```bash
-dotnet ef database update \
-    --project api/src/Modules/YourModule/YourProduct.YourModule.Infrastructure \
-    --startup-project api/src/YourProduct.Api \
-    --context YourModuleDbContext
-```
-
-**Nothing migrates on API startup.** Modules have no startup hook at all; the only inline path is `WallowModules.RunTestMigrationsAsync`, which is gated to the `Testing` environment so integration tests can migrate their own Testcontainers database. Running `Wallow.Api` on its own against an un-migrated database fails at first query rather than fixing itself.
-
----
+Keep product changes in your own module where possible. If you renamed the solution,
+use your fork's project names throughout the upstream examples. Choose the guide for
+each step.
+
+| Task | Guide |
+| --- | --- |
+| Create projects, register the module and enable its API | [Module creation](../architecture/module-creation.md) |
+| Scope reads and writes to a tenant | [Authorization](../architecture/authorization.md#multi-tenancy-authorization) and [database development](../development/database-development.md) |
+| Add endpoints and permission checks | [API development](../development/api-development.md) |
+| Publish events or consume another module's contracts | [Messaging](../architecture/messaging.md) |
+| Add and apply schema changes | [Database migrations](../development/database-migrations.md) |
+| Verify boundaries and behavior | [Testing](../development/testing.md) and [the pre-PR checklist](../architecture/module-creation.md#pre-pr-checklist) |
+
+If a change belongs outside the module registry, consider a plugin.
 
 ## Adding Plugins and Extensions
 
@@ -813,121 +474,36 @@ Plugins are loaded in an isolated `AssemblyLoadContext`, so they cannot interfer
 
 ---
 
-## Running Tests for New Modules
-
-### 1. Create the test project
-
-Each module uses a single test project with subdirectories for each layer:
-
-```
-api/tests/Modules/YourModule/YourProduct.YourModule.Tests/
-  Domain/
-  Application/
-  Infrastructure/
-```
-
-```bash
-mkdir -p api/tests/Modules/YourModule
-cd api/tests/Modules/YourModule
-dotnet new xunit -n YourProduct.YourModule.Tests
-```
-
-Add references to the module layers and the shared test infrastructure:
-
-```bash
-dotnet add reference ../../../api/src/Modules/YourModule/YourProduct.YourModule.Domain
-dotnet add reference ../../../api/src/Modules/YourModule/YourProduct.YourModule.Application
-dotnet add reference ../../../api/src/Modules/YourModule/YourProduct.YourModule.Infrastructure
-dotnet add reference ../../YourProduct.Tests.Common/YourProduct.Tests.Common.csproj
-```
-
-Add the test project to the solution:
-
-```bash
-dotnet sln api/YourProduct.slnx add api/tests/Modules/YourModule/YourProduct.YourModule.Tests
-```
-
-### 2. Unit tests
-
-Test handlers in isolation by mocking repositories and services:
-
-```csharp
-[Fact]
-public async Task Should_create_order()
-{
-    IOrderRepository repo = Substitute.For<IOrderRepository>();
-    CreateOrderCommand command = new(customerId, items);
-
-    Result<OrderDto> result = await CreateOrderHandler.HandleAsync(command, repo, CancellationToken.None);
-
-    result.IsSuccess.Should().BeTrue();
-    await repo.Received(1).SaveChangesAsync();
-}
-```
-
-### 3. Integration tests
-
-Use the shared `WebApplicationFactory` with Testcontainers from `Tests.Common`. Prefer `ICollectionFixture` over `IClassFixture` for container sharing:
-
-```csharp
-[Collection("Api")]
-public class OrdersControllerTests
-{
-    private readonly HttpClient _client;
-
-    public OrdersControllerTests(WallowApiFactory factory)
-    {
-        _client = factory.CreateClient();
-    }
-
-    [Fact]
-    public async Task CreateOrder_returns_201()
-    {
-        HttpResponseMessage response = await _client.PostAsJsonAsync("/api/orders", request);
-        response.StatusCode.Should().Be(HttpStatusCode.Created);
-    }
-}
-```
-
-Integration tests require Docker. Testcontainers spins up ephemeral Postgres and Valkey containers.
-
-### 4. Run tests
-
-```bash
-# All tests
-./scripts/run-tests.sh
-
-# Only your module
-./scripts/run-tests.sh api/tests/Modules/YourModule/YourProduct.YourModule.Tests
-```
-
----
 
 ## Syncing Upstream Changes
 
 ### Initial setup (one-time)
 
+In the fork clone, check `git remote -v` and add the upstream remote if missing.
+
 ```bash
-git remote add upstream https://github.com/your-org/Wallow.git
-git fetch upstream
+git remote add upstream https://github.com/bc-solutions-coder/wallow.git
 ```
 
-### Pulling updates (tagged-release sync)
+### Pulling updates
 
-For stability, sync from tagged releases rather than `upstream/main`:
+Start with a clean working tree on your fork's integration branch. Review incoming
+configuration changes before merging. For a release, substitute its fetched tag for
+`upstream/main` when setting `target`. Use the same target throughout the review.
 
 ```bash
 git fetch upstream --tags
-git checkout main
-git merge v2.1.0    # merge a specific release tag
+target=upstream/main
+git diff "$(git merge-base HEAD "$target")" "$target" -- ':(attr:merge=ours)'
+git merge "$target"
 ```
 
-Alternatively, track the latest main:
+Once any conflicts are resolved, compare the result with upstream, including files
+that merged cleanly. Check the [driver behavior](#merge-driver-setup) before
+accepting or discarding differences.
 
 ```bash
-git fetch upstream
-git checkout main
-git merge upstream/main
+git diff "$target" HEAD -- ':(attr:merge=ours)'
 ```
 
 ### Resolving conflicts
@@ -980,21 +556,18 @@ git push origin feat/my-feature
 ```
 
 4. **Open a PR against the upstream repository** following Wallow's commit conventions (`feat:`, `fix:`, etc.).
-5. **After the PR is merged**, sync upstream into your fork to replace your fork-specific version with the upstream one:
-
-```bash
-git fetch upstream
-git checkout main
-git merge upstream/main
-git push origin main
-```
+5. After the PR merges, [sync the fork](#syncing-upstream-changes). Check for overlapping
+   implementations before removing any fork-specific code.
 
 ### Guidelines for upstream contributions
 
 - Remove all product-specific references, naming, and configuration.
-- Follow the existing module patterns: Clean Architecture layers, strongly-typed IDs, Result pattern.
-- Include tests matching the upstream coverage standards (90% minimum).
-- Integration events go in `Shared.Contracts`. Domain logic stays within the module.
+- Add a [vertical slice](../architecture/module-creation.md#add-a-feature) to the owning module.
+  Follow its conventions for strongly typed IDs and `Result<T>`. Use the
+  [A-Frame write example](../architecture/overview.md#how-does-a-write-work) for business rules.
+- Follow the upstream [testing guide](../development/testing.md) and add coverage for changed behavior.
+- Publish integration events through [shared or module-owned contracts](../architecture/messaging.md).
+  Keep domain logic and persistence inside the module.
 - Update documentation in `docs/` if adding a new module or significant feature.
 
 ---
@@ -1003,11 +576,11 @@ git push origin main
 
 - [ ] Fork created and cloned
 - [ ] `packages/styles/branding.json` customized with your product identity
-- [ ] `api/src/Wallow.Api/appsettings.json` configured (SMTP, OpenTelemetry service name, connection strings)
+- [ ] SMTP configured, distinct `OTEL_SERVICE_NAME` per server, connection secrets supplied externally
 - [ ] `api/seed.json` configured with your bootstrap organization and admin
-- [ ] Merge driver activated (`git config merge.ours.driver true`)
+- [ ] [Merge driver behavior](#merge-driver-setup) reviewed for this clone
 - [ ] `dotnet build api/Wallow.slnx` succeeds
-- [ ] `./scripts/run-tests.sh` passes
+- [ ] `./scripts/run-tests.sh all` and `pnpm check` pass
 - [ ] Upstream remote added for future syncing
 - [ ] Module toggles configured in `FeatureManagement` section
 
@@ -1020,4 +593,4 @@ git push origin main
 - [ ] `<ContainerRepository>` properties updated in the three publishable projects
 - [ ] React app Dockerfiles checked (`apps/wallow-web/`, `apps/wallow-auth/`)
 - [ ] `dotnet build api/YourProduct.slnx` succeeds
-- [ ] `./scripts/run-tests.sh` passes
+- [ ] `./scripts/run-tests.sh api/YourProduct.slnx all` and `pnpm check` pass

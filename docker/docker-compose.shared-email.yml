@@ -1,0 +1,6 @@
+# Opt in only for the managed test. The standard smoke and HTTP fixtures disable uploads.
+services:
+  apprise:
+    environment:
+      APPRISE_ATTACH_SIZE: "10"
+      APPRISE_UPLOAD_MAX_MEMORY_SIZE: "11"

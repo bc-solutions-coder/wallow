@@ -31,17 +31,27 @@ public class EmailProviderAdapterTests
             Arg.Any<CancellationToken>());
     }
 
-    [Fact]
-    public async Task SendAsync_WhenProviderFails_ThrowsInvalidOperationException()
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ProviderFailure_DoesNotExposeRecipientOrDiagnostics(bool attachment, bool throws)
     {
+        const string sensitive = "provider diagnostic including user@test.com and a private token";
         _emailProvider
             .SendAsync(Arg.Any<EmailDeliveryRequest>(), Arg.Any<CancellationToken>())
-            .Returns(new EmailDeliveryResult(false, "SMTP error"));
+            .Returns(throws
+                ? Task.FromException<EmailDeliveryResult>(new IOException(sensitive))
+                : Task.FromResult(new EmailDeliveryResult(false, sensitive)));
 
-        Func<Task> act = () => _adapter.SendAsync("user@test.com", null, "Subject", "Body");
+        Func<Task> act = () => attachment
+            ? _adapter.SendWithAttachmentAsync("user@test.com", null, "Subject", "Body", [1, 2, 3], "file.pdf")
+            : _adapter.SendAsync("user@test.com", null, "Subject", "Body");
 
-        await act.Should().ThrowAsync<InvalidOperationException>()
-            .WithMessage("*SMTP error*");
+        InvalidOperationException failure = (await act.Should().ThrowAsync<InvalidOperationException>()).Which;
+        failure.Message.Should().Be("Legacy email submission failed.");
+        failure.InnerException.Should().BeNull();
     }
 
     [Fact]
@@ -74,17 +84,16 @@ public class EmailProviderAdapterTests
     }
 
     [Fact]
-    public async Task SendWithAttachmentAsync_WhenProviderFails_ThrowsInvalidOperationException()
+    public async Task Cancellation_PreservesTheCallerTokenWithoutProviderDiagnostics()
     {
+        CancellationToken ct = TestContext.Current.CancellationToken;
         _emailProvider
-            .SendAsync(Arg.Any<EmailDeliveryRequest>(), Arg.Any<CancellationToken>())
-            .Returns(new EmailDeliveryResult(false, "Auth error"));
+            .SendAsync(Arg.Any<EmailDeliveryRequest>(), ct)
+            .Returns(Task.FromException<EmailDeliveryResult>(new OperationCanceledException("private diagnostic", ct)));
 
-        byte[] attachment = new byte[] { 1, 2, 3 };
-
-        Func<Task> act = () => _adapter.SendWithAttachmentAsync(
-            "user@test.com", null, "Subject", "Body", attachment, "file.pdf");
-
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        Func<Task> act = () => _adapter.SendAsync("user@test.com", null, "Subject", "Body", ct);
+        OperationCanceledException failure = (await act.Should().ThrowAsync<OperationCanceledException>()).Which;
+        failure.CancellationToken.Should().Be(ct);
+        failure.ToString().Should().NotContain("private diagnostic");
     }
 }

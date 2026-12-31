@@ -1,37 +1,21 @@
 # Frontend State: TanStack Query vs. Zustand
 
-Wallow's React apps (`apps/wallow-auth`, `apps/wallow-web`) split client state across exactly two
-stores with a hard boundary between them. Getting this boundary right keeps the cache
-authoritative for anything the API can answer and keeps ephemeral UI state out of the network
-layer entirely.
+Web and Auth share query and authentication helpers. The [minimal external app](../integrations/external-app.md)
+shows an SDK-only approach without private workspace packages.
 
 ## The two stores
 
-**TanStack Query is the backend-data store.** It is the single source of truth for anything that
-came from — or is derived from — an API response: organizations, members, apps, settings, MFA
-status, the current user. Every one of those has exactly one key, and that key is **generated**:
-`@bc-solutions-coder/sdk/query` emits a `{operation}Options()` factory, a `{operation}QueryKey()`
-builder, and a `{operation}Mutation()` factory for every operation in the OpenAPI document, so
-every `useQuery(organizationsGetAllOptions({ client }))` call anywhere in either app resolves to
-the _same_ cache entry — there is no per-component duplicate fetch and no way for two screens to
-disagree about whether an organization was just archived. Freshness is controlled by `staleTime`
-per query (see [The current user query](#the-current-user-query) below), and cache invalidation is
-explicit: a mutation's `onSuccess` sweeps the entries its write affects.
+Use TanStack Query for API reads. For generated reads,
+`@bc-solutions-coder/sdk/query` provides `{operation}Options()` and
+`{operation}QueryKey()`. Generated writes have a `{operation}Mutation()` factory.
+Check the [generated exports](https://github.com/bc-solutions-coder/wallow/blob/main/packages/sdk/src/generated/@tanstack/react-query.gen.ts)
+for the helpers available for a particular operation. Identical keys share a cache
+entry within one query client. Freshness depends on the observer and its
+`staleTime`. Invalidate the affected reads after a successful write.
 
-**Zustand is the UI-only store.** It holds state that has no server representation and no
-`queryKey`: sidebar collapsed/expanded, which step a multi-step wizard is on, whether a modal is
-open, the active tab. If a piece of state can be re-derived by calling the API again, it does not
-belong in a Zustand store — it belongs behind a generated options factory instead.
-
-The repo has exactly **one** Zustand store today: `useNavStore` in
-`packages/navigation/src/nav-store.ts`, exported by
-[`@bc-solutions-coder/navigation`](#the-navigation-store). `import { create } from "zustand"`
-appears in that one file and nowhere else in `packages/*/src` or `apps/*/src`.
-
-Three shared packages stand between an app and these stores, and all three are mandatory routes
-rather than conveniences: [`@bc-solutions-coder/query`](#the-query-facade) is where react-query
-itself comes from, [`@bc-solutions-coder/auth`](#the-shared-auth-package) owns the one query
-that answers "who is signed in", and `@bc-solutions-coder/navigation` owns the nav store.
+Keep transient state local to the component that owns it. For shared UI state,
+the navigation package uses Zustand to synchronize the rail and drawer.
+Avoid copying query results into a second store.
 
 ## The navigation store
 
@@ -61,8 +45,8 @@ const toggleNavCollapsed = useNavStore((state) => state.toggleNavCollapsed);
 
 ## The query facade
 
-`@bc-solutions-coder/query` (`packages/query`) is the **one place TanStack Query enters this
-workspace**. It has a single browser-safe entry, `.`, exporting two things:
+Web and Auth import React Query through the private `@bc-solutions-coder/query`
+facade. It provides two things.
 
 - **the whole react-query surface, re-exported by reference** — `useQuery`, `useMutation`,
   `useQueryClient`, `QueryClient`, `QueryClientProvider`, `queryOptions`, everything else. The
@@ -85,16 +69,11 @@ workspace**. It has a single browser-safe entry, `.`, exporting two things:
   for `ApiFailure`, so a loader failure reaches the browser branded, with status and code,
   instead of as a bare `Error`.
 
-**Import react-query symbols from `@bc-solutions-coder/query`, never `@tanstack/react-query`
-directly.** That holds for the apps and for every other shared package — `forms`, `auth`,
-`testing` all go through the facade too. Only `packages/query` itself declares the react-query
-dependency.
-
-The rule is machine-enforced rather than a convention: the repo-root `.oxlintrc.json` carries a
-`no-restricted-imports` entry for `@tanstack/react-query`, so a direct import fails
-`pnpm lint` (and CI) with a message pointing at the facade. The only exemptions are
-`packages/query/**` itself and the handful of `packages/sdk` files that need react-query's
-_types_ to describe the generated artifacts.
+Web, Auth and the shared forms, auth and testing packages import through the facade.
+The [root lint configuration](https://github.com/bc-solutions-coder/wallow/blob/main/.oxlintrc.json)
+restricts direct imports with scoped exceptions. The SDK exposes a public query
+entry with `@tanstack/react-query` as an optional peer. External users of that
+entry install the peer directly.
 
 Two things go wrong without it. Version drift is the boring one; the sharp one is **identity** —
 two react-query copies in one dependency graph mean two `QueryClientProvider` contexts, and a
@@ -145,6 +124,18 @@ drive the rules below:
   - `queriesForOperation(exemplarKey)` — every cached entry for one operation whatever arguments
     it was called with. Pass a key built by that operation's `{operation}QueryKey()`, so no call
     site depends on the generator's internal `_id` spelling.
+- **Scope paged reads to the signed-in viewer.** In Web, `features/inquiries/api.ts` builds
+  the infinite query from the generated operation key. Append audience and the current user
+  and organization IDs to that key. Keep the filter in the generated segment and the
+  continuation in the page parameter. Use this one factory in the route loader and the
+  component. Only the two public IDs from `/bff/user` belong in loader data. Never cache
+  that endpoint’s raw response.
+- The Web client sends `x-wallow-expected-subject` and `x-wallow-expected-organization`
+  on these reads. The SDK proxy rejects a mismatch with the refreshed session before
+  contacting the API. An empty organization means the user has no active organization.
+  These optional headers cannot select a tenant or grant access. A different tab may have
+  changed sessions. Hide previously displayed rows on 401 or 403. Keep rows visible after
+  a transient network failure. If the server rejects a continuation, restart at page one.
 - **Bind every call to an explicit client.** Generated factories take `{ client }`; pass the
   request-scoped instance from `createWallowSdk(...)`. There is no module-global client to
   configure and nothing to bootstrap before first use.
@@ -211,9 +202,9 @@ Two behavioural contracts its callers depend on:
   the query resolves `null`, which is why a signed-out visitor reaches a route's login gate
   instead of its error boundary. **Only** 401 is soft — a 500 still reaches the caller, or a
   backend outage would sign every real user out.
-- **A 30-second `staleTime`.** Paired with `ensureQueryData` (not `fetchQuery`) it is what keeps
-  a `beforeLoad` running on every navigation from re-reading the user on each route change — the
-  cache, not a separate auth store, is what both apps treat as "am I signed in, and as whom."
+- **Observers consider user data fresh for 30 seconds.** The route helper uses
+  `ensureQueryData`, which can return an existing entry even when stale. It
+  fetches on a cache miss. See the [auth package](https://github.com/bc-solutions-coder/wallow/blob/main/packages/auth/README.md).
 
 Pass the **request-scoped** client (`context.sdk.client`), never a module-global one: that
 instance is what carries the session cookie and the internal origin an SSR render needs, so one
@@ -221,17 +212,13 @@ query works on both sides.
 
 ## How to add a query
 
-There is no step for adding a key or a factory: both are generated. Adding a backend endpoint and
-regenerating is what makes its query and mutation artifacts exist.
+1. **Regenerate after a contract change.** Follow
+   [SDK generation](../integrations/typescript-sdk.md#keeping-the-sdk-in-step-with-the-api)
+   for the snapshot and both generated trees. Full CI checks the document emitted
+   at build time.
 
-1. **Regenerate** after the OpenAPI document changes, and commit `openapi/v1.json` together with
-   `packages/sdk/src/generated/**`. CI fails on drift between the snapshot and a live API.
-
-2. **Re-export the artifacts you need through the feature's `api.ts` seam.** Each feature has one
-   `src/features/<name>/api.ts` — a thin re-export over `@bc-solutions-coder/sdk/query`, listing
-   the generated factories that feature uses plus the `invalidations` predicates. Routes and
-   components import from `./api`, never from the SDK entry directly, so "`api.ts` is the only
-   data import" stays true and one file shows a feature's whole data surface:
+2. **Re-export the generated helpers you use** in `src/features/<name>/api.ts`.
+   A feature that renders static content may have no API module.
 
    ```ts
    // src/features/organizations/api.ts
@@ -287,7 +274,7 @@ regenerating is what makes its query and mutation artifacts exist.
   composes onto.
 - [Forms](forms.md) — how a form submits through one of those generated mutation factories, and how
   the failure it returns is split between the field messages and the form-level banner.
-- [TypeScript SDK](../integrations/typescript-sdk.md) — the SDK's four entry points and the BFF
+- [TypeScript SDK](../integrations/typescript-sdk.md) — the SDK's public entry points and the BFF
   session model the query layer's `queryFn`s run inside.
 - [Integration Cookbook](../integrations/integration-cookbook.md) — the `features/<name>/api.ts`
   seam convention these rules are consumed through, end to end.

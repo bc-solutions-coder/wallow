@@ -12,11 +12,17 @@ internal sealed class MailEvidence : IDisposable
     public async Task ExpectAsync(int count, Guid id, string before, string after, CancellationToken ct, string outcome = "accepted")
     {
         string subject = $"Inquiry {id} Status Changed";
+        await ExpectMessageAsync(count, subject, "Guest+Case@example.org", $"from {before} to {after}", ct, outcome, id);
+    }
+
+    public async Task ExpectMessageAsync(int count, string subject, string recipient, string content, CancellationToken ct,
+        string outcome = "accepted", Guid? inquiryId = null)
+    {
         JsonElement messages = await CountAsync(count, ct);
         Attempt[] ingress = await AttemptsAsync(ct);
         ingress.Should().HaveCount(count);
         ingress[^1].Title.Should().Be(subject);
-        ingress[^1].Body.Should().Contain($"from {before} to {after}");
+        ingress[^1].Body.Should().Contain(content);
         ingress[^1].Outcome.Should().Be(outcome);
         JsonElement item = messages.EnumerateArray().Single(m => m.GetProperty("Subject").GetString() == subject &&
             !_seen.Contains(m.GetProperty("ID").GetString()!));
@@ -24,13 +30,17 @@ internal sealed class MailEvidence : IDisposable
         _seen.Add(key);
         using Stream raw = await _client.GetStreamAsync($"https://probe/api/v1/message/{key}/raw", ct);
         using MimeMessage message = await MimeMessage.LoadAsync(raw, ct);
-        message.Headers["Received"].Should().Contain("for <Guest+Case@example.org>;");
+        message.Headers["Received"].Should().Contain($"for <{recipient}>;");
         message.Headers["Return-Path"].Should().Be("<notifications@example.org>");
         message.From.Mailboxes.Single().Address.Should().Be("notifications@example.org");
-        message.To.Mailboxes.Single().Address.Should().Be("Guest+Case@example.org");
+        message.To.Mailboxes.Single().Address.Should().Be(recipient);
         message.Cc.Count.Should().Be(0);
         message.Bcc.Count.Should().Be(0);
-        message.HtmlBody.Should().Contain(id.ToString()).And.Contain($"from {before} to {after}");
+        message.HtmlBody.Should().Contain(content).And.NotContain("<script>");
+        if (inquiryId is { } id)
+        {
+            message.HtmlBody.Should().Contain(id.ToString());
+        }
     }
 
     private async Task<Attempt[]> AttemptsAsync(CancellationToken ct) =>
@@ -39,9 +49,9 @@ internal sealed class MailEvidence : IDisposable
     public async Task VerifyOutageAsync(Guid id, CancellationToken ct)
     {
         Attempt[] attempts = await AttemptsAsync(ct);
-        attempts.Select(a => a.Outcome).Should().Equal("accepted", "accepted", "accepted", "accepted", "dropped", "unavailable");
+        attempts.Select(a => a.Outcome).Should().Equal("accepted", "accepted", "accepted", "accepted", "accepted", "accepted", "dropped", "unavailable");
         attempts[^1].Title.Should().Contain(id.ToString());
-        await CountAsync(5, ct);
+        await CountAsync(7, ct);
     }
 
     public async Task<JsonElement> CountAsync(int expected, CancellationToken ct)

@@ -24,20 +24,11 @@ let harness: SdkHarness;
 describe("InquiryList — row accessible names", () => {
   beforeEach(() => {
     harness = createSdkHarness();
-    harness.resolveJson(INQUIRIES);
-  });
-
-  it("gives every row link a non-empty accessible name", async () => {
-    renderWithWallow(<InquiryList />, { harness });
-    await waitForTestId("inquiries-table");
-
-    const rows = page.getByTestId("inquiry-item");
-    await expect.element(rows.first()).toHaveAccessibleName();
-    await expect.element(rows.last()).toHaveAccessibleName();
+    harness.resolveJson({ items: INQUIRIES, nextCursor: null });
   });
 
   it("names each row link after its own inquiry", async () => {
-    renderWithWallow(<InquiryList />, { harness });
+    renderWithWallow(<InquiryList scope={{ tenantId: "tenant", userId: "reader" }} />, { harness });
     await waitForTestId("inquiries-table");
 
     await expect

@@ -1,0 +1,29 @@
+using Asp.Versioning;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Wallow.Identity.Application.DTOs;
+using Wallow.Identity.Application.Interfaces;
+using Wallow.Shared.Contracts.Identity;
+using Wallow.Shared.Kernel.Extensions;
+using Wallow.Shared.Kernel.MultiTenancy;
+
+namespace Wallow.Identity.Api.Controllers;
+
+[ApiController]
+[ApiVersion(1)]
+[Route("v{version:apiVersion}/identity/users")]
+[Authorize]
+[Tags("Users")]
+[Produces("application/json")]
+[Consumes("application/json")]
+public partial class UsersController(IUserManagementService userManagement, IOrganizationService organizationService, IUserQueryService userQueryService, ITenantContext tenantContext) : ControllerBase
+{
+    private Guid ActorId() => Guid.Parse(User.GetUserId()!);
+
+    private async Task<bool> UserBelongsToTenantAsync(Guid userId, CancellationToken ct)
+    {
+        IReadOnlyList<OrganizationDto> userOrgs = await organizationService.GetUserOrganizationsAsync(userId, ct);
+        return userOrgs.Any(o => o.Id == tenantContext.TenantId.Value);
+    }
+}

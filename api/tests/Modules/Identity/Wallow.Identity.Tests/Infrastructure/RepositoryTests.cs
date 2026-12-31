@@ -159,7 +159,7 @@ public sealed class RepositoryTests : IDisposable
         Invitation? result = await repo.GetByTokenAsync(invitation.Token, TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
-        result!.Token.Should().Be(invitation.Token);
+        result!.Id.Should().Be(invitation.Id);
     }
 
     /// <summary>

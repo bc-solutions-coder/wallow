@@ -1,13 +1,17 @@
 # =============================================================================
 # Wallow Production Stack
 # =============================================================================
-# Fully self-contained — runs locally or on a server with the same command.
-# The `caddy` service below is a REFERENCE ingress: it owns :80/:443 and is the
-# only externally reachable service. The three app containers publish their ports
-# on 127.0.0.1 only, so they stay available for local debugging (curl, a tunnel)
-# without being exposed to the network. Swap Caddy for your own ingress by
-# removing the service and re-pointing those loopback ports — see the header of
-# caddy/Caddyfile.example for the contract any replacement must honour.
+# Run ./wallow init DOMAIN from the deployment root for a fresh install.
+# Set SMTP, WALLOW_EDGE and routing in docker/.env.production, then run
+# ./wallow check VERSION and ./wallow install VERSION with an exact tag.
+# For upgrades and backups see docs/operations/deployment.md.
+#
+# All modes publish the app ports on loopback. Keep direct access private.
+# direct (default) enables Caddy on :80/:443 using caddy/Caddyfile.production.
+# external uses neither edge profile. Point a host proxy at the loopback ports.
+# pangolin uses Newt and three subdomains. Allow only one tunnel per site.
+# OBSERVABILITY_MODE selects the disabled, bundled or centralized Compose
+# override independently of WALLOW_EDGE. Keep COMPOSE_FILE in .env.production.
 #
 # Two topologies are supported:
 #
@@ -26,31 +30,13 @@
 #   auth.wallow.dev/* -> wallow-auth:8080  (Node app serves at root)
 #   wallow.dev/*      -> wallow-web:8080
 #   Also align API_PUBLIC_URL / AUTH_PUBLIC_URL (and COOKIE_DOMAIN) to the subdomains,
-#   and use the commented subdomain site blocks at the bottom of the Caddyfile.
-#   The pangolin profile ALWAYS uses this topology — its blueprint labels
-#   declare three host-based resources (PANGOLIN_RESOURCE_DOMAIN,
-#   PANGOLIN_API_DOMAIN, PANGOLIN_AUTH_DOMAIN), because the pulled images
-#   serve at their roots and a tunnel deployment is rarely able to `--build`.
+#   and for direct mode set CADDYFILE_HOST_PATH to your custom routing file
+#   (see caddy/Caddyfile.example). For pangolin, set PANGOLIN_RESOURCE_DOMAIN,
+#   PANGOLIN_API_DOMAIN and PANGOLIN_AUTH_DOMAIN to match the public URLs.
 #
 # EVERY ingress, Caddy or not, must forward X-Forwarded-Proto. The API builds its
 # absolute OIDC URLs (authorize, end_session, discovery) from it.
 #
-# Usage — pick exactly ONE edge profile (`direct` or `pangolin`); without a
-# profile a host reverse proxy can use the loopback ports:
-#   cd docker
-#   cp .env.production.example .env.production    # edit credentials
-#
-# Direct mode (Caddy owns :80/:443 on this host, provisions TLS itself):
-#   docker compose -f docker-compose.production.yml --env-file .env.production \
-#     --profile direct up -d --no-build
-#
-# Tunnel mode (no open ports; a Pangolin instance terminates TLS and reaches
-# the apps through the newt client — see the newt service below):
-#   docker compose -f docker-compose.production.yml --env-file .env.production \
-#     --profile pangolin up -d --no-build
-#
-# With observability (Grafana + Alloy), add: --profile observability
-#   (profiles stack; repeat the flag)
 # =============================================================================
 
 configs:
@@ -222,60 +208,6 @@ services:
       resources:
         limits:
           memory: 512M
-    logging:
-      driver: json-file
-      options:
-        max-size: "50m"
-        max-file: "5"
-
-  # ============================================
-  # OBSERVABILITY (optional — use --profile observability)
-  # ============================================
-  alloy:
-    image: grafana/alloy:v1.23.0
-    container_name: ${COMPOSE_PROJECT_NAME:-wallow}-alloy
-    volumes:
-      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:12345/ready || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - wallow
-    restart: unless-stopped
-    profiles: ["observability"]
-    logging:
-      driver: json-file
-      options:
-        max-size: "50m"
-        max-file: "5"
-
-  grafana-lgtm:
-    image: grafana/otel-lgtm:0.44.0
-    container_name: ${COMPOSE_PROJECT_NAME:-wallow}-grafana-lgtm
-    ports:
-      - "127.0.0.1:3001:3000"
-    environment:
-      # The ONE secret in this file that cannot fail closed, and the reason is a Compose
-      # limitation rather than a choice: interpolation runs over the whole file before
-      # profiles are applied, so a `${GF_ADMIN_PASSWORD:?...}` here would abort `up` for
-      # every deployment that never enables the observability profile. Verified, not
-      # assumed. The default is therefore a placeholder rather than `admin` — same
-      # weakness, but not the one credential pair every scanner tries first. Dev's
-      # compose CAN use `:?` because its Grafana is not profile-gated.
-      - GF_SECURITY_ADMIN_PASSWORD=${GF_ADMIN_PASSWORD:-CHANGE_ME_GF_ADMIN_PASSWORD}
-    depends_on:
-      - alloy
-    healthcheck:
-      test: ["CMD", "test", "-f", "/tmp/ready"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - wallow
-    restart: unless-stopped
-    profiles: ["observability"]
     logging:
       driver: json-file
       options:
@@ -456,13 +388,6 @@ services:
       OpenIddict__Issuer: ${AUTH_PUBLIC_URL:-https://wallow.dev/auth}
       AuthUrl: ${AUTH_PUBLIC_URL:-https://wallow.dev/auth}
       Authentication__CookieDomain: ${COOKIE_DOMAIN:-wallow.dev}
-      # OpenTelemetry (active only when --profile observability is used;
-      # Alloy listens on the Docker network, no port mapping needed)
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4317
-      OTEL_SERVICE_NAME: wallow-api
-      # Head-based trace sampling: parent-based ratio sampler. 1.0 would export every trace and
-      # flood the collector; a sampled upstream trace still stays sampled end-to-end.
-      OpenTelemetry__TraceSamplingRatio: ${OTEL_TRACE_SAMPLING_RATIO:-0.1}
       # Identity / JWT. Fails closed: an empty signing key is not a broken deployment
       # that refuses to start, it is a working one issuing tokens anybody can forge.
       Identity__SigningKey: ${IDENTITY_SIGNING_KEY:?IDENTITY_SIGNING_KEY is required (generate with `openssl rand -hex 48`)}
@@ -491,7 +416,7 @@ services:
       resources:
         limits:
           cpus: "2.0"
-          memory: 512M
+          memory: 2G
     logging:
       driver: json-file
       options:
@@ -507,8 +432,7 @@ services:
     container_name: ${COMPOSE_PROJECT_NAME:-wallow}-auth
     restart: unless-stopped
     # Pangolin blueprint labels — see the wallow-api service. Own resource on
-    # its own host: with AUTH_BASE_PATH= (empty) the pulled root-built image is
-    # exactly right and tunnel mode never needs `up -d --no-build`. Set
+    # its own host. AUTH_BASE_PATH= (empty) selects the root auth image. Set
     # AUTH_PUBLIC_URL=https://<PANGOLIN_AUTH_DOMAIN> to match.
     labels:
       pangolin.public-resources.wallow-auth.name: Wallow Auth
@@ -534,12 +458,6 @@ services:
       # (container-to-container). The app is a pure reverse proxy — no session,
       # no Redis; it reads only PORT and HOST (the Nitro server bundle) plus this.
       WALLOW_API_INTERNAL_URL: http://wallow-api:8080
-      # OpenTelemetry — see wallow-web below for why this is 4318 and not 4317.
-      # Without it the /logs route still accepts batches and answers 204, but the
-      # records go to this container's stdout instead of the collector. There is no
-      # OTEL_SERVICE_NAME beside it on purpose: the ingest handler stamps the record's
-      # service itself (log-ingest.server.ts), so the env var would name nothing.
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
       # Whose X-Forwarded-For this app believes. `private` = every unroutable
       # range, which is the right answer here: Caddy reaches these containers over
       # a bridge network whose subnet the runtime assigns, so the value names the
@@ -680,13 +598,6 @@ services:
       OIDC_SCOPES: ${BFF_OIDC_SCOPES:-}
       # Server-side sessions in Valkey so logout truly revokes tokens
       REDIS_URL: "redis://:${VALKEY_PASSWORD}@valkey:6379"
-      # OpenTelemetry — 4318, not 4317. @bc-solutions-coder/logger POSTs OTLP/JSON
-      # over HTTP and has no gRPC transport; 4317 is Alloy's gRPC receiver and the
-      # POST just fails there, silently (a valid batch answers 204 either way).
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
-      # No OTEL_SERVICE_NAME: see wallow-auth above. Nothing in the Node path reads
-      # it — the ingest handler stamps the record's service from its own constant —
-      # so naming one here would only read as if it were load-bearing.
       # See the wallow-auth service above — same trusted-proxy list, same reason.
       WALLOW_TRUSTED_PROXIES: ${WALLOW_TRUSTED_PROXIES:-private}
       # See the wallow-auth service above — same two optional links.
@@ -729,9 +640,8 @@ services:
   # The externally reachable service in DIRECT mode. Terminates TLS and does
   # the path routing the three app services above assume (/api and /auth
   # prefixes KEPT, everything else to wallow-web). Routing lives in
-  # caddy/Caddyfile.example; copy it to caddy/Caddyfile and point
-  # CADDYFILE_HOST_PATH at your edited copy rather than editing the committed
-  # example.
+  # caddy/Caddyfile.production. For custom routing, adapt caddy/Caddyfile.example
+  # and point CADDYFILE_HOST_PATH at the edited copy.
   #
   # Profile-gated so a `--profile pangolin` deployment does not also bind this
   # host's :80/:443 — pick ONE edge per deployment. Running your own ingress
@@ -816,7 +726,7 @@ services:
   #
   # In this mode Pangolin routes by HOST (api./auth./apex — the subdomain
   # topology above), so the caddy service stays down (it is behind --profile
-  # direct) and no host ports are bound at all — newt only dials out.
+  # direct) and the three app loopback bindings remain. Newt dials out.
   # Pangolin's proxy sends X-Forwarded-Proto: https straight to the apps;
   # WALLOW_TRUSTED_PROXIES=private on the Node apps already covers newt's
   # bridge address, so no trusted-proxy changes are needed.
@@ -835,10 +745,9 @@ services:
     restart: unless-stopped
     environment:
       # All three come from the site's config in the Pangolin dashboard.
-      # They cannot fail closed (`:?`) — the service is profile-gated and
-      # interpolation runs before profiles apply, the same Compose limitation
-      # documented on GF_ADMIN_PASSWORD above. Unset, newt exits and restarts;
-      # it cannot come up insecure.
+      # Compose interpolates this file before applying profiles. Requiring
+      # these values here would also block deployments without Pangolin.
+      # If they are missing, newt exits and restarts without opening a tunnel.
       PANGOLIN_ENDPOINT: ${PANGOLIN_ENDPOINT:-}
       NEWT_ID: ${NEWT_ID:-}
       NEWT_SECRET: ${NEWT_SECRET:-}

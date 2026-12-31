@@ -2,10 +2,13 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 project=api/tests/Wallow.Api.Tests
+identity=false
 case "${1:-}" in
   "") dotnet build "$project" --configuration Release ;;
   --no-build) ;;
-  *) echo "Usage: $0 [--no-build]" >&2; exit 2 ;;
+  --identity) identity=true; dotnet build "$project" --configuration Release ;;
+  --identity-no-build) identity=true ;;
+  *) echo "Usage: $0 [--no-build|--identity|--identity-no-build]" >&2; exit 2 ;;
 esac
 
 run_id="$(openssl rand -hex 8)"
@@ -16,6 +19,7 @@ compose=(docker compose --env-file /dev/null -p "wallow-journey-$run_id"
   -f docker/docker-compose.test.yml -f docker/docker-compose.apprise.yml
   -f docker/docker-compose.notification-journey.yml --profile journey)
 fixture="$(mktemp -d)"
+if "$identity"; then touch "$fixture/identity"; fi
 cleanup() {
   local result=$?
   if [[ -n "${watcher:-}" ]]; then kill "$watcher" 2>/dev/null || true; fi
@@ -38,6 +42,12 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=probe -addext subjec
 probe=$("${compose[@]}" run -d --no-deps --use-aliases -v "$fixture:/fixture" -v "$fixture.key:/probe.key:ro" -e APPRISE_TEST_SENDER_PASSWORD probe)
 runner=$("${compose[@]}" run -d --no-deps -v "$fixture:/fixture" -v "$PWD/$project/bin/Release/net11.0:/tests:ro" \
   -v "$PWD/api/src/Wallow.Api:$PWD/api/src/Wallow.Api:ro" -e APPRISE_TEST_SENDER_PASSWORD journey)
+if "$identity"; then
+  docker exec "$runner" dotnet vstest /tests/Wallow.Api.Tests.dll \
+    --TestCaseFilter:Fixture=IdentityMailJourney -- RunConfiguration.TreatNoTestsAsError=true
+  test -s "$fixture/verified"
+  exit 0
+fi
 (
   until [[ -f "$fixture/stop" ]]; do sleep 0.5; done
   "${compose[@]}" stop --timeout 5 apprise

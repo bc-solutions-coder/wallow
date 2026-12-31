@@ -23,6 +23,7 @@ public sealed class GatewayHealthTests
         Assert.Equal(HttpStatusCode.InternalServerError, failed.StatusCode);
         string report = await client.GetStringAsync(metrics.Urls.Single() + "/metrics", TestContext.Current.CancellationToken);
         Assert.Contains("wallow_gateway_requests_total{status=\"500\"} 1", report, StringComparison.Ordinal);
+        Assert.Contains("wallow_gateway_signal_requests_total{signal=\"other\",status=\"500\"} 1", report, StringComparison.Ordinal);
         Assert.DoesNotContain("status=\"200\"", report, StringComparison.Ordinal);
         Assert.Contains("wallow_gateway_active_requests 0", report, StringComparison.Ordinal);
     }

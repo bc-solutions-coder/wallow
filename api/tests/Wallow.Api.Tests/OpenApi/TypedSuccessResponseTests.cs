@@ -34,7 +34,7 @@ public class TypedSuccessResponseTests
     [MemberData(nameof(GetModuleNames))]
     public void ModuleControllerActions_DeclareTypedSuccessResponses(string moduleName)
     {
-        Assembly apiAssembly = Assembly.Load($"Wallow.{moduleName}.Api");
+        Assembly apiAssembly = WallowModules.ControllerAssemblies.Single(entry => entry.ModuleName == moduleName).ApiAssembly;
 
         List<string> offenders = FindActionsWithUntypedSuccessResponse(apiAssembly.GetTypes());
 
@@ -259,12 +259,8 @@ public class TypedSuccessResponseTests
 
     private static List<string> DiscoverModuleNames()
     {
-        return Directory
-            .GetFiles(AppContext.BaseDirectory, "Wallow.*.Domain.dll")
-            .Select(Path.GetFileNameWithoutExtension)
-            .Where(name => name is not null)
-            .Select(name => name!.Split('.')[1])
-            .Distinct(StringComparer.Ordinal)
+        return WallowModules.ControllerAssemblies
+            .Select(entry => entry.ModuleName)
             .Order(StringComparer.Ordinal)
             .ToList();
     }

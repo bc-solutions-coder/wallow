@@ -124,6 +124,40 @@ test("correlates owned request failures and keeps handled exceptions out of cras
   }
 });
 
+test("keeps warnings with a handled error out of Faro exceptions", async () => {
+  const logs: { level: string; message: string }[] = [];
+  const exceptions: unknown[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_input: unknown, init?: RequestInit) => {
+      if (init?.method === "POST") {
+        const batch = JSON.parse(String(init.body));
+        logs.push(...batch.logs);
+        exceptions.push(...batch.exceptions);
+        return new Response(null, { status: 204 });
+      }
+      return Response.json({ context: "opaque-context" });
+    }),
+  );
+  const telemetry = initializeBrowserTelemetry({ relayPath: "/telemetry" });
+  try {
+    await telemetry.ready;
+    telemetry.logger.warn("query.failure.unhandled", { status: 400 }, new Error("PRIVATE"));
+    await telemetry.flush();
+    expect(logs).toMatchObject([{ level: "warn", message: "query.failure.unhandled" }]);
+    expect(exceptions).toHaveLength(0);
+    expect(JSON.stringify(logs)).not.toContain("PRIVATE");
+
+    const failure = new Error("unexpected");
+    telemetry.logger.error("application.failed", {}, failure);
+    telemetry.captureException(failure);
+    await telemetry.flush();
+    expect(exceptions).toHaveLength(1);
+  } finally {
+    await telemetry.dispose();
+  }
+});
+
 test("counts oversize loss and splits more than 256 compact logs without discarding them", async () => {
   const messages: string[] = [];
   const sizes: number[] = [];
@@ -269,5 +303,41 @@ test("supports one active browser session and reuses document instrumentation af
     expect(batches.join("")).not.toContain("browser.request.failed");
   } finally {
     await second.dispose();
+  }
+});
+
+test("classifies a client 404 as an error and keeps default-follow and relay requests uncorrelated", async () => {
+  const batches: string[] = [];
+  const outgoing: Request[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: Request | URL, init?: RequestInit) => {
+      if (input instanceof Request) {
+        outgoing.push(input);
+        return new Response(null, { status: 404 });
+      }
+      if (init?.method === "POST") {
+        batches.push(String(init.body));
+        return new Response(null, { status: 204 });
+      }
+      return Response.json({ context: "opaque-context" });
+    }),
+  );
+  const telemetry = initializeBrowserTelemetry({ relayPath: "/telemetry" });
+  try {
+    await telemetry.ready;
+    await telemetry.fetch("/work", { headers: { traceparent: "untrusted", baggage: "private" } });
+    await telemetry.fetch("/telemetry?test=1", { redirect: "error" });
+    await telemetry.flush();
+    expect(
+      outgoing.every(
+        (request) => !request.headers.has("traceparent") && !request.headers.has("baggage"),
+      ),
+    ).toBe(true);
+    const wire = batches.join("");
+    expect(wire).toContain("browser.request.failed");
+    expect(wire.match(/"status":\{"code":2\}/gu)).toHaveLength(1);
+  } finally {
+    await telemetry.dispose();
   }
 });

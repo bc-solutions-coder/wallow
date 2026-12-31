@@ -30,7 +30,7 @@ describe("InquiryList — query error state", () => {
   it("renders the server-failure copy, not the 500's detail, when the inquiries query errors", async () => {
     harness.rejectJson(PROBLEM, 500);
 
-    renderWithWallow(<InquiryList />, { harness });
+    renderWithWallow(<InquiryList scope={{ tenantId: "tenant", userId: "reader" }} />, { harness });
 
     await expect
       .element(page.getByTestId("inquiries-error"))
@@ -40,7 +40,7 @@ describe("InquiryList — query error state", () => {
   it("does not show the empty state when the inquiries query errors", async () => {
     harness.rejectJson(PROBLEM, 500);
 
-    renderWithWallow(<InquiryList />, { harness });
+    renderWithWallow(<InquiryList scope={{ tenantId: "tenant", userId: "reader" }} />, { harness });
 
     await expect.element(page.getByTestId("inquiries-error")).toBeInTheDocument();
     expect(page.getByTestId("inquiries-empty-state").elements()).toHaveLength(0);

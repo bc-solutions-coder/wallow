@@ -17,7 +17,7 @@ jobs:
       - name: Enable corepack
         run: corepack enable
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -67,6 +67,8 @@ jobs:
         run: git diff --exit-code -- apps/wallow-auth/src/app/routeTree.gen.ts apps/wallow-web/src/app/routeTree.gen.ts apps/minimal-app/src/routeTree.gen.ts
       - name: Test
         run: pnpm test
+      - name: Verify Auth and Web telemetry in production builds
+        run: python3 scripts/ci/observability-hosts.py
       - name: Upload browser failure screenshots
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -90,7 +92,7 @@ jobs:
         run: pnpm check:external-consumer
         env:
           CI_PACKAGE_DIR: ${{ github.workspace }}/.ci-artifacts/packages
-      - name: Verify isolated telemetry artifact
+      - name: Verify packed telemetry in Node, Chromium and a renamed fork
         run: ./scripts/check-telemetry-artifact.sh
         env:
           CI_PACKAGE_DIR: ${{ github.workspace }}/.ci-artifacts/packages

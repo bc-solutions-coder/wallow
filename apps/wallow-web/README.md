@@ -97,9 +97,9 @@ module is a member of the tree the **client** graph also imports:
 | Route              | File                       | Handler                                                                                                                                                               |
 | ------------------ | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /health`      | `src/app/routes/health.ts` | Liveness for the E2E stack — building the BFF server here is what validates OIDC config, so a misconfigured host fails its healthcheck instead of crashing at import. |
-| `/bff/login`       | `src/app/routes/bff/$.ts`  | Start OIDC login (PKCE), redirect to Wallow.Auth.                                                                                                                     |
+| `/bff/login`       | `src/app/routes/bff/$.ts`  | Start OIDC login with PKCE at the public issuer.                                                                                                                      |
 | `/bff/callback`    | `src/app/routes/bff/$.ts`  | OIDC redirect URI; exchanges the code and seals the session.                                                                                                          |
-| `GET /bff/user`    | `src/app/routes/bff/$.ts`  | Current user (`200` + claims, or `401` when anonymous).                                                                                                               |
+| `GET /bff/user`    | `src/app/routes/bff/$.ts`  | Cached session claims and CSRF token, or `401` when anonymous.                                                                                                        |
 | `POST /bff/logout` | `src/app/routes/bff/$.ts`  | Requires CSRF for an active session and returns its end-session URL as JSON. An absent session returns 204.                                                           |
 | `/api/**`          | `src/app/routes/api/$.ts`  | Reverse proxy to the Wallow API with a `Bearer` token + silent refresh. State-changing methods must carry the `x-csrf-token` header (see [CSRF](#csrf)).              |
 
@@ -115,18 +115,19 @@ resolve the sessions the login callback wrote. When `REDIS_URL` is set the app
 uses a `ValkeySessionStore` (opaque cookie reference, server-side revocation and
 a cross-instance refresh lock); otherwise it falls back to a
 `CookieSessionStore`, which seals the whole session into the cookie and needs no
-external store. Swapping stores is the one production knob.
+external store. Use Valkey for production [session revocation](../../docs/integrations/bff-pattern.md#choosing-a-session-store).
+Set a distinct `BFF_APP_ID` when sharing a host or Valkey with another BFF.
 
 ## CSRF
 
-The BFF **rejects any state-changing request** (`POST`/`PUT`/`PATCH`/`DELETE`)
-through `/api/**` that does not echo the session's CSRF token, with a `403`
-problem+json carrying `code: "Bff.CsrfInvalid"`. Safe methods (`GET`, `HEAD`) pass
-through untouched. This is what stops a cross-site form post from riding on the
-session cookie, which the browser would otherwise attach automatically.
+With an active session, `POST`, `PUT`, `PATCH` and `DELETE` through
+`/api/**` require a matching `x-csrf-token`. A missing or incorrect token
+returns `403 Bff.CsrfInvalid`. Without a session the proxy returns
+`401 Bff.SessionMissing`. [Local logout](../../docs/integrations/bff-pattern.md#bff-initiated-logout)
+clears cookies and returns `204` when there is no session.
 
-The token is minted at login, sealed inside the session, and handed to the browser
-two ways: in the `/bff/user` response body, and in a readable (non-`HttpOnly`)
+The BFF stores the token at login and makes it available to the browser
+in the `/bff/user` response body, and in a readable (non-`HttpOnly`)
 companion cookie named `${COOKIE_NAME}-csrf`. The session cookie itself stays
 `HttpOnly` — the companion cookie is not a credential on its own.
 
@@ -188,11 +189,10 @@ issuer on the API's published port. The Web container reads discovery at
 
 ## Run locally
 
-After `pnpm install`, use `pnpm backend` from the repository root. Aspire starts
-Web on port 3000, Auth on 3002 and the API on 5001. It sets the public issuer
-to `http://localhost:3002` and fetches discovery directly from the API. For
-manual startup, see the [AppHost settings](../../api/src/Wallow.AppHost/Program.cs).
-Keep `COOKIE_SECURE=false` limited to local HTTP development.
+Follow the [developer guide](../../docs/getting-started/developer-guide.md#getting-started)
+to run Web and Auth with Aspire. For an API you started separately, use the
+[manual frontend settings](../../docs/getting-started/developer-guide.md#start-the-frontends).
+See [frontend setup](../../docs/development/frontend-setup.md#running-locally) for the production build.
 
 ## E2E
 
@@ -202,3 +202,9 @@ Use `./scripts/e2e.sh` to provision and tear down the disposable stack for all
 suites, including the external login journey. That journey exercises the
 minimal app and the explicitly configured consent flow for its seeded client.
 See the [Playwright guide](../../docs/development/testing-e2e.md) for individual runs.
+
+## Observability
+
+See the [fork telemetry guide](../../docs/development/telemetry-contract.md) for the server provider, same-origin relay, configuration and tests. The app uses a single worker provider and drains it through the Nitro close hook. Keep collector credentials on the server.
+
+[Trace a local inquiry](../../docs/getting-started/observability.md) with direct OTLP/HTTP, or use the four registered server settings for browser capture. The relay uses the configured public origin or OIDC redirect origin and the same-origin `/bff/telemetry` route under the app base. Forward trace context only to configured owned destinations. Keep the API URL fixed in server configuration.

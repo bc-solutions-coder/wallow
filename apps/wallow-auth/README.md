@@ -55,8 +55,14 @@ feature needs). Cross-zone imports are spelled `@app/*`, `@features/<name>`,
 | `src/features/<name>/`                     | Screen features expose an `index.ts` barrel and usually contain `api.ts` and `components/`. Some use `*-result.ts` to map API responses to screen outcomes.              |
 | `src/shared/components/`                   | `auth-layout.tsx` (the branded shell and the app's only `<h1>`), `auth-screen.tsx`, `consent-labels.tsx`, `ready-indicator.tsx`.                                         |
 | `src/shared/lib/`                          | `api-passthrough.server.ts`, `log-ingest.server.ts`, `base-path.ts`, `branding.ts`, `fork-links.ts`, `log.ts`, `failure-messages.ts`, `web-app-url.ts`, `return-url.ts`. |
-| `src/shared/hooks/use-return-url-guard.ts` | The `returnUrl` open-redirect guard the login, signup and MFA screens share.                                                                                             |
+| `src/shared/hooks/use-return-url-guard.ts` | Login and sign-up guard for local return URLs.                                                                                                                           |
 | `Dockerfile`                               | Containerizes the app for the E2E stack; its build context is the **repo root**, and it takes `AUTH_BASE_PATH` as a build `ARG`. Runs `node .output/server/index.mjs`.   |
+
+MFA challenge and enrollment use the [shared redirect guard](src/shared/hooks/use-redirect-verdict.ts).
+A safe local return path needs no network check. For an absolute HTTP(S) destination,
+the server must approve the origin for the supplied `client_id` before enrollment starts.
+External login supplies the partial sign-in cookie. Confirmation upgrades that cookie
+and displays backup codes before **Done** resumes the approved destination.
 
 ## Reverse-proxy wiring
 
@@ -116,16 +122,17 @@ so that a prefixed login page stays under the same application.
 | `WALLOW_WEB_INTERNAL_URL`                  | no       | —                       | The app's own self-reachable origin, for SSR fetches (`resolveInternalOrigin`). Not the same variable as `WALLOW_API_INTERNAL_URL`.             |
 | `WALLOW_TRUSTED_PROXIES`                   | no       | _(empty)_               | CIDRs whose `X-Forwarded-For` / `X-Forwarded-Proto` are believed. Unset, nothing is trusted: the peer address and the request's own scheme win. |
 | `WALLOW_REPOSITORY_URL`, `WALLOW_DOCS_URL` | no       | `branding.json`         | The fork's outbound links, stated into the document by `__root.tsx`.                                                                            |
-| `OTEL_EXPORTER_OTLP_ENDPOINT`              | no       | —                       | Where `/logs` forwards ingested browser records.                                                                                                |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`              | no       | —                       | OTLP/HTTP base for logs, metrics and traces.                                                                                                    |
 
 There is no OIDC configuration here. This app issues no tokens and reads no
 session; the OIDC contract belongs to `wallow-web`'s BFF and to the API.
 
 ## Run locally
 
-After `pnpm install`, run `pnpm backend` from the repository root to start
-the API, Auth and Web through Aspire. For a separately running API on
-`http://localhost:5001`, use `pnpm --filter ./apps/wallow-auth dev`.
+Follow the [developer guide](../../docs/getting-started/developer-guide.md#getting-started)
+to run Web and Auth with Aspire. For an API you started separately, use the
+[manual frontend settings](../../docs/getting-started/developer-guide.md#start-the-frontends).
+See [frontend setup](../../docs/development/frontend-setup.md#running-locally) for the production build.
 
 ## E2E
 
@@ -137,3 +144,9 @@ routes without running setup, pass `routes.spec.ts --no-deps`.
 
 Use `./scripts/e2e.sh` for the complete disposable stack. See the
 [Playwright guide](../../docs/development/testing-e2e.md) for the suite layout.
+
+## Observability
+
+See the [fork telemetry guide](../../docs/development/telemetry-contract.md) for the server provider, same-origin relay, configuration and tests. The app uses a single worker provider and drains it through the Nitro close hook. Keep collector credentials on the server.
+
+[Trace a local inquiry](../../docs/getting-started/observability.md) with direct OTLP/HTTP, or use the four registered server settings for browser capture. The relay uses an explicit WALLOW_TELEMETRY_PUBLIC_ORIGIN and the same-origin `/telemetry` route under the app base. Forward trace context only to configured owned destinations. Keep the API URL fixed in server configuration.

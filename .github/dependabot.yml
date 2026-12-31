@@ -1,56 +1,23 @@
 version: 2
+multi-ecosystem-groups:
+  dependencies:
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "build(deps)"
+
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 10
-    groups:
-      actions:
-        patterns:
-          - "*"
+    patterns: ["*"]
+    multi-ecosystem-group: "dependencies"
 
   - package-ecosystem: "nuget"
     directory: "/api"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 10
-    groups:
-      microsoft-packages:
-        patterns:
-          - "microsoft-*"
-          - "aspnet-*"
-      wolverine:
-        patterns:
-          - "wolverinefx*"
-      openiddict:
-        patterns:
-          - "openiddict*"
-      ef-core:
-        patterns:
-          - "*entityframework*"
-      test-packages:
-        patterns:
-          - "xunit*"
-          - "coverlet*"
-          - "nsubstitute*"
+    patterns: ["*"]
+    multi-ecosystem-group: "dependencies"
 
   - package-ecosystem: "npm"
     directory: "/"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 10
-    groups:
-      react:
-        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
-      tanstack:
-        patterns: ["@tanstack/*"]
-      storybook:
-        patterns: ["storybook", "@storybook/*"]
-      browser-testing:
-        patterns: ["vitest*", "@vitest/*", "playwright", "@playwright/*"]
-      styling:
-        patterns: ["tailwind*", "@tailwindcss/*", "lucide-react"]
-      development:
-        dependency-type: "development"
-        update-types: ["minor", "patch"]
+    patterns: ["*"]
+    multi-ecosystem-group: "dependencies"

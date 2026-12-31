@@ -1,4 +1,6 @@
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging.Abstractions;
+using Wallow.Branding.Application;
 using Wallow.Branding.Application.DTOs;
 using Wallow.Branding.Application.Interfaces;
 using Wallow.Branding.Domain.Entities;
@@ -19,8 +21,10 @@ public sealed class ClientBrandingServiceTests : IDisposable
         _repository = Substitute.For<IClientBrandingRepository>();
         _storageProvider = Substitute.For<IStorageProvider>();
         _cache = new MemoryCache(new MemoryCacheOptions());
-        _sut = new ClientBrandingService(_repository, _storageProvider, _cache);
+        _sut = new ClientBrandingService(_repository, Logos(), _cache);
     }
+
+    private ClientLogoStorage Logos() => new(NullLogger<ClientLogoStorage>.Instance, _storageProvider);
 
     public void Dispose()
     {
@@ -30,7 +34,7 @@ public sealed class ClientBrandingServiceTests : IDisposable
     [Fact]
     public async Task GetBrandingAsync_WhenEntityNotFound_ReturnsNull()
     {
-        _repository.GetByClientIdAsync("unknown", Arg.Any<CancellationToken>())
+        _repository.FindCurrentAsync("unknown", Arg.Any<CancellationToken>())
             .Returns((ClientBranding?)null);
 
         ClientBrandingDto? result = await _sut.GetBrandingAsync("unknown", TestContext.Current.CancellationToken);
@@ -42,7 +46,7 @@ public sealed class ClientBrandingServiceTests : IDisposable
     public async Task GetBrandingAsync_WhenEntityExists_ReturnsDto()
     {
         ClientBranding entity = ClientBranding.Create("client-1", "My App", "Tagline");
-        _repository.GetByClientIdAsync("client-1", Arg.Any<CancellationToken>())
+        _repository.FindCurrentAsync("client-1", Arg.Any<CancellationToken>())
             .Returns(entity);
 
         ClientBrandingDto? result = await _sut.GetBrandingAsync("client-1", TestContext.Current.CancellationToken);
@@ -55,10 +59,22 @@ public sealed class ClientBrandingServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task StorageDisabled_DoesNotSignOrDiscardAnExistingLogo()
+    {
+        ClientBranding entity = ClientBranding.Create("app", "Portal", logoStorageKey: "old.png");
+        _repository.FindCurrentAsync("app", Arg.Any<CancellationToken>()).Returns(entity);
+        ClientBrandingService service = new(_repository, new ClientLogoStorage(NullLogger<ClientLogoStorage>.Instance), _cache);
+        ClientBrandingDto? result = await service.GetBrandingAsync("app", TestContext.Current.CancellationToken);
+        result!.DisplayName.Should().Be("Portal");
+        result.LogoUrl.Should().BeNull();
+        entity.LogoStorageKey.Should().Be("old.png");
+    }
+
+    [Fact]
     public async Task GetBrandingAsync_WhenEntityHasLogo_GeneratesPresignedUrl()
     {
         ClientBranding entity = ClientBranding.Create("client-1", "My App", logoStorageKey: "logos/key.png");
-        _repository.GetByClientIdAsync("client-1", Arg.Any<CancellationToken>())
+        _repository.FindCurrentAsync("client-1", Arg.Any<CancellationToken>())
             .Returns(entity);
         _storageProvider.GetPresignedUrlAsync("logos/key.png", Arg.Any<TimeSpan>(), false, Arg.Any<CancellationToken>())
             .Returns("https://cdn.example.com/logos/key.png?signed");
@@ -70,35 +86,58 @@ public sealed class ClientBrandingServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task GetBrandingAsync_CachesResultOnSecondCall()
+    public async Task GetBrandingAsync_OnAnotherInstance_NeverReturnsTheDisplacedLogoOrAnOldMiss()
     {
-        ClientBranding entity = ClientBranding.Create("client-1", "My App");
-        _repository.GetByClientIdAsync("client-1", Arg.Any<CancellationToken>())
-            .Returns(entity);
+        using MemoryCache second = new(new MemoryCacheOptions());
+        ClientBrandingService other = new(_repository, Logos(), second);
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        ClientBranding? row = null;
+        _repository.FindCurrentAsync("app", Arg.Any<CancellationToken>()).Returns(_ => row);
+        _storageProvider.GetPresignedUrlAsync(Arg.Any<string>(), Arg.Any<TimeSpan>(), false, Arg.Any<CancellationToken>())
+            .Returns(call => call.Arg<string>());
 
-        await _sut.GetBrandingAsync("client-1", TestContext.Current.CancellationToken);
-        await _sut.GetBrandingAsync("client-1", TestContext.Current.CancellationToken);
+        (await other.GetBrandingAsync("app", ct)).Should().BeNull();
+        row = ClientBranding.Create("app", "Old", logoStorageKey: "one.png");
+        (await other.GetBrandingAsync("app", ct))!.LogoUrl.Should().Be("one.png");
+        (await _sut.GetBrandingAsync("app", ct))!.LogoUrl.Should().Be("one.png");
 
-        await _repository.Received(1).GetByClientIdAsync("client-1", Arg.Any<CancellationToken>());
+        row = ClientBranding.Create("app", "New", logoStorageKey: "two.png");
+        _sut.InvalidateCache("app");
+        (await other.GetBrandingAsync("app", ct))!.LogoUrl.Should().Be("two.png");
+        row = null;
+        (await other.GetBrandingAsync("app", ct)).Should().BeNull();
     }
 
     [Fact]
-    public async Task GetBrandingAsync_WhenEntityNotFound_CachesNullResult()
+    public async Task GetBrandingAsync_HotKeyRefreshesTheSignatureBeforeExpiry()
     {
-        _repository.GetByClientIdAsync("missing", Arg.Any<CancellationToken>())
-            .Returns((ClientBranding?)null);
+        CacheClock clock = new();
+        using MemoryCache cache = new(new MemoryCacheOptions { Clock = clock });
+        ClientBrandingService service = new(_repository, Logos(), cache);
+        _repository.FindCurrentAsync("app", Arg.Any<CancellationToken>())
+            .Returns(ClientBranding.Create("app", "New", logoStorageKey: "logo.png"));
+        int signatures = 0;
+        _storageProvider.GetPresignedUrlAsync("logo.png", TimeSpan.FromHours(1), false, Arg.Any<CancellationToken>())
+            .Returns(_ => $"signed-{++signatures}");
 
-        await _sut.GetBrandingAsync("missing", TestContext.Current.CancellationToken);
-        await _sut.GetBrandingAsync("missing", TestContext.Current.CancellationToken);
+        for (int minute = 0; minute <= 60; minute++)
+        {
+            ClientBrandingDto? result = await service.GetBrandingAsync("app", TestContext.Current.CancellationToken);
+            result!.LogoUrl.Should().Be($"signed-{1 + minute / 5}");
+            clock.UtcNow = clock.UtcNow.AddMinutes(1);
+        }
+    }
 
-        await _repository.Received(1).GetByClientIdAsync("missing", Arg.Any<CancellationToken>());
+    private sealed class CacheClock : Microsoft.Extensions.Internal.ISystemClock
+    {
+        public DateTimeOffset UtcNow { get; set; } = DateTimeOffset.UtcNow;
     }
 
     [Fact]
     public async Task GetBrandingAsync_WhenEntityHasThemeJson_ReturnsDtoWithTheme()
     {
         ClientBranding entity = ClientBranding.Create("client-1", "My App", themeJson: "{\"primary\":\"#000\"}");
-        _repository.GetByClientIdAsync("client-1", Arg.Any<CancellationToken>())
+        _repository.FindCurrentAsync("client-1", Arg.Any<CancellationToken>())
             .Returns(entity);
 
         ClientBrandingDto? result = await _sut.GetBrandingAsync("client-1", TestContext.Current.CancellationToken);
@@ -110,14 +149,13 @@ public sealed class ClientBrandingServiceTests : IDisposable
     [Fact]
     public async Task InvalidateCache_ForcesRefreshOnNextCall()
     {
-        ClientBranding entity = ClientBranding.Create("client-1", "My App");
-        _repository.GetByClientIdAsync("client-1", Arg.Any<CancellationToken>())
-            .Returns(entity);
+        _repository.FindCurrentAsync("app", Arg.Any<CancellationToken>())
+            .Returns(ClientBranding.Create("app", "My App", logoStorageKey: "logo.png"));
+        _storageProvider.GetPresignedUrlAsync("logo.png", TimeSpan.FromHours(1), false, Arg.Any<CancellationToken>())
+            .Returns("first", "second");
 
-        await _sut.GetBrandingAsync("client-1", TestContext.Current.CancellationToken);
-        _sut.InvalidateCache("client-1");
-        await _sut.GetBrandingAsync("client-1", TestContext.Current.CancellationToken);
-
-        await _repository.Received(2).GetByClientIdAsync("client-1", Arg.Any<CancellationToken>());
+        (await _sut.GetBrandingAsync("app", TestContext.Current.CancellationToken))!.LogoUrl.Should().Be("first");
+        _sut.InvalidateCache("app");
+        (await _sut.GetBrandingAsync("app", TestContext.Current.CancellationToken))!.LogoUrl.Should().Be("second");
     }
 }

@@ -20,7 +20,7 @@ compose=(docker compose --env-file /dev/null --project-name "wallow-apprise-$run
   --file docker/docker-compose.apprise.yml)
 
 if [[ -n "${1:-}" ]]; then
-  compose+=(--profile managed)
+  compose+=(--file docker/docker-compose.shared-email.yml --profile managed)
 fi
 
 cleanup() {
@@ -32,7 +32,7 @@ trap 'exit 143' TERM
 
 "${compose[@]}" up --wait --wait-timeout 120
 # Run on the private network using the Python runtime from the pinned API image.
-"${compose[@]}" exec -T -e APPRISE_TEST_SENDER_PASSWORD -w /opt/apprise/webapp apprise python3 - < scripts/ci/apprise_smoke.py
+"${compose[@]}" exec -T -e APPRISE_TEST_SENDER_PASSWORD -w /opt/apprise/webapp apprise python3 - "${1:+managed}" < scripts/ci/apprise_smoke.py
 
 if [[ -n "${1:-}" ]]; then
   "${compose[@]}" run --rm --no-deps -T -v "$PWD/$project/bin/Release/net11.0:/tests:ro" \

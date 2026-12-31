@@ -44,8 +44,11 @@ let harness: SdkHarness;
 
 /** Render the seeded list and hand back the router driving it. */
 async function renderList(): Promise<AnyRouter> {
-  harness.resolveJson(INQUIRIES);
-  const { router } = renderWithWallow(<InquiryList />, { harness });
+  harness.resolveJson({ items: INQUIRIES, nextCursor: null });
+  const { router } = renderWithWallow(
+    <InquiryList scope={{ tenantId: "tenant", userId: "reader" }} />,
+    { harness },
+  );
   await waitForTestId("inquiries-table");
   return router;
 }

@@ -21,6 +21,7 @@ namespace Wallow.Identity.Tests.Infrastructure;
 /// </summary>
 public sealed class UserEnrollmentServiceTests : IDisposable
 {
+    private readonly IIdentityMailIssuer _mail = Substitute.For<IIdentityMailIssuer>();
     private readonly IdentityDbContext _dbContext;
     private readonly IMessageBus _messageBus = Substitute.For<IMessageBus>();
     private readonly IDefaultMemberRoleResolver _roleResolver = Substitute.For<IDefaultMemberRoleResolver>();
@@ -50,6 +51,7 @@ public sealed class UserEnrollmentServiceTests : IDisposable
             .Returns(new List<string> { "owner@acme.test" });
 
         _sut = new UserEnrollmentService(
+            _mail,
             _dbContext,
             new MembershipRepository(_dbContext),
             _roleResolver,
@@ -73,6 +75,7 @@ public sealed class UserEnrollmentServiceTests : IDisposable
         Membership membership = await LoadMembershipAsync(user.Id);
         membership.Status.Should().Be(MembershipStatus.Active);
         membership.RoleIds.Should().ContainSingle().Which.Should().Be(_defaultRoleId);
+        _mail.AssertPublished<OrganizationMemberAddedEvent>(_messageBus);
         await _messageBus.Received(1).PublishAsync(
             Arg.Is<OrganizationMemberAddedEvent>(e => e.UserId == user.Id && e.OrganizationId == _orgId));
     }
@@ -89,6 +92,7 @@ public sealed class UserEnrollmentServiceTests : IDisposable
         Membership membership = await LoadMembershipAsync(user.Id);
         membership.Status.Should().Be(MembershipStatus.Pending);
         membership.RoleIds.Should().BeEmpty();
+        _mail.AssertPublished<AccessRequestedEvent>(_messageBus);
         await _messageBus.Received(1).PublishAsync(
             Arg.Is<AccessRequestedEvent>(e =>
                 e.RequesterUserId == user.Id && e.RecipientEmails.Contains("owner@acme.test")));

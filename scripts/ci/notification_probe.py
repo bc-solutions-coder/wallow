@@ -40,7 +40,8 @@ class Probe(BaseHTTPRequestHandler):
         body = self.rfile.read(int(self.headers["Content-Length"]))
         payload = json.loads(body)
         attempt = {"title": payload["title"], "body": payload["body"], "outcome": "pending"}
-        attempts.append(attempt)
+        if not Path("/fixture/identity").exists():
+            attempts.append(attempt)
         api = http.client.HTTPConnection("apprise", 8000, timeout=10)
         try:
             api.request("POST", self.path, body, {

@@ -91,6 +91,7 @@ public sealed class LastOwnerGuardedDeparturesTests : IDisposable
         organizations.GetByIdAsync(Arg.Any<OrganizationId>(), Arg.Any<CancellationToken>())
             .Returns(_organization);
         OrganizationService organizationService = new(
+            Substitute.For<IIdentityMailIssuer>(),
             organizations,
             new MembershipRepository(_dbContext),
             _dbContext,
@@ -112,6 +113,7 @@ public sealed class LastOwnerGuardedDeparturesTests : IDisposable
     }
 
     private MembershipReviewService CreateReviewService() => new(
+        Substitute.For<IIdentityMailIssuer>(),
         new MembershipRepository(_dbContext),
         _dbContext,
         Substitute.For<IDefaultMemberRoleResolver>(),

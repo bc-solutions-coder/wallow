@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -11,6 +13,7 @@ using Wallow.Inquiries.Application.DTOs;
 using Wallow.Inquiries.Application.Queries.GetInquiries;
 using Wallow.Inquiries.Application.Queries.GetInquiryById;
 using Wallow.Inquiries.Application.Queries.GetInquiryComments;
+using Wallow.Inquiries.Application.Telemetry;
 using Wallow.Inquiries.Domain.Enums;
 using Wallow.Inquiries.Domain.Errors;
 using Wallow.Inquiries.Domain.Identity;
@@ -85,6 +88,50 @@ public class InquiriesControllerTests
             null);
 
     #region Submit
+
+    [Theory]
+    [InlineData(true, "accepted")]
+    [InlineData(false, "rejected")]
+    public async Task Submit_EmitsOneSafeTerminalOutcome(bool accepted, string expected)
+    {
+        // Register the source before the listener enumerates sources on a cold start.
+        ActivitySource inquirySource = InquiryTelemetry.ActivitySource;
+        using ActivityListener listener = new()
+        {
+            ShouldListenTo = source => source == inquirySource,
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+        };
+        ActivitySource.AddActivityListener(listener);
+        using Activity parent = new("request");
+        parent.Start();
+        using MeterListener meters = new();
+        List<string> outcomes = [];
+        meters.InstrumentPublished = (instrument, owner) =>
+        {
+            if (instrument.Name == "inquiry.submissions") { owner.EnableMeasurementEvents(instrument); }
+        };
+        meters.SetMeasurementEventCallback<long>((_, count, tags, _) =>
+        {
+            Activity? active = Activity.Current;
+            if (active is null || active.ParentSpanId != parent.SpanId) { return; }
+            count.Should().Be(1);
+            active.DisplayName.Should().Be("inquiry.submit");
+            active.GetTagItem("outcome").Should().Be(expected);
+            outcomes.Add((string)tags.ToArray().Single(t => t.Key == "outcome").Value!);
+        });
+        meters.Start();
+        _bus.InvokeAsync<Result<InquiryDto>>(Arg.Any<SubmitInquiryCommand>(), Arg.Any<CancellationToken>())
+            .Returns(accepted
+                ? Result.Success(CreateDto())
+                : Result.Failure<InquiryDto>(new Error(SharedErrors.ValidationFailed, "Validation failed")));
+        SubmitInquiryRequest request = new("PRIVATE", "PRIVATE@example.org", "PRIVATE", null,
+            "Website", "PRIVATE", "PRIVATE", "PRIVATE");
+
+        await _controller.Submit(request, TestContext.Current.CancellationToken);
+
+        outcomes.Should().ContainSingle().Which.Should().Be(expected);
+        Activity.Current.Should().BeSameAs(parent);
+    }
 
     [Fact]
     public async Task Submit_WithValidRequest_ReturnsOk()
@@ -476,8 +523,8 @@ public class InquiriesControllerTests
             new InquiryCommentDto(Guid.NewGuid(), inquiryId, "author-2", "Author Two", "Internal note", true, DateTimeOffset.UtcNow)
         ];
 
-        _bus.InvokeAsync<IReadOnlyList<InquiryCommentDto>>(Arg.Any<GetInquiryCommentsQuery>(), Arg.Any<CancellationToken>())
-            .Returns(comments);
+        _bus.InvokeAsync<Result<IReadOnlyList<InquiryCommentDto>>>(Arg.Any<GetInquiryCommentsQuery>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success<IReadOnlyList<InquiryCommentDto>>(comments));
 
         IActionResult result = await _controller.GetComments(inquiryId, CancellationToken.None);
 
@@ -492,12 +539,12 @@ public class InquiriesControllerTests
         Guid inquiryId = Guid.NewGuid();
         SetUserWithClaims(sub: "admin", permissions: "InquiriesRead");
 
-        _bus.InvokeAsync<IReadOnlyList<InquiryCommentDto>>(Arg.Any<GetInquiryCommentsQuery>(), Arg.Any<CancellationToken>())
-            .Returns(new List<InquiryCommentDto>());
+        _bus.InvokeAsync<Result<IReadOnlyList<InquiryCommentDto>>>(Arg.Any<GetInquiryCommentsQuery>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success<IReadOnlyList<InquiryCommentDto>>([]));
 
         await _controller.GetComments(inquiryId, CancellationToken.None);
 
-        await _bus.Received(1).InvokeAsync<IReadOnlyList<InquiryCommentDto>>(
+        await _bus.Received(1).InvokeAsync<Result<IReadOnlyList<InquiryCommentDto>>>(
             Arg.Is<GetInquiryCommentsQuery>(q =>
                 q.InquiryId == InquiryId.Create(inquiryId) &&
                 q.IncludeInternal),
@@ -517,8 +564,8 @@ public class InquiriesControllerTests
             new InquiryCommentDto(commentId, inquiryId, "auth-1", "Author", "Content", true, createdAt)
         ];
 
-        _bus.InvokeAsync<IReadOnlyList<InquiryCommentDto>>(Arg.Any<GetInquiryCommentsQuery>(), Arg.Any<CancellationToken>())
-            .Returns(comments);
+        _bus.InvokeAsync<Result<IReadOnlyList<InquiryCommentDto>>>(Arg.Any<GetInquiryCommentsQuery>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success<IReadOnlyList<InquiryCommentDto>>(comments));
 
         IActionResult result = await _controller.GetComments(inquiryId, CancellationToken.None);
 

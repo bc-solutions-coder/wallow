@@ -25,13 +25,45 @@ public class ModuleRegistryTests
         ["FeatureManagement:Modules.Branding"] = "true",
         ["FeatureManagement:Modules.Notifications"] = "true",
         ["FeatureManagement:Modules.Storage"] = "true",
-        ["FeatureManagement:Modules.ApiKeys"] = "true",
         ["FeatureManagement:Modules.Inquiries"] = "true",
         ["ConnectionStrings:DefaultConnection"] = "Host=localhost;Database=test",
     };
 
+    public static TheoryData<string> ModuleNames => new(WallowModuleRegistry.All.Select(module => module.Name));
+
+    [Theory]
+    [MemberData(nameof(ModuleNames))]
+    public void AddServices_ReturnsTheOriginalCollectionForChaining(string moduleName)
+    {
+        IWallowModule module = WallowModuleRegistry.All.Single(candidate => candidate.Name == moduleName);
+        ServiceCollection services = new();
+        services.AddSingleton(Substitute.For<IConnectionMultiplexer>());
+        IConfiguration configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(_allModuleFlagsEnabled)
+            .Build();
+        IHostEnvironment environment = new HostingEnvironment { EnvironmentName = Environments.Development };
+
+        IServiceCollection result = module.AddServices(services, configuration, environment);
+
+        result.Should().BeSameAs(services);
+    }
+
     [Fact]
-    public void Registry_ShouldContain_ExactlySixModules_OnePerModuleType()
+    public void IdentityUsesOneCoreRuntimeForControllersHandlersAndPersistence()
+    {
+        IWallowModule identity = WallowModuleRegistry.All.Single(module => module.Name == "Identity");
+        Assembly runtime = identity.GetType().Assembly;
+
+        identity.IsCore.Should().BeTrue();
+        runtime.GetName().Name.Should().Be("Wallow.Identity");
+        identity.HandlerAssemblies.Should().Equal(runtime);
+        identity.DbContextTypes.Select(type => type.Assembly).Should().Equal(runtime);
+        runtime.GetType("Wallow.Identity.Api.Controllers.ApiKeysController").Should().NotBeNull();
+        runtime.GetType("Wallow.Identity.Api.Controllers.AuthorizationController").Should().NotBeNull();
+    }
+
+    [Fact]
+    public void Registry_ContainsEachShippedModuleExactlyOnce()
     {
         IReadOnlyList<string> registeredTypeNames =
             [.. WallowModuleRegistry.All.Select(module => module.GetType().Name)];
@@ -42,10 +74,9 @@ public class ModuleRegistryTests
                 "BrandingModule",
                 "NotificationsModule",
                 "StorageModule",
-                "ApiKeysModule",
                 "InquiriesModule",
             ],
-            "the registry is the platform's one list of modules, so it must name all six exactly once");
+            "the registry is the platform's one list of modules, so it must name each shipped module exactly once");
     }
 
     [Fact]

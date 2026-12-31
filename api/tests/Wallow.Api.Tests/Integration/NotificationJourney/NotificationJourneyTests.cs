@@ -23,7 +23,7 @@ namespace Wallow.Api.Tests.Integration.NotificationJourney;
 
 [Trait("Category", "E2E")]
 [Trait("Fixture", "NotificationJourney")]
-public sealed class NotificationJourneyTests
+public sealed partial class NotificationJourneyTests
 {
     private const string RestartFile = "/fixture/restart.json";
     private sealed record Restart(Guid Tenant, Guid Other, Guid Inquiry, Guid Transition);
@@ -162,12 +162,14 @@ public sealed class NotificationJourneyTests
         await streams.ExpectAsync(restart.Inquiry, "Reviewed", ct);
         await AssertTotalsAsync(db, mail, 7, ct);
 
+        await VerifySubmissionAndRepliesAsync(host, tenant, db, mail, writer, streams, sink, ct);
+
         InquiryId ambiguous = await SeedInquiryAsync(db, null, ct);
         await File.WriteAllTextAsync("/fixture/drop", "once", ct);
         await PatchAsync(writer, ambiguous, "Reviewed", HttpStatusCode.OK, ct);
         InquiryTransition lost = await db.StatusTransitions.SingleAsync(t => t.InquiryId == ambiguous, ct);
         await ExpectDeliveryAsync(mail, lost.Id, EmailStatus.Unknown, ct);
-        await sink.ExpectAsync(5, ambiguous.Value, "New", "Reviewed", ct, "dropped");
+        await sink.ExpectAsync(7, ambiguous.Value, "New", "Reviewed", ct, "dropped");
         await streams.ExpectAsync(ambiguous.Value, "Reviewed", ct);
         await ReplayAsync(services, restart.Tenant, lost.Id, ct);
         await streams.ExpectAsync(ambiguous.Value, "Reviewed", ct);
@@ -180,13 +182,13 @@ public sealed class NotificationJourneyTests
         await ExpectDeliveryAsync(mail, offline.Id, EmailStatus.Unknown, ct);
         await streams.ExpectAsync(outage.Value, "Reviewed", ct);
         await ExpectDeliveryAsync(mail, lost.Id, EmailStatus.Unknown, ct);
-        await AssertTotalsAsync(db, mail, 9, ct);
+        await AssertTotalsAsync(db, mail, 9, ct, additional: 2);
         await sink.VerifyOutageAsync(outage.Value, ct);
 
         // An intentional route shutdown freezes a zero-send decision, even if
         // the original event is replayed once the route is back on.
         ManagedEmailOptions options = host.Services.GetRequiredService<IOptionsMonitor<ManagedEmailOptions>>().CurrentValue;
-        EmailRoute route = options.Routes.Single(r => r.NotificationType == null);
+        EmailRoute route = options.Routes.Single(r => r.Purpose == "InquiryStatusChanged" && r.NotificationType == null);
         route.Enabled = false;
         InquiryId disabled = await SeedInquiryAsync(db, null, ct);
         await PatchAsync(writer, disabled, "Reviewed", HttpStatusCode.OK, ct);
@@ -197,7 +199,7 @@ public sealed class NotificationJourneyTests
         await ReplayAsync(services, restart.Tenant, skipped.Id, ct);
         await streams.ExpectAsync(disabled.Value, "Reviewed", ct);
         await ExpectDeliveryAsync(mail, skipped.Id, EmailStatus.Suppressed, ct);
-        await AssertTotalsAsync(db, mail, 10, ct);
+        await AssertTotalsAsync(db, mail, 10, ct, additional: 2);
 
         // A rejection in the email consumer must leave the separate SSE consumer live.
         options.Routes.Clear();
@@ -209,7 +211,7 @@ public sealed class NotificationJourneyTests
             WHERE message_type LIKE '%InquiryStatusChangedEvent' AND exception_message LIKE '%(Blocked)%'
             """).SingleAsync(ct) == 1, "expected a quarantined email after route removal", ct);
         await streams.VerifyIsolationAsync(ct);
-        (await mail.EmailOperations.IgnoreQueryFilters().CountAsync(ct)).Should().Be(10);
+        (await mail.EmailOperations.IgnoreQueryFilters().CountAsync(ct)).Should().Be(12);
         await sink.VerifyOutageAsync(outage.Value, ct);
     }
 
@@ -236,19 +238,19 @@ public sealed class NotificationJourneyTests
         return inquiry.Id;
     }
 
-    private static async Task AssertTotalsAsync(InquiriesDbContext db, NotificationsDbContext mail, int count, CancellationToken ct)
+    private static async Task AssertTotalsAsync(InquiriesDbContext db, NotificationsDbContext mail, int count, CancellationToken ct, int additional = 0)
     {
         (await db.StatusTransitions.IgnoreQueryFilters().CountAsync(ct)).Should().Be(count);
-        (await mail.EmailOperations.IgnoreQueryFilters().CountAsync(ct)).Should().Be(count);
-        (await mail.EmailMessages.IgnoreQueryFilters().CountAsync(ct)).Should().Be(count);
+        (await mail.EmailOperations.IgnoreQueryFilters().CountAsync(ct)).Should().Be(count + additional);
+        (await mail.EmailMessages.IgnoreQueryFilters().CountAsync(ct)).Should().Be(count + additional);
     }
 
-    private static async Task ExpectDeliveryAsync(NotificationsDbContext mail, Guid transition, EmailStatus status, CancellationToken ct)
+    private static async Task ExpectDeliveryAsync(NotificationsDbContext mail, Guid transition, EmailStatus status, CancellationToken ct, string purpose = "InquiryStatusChanged")
     {
         IQueryable<EmailOperation> receipt = mail.EmailOperations.Where(o => o.SourceId == transition);
         await UntilAsync(() => receipt.AnyAsync(ct), $"no email operation for {transition}", ct);
         EmailOperation operation = await receipt.SingleAsync(ct);
-        operation.Purpose.Should().Be("InquiryStatusChanged");
+        operation.Purpose.Should().Be(purpose);
         IQueryable<EmailMessage> messages = mail.EmailMessages.Where(m => m.OperationId == operation.Id);
         await UntilAsync(() => messages.AnyAsync(m => m.Status == status, ct), $"no {status} for {transition}", ct);
         EmailMessage message = await messages.SingleAsync(ct);

@@ -1,131 +1,62 @@
-# Request Correlation
+# Request correlation
 
-A user reports "it failed when I clicked save". This guide turns that into a specific
-backend request you can open in Grafana.
+Collect the UTC time, environment, HTTP method, route template, status,
+error code and any available references. Avoid copying cookies, tokens,
+raw headers, query strings or user data into reports. Client-supplied
+identifiers can repeat and do not establish identity.
 
-Every error the BFF surfaces to the browser is an `ApiFailure` carrying two correlation
-members. They come from different places and answer different questions:
+## Which reference do I have?
 
-| Member      | Minted by                | Answers                                            |
-| ----------- | ------------------------ | -------------------------------------------------- |
-| `requestId` | the BFF (`x-request-id`) | *which request* — including ones that never reached the API |
-| `traceId`   | the API (OpenTelemetry)  | *which trace* — the span tree Tempo exports        |
+| Reference | Source | Where to look |
+| --- | --- | --- |
+| `x-request-id` / `ApiFailure.requestId` | The SDK BFF proxy reuses a valid inbound ID or generates a UUID. It forwards the ID, reuses it on a 401 replay and echoes it on responses. | BFF and ingress records where the ID was logged. The SDK reads the response header. |
+| `X-Correlation-Id` | API `CorrelationIdMiddleware` takes the first supplied value or generates a GUID and adds it to the response. | Serilog `CorrelationId` and activity tag `wallow.correlation_id` when captured. A proxy can filter this header. |
+| Problem body `traceId` / `ApiFailure.traceId` | `ProblemContract.Customize` preserves an existing nonempty string, otherwise uses `Activity.Current?.Id` or `HttpContext.TraceIdentifier`. | Keep the full value for diagnostics. Extract the trace segment only when the shape supports it. |
+| Exported trace ID | `Activity.TraceId` rendered as 32 hexadecimal characters. | Tempo or another configured trace store, if sampled, exported and retained. |
 
-Quote both in a bug report. `traceId` takes you straight to a trace; `requestId` is the one
-that still exists when there is no trace to take you to.
+The [request ID helper](https://github.com/bc-solutions-coder/wallow/blob/main/packages/sdk/src/request-id.ts)
+accepts 1–200 ASCII letters, digits, dots, underscores, colons or hyphens.
+There is no automatic mapping from this ID to the
+[API correlation header](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.Api/Middleware/CorrelationIdMiddleware.cs)
+or to a trace ID. Confirm the route actually traverses the BFF. In particular,
+the bundled path-based ingress sends `/api` directly to the API.
 
-## The `x-request-id` header
+## Reading the IDs in the browser
 
-The BFF proxy (`createApiProxy` in `@bc-solutions-coder/sdk/server`) mints a request id
-before it does anything else with an incoming request:
-
-- If the caller sent an `x-request-id` the SDK considers usable, it is kept, so an upstream
-  gateway's own correlation id survives the trip.
-- Otherwise the BFF **generates** one (a UUID).
-- A caller-supplied id that fails validation — too long, or carrying whitespace, control
-  characters, CR/LF, or markup — is replaced rather than echoed. An id is copied into an
-  outbound header and a log line, so a forged one is a header- and log-injection primitive.
-
-The id then travels in both directions:
-
-- **Upstream**: set on the request forwarded to the API. A reactive-401 replay reuses the
-  same id, so one logical request stays one correlation key rather than splitting in two.
-- **Downstream**: set on the response the browser receives — on *every* exit, including the
-  ones the proxy answers itself (a rejected path, an unauthenticated session, a failed CSRF
-  check). Those never reach the API, so the request id is the only thing that names them.
-
-Where the BFF synthesizes the response body itself (a CSRF rejection, or a `503` because the
-API was unreachable), the id also appears as a `requestId` member inside the problem details
-body — such a body has no upstream `traceId` to fall back on.
-
-## Reading the ids in the browser
-
-Both members are on the error every SDK operation rejects with:
-
-```ts
-import { isApiFailure } from "@bc-solutions-coder/api-errors";
-
-try {
-  await inquiriesCreate({ client, body });
-} catch (error) {
-  if (isApiFailure(error)) {
-    console.error(error.code, { requestId: error.requestId, traceId: error.traceId });
-  }
-}
-```
-
-`requestId` is read off the response header — the parsed body never carries it — and
-`traceId` out of the API's problem details body, which the shared problem customizer
-(`ProblemContract.Customize`) stamps on every error response:
-
-```json
-{
-  "type": "about:blank",
-  "title": "Internal Server Error",
-  "status": 500,
-  "detail": "Something went wrong. Try again later.",
-  "code": "Server.Error",
-  "traceId": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
-}
-```
-
-It appears at the **top level**, not nested under `extensions`. The customizer sets
-`ProblemDetails.Extensions["traceId"]`, and ASP.NET Core carries `Extensions` as
-`[JsonExtensionData]`, so it serializes flattened into the object. `api-errors` reads only
-that flattened shape — a body whose `code` and `traceId` sit under a nested `extensions`
-object parses as `Client.UnrecognizedResponse` and loses both — so a fork that changes the
-problem-details serializer must keep the members at the top level.
-
-Surface both in whatever the user can copy — an error boundary, a toast, a support form.
-An id nobody can read is an id nobody will quote. In the shared UI, `FailureBanner` and
-`toastFailure` show a `Reference <id>` line with a copy action for transport and 5xx failures
-(the trace id when the API answered, the request id when only the BFF did).
+Both [failure properties](https://github.com/bc-solutions-coder/wallow/blob/main/packages/api-errors/src/failure.ts)
+are optional. For SDK failures, read `error.requestId` and `error.traceId`
+after `isApiFailure(error)`. In the browser's network panel look for the
+response headers and a top-level `traceId` in the problem body. The
+[parser](https://github.com/bc-solutions-coder/wallow/blob/main/packages/api-errors/src/parse.ts)
+reads `requestId` from the response header even when a BFF-generated problem
+also contains a request ID in the body. A transport failure can have neither ID.
 
 ## Finding the trace in Grafana
 
 Local Grafana runs at <http://localhost:3001> (admin password from `GF_ADMIN_PASSWORD` in
-`docker/.env`). See [Observability](observability.md) for the stack as a whole.
+`docker/.env`). See [Trace your first inquiry](../getting-started/observability.md) for a direct-export walkthrough. With default Aspire wiring the API trace is in Aspire. For a registered inquiry the expected path is browser → Web server → Web client → API server, followed by module, database and message work. A Caddy route directly to the API omits both Web spans. A public peer cannot force sampling. Only allow a BFF that enforces the same policy in `WALLOW_OTLP_TRUSTED_PROXIES`.
 
-**With a `traceId`** — the direct route:
+1. For a W3C activity ID such as
+   `00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01`, use only
+   **`4bf92f3577b34da6a3ce929d0e0e4736`**. This is the second field, between
+   the version and span ID. A bare 32-hex trace ID can be used directly.
+   An opaque request identifier such as the ASP.NET fallback does not encode
+   a trace ID.
+2. In the [configured observability stack](observability.md), open Grafana
+   Explore, select Tempo and search by **Trace ID** for the relevant period.
+   Check the service and timestamps. Follow the recorded spans and search
+   corresponding logs by available trace or correlation fields.
+3. If the trace is absent, check sampling, exporter configuration, collector
+   health and retention. With only a request ID, inspect ingress and BFF
+   records, then check API logs by time, route and status. A proxy-generated
+   error, an unrecognized body or a lost response can all leave the browser
+   without a trace reference, even if the API ran.
 
-1. Open <http://localhost:3001> and go to **Explore**.
-2. Select the **Tempo** data source.
-3. Search by **Trace ID** and paste the `traceId` verbatim.
-4. The span tree is the whole request: the endpoint, the handler, every database call and
-   outbound dependency, with timings and the exception that ended it.
-
-To find the log lines for the same request, switch to the **Loki** data source:
+To find associated logs, select **Loki** and use the trace ID as structured metadata.
 
 ```logql
-{service_name="Wallow"} | json | TraceId="00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+{service_name="wallow-api"} | trace_id="4bf92f3577b34da6a3ce929d0e0e4736"
 ```
 
-**With only a `requestId`** — the failure never produced a backend trace, which is itself
-the finding. A request id without a trace id means the request died in the BFF: the CSRF
-check rejected it, the session could not authenticate, or the API was unreachable. Look in
-the **BFF process logs**, not Tempo; the proxy logs the forwarded headers, the status, and
-the error code under `wallow-bff: forward failed`. The request id is in those headers.
-
-If a request id *is* accompanied by a trace id, prefer the trace id — it is what Tempo
-indexes.
-
-## Extending correlation on the backend
-
-Wallow's API does not index `x-request-id` itself: the header arrives, but nothing reads it,
-and `traceId` is the id OTel exports traces under. A fork that wants to search Tempo by the
-BFF's request id can add middleware that reads the header and tags the current activity, for
-example `Activity.Current?.SetTag("wallow.request_id", requestId)`, which makes it queryable
-in TraceQL:
-
-```
-{ span.wallow.request_id = "3f2504e0-4f89-11d3-9a0c-0305e82c3301" }
-```
-
-That is a fork-level choice, not a requirement — the `traceId` route above needs no backend
-change at all.
-
-## See also
-
-- [Observability](observability.md) — the Serilog/OpenTelemetry/Grafana LGTM stack
-- [Troubleshooting](troubleshooting.md) — common failures and their symptoms
-- [BFF Pattern](../integrations/bff-pattern.md) — how the tunnel is put together
+See [troubleshooting](troubleshooting.md) for service checks and the
+[BFF pattern](../integrations/bff-pattern.md) for the proxy flow.

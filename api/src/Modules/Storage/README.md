@@ -14,13 +14,23 @@ The Storage module provides a unified file storage abstraction supporting multip
 
 ## Architecture
 
-```
-src/Modules/Storage/
-+-- Wallow.Storage.Domain         # Entities, Value Objects, Enums, Strongly-typed IDs
-+-- Wallow.Storage.Application    # Commands, Queries, Handlers, DTOs, Interfaces
-+-- Wallow.Storage.Infrastructure # EF Core, Storage Providers, Configuration, Scanning
-+-- Wallow.Storage.Api            # Controllers, Request/Response Contracts
-```
+Each upload operation has its own [vertical slice](../../../../docs/architecture/overview.md).
+Start with [UploadFile](Wallow.Storage/Features/UploadFile) for multipart uploads.
+Presigned uploads use [GetUploadPresignedUrl](Wallow.Storage/Features/GetUploadPresignedUrl)
+and [CompletePresignedUpload](Wallow.Storage/Features/CompletePresignedUpload). Keep both key
+formats stable. The shared upload command remains in Shared.Contracts for other callers.
+[Providers](Wallow.Storage/Providers) and [Scanning](Wallow.Storage/Scanning) serve both paths.
+The host preserves the previous Hangfire type name for queued orphan sweeps.
+Use the settings service directly for resolved settings and overrides. For a paged
+file list, keep the prefix filter and page bounds in the existing
+[GetFilesByBucket](Wallow.Storage/Features/GetFilesByBucket) path. Keep the shared
+`UploadFileCommand` routed to one handler.
+
+When disabling Storage, drain uploads and in-flight sweeps first. The host removes the
+`storage-orphaned-object-sweep` schedule. Already queued jobs still require a compatible
+worker. Keep the job type, key format and signing contract stable. Drain old upload
+writers before relying on the quota lock. A rollback must preserve that check on both
+write paths.
 
 **Database Schema**: `storage` (PostgreSQL)
 
@@ -126,6 +136,22 @@ For a presigned upload, PUT the bytes to the returned URL, then call
 it. Repeated completion returns the final status. Unfinished uploads remain pending and
 cannot be downloaded. Pending and rejected rows both count toward the tenant quota.
 
+The direct upload and presigned paths share `StoredFileRepository.TryAddWithinQuotaAsync`.
+A direct upload checks capacity before scanning, then stages a unique object. Both paths
+serialize final admission by tenant in PostgreSQL. If the staged upload loses that check,
+Storage attempts to remove only that upload's uncommitted key. A failed cleanup logs
+the failure type and still returns `Storage.QuotaExceeded`. The orphan sweep handles
+unreferenced objects left by cleanup failures or uncertain commits. Provider operations
+stay outside database retries.
+
+Despite its name, `GetUploadPresignedUrlQuery` saves a pending reservation before signing.
+A failed signature or expired URL leaves the reservation intact. Explicit deletion releases
+the bytes. A late completion can still scan an uploaded object. The sweep protects referenced
+keys in every tenant, including pending and rejected rows.
+
+The authenticated download redirect and URL endpoint both dispatch `GetPresignedUrlQuery`.
+The redirect returns 302. The signed local GET and PUT are separate streaming adapters.
+
 ## Storage Providers
 
 ### LocalStorageProvider
@@ -181,7 +207,8 @@ tenant-{tenantId}/{bucket}/{path}/{fileId}{extension}
 
 ## Events
 
-The Storage module does not publish integration events. It operates as a foundational service layer.
+Other modules use published contracts such as `IStorageProvider` for immediate results.
+Storage does not publish integration events.
 
 ## Dependencies
 
@@ -193,14 +220,21 @@ The Storage module does not publish integration events. It operates as a foundat
 ## Testing
 
 ```bash
-./scripts/run-tests.sh storage
+scripts/wallow-navigate.py http StorageDownload
+scripts/wallow-navigate.py message UploadFileCommand
+./scripts/run-tests.sh storage all
 ```
+
+`StorageReservationTests` overlaps the two admission paths using PostgreSQL and local
+storage. `LocalStorageControllerTests` checks the signed streams and invalid signatures.
+The API integration suite owns host registration and module flags. See the
+[messaging guide](../../../../docs/architecture/messaging.md) for receiver and rollback checks.
 
 ## EF Core Migrations
 
 ```bash
 dotnet ef migrations add MigrationName \
-    --project api/src/Modules/Storage/Wallow.Storage.Infrastructure \
+    --project api/src/Modules/Storage/Wallow.Storage \
     --startup-project api/src/Wallow.Api \
     --context StorageDbContext
 ```

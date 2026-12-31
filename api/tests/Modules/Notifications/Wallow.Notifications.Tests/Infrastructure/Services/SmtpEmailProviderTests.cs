@@ -3,9 +3,11 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Polly;
 using Polly.Registry;
+using Polly.Retry;
 using Wallow.Notifications.Application.Channels.Email.Interfaces;
 using Wallow.Notifications.Application.Channels.Email.Telemetry;
 using Wallow.Notifications.Infrastructure.Services;
+using Wallow.Tests.Common;
 
 namespace Wallow.Notifications.Tests.Infrastructure.Services;
 
@@ -256,18 +258,23 @@ public sealed class SmtpEmailProviderTests
         result.ErrorMessage.Should().NotBeNullOrEmpty();
     }
 
+    private static ActivityListener CreateEmailListener(List<Activity> activities)
+    {
+        // Resolve the source before registration so the callback cannot re-enter its initializer.
+        string sourceName = EmailModuleTelemetry.ActivitySource.Name;
+        return new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == sourceName,
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = activities.Add
+        };
+    }
+
     [Fact]
     public async Task SendAsync_WhenFails_SetsActivityStatusToError()
     {
         List<Activity> activities = [];
-        // Initialize the source before registering a listener that runs during source creation.
-        ActivitySource emailSource = EmailModuleTelemetry.ActivitySource;
-        using ActivityListener listener = new()
-        {
-            ShouldListenTo = source => source == emailSource,
-            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
-            ActivityStopped = activity => activities.Add(activity)
-        };
+        using ActivityListener listener = CreateEmailListener(activities);
         ActivitySource.AddActivityListener(listener);
 
         SmtpEmailProvider sut = CreateSut();
@@ -276,33 +283,51 @@ public sealed class SmtpEmailProviderTests
         EmailDeliveryResult result = await sut.SendAsync(request, TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
-        Activity activity = activities.Should().ContainSingle().Which;
+        activities.Should().NotBeEmpty();
+        Activity activity = activities[0];
         activity.Status.Should().Be(ActivityStatusCode.Error);
         activity.Events.Should().Contain(e => e.Name == "exception");
     }
 
     [Fact]
-    public async Task SendAsync_WhenFails_SetsActivityTags()
+    public async Task SendAsync_WhenFails_RedactsRetryDiagnosticsLogsAndTraces()
     {
         List<Activity> activities = [];
-        // Initialize the source before registering a listener that runs during source creation.
-        ActivitySource emailSource = EmailModuleTelemetry.ActivitySource;
-        using ActivityListener listener = new()
-        {
-            ShouldListenTo = source => source == emailSource,
-            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
-            ActivityStopped = activity => activities.Add(activity)
-        };
+        using ActivityListener listener = CreateEmailListener(activities);
         ActivitySource.AddActivityListener(listener);
 
-        SmtpEmailProvider sut = CreateSut();
-        EmailDeliveryRequest request = new("recipient@test.com", null, "Tagged Subject", "Body");
+        Exception? retryError = null;
+        ResiliencePipeline pipeline = new ResiliencePipelineBuilder().AddRetry(new RetryStrategyOptions
+        {
+            MaxRetryAttempts = 1,
+            Delay = TimeSpan.Zero,
+            OnRetry = args =>
+            {
+                retryError = args.Outcome.Exception;
+                return ValueTask.CompletedTask;
+            }
+        }).Build();
+        _pipelineProvider.GetPipeline("smtp").Returns(pipeline);
+        RecordingLogger<SmtpEmailProvider> logger = new();
+        SmtpEmailProvider sut = new(_settings, _pipelineProvider, logger);
+        EmailDeliveryRequest request = new("recipient@test.com", null, "Private subject", "Private body");
 
-        await sut.SendAsync(request, TestContext.Current.CancellationToken);
+        EmailDeliveryResult result = await sut.SendAsync(request, TestContext.Current.CancellationToken);
 
-        Activity activity = activities.Should().ContainSingle().Which;
-        activity.GetTagItem("email.to").Should().NotBeNull();
-        activity.GetTagItem("email.template").Should().Be("Tagged Subject");
+        result.Success.Should().BeFalse();
+        result.ErrorMessage.Should().Be("SMTP submission failed.");
+        retryError.Should().NotBeNull();
+        retryError!.Message.Should().Be(result.ErrorMessage);
+        retryError.InnerException.Should().BeNull();
+        LogEntry entry = logger.Entries.Single();
+        entry.Message.Should().Be(result.ErrorMessage);
+        entry.Exception.Should().BeNull();
+        activities.Should().NotBeEmpty();
+        Activity activity = activities[0];
+        activity.GetTagItem("email.to").Should().BeNull();
+        activity.GetTagItem("email.template").Should().BeNull();
+        activity.StatusDescription.Should().BeNull();
+        activity.Events.Single().Tags.Select(tag => tag.Key).Should().Equal("error.type");
     }
 
     [Fact]

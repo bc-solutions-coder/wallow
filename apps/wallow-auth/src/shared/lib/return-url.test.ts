@@ -33,10 +33,9 @@ describe("decideReturnUrl — every mode agrees on the settled rows", () => {
   });
 
   it("refuses a protocol-relative path in every mode", () => {
-    // `//evil.example` resolves cross-origin despite its leading slash; no mode
-    // may ever defer it to anything weaker than refusal except the server ask.
     expect(decideReturnUrl("//evil.example", "refuse-empty").verdict).toBe("refuse");
     expect(decideReturnUrl("//evil.example", "empty-ok").verdict).toBe("refuse");
+    expect(decideReturnUrl("//evil.example", "server-allowlist").verdict).toBe("refuse");
   });
 
   it("refuses a backslash disguise the same way the server's validator does", () => {
@@ -75,11 +74,19 @@ describe("decideReturnUrl — the absolute row is server-allowlist's whole point
     expect(decideReturnUrl("https://app.example/return", "empty-ok").verdict).toBe("refuse");
   });
 
-  it("refuses a whitespace-only value rather than treating it as empty", () => {
-    // `" "` fails the emptiness comparison AND the safety rule, so it must land
-    // on refuse (or ask, where the server is the judge) — never on absent.
-    expect(decideReturnUrl(" ", "empty-ok").verdict).toBe("refuse");
-    expect(decideReturnUrl(" ", "server-allowlist").verdict).toBe("ask");
+  it.each([
+    " ",
+    String.raw`/\evil.example`,
+    String.raw`https://good.example\@evil.example`,
+    "/%5Cevil.example",
+    "https://user@evil.example",
+    "https://",
+    // oxlint-disable-next-line no-script-url -- rejected input, never navigated
+    "javascript:alert(1)",
+    "data:text/html,example",
+  ])("refuses an unsafe destination before an allowlist check for %s", (value) => {
+    expect(decideReturnUrl(value, "empty-ok").verdict).toBe("refuse");
+    expect(decideReturnUrl(value, "server-allowlist").verdict).toBe("refuse");
   });
 });
 

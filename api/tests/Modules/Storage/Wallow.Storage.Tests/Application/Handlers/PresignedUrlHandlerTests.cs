@@ -132,6 +132,8 @@ public class GetUploadPresignedUrlHandlerTests
     {
         _bucketRepository = Substitute.For<IStorageBucketRepository>();
         _fileRepository = Substitute.For<IStoredFileRepository>();
+        _fileRepository.TryAddWithinQuotaAsync(Arg.Any<StoredFile>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
+            .Returns(true);
         _storageProvider = Substitute.For<IStorageProvider>();
         _limitsProvider = Substitute.For<IStorageLimitsProvider>();
         _limitsProvider.GetLimitsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
@@ -207,6 +209,9 @@ public class GetUploadPresignedUrlHandlerTests
 
         result.IsSuccess.Should().BeTrue();
         result.Value.UploadUrl.Should().Be("https://storage.example.com/upload-url");
+        await _fileRepository.Received(1).TryAddWithinQuotaAsync(Arg.Is<StoredFile>(file =>
+            file.Id.Value == result.Value.FileId && file.TenantId.Value == query.TenantId && file.UploadedBy == query.UserId),
+            Arg.Any<long>(), Arg.Any<CancellationToken>());
         result.Value.ExpiresAt.Should().BeAfter(DateTime.UtcNow);
     }
 
@@ -317,7 +322,8 @@ public class GetUploadPresignedUrlHandlerTests
         result.IsFailure.Should().BeTrue();
         result.Error.Kind.Should().Be(ErrorKind.Validation);
         result.Error.Message.Should().Contain("upload limit");
-        _fileRepository.DidNotReceive().Add(Arg.Any<StoredFile>());
+        await _fileRepository.DidNotReceive().TryAddWithinQuotaAsync(
+            Arg.Any<StoredFile>(), Arg.Any<long>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -337,7 +343,8 @@ public class GetUploadPresignedUrlHandlerTests
         result.IsFailure.Should().BeTrue();
         result.Error.Kind.Should().Be(ErrorKind.Validation);
         result.Error.Message.Should().Contain("not allowed");
-        _fileRepository.DidNotReceive().Add(Arg.Any<StoredFile>());
+        await _fileRepository.DidNotReceive().TryAddWithinQuotaAsync(
+            Arg.Any<StoredFile>(), Arg.Any<long>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -351,14 +358,15 @@ public class GetUploadPresignedUrlHandlerTests
             .Returns(bucket);
         _limitsProvider.GetLimitsAsync(query.TenantId, Arg.Any<CancellationToken>())
             .Returns(StorageLimits.Create(50, "*", 1));
-        _fileRepository.GetTotalSizeBytesAsync(Arg.Any<CancellationToken>())
-            .Returns((1024L * 1024) - 500);
+        _fileRepository.TryAddWithinQuotaAsync(Arg.Any<StoredFile>(), 1024L * 1024, Arg.Any<CancellationToken>())
+            .Returns(false);
 
         Result<PresignedUploadResult> result = await _handler.Handle(query, CancellationToken.None);
 
         result.IsFailure.Should().BeTrue();
         result.Error.Kind.Should().Be(ErrorKind.Validation);
         result.Error.Message.Should().Contain("quota");
-        _fileRepository.DidNotReceive().Add(Arg.Any<StoredFile>());
+        await _storageProvider.DidNotReceive().GetPresignedUrlAsync(
+            Arg.Any<string>(), Arg.Any<TimeSpan>(), true, Arg.Any<CancellationToken>());
     }
 }

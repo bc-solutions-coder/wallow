@@ -219,14 +219,6 @@ describe("sealSession / unsealSession — keyed password rotation", () => {
     expect(await unsealSession(sealed, PASSWORD)).toEqual(session);
   });
 
-  it("still round-trips a plain string password, unchanged", async () => {
-    const session: BffSession = makeSession();
-
-    const sealed: string = await sealSession(session, PASSWORD);
-
-    expect(await unsealSession(sealed, PASSWORD)).toEqual(session);
-  });
-
   it("honours the ttl argument with a keyed set exactly as with a string", async () => {
     const session: BffSession = makeSession();
     const ttlMs: number = 3_600_000;

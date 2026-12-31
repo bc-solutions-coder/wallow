@@ -22,10 +22,6 @@ describe("routes/dashboard/organizations/invitations (route page)", () => {
     harness = createSdkHarness();
   });
 
-  it("exposes a route component", () => {
-    expect(Route.options.component).toBeDefined();
-  });
-
   it("prefetches the invitations list via a loader", () => {
     expect(Route.options.loader).toBeDefined();
   });

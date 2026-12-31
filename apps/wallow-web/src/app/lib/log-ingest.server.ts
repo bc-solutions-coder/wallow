@@ -1,7 +1,7 @@
 /**
  * wallow-web's log ingest route and its server-side logger.
  *
- * The guards, the caps, the limiter, the stamping and the OTLP encoding all live
+ * The guards, the caps, the limiter, the stamping and the sink all live
  * in `@bc-solutions-coder/logger/server`; what a HOST still owns is the four
  * things only it can answer — which origin its own pages are served from, who the
  * peer is, whether this request holds a valid session, and who that session
@@ -11,6 +11,7 @@
  * state that must live across requests, and a limiter constructed per call counts
  * to one and never refuses anything.
  */
+import { telemetry } from "./telemetry.server";
 import {
   createLogIngestHandler,
   type LogBatch,
@@ -25,7 +26,7 @@ import {
 } from "@bc-solutions-coder/sdk/server/forwarded";
 
 import { getBffServer } from "./bff.server";
-import { OTLP_ENDPOINT, SERVICE } from "./log.server";
+import { SERVICE } from "./log.server";
 
 /**
  * This deployment's client-address and origin resolution, bound once at module
@@ -100,7 +101,7 @@ const ingest: LogIngestHandler = createLogIngestHandler({
   service: SERVICE,
   allowedOrigins: (request: PeerRequest): string[] => [requestOriginFor(request)],
   clientAddress: clientAddressFor,
-  ...(OTLP_ENDPOINT === "" ? {} : { otlpEndpoint: OTLP_ENDPOINT }),
+  sink: telemetry.sink,
   authorize: authorizeLogBatch,
   context: contextFor,
 });

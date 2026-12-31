@@ -12,7 +12,7 @@ using Wallow.Shared.Kernel.Errors;
 namespace Wallow.Architecture.Tests.Modules;
 
 /// <summary>
-/// Each module registers every catalog declared in its Domain assembly. Calling AddServices
+/// Each module registers every catalog declared in its runtime. Calling AddServices
 /// directly keeps host feature flags from hiding an omitted registration.
 /// </summary>
 public class ModuleErrorCatalogTests
@@ -36,7 +36,7 @@ public class ModuleErrorCatalogTests
     public void AddServices_RegistersEveryDeclaredErrorCatalog(string moduleName)
     {
         IWallowModule module = WallowModuleRegistry.All.Single(candidate => candidate.Name == moduleName);
-        Assembly domain = Assembly.Load($"Wallow.{moduleName}.Domain");
+        Assembly domain = ModuleLayout.Load(moduleName, "Domain");
         Type[] declaredCatalogs = domain.GetTypes().Where(DeclaresCatalogEntries).ToArray();
         declaredCatalogs.Should().NotBeEmpty($"{moduleName} must declare its error catalog");
         ServiceCollection services = new();

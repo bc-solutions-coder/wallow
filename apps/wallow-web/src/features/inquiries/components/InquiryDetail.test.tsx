@@ -121,6 +121,16 @@ describe("InquiryDetail — inquiry fields", () => {
     await expect.element(page.getByTestId("inquiry-detail-status")).toMatchTextContent("New");
   });
 
+  it("returns through the router so loaded inquiry pages stay in the active cache", async () => {
+    seedLoaded();
+    const { router } = renderWithWallow(<InquiryDetail inquiryId="i1" />, { harness });
+    await awaitLoaded();
+
+    await userEvent.click(page.getByTestId("inquiry-detail-back-link"));
+
+    await expect.poll(() => router.state.location.pathname).toBe("/dashboard/inquiries");
+  });
+
   it("surfaces the RFC 7807 ProblemDetails detail when the detail query errors", async () => {
     // Only the detail query errors; the comments query still resolves to an
     // empty array so its list render never sees a non-array body.

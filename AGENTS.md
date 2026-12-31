@@ -47,10 +47,10 @@ are planning work. Follow the human approval rule in the tracker guide before im
 
 Use [$wallow-navigate](.agents/skills/wallow-navigate/SKILL.md) to trace TypeScript
 calls to C# actions, find Wolverine handlers and check injected services. Its HTTP
-and message lookups work offline. For graph queries, see
-[Codebase Memory setup](docs/agents/codebase-memory.md).
+and message lookups work offline. [Codebase Memory](docs/agents/codebase-memory.md)
+is optional for local graph queries.
 
-See [shared skills](.agents/skills/) for task guides. Codex also discovers
+See [shared skills](.agents/skills/) and [optional tools](docs/agents/skills.md). Codex also discovers
 [project agents](.codex/agents/). Other tools can follow the same scoped guides directly.
 When working as a team, assign distinct areas, reconcile findings against the code and
 release each teammate after the last handoff where the client supports it.

@@ -27,10 +27,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\..\src\Modules\Identity\Wallow.Identity.Domain\Wallow.Identity.Domain.csproj" />
-    <ProjectReference Include="..\..\..\..\src\Modules\Identity\Wallow.Identity.Application\Wallow.Identity.Application.csproj" />
-    <ProjectReference Include="..\..\..\..\src\Modules\Identity\Wallow.Identity.Infrastructure\Wallow.Identity.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\..\..\src\Modules\Identity\Wallow.Identity.Api\Wallow.Identity.Api.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Identity\Wallow.Identity\Wallow.Identity.csproj" />
     <ProjectReference Include="..\..\..\..\src\Shared\Wallow.Shared.Infrastructure\Wallow.Shared.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\Wallow.Tests.Common\Wallow.Tests.Common.csproj" />
   </ItemGroup>

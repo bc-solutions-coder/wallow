@@ -22,17 +22,6 @@ function serverRenderedValue(): string {
 }
 
 describe("useIsDesktop server snapshot", () => {
-  it("does not claim the viewport is desktop", () => {
-    // On a phone this value is the first thing painted, so `true` paints the
-    // desktop rail before hydration corrects it.
-    expect(serverRenderedValue()).not.toBe("true");
-  });
-
-  it("does not claim the viewport is mobile either", () => {
-    // A constant `false` only trades a flash on phones for one on laptops.
-    expect(serverRenderedValue()).not.toBe("false");
-  });
-
   it("reports the viewport as unknown", () => {
     // `undefined` means "no viewport observed yet", which is the truth on the
     // server and during React's first hydration render. Consumers render

@@ -12,4 +12,5 @@ public sealed record OrganizationCreatedEvent : IntegrationEvent
     public required string Name { get; init; }
     public string? Domain { get; init; }
     public required string CreatorEmail { get; init; }
+    public Guid? CreatorUserId { get; init; }
 }

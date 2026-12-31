@@ -2,6 +2,7 @@ using Wallow.Notifications.Application.EventHandlers;
 using Wallow.Shared.Contracts.Inquiries.Events;
 using Wallow.Shared.Contracts.Realtime;
 using Wallow.Shared.Kernel.Identity;
+using Wallow.Shared.Kernel.Identity.Authorization;
 using Wallow.Shared.Kernel.MultiTenancy;
 
 namespace Wallow.Notifications.Tests.EventHandlers;
@@ -14,6 +15,12 @@ public class InquiryCommentAddedSseHandlerTests
     private static readonly Guid _tenantId = Guid.NewGuid();
     private const string StaffUserId = "staff-user-1";
     private static readonly Guid _submitterUserId = Guid.NewGuid();
+
+    private Task HandleAsync(InquiryCommentAddedEvent message)
+    {
+        InquiryProof proof = new(message, _tenantContext);
+        return InquiryCommentAddedSseHandler.Handle(message, proof.Envelope, proof.Audience, _dispatcher, TestContext.Current.CancellationToken);
+    }
 
     private static InquiryCommentAddedEvent BuildEvent(
         bool isInternal = false,
@@ -36,6 +43,19 @@ public class InquiryCommentAddedSseHandlerTests
         };
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TenantMismatchDoesNotDispatch(bool isInternal)
+    {
+        _tenantContext.IsResolved.Returns(true);
+        _tenantContext.TenantId.Returns(TenantId.New());
+
+        await HandleAsync(BuildEvent(isInternal));
+
+        _dispatcher.ReceivedCalls().Should().BeEmpty();
+    }
+
     [Fact]
     public async Task Handle_InternalComment_SendsToStaffWithPermission()
     {
@@ -44,11 +64,11 @@ public class InquiryCommentAddedSseHandlerTests
 
         InquiryCommentAddedEvent @event = BuildEvent(isInternal: true);
 
-        await InquiryCommentAddedSseHandler.Handle(@event, _tenantContext, _dispatcher);
+        await HandleAsync(@event);
 
         await _dispatcher.Received(1).SendToTenantPermissionAsync(
             _tenantId,
-            "inquiries.manage",
+            PermissionType.InquiriesRead,
             Arg.Is<RealtimeEnvelope>(e =>
                 e.Module == "Inquiries" &&
                 e.Type == "InquiryCommentAdded"),
@@ -66,15 +86,17 @@ public class InquiryCommentAddedSseHandlerTests
             authorId: StaffUserId,
             submitterUserId: _submitterUserId);
 
-        await InquiryCommentAddedSseHandler.Handle(@event, _tenantContext, _dispatcher);
+        await HandleAsync(@event);
 
-        await _dispatcher.Received(1).SendToUserAsync(
-            _submitterUserId.ToString(),
+        await _dispatcher.Received(1).SendToTenantAsync(
+            _tenantId,
             Arg.Is<RealtimeEnvelope>(e =>
                 e.Module == "Inquiries" &&
-                e.Type == "InquiryCommentAdded"),
+                e.Type == "InquiryCommentAdded" &&
+                e.TargetUserId == _submitterUserId.ToString() &&
+                ReferenceEquals(e.Payload, @event)),
             Arg.Any<CancellationToken>());
-        await _dispatcher.DidNotReceiveWithAnyArgs().SendToTenantAsync(default, default!, TestContext.Current.CancellationToken);
+        await _dispatcher.DidNotReceiveWithAnyArgs().SendToUserAsync(default!, default!, TestContext.Current.CancellationToken);
         await _dispatcher.DidNotReceiveWithAnyArgs().SendToTenantPermissionAsync(default, default!, default!, TestContext.Current.CancellationToken);
     }
 
@@ -85,14 +107,14 @@ public class InquiryCommentAddedSseHandlerTests
         _tenantContext.TenantId.Returns(TenantId.Create(_tenantId));
 
         InquiryCommentAddedEvent @event = BuildEvent(
-            authorId: _submitterUserId.ToString(),
+            authorId: _submitterUserId.ToString("N").ToUpperInvariant(),
             submitterUserId: _submitterUserId);
 
-        await InquiryCommentAddedSseHandler.Handle(@event, _tenantContext, _dispatcher);
+        await HandleAsync(@event);
 
         await _dispatcher.Received(1).SendToTenantPermissionAsync(
             _tenantId,
-            "inquiries.manage",
+            PermissionType.InquiriesRead,
             Arg.Is<RealtimeEnvelope>(e =>
                 e.Module == "Inquiries" &&
                 e.Type == "InquiryCommentAdded"),
@@ -111,7 +133,7 @@ public class InquiryCommentAddedSseHandlerTests
             SubmitterUserId = null,
         };
 
-        await InquiryCommentAddedSseHandler.Handle(@event, _tenantContext, _dispatcher);
+        await HandleAsync(@event);
 
         await _dispatcher.DidNotReceiveWithAnyArgs().SendToUserAsync(default!, default!, TestContext.Current.CancellationToken);
         await _dispatcher.DidNotReceiveWithAnyArgs().SendToTenantAsync(default, default!, TestContext.Current.CancellationToken);
@@ -123,7 +145,7 @@ public class InquiryCommentAddedSseHandlerTests
     {
         _tenantContext.IsResolved.Returns(false);
 
-        await InquiryCommentAddedSseHandler.Handle(BuildEvent(), _tenantContext, _dispatcher);
+        await HandleAsync(BuildEvent());
 
         await _dispatcher.DidNotReceiveWithAnyArgs().SendToTenantAsync(default, default!, TestContext.Current.CancellationToken);
         await _dispatcher.DidNotReceiveWithAnyArgs().SendToTenantPermissionAsync(default, default!, default!, TestContext.Current.CancellationToken);

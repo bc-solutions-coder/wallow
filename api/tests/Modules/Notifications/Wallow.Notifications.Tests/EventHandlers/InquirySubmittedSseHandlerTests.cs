@@ -2,6 +2,7 @@ using Wallow.Notifications.Application.EventHandlers;
 using Wallow.Shared.Contracts.Inquiries.Events;
 using Wallow.Shared.Contracts.Realtime;
 using Wallow.Shared.Kernel.Identity;
+using Wallow.Shared.Kernel.Identity.Authorization;
 using Wallow.Shared.Kernel.MultiTenancy;
 
 namespace Wallow.Notifications.Tests.EventHandlers;
@@ -31,16 +32,17 @@ public class InquirySubmittedSseHandlerTests
         _tenantContext.IsResolved.Returns(true);
         _tenantContext.TenantId.Returns(TenantId.Create(tenantId));
 
-        InquirySubmittedEvent @event = BuildEvent();
+        InquirySubmittedEvent @event = BuildEvent() with { TenantId = tenantId };
 
-        await InquirySubmittedSseHandler.Handle(@event, _tenantContext, _dispatcher);
+        InquiryProof proof = new(@event, _tenantContext);
+        await InquirySubmittedSseHandler.Handle(@event, proof.Envelope, proof.Audience, _dispatcher, TestContext.Current.CancellationToken);
 
         await _dispatcher.Received(1).SendToTenantAsync(
             tenantId,
             Arg.Is<RealtimeEnvelope>(e =>
                 e.Module == "Inquiries" &&
                 e.Type == "InquirySubmitted" &&
-                e.RequiredPermission == "inquiries.read"),
+                e.RequiredPermission == PermissionType.InquiriesRead),
             Arg.Any<CancellationToken>());
     }
 
@@ -49,7 +51,9 @@ public class InquirySubmittedSseHandlerTests
     {
         _tenantContext.IsResolved.Returns(false);
 
-        await InquirySubmittedSseHandler.Handle(BuildEvent(), _tenantContext, _dispatcher);
+        InquirySubmittedEvent @event = BuildEvent() with { TenantId = Guid.NewGuid() };
+        InquiryProof proof = new(@event, _tenantContext);
+        await InquirySubmittedSseHandler.Handle(@event, proof.Envelope, proof.Audience, _dispatcher, TestContext.Current.CancellationToken);
 
         await _dispatcher.DidNotReceiveWithAnyArgs().SendToTenantAsync(default, default!, TestContext.Current.CancellationToken);
     }

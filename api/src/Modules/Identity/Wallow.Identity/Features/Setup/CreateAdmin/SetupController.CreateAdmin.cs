@@ -1,0 +1,50 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Wallow.Identity.Api.Contracts.Requests;
+using Wallow.Identity.Application.Commands.BootstrapAdmin;
+using Wallow.Identity.Application.Queries.IsSetupRequired;
+using Wallow.Shared.Kernel.Results;
+
+namespace Wallow.Identity.Api.Controllers;
+
+public partial class SetupController
+{
+    /// <summary>
+    /// Create the initial organization administrator.
+    /// </summary>
+    /// <remarks>
+    /// Available without authentication while setup is required. Creates the account and enrolls it as owner of an
+    /// organization with a matching name, or creates that organization. Returns no content on success and 409 if
+    /// setup is already complete or the bootstrap result fails. An existing account with the supplied email leaves
+    /// bootstrap unchanged.
+    /// </remarks>
+    [HttpPost("admin")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> CreateAdmin(
+        [FromBody] CreateAdminRequest request,
+        CancellationToken ct)
+    {
+        bool setupRequired = await messageBus.InvokeAsync<bool>(new IsSetupRequiredQuery(), ct);
+        if (!setupRequired)
+        {
+            return Conflict("Setup has already been completed.");
+        }
+
+        BootstrapAdminCommand command = new(
+            request.Email,
+            request.Password,
+            request.FirstName,
+            request.LastName,
+            request.OrganizationName);
+
+        Result result = await messageBus.InvokeAsync<Result>(command, ct);
+
+        if (result.IsFailure)
+        {
+            return Conflict(result.Error.Message);
+        }
+
+        return NoContent();
+    }
+}

@@ -24,6 +24,7 @@ namespace Wallow.Identity.Tests.Infrastructure;
 
 public sealed class OrganizationClientServiceTests : IDisposable
 {
+    private readonly IIdentityMailIssuer _mail = Substitute.For<IIdentityMailIssuer>();
     private readonly Guid _organizationId = Guid.NewGuid();
     private readonly Guid _actorId = Guid.NewGuid();
     private readonly ClientActorContext _actor;
@@ -65,6 +66,7 @@ public sealed class OrganizationClientServiceTests : IDisposable
             .Returns(organization);
 
         _sut = new OrganizationClientService(
+            _mail,
             _applicationManager,
             _registeredClients,
             Substitute.For<IAccessRevoker>(),
@@ -267,6 +269,7 @@ public sealed class OrganizationClientServiceTests : IDisposable
 
         result.Should().NotBeNull();
         AssertPublishedThroughTheEnrolledOutbox<ClientSuspendedByPlatformEvent>();
+        _mail.AssertPublished<ClientSuspendedByPlatformEvent>(_outbox);
         await _outbox.Received(1).PublishAsync(Arg.Is<ClientSuspendedByPlatformEvent>(e =>
             e.ClientId == record.ClientId
             && e.ClientName == "My App"

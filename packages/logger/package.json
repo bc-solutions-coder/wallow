@@ -2,7 +2,7 @@
   "name": "@bc-solutions-coder/logger",
   "version": "0.0.0",
   "private": true,
-  "description": "Wallow shared structured logging: a browser core that buffers and posts, and the app-server ingest handler that guards, stamps and forwards to OTLP",
+  "description": "Wallow shared structured logging: a browser core that buffers and posts, and the app-server ingest handler that validates, stamps and forwards to a host sink",
   "files": [
     "dist"
   ],
@@ -38,7 +38,7 @@
   "devDependencies": {
     "@bc-solutions-coder/config": "workspace:*",
     "@bc-solutions-coder/testing": "workspace:*",
-    "@types/node": "^24.0.0",
+    "@types/node": "^26.6.12",
     "@vitest/browser-playwright": "^5.1.2",
     "playwright": "^1.66.1",
     "typescript": "catalog:tooling",

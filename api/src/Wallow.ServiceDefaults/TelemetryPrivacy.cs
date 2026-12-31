@@ -1,120 +1,123 @@
-using System.Collections;
 using System.Diagnostics;
-using System.Text;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.Logging;
+using OpenTelemetry.Logs;
 
 namespace Wallow.ServiceDefaults;
 
+/// <summary>Allow known dimensions at creation. Unknown text and arbitrary objects never enter an export queue.</summary>
 internal static partial class TelemetryPrivacy
 {
-    private const int AttributeLimit = 32;
-    private const int ValueBytes = 1024;
-    private const int DepthLimit = 5;
-    private const int NodeLimit = 256;
-
     public static bool IsLabel(string value) => Label().IsMatch(value);
 
     public static string Name(string? value, string fallback) => value is not null && Identifier().IsMatch(value) ? value : fallback;
 
-    public static Dictionary<string, object?> Attributes(IEnumerable<KeyValuePair<string, object?>> values)
+    private static object? Attribute(string key, object? value) => (key, value) switch
     {
-        int remaining = NodeLimit;
-        Dictionary<string, object?> result = new(StringComparer.Ordinal);
-        foreach ((string key, object? value) in values.Take(AttributeLimit))
+        ("http.route", string route) when Route().IsMatch(route) => route,
+        ("http.request.method" or "RequestMethod", "GET" or "POST" or "PUT" or "PATCH" or "DELETE" or "HEAD" or "OPTIONS" or "TRACE" or "CONNECT" or "_OTHER") => value,
+        ("url.scheme", "https" or "http") => value,
+        ("http.response.status_code" or "StatusCode" or "Attempt" or "attempt" or "Count" or "count" or "messaging.batch.message_count", int or long) => value,
+        ("Elapsed", double time) when double.IsFinite(time) => time,
+        ("outcome", "accepted" or "rejected" or "failed" or "cancelled" or "success" or "failure") => value,
+        ("error.type" or "db.system" or "db.system.name" or "db.operation.name" or "messaging.system" or "messaging.operation.type"
+            or "wallow.module" or "Module" or "event_type" or "message_type" or "FailureType", string text) when IsLabel(text) => text,
+        _ => null,
+    };
+
+    public static bool Prepare(Activity activity)
+    {
+        if (!activity.Recorded) { return false; }
+        activity.TraceStateString = null;
+        activity.SetStatus(activity.Status);
+        // The receive span precedes handler middleware. Wolverine supplies its qualified
+        // message type. Keep only the bounded type name used on the handler span.
+        if (activity.Source.Name == "Wolverine" && activity.GetTagItem("message_type") is null
+            && activity.GetTagItem("messaging.message_type") is string { Length: <= 256 } qualified)
         {
-            result[Name(key, "attribute")] = Sensitive().IsMatch(key) ? "[redacted]" : Value(value, 0, ref remaining);
+            activity.SetTag("message_type", Name(qualified[(qualified.AsSpan().LastIndexOf('.') + 1)..], "unknown"));
         }
-        return result;
+        // Remove unsafe tags even when the source was framework or dependency instrumentation.
+        HashSet<string> keys = new(StringComparer.Ordinal);
+        int count = 0;
+        foreach ((string key, object? value) in activity.TagObjects.Take(65).ToArray())
+        {
+            if (++count > 64 || !keys.Add(key)) { return false; }
+            activity.SetTag(key, count > 32 ? null : Attribute(key, value));
+        }
+
+        activity.DisplayName = activity.Source.Name switch
+        {
+            "Npgsql" => "db.query",
+            _ when activity.Source.Name.StartsWith("Wolverine", StringComparison.Ordinal) => "messaging.process",
+            _ when activity.Kind is ActivityKind.Server or ActivityKind.Client =>
+                activity.GetTagItem("http.route") is string route ? $"{activity.GetTagItem("http.request.method") ?? "HTTP"} {route}" : "http.request",
+            _ => Name(activity.DisplayName, "application.operation"),
+        };
+
+        // Activity events and links are immutable. Reject an unsafe record before it can enter
+        // the SDK queue, including detached links and exception events carrying free text.
+        int events = 0;
+        foreach (ActivityEvent item in activity.Events)
+        {
+            if (++events > 8 || Name(item.Name, "").Length == 0 || !SafeTags(item.Tags)) { return false; }
+        }
+        int links = 0;
+        foreach (ActivityLink link in activity.Links)
+        {
+            if (++links > 8 || !string.IsNullOrEmpty(link.Context.TraceState) || !SafeTags(link.Tags)) { return false; }
+        }
+        return activity.Source.Name.Length <= 128 && activity.Source.Version?.Length is not > 128;
     }
 
-    private static object? Value(object? value, int depth, ref int remaining)
+    private static bool SafeTags(IEnumerable<KeyValuePair<string, object?>>? values)
     {
-        if (--remaining < 0 || depth > DepthLimit)
+        if (values is null) { return true; }
+        int count = 0;
+        foreach ((string key, object? value) in values)
         {
-            return "[limit]";
+            if (++count > 2 || Attribute(key, value) is null || value is string { Length: > 64 }) { return false; }
         }
-
-        if (value is null or bool or int or long or uint or ulong or short or byte or decimal)
-        {
-            return value;
-        }
-
-        if (value is double number)
-        {
-            return double.IsFinite(number) ? number : null;
-        }
-
-        if (value is float single)
-        {
-            return float.IsFinite(single) ? single : null;
-        }
-
-        if (value is string text)
-        {
-            if (text.Length > ValueBytes)
-            {
-                return "[oversize]";
-            }
-
-            text = EmbeddedUrl().Replace(text, match => Uri.TryCreate(match.Value, UriKind.Absolute, out Uri? uri)
-                ? uri.GetComponents(UriComponents.SchemeAndServer | UriComponents.Path, UriFormat.UriEscaped)
-                : "[redacted]");
-            if (text is ['/', ..])
-            {
-                text = text.Split('?', '#')[0];
-            }
-
-            if (SensitiveValue().IsMatch(Uri.UnescapeDataString(text)))
-            {
-                return "[redacted]";
-            }
-
-            return Encoding.UTF8.GetByteCount(text) <= ValueBytes ? text : "[oversize]";
-        }
-        if (value is IReadOnlyDictionary<string, object?> dictionary)
-        {
-            Dictionary<string, object?> result = new(StringComparer.Ordinal);
-            foreach ((string key, object? item) in dictionary.Take(AttributeLimit))
-            {
-                result[Name(key, "attribute")] = Sensitive().IsMatch(key) ? "[redacted]" : Value(item, depth + 1, ref remaining);
-            }
-            return result;
-        }
-        if (value is IEnumerable sequence)
-        {
-            List<object?> result = [];
-            foreach (object? item in sequence)
-            {
-                if (result.Count == AttributeLimit)
-                {
-                    break;
-                }
-
-                result.Add(Value(item, depth + 1, ref remaining));
-            }
-            return result;
-        }
-        return "[redacted]";
+        return true;
     }
 
-    public static object[] WireAttributes(IEnumerable<KeyValuePair<string, object?>> values) => Attributes(values)
-        .Select(pair => (object)new { key = pair.Key, value = new { stringValue = pair.Value is string text ? text : System.Text.Json.JsonSerializer.Serialize(pair.Value) } }).ToArray();
+    public static bool Prepare(LogRecord log, ConditionalWeakTable<Exception, object> exceptions)
+    {
+        Exception? error = log.Exception;
+        if (error is not null && log.CategoryName == "Serilog.AspNetCore.RequestLoggingMiddleware") { return false; }
+        if (error is not null && !exceptions.TryAdd(error, new object())) { return false; }
 
-    public static string Stack(Exception error) => string.Join('\n', new StackTrace(error, true).GetFrames().Take(6)
-        .Select(frame => $"{Name(Path.GetFileName(frame.GetFileName()), "unknown")}:{frame.GetFileLineNumber()}:{frame.GetFileColumnNumber()}"));
+        string name = error is not null
+            ? log.LogLevel >= LogLevel.Error ? "exception.unexpected" : "application.failure.handled"
+            : Name(log.EventId.Name, "application.log");
+        Dictionary<string, object?> safe = new(StringComparer.Ordinal);
+        foreach ((string key, object? value) in log.Attributes?.Take(28) ?? [])
+        {
+            if (Attribute(key, value) is { } field) { safe[key] = field; }
+        }
+        if (error is not null)
+        {
+            safe["exception.type"] = Name(error.GetType().Name, "Error");
+            safe["exception.stacktrace"] = string.Join('\n', new StackTrace(error, false).GetFrames().Take(6)
+                .Select(frame => Name(frame.GetMethod()?.Name, "unknown")));
+        }
+        log.EventId = new EventId(log.EventId.Id, name);
+        log.CategoryName = Name(log.CategoryName, "application");
+        log.Body = name;
+        log.FormattedMessage = null;
+        log.TraceState = null;
+        log.Exception = null;
+        log.Attributes = safe.ToArray();
+        return true;
+    }
 
-    [GeneratedRegex("https?://[^\\s\"<>]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
-    private static partial Regex EmbeddedUrl();
-
-    [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
+    [GeneratedRegex(@"\A[A-Za-z0-9][A-Za-z0-9_.-]{0,127}\z", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
     private static partial Regex Label();
 
-    [GeneratedRegex("^[A-Za-z][A-Za-z0-9_.-]{0,127}$", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
+    [GeneratedRegex(@"\A[A-Za-z][A-Za-z0-9_.-]{0,127}\z", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
     private static partial Regex Identifier();
 
-    [GeneratedRegex("name|email|address|ip$|body|form|cookie|token|secret|pass|auth|baggage|session|user|org|service|application|registration|tenant", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
-    private static partial Regex Sensitive();
-
-    [GeneratedRegex(@"[\w.+-]+@[\w.-]+|\b(?:\d{1,3}\.){3}\d{1,3}\b|\b(?:[0-9a-f]{0,4}:){2,}[0-9a-f:]+\b|::[0-9a-f:]+|\b(?:Bearer|Basic)\s+\S+|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
-    private static partial Regex SensitiveValue();
+    [GeneratedRegex(@"\A/?[a-zA-Z0-9._/{}:*()=-]{0,255}\z", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
+    private static partial Regex Route();
 }

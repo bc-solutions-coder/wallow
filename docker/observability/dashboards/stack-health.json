@@ -2,7 +2,7 @@
   "uid": "wallow-stack-health",
   "title": "Observability stack health",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "editable": false,
   "refresh": "10s",
   "time": {
@@ -55,7 +55,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (status) (rate(wallow_gateway_requests_total{status=~\"4..|5..\"}[5m]))"
+          "expr": "sum by (signal, status) (rate(wallow_gateway_signal_requests_total{status=~\"4..|5..\"}[5m]))",
+          "legendFormat": "{{signal}} {{status}}"
         }
       ],
       "fieldConfig": {
@@ -83,7 +84,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (__name__) ({__name__=~\"otelcol_receiver_refused_.*\"})"
+          "expr": "sum by (__name__) ({__name__=~\"otelcol_receiver_refused_.*|otelcol_processor_filter_.*_filtered_total\"})",
+          "legendFormat": "{{__name__}}"
         }
       ],
       "fieldConfig": {
@@ -315,6 +317,402 @@
               }
             ]
           }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 10,
+      "title": "Collector request outcomes",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (signal, status) (rate(wallow_gateway_collector_responses_total[5m]))",
+          "legendFormat": "{{signal}} {{status}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "description": "Status 0 means no HTTP response. Use receipt time and collector queue occupancy to separate outages from rejected batches."
+    },
+    {
+      "id": 11,
+      "title": "Collector response time",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(wallow_gateway_collector_duration_seconds_sum[5m]) / (rate(wallow_gateway_collector_duration_seconds_count[5m]) > 0)",
+          "legendFormat": "{{signal}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 12,
+      "title": "Rejected items and invalid acknowledgements",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 48,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(wallow_gateway_collector_rejected_total[5m])",
+          "legendFormat": "Rejected {{signal}}"
+        },
+        {
+          "refId": "B",
+          "expr": "rate(wallow_gateway_collector_warnings_total[5m])",
+          "legendFormat": "Warnings {{signal}}"
+        },
+        {
+          "refId": "C",
+          "expr": "rate(wallow_gateway_invalid_acknowledgements_total[5m])",
+          "legendFormat": "Invalid {{signal}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "description": "Rejected items are spans, log records or data points. Warning and invalid counts are responses."
+    },
+    {
+      "id": 13,
+      "title": "Declared and forwarded bytes",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 48,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(wallow_gateway_declared_bytes_total[5m])",
+          "legendFormat": "Declared"
+        },
+        {
+          "refId": "B",
+          "expr": "rate(wallow_gateway_forwarded_bytes_total[5m])",
+          "legendFormat": "Forwarded {{signal}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "unit": "Bps"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "description": "Declared includes rejected requests with Content-Length. Forwarded counts written payload sizes, including rewritten Faro metadata. Neither proves storage."
+    },
+    {
+      "id": 14,
+      "title": "Collector queue utilization",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 56,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "otelcol_exporter_queue_size / (otelcol_exporter_queue_capacity > 0)",
+          "legendFormat": "{{exporter}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 15,
+      "title": "Faro writer retries and drops",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 56,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(loki_write_batch_retries_total[5m]))",
+          "legendFormat": "Retries"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(loki_write_dropped_entries_total[5m]))",
+          "legendFormat": "Dropped"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 16,
+      "title": "Last successful probe age",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 64,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time() - wallow_freshness_last_success_timestamp_seconds",
+          "legendFormat": "{{signal}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "description": "Probe is opt-in. Missing evidence is unknown. Three consecutive failed probes warrant checking the private write and read paths."
+    },
+    {
+      "id": 17,
+      "title": "Time from probe write to read",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 64,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "wallow_freshness_time_to_query_seconds",
+          "legendFormat": "{{signal}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 18,
+      "title": "Missed checks and missing monitoring",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 72,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "wallow_freshness_consecutive_failures",
+          "legendFormat": "{{signal}}"
+        },
+        {
+          "refId": "B",
+          "expr": "absent(up{job=\"freshness\"} == 1)",
+          "legendFormat": "Monitor unavailable"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "description": "Without the optional probe a missing monitor is expected. With it enabled check the private scraper and container before interpreting application silence."
+    },
+    {
+      "id": 19,
+      "title": "Provisioning and revocation backlog",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 72,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(wallow_telemetry_provisioning_pending)",
+          "legendFormat": "Pending"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(wallow_telemetry_provisioning_revocations)",
+          "legendFormat": "Revocations"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "description": "Requires API producer metrics at this destination. Silence can mean the Wallow application is offline."
+    },
+    {
+      "id": 20,
+      "title": "Oldest pending revision",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 80,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(wallow_telemetry_provisioning_oldest_seconds)",
+          "legendFormat": "Age"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown",
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 21,
+      "title": "Enabled services in the gateway catalog",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 80,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "count(wallow_gateway_registration_info)",
+          "legendFormat": "Services"
+        },
+        {
+          "refId": "B",
+          "expr": "wallow_gateway_registry_up",
+          "legendFormat": "Registry available"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown"
         },
         "overrides": []
       },

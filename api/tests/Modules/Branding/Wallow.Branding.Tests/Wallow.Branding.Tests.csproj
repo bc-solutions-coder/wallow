@@ -22,10 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\..\src\Modules\Branding\Wallow.Branding.Domain\Wallow.Branding.Domain.csproj" />
-    <ProjectReference Include="..\..\..\..\src\Modules\Branding\Wallow.Branding.Application\Wallow.Branding.Application.csproj" />
-    <ProjectReference Include="..\..\..\..\src\Modules\Branding\Wallow.Branding.Infrastructure\Wallow.Branding.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\..\..\src\Modules\Branding\Wallow.Branding.Api\Wallow.Branding.Api.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Branding\Wallow.Branding\Wallow.Branding.csproj" />
     <ProjectReference Include="..\..\..\Wallow.Tests.Common\Wallow.Tests.Common.csproj" />
   </ItemGroup>
 </Project>

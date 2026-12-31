@@ -817,6 +817,27 @@ describe("createWallowBffServer — client address", () => {
     return new Headers(init.headers).get("x-forwarded-for");
   }
 
+  it("sends only API traffic through the injected transport with the resolved peer", async () => {
+    const issuer = "https://issuer-transport.example.com";
+    const config = makeConfig(issuer);
+    const upstream = upstreamFetch(issuer);
+    const transport = vi.fn<typeof fetch>().mockResolvedValue(new Response("proxy"));
+    const server = createWallowBffServer({ config, env: {}, fetch: transport });
+    const request = Object.assign(
+      new Request("https://app.example.com/api/v1/identity/users/me", {
+        headers: { cookie: await sessionCookie(config) },
+      }),
+      { ip: "192.0.2.1" },
+    );
+    const proxied = await server.handleApi(request);
+    expect(await proxied.text()).toBe("proxy");
+    expect(transport).toHaveBeenCalledTimes(1);
+    expect(new Headers(transport.mock.calls[0]?.[1]?.headers).get("x-forwarded-for")).toBe(
+      "192.0.2.1",
+    );
+    expect(upstream.mock.calls.every(([url]) => String(url).includes(".well-known"))).toBe(true);
+  });
+
   it("stamps the peer address when no proxies are trusted", async () => {
     const forwardedFor: string | null = await forwardedForFrom(
       "https://issuer-ip-peer.test",

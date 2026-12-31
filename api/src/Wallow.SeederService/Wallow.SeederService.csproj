@@ -16,7 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Wallow.ServiceDefaults\Wallow.ServiceDefaults.csproj" />
-    <ProjectReference Include="..\Modules\Identity\Wallow.Identity.Infrastructure\Wallow.Identity.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Identity\Wallow.Identity\Wallow.Identity.csproj" />
   </ItemGroup>
 
 </Project>

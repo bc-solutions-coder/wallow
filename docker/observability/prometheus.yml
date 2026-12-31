@@ -16,6 +16,13 @@ scrape_configs:
   - job_name: gateway
     static_configs:
       - targets: [gateway:8083]
+  - job_name: freshness
+    # The optional probe has no targets when its profile is absent.
+    dns_sd_configs:
+      - names: [freshness]
+        type: A
+        port: 9091
+        refresh_interval: 60s
   - job_name: alloy
     static_configs:
       - targets: [alloy:12345]

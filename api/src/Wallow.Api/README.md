@@ -2,17 +2,27 @@
 
 ## Overview
 
-Wallow.Api is the main entry point and orchestration host for the Wallow modular monolith. It wires together autonomous modules, coordinates inter-module messaging via Wolverine, manages cross-cutting concerns (authentication, multi-tenancy, observability), and provides the unified API surface.
+Wallow.Api hosts the [modular monolith](../../../docs/architecture/overview.md).
+It configures authentication, tenant resolution, observability and messaging.
+The modules own the HTTP actions and business rules. Start in the owning
+module's `Features/` folder to change an operation.
 
 ## Key Concepts
 
 ### Module Wiring
 
-Modules are registered through `WallowModules.cs`, which calls each module's extension method (e.g., `AddIdentityModule()`, `AddNotificationsModule()`). These methods encapsulate module-specific services, infrastructure, and event consumers.
+[WallowModules](WallowModules.cs) selects enabled modules from the
+[registry](../Wallow.Modules.Registry/WallowModuleRegistry.cs), calls each module's
+`AddServices` and removes disabled controller assemblies from MVC. Identity is always
+enabled. The migration worker uses the entire registry.
 
 ### CQRS via Wolverine
 
-Wolverine provides the unified mediator pattern for commands and queries across all modules. Commands are validated via FluentValidation before handlers execute. The durable outbox pattern (PostgreSQL) guarantees at-least-once delivery.
+A vertical slice can dispatch a command or query to a Wolverine handler or call a
+module service directly. For example, [UpdateInquiryStatus](../Modules/Inquiries/Wallow.Inquiries/Features/UpdateInquiryStatus/)
+uses a handler and a PostgreSQL outbox. [CreateApiKey](../Modules/Identity/Wallow.Identity/Features/ApiKeys/CreateApiKey/)
+calls Identity's key service. See [messaging](../../../docs/architecture/messaging.md)
+for transaction and delivery rules.
 
 ### Multi-tenancy
 
@@ -41,8 +51,8 @@ Hangfire handles scheduled and recurring background jobs. The API provides a das
 9. CORS
 10. Health Checks             /health, /health/ready, /health/live, /health/startup
 11. Rate Limiting             (non-dev/testing only)
-12. ApiKeyAuthentication      X-Api-Key header check
-13. Authentication            OpenIddict JWT validation
+12. Authentication            Configured ASP.NET authentication scheme
+13. ApiKeyAuthentication      X-Api-Key validation and mixed credential rejection
 14. TenantResolution          org_id claim -> ITenantContext
 15. TenantBaggage             Activity tag + W3C Baggage propagation
 16. ScimAuthentication        Bearer token for /scim/v2/* endpoints
@@ -75,42 +85,18 @@ Hangfire handles scheduled and recurring background jobs. The API provides a das
 
 ## Getting Started
 
-### Prerequisites
-- .NET 11 SDK
-- Node 24 + pnpm (the repo-root scripts below are pnpm scripts)
-- Docker and Docker Compose (for infrastructure)
+Follow the [developer guide](../../../docs/getting-started/developer-guide.md#getting-started)
+to start the stack, or [run the API separately](../../../docs/getting-started/developer-guide.md#manual-compose)
+after migrations and seeding. See [local services](../../../docs/getting-started/developer-guide.md#local-services)
+for addresses and [backend checks](../../AGENTS.md#checks) for tests.
 
-### 1. Run everything via the Aspire host
+The host exposes health checks at `/health`, `/health/ready`, `/health/live` and
+`/health/startup`, the real-time hub at `/hubs/realtime` and server-sent events at `/events`.
 
-`Wallow.AppHost` (`api/src/Wallow.AppHost/Program.cs`) is the documented entrypoint — it
-orchestrates the API, the frontends, the migration and seeder services, and the infrastructure
-containers:
+## Observability
 
-```bash
-pnpm backend
-```
-
-### 2. Or: infrastructure and the API separately
-
-```bash
-pnpm backend:infra          # docker compose up -d; pnpm backend:infra:down to stop
-dotnet run --project api/src/Wallow.Api
-```
-
-`docker/docker-compose.yml` defines eight services: `postgres`, `valkey` (Redis-compatible),
-`garage` (S3), `mailpit`, `clamav`, `alloy`, `grafana-lgtm` (Grafana on host port 3001), and
-`docs` (the DocFX site on host port 5004).
-
-The API starts on **http://localhost:5001** with:
-- **API Documentation**: http://localhost:5001/scalar (dev only)
-- **Health Checks**: `/health`, `/health/ready`, `/health/live`, `/health/startup`
-- **Background Jobs**: http://localhost:5001/hangfire
-- **Real-time Hub**: ws://localhost:5001/hubs/realtime
-- **SSE**: http://localhost:5001/events
-
-### 3. Run Tests
-
-```bash
-./scripts/run-tests.sh
-./scripts/run-tests.sh api
-```
+Aspire supplies the API's telemetry endpoint. For a standalone API,
+[configure a collector](../../../docs/getting-started/observability.md) with
+`OTEL_SERVICE_NAME` and `OTEL_EXPORTER_OTLP_ENDPOINT`, or use the complete registered
+`Telemetry__Export__*` block. [Check trusted hops](../../../docs/development/telemetry-contract.md#trace-trust-and-privacy)
+before accepting a proxy parent.

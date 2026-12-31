@@ -1,14 +1,20 @@
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Wallow.Inquiries.Application.Interfaces;
+using Wallow.Inquiries.Api.Contracts;
 using Wallow.Inquiries.Domain.Entities;
 using Wallow.Inquiries.Domain.Identity;
+using Wallow.Inquiries.Infrastructure.Persistence;
 using Wallow.Notifications.Application.Channels.InApp.Interfaces;
 using Wallow.Notifications.Domain.Channels.InApp.Entities;
+using Wallow.Notifications.Infrastructure.Delivery;
 using Wallow.Shared.Contracts.Identity.Events;
 using Wallow.Shared.Contracts.Inquiries.Events;
 using Wallow.Shared.Kernel.Pagination;
 using Wallow.Tests.Common.Factories;
 using Wallow.Tests.Common.Helpers;
+using Wolverine;
 using Wolverine.Tracking;
 
 namespace Wallow.Api.Tests.Integration;
@@ -49,8 +55,8 @@ public sealed class MultipleHandlerSeparationTests(WallowApiFactory factory)
         AssertHandlersRanIndependently<EmailVerifiedEvent>(session, handlerCount: 2);
 
         using IServiceScope scope = factory.Services.CreateScope();
-        IInquiryRepository repository = scope.ServiceProvider.GetRequiredService<IInquiryRepository>();
-        Inquiry? linked = await repository.GetByIdAsync(inquiryId, TestContext.Current.CancellationToken);
+        InquiriesDbContext db = scope.ServiceProvider.GetRequiredService<InquiriesDbContext>();
+        Inquiry? linked = await db.Inquiries.SingleOrDefaultAsync(row => row.Id == inquiryId, TestContext.Current.CancellationToken);
 
         linked.Should().NotBeNull();
         linked!.SubmitterId.Should().Be(
@@ -62,21 +68,11 @@ public sealed class MultipleHandlerSeparationTests(WallowApiFactory factory)
     [Fact]
     public async Task InquirySubmitted_WritesOneAdminNotification_WhenTheEmailSiblingFails()
     {
-        // A duplicated notification row would reveal a replay of the healthy sibling.
         Guid adminUserId = Guid.NewGuid();
+        using WebApplicationFactory<Program> host = InquiryHost(adminUserId);
+        using HttpClient client = InquiryClient(host, Guid.NewGuid());
 
-        ITrackedSession session = await PublishAndWaitAsync(new InquirySubmittedEvent
-        {
-            InquiryId = Guid.NewGuid(),
-            Name = "Separation Probe",
-            Email = "probe@example.com",
-            Phone = "555-0100",
-            ProjectType = "Separation Probe",
-            Message = "Probing multiple handler separation.",
-            SubmittedAt = DateTime.UtcNow,
-            AdminEmail = PoisonedRecipient,
-            AdminUserIds = [adminUserId]
-        });
+        ITrackedSession session = await TrackInquiryRequestAsync(host, async () => await SubmitAsync(client));
 
         AssertHandlersRanIndependently<InquirySubmittedEvent>(session, handlerCount: 3);
         await AssertNotificationCountAsync(adminUserId, expected: 1);
@@ -85,22 +81,17 @@ public sealed class MultipleHandlerSeparationTests(WallowApiFactory factory)
     [Fact]
     public async Task InquiryCommentAdded_WritesOneSubmitterNotification_WhenTheEmailSiblingFails()
     {
-        // A public comment by another author reaches the submitter notification paths.
         Guid submitterUserId = Guid.NewGuid();
+        using WebApplicationFactory<Program> host = InquiryHost();
+        using HttpClient submitter = InquiryClient(host, submitterUserId);
+        using HttpClient staff = InquiryClient(host, Guid.NewGuid());
+        Guid inquiryId = await SubmitAsync(submitter);
 
-        ITrackedSession session = await PublishAndWaitAsync(new InquiryCommentAddedEvent
+        ITrackedSession session = await TrackInquiryRequestAsync(host, async () =>
         {
-            InquiryCommentId = Guid.NewGuid(),
-            InquiryId = Guid.NewGuid(),
-            TenantId = TestConstants.TestTenantId,
-            AuthorId = Guid.NewGuid().ToString(),
-            AuthorName = "Staff Author",
-            IsInternal = false,
-            SubmitterEmail = PoisonedRecipient,
-            SubmitterName = "Separation Probe",
-            SubmitterUserId = submitterUserId,
-            InquirySubject = "Separation Probe",
-            CommentContent = "Probing multiple handler separation."
+            using HttpResponseMessage reply = await staff.PostAsJsonAsync($"/v1/inquiries/{inquiryId}/comments",
+                new AddInquiryCommentRequest("Probing multiple handler separation.", false), TestContext.Current.CancellationToken);
+            reply.EnsureSuccessStatusCode();
         });
 
         AssertHandlersRanIndependently<InquiryCommentAddedEvent>(session, handlerCount: 3);
@@ -122,6 +113,64 @@ public sealed class MultipleHandlerSeparationTests(WallowApiFactory factory)
 
         AssertHandlersRanIndependently<InquiryStatusChangedEvent>(session, handlerCount: 2);
     }
+
+    [Fact]
+    public async Task ReplayingSubmissionAcrossScopesPersistsOneRowPerRecipient()
+    {
+        Guid first = Guid.NewGuid();
+        Guid second = Guid.NewGuid();
+        using WebApplicationFactory<Program> host = InquiryHost(first, second);
+        using HttpClient client = InquiryClient(host, Guid.NewGuid());
+        ITrackedSession initial = await TrackInquiryRequestAsync(host, async () => await SubmitAsync(client));
+        InquirySubmittedEvent submission = RecordsOf<InquirySubmittedEvent>(initial.MessageSucceeded)
+            .Select(e => (InquirySubmittedEvent)e.Message!).First();
+
+        await host.Services.TrackActivity().DoNotAssertOnExceptionsDetected().Timeout(_trackingTimeout)
+            .ExecuteAndWaitAsync(async Task (IMessageContext context) => await context.PublishAsync(submission,
+                new DeliveryOptions().WithHeader("X-Tenant-Id", submission.TenantId.ToString())));
+        await AssertNotificationCountAsync(first, expected: 1);
+        await AssertNotificationCountAsync(second, expected: 1);
+    }
+
+    private WebApplicationFactory<Program> InquiryHost(params Guid[] admins) =>
+        factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Inquiries:AdminEmail", "admin@example.org");
+            for (int i = 0; i < admins.Length; i++)
+            {
+                builder.UseSetting($"Inquiries:AdminUserIds:{i}", admins[i].ToString());
+            }
+            // The missing route must fail only the email consumer of a real committed inquiry.
+            builder.ConfigureTestServices(services => services.Configure<ManagedEmailOptions>(options =>
+            {
+                options.EnqueueEnabled = true;
+                options.DispatchEnabled = false;
+                options.Routes.Clear();
+            }));
+        });
+
+    private static HttpClient InquiryClient(WebApplicationFactory<Program> host, Guid user)
+    {
+        HttpClient client = host.CreateClient();
+        client.DefaultRequestHeaders.Add("Authorization", "Bearer test-token");
+        client.DefaultRequestHeaders.Add("X-Test-User-Id", user.ToString());
+        client.DefaultRequestHeaders.Add("X-Test-Tenant-Id", TestConstants.TestTenantId.ToString());
+        client.DefaultRequestHeaders.Add("X-Test-Roles", "admin");
+        return client;
+    }
+
+    private static async Task<Guid> SubmitAsync(HttpClient client)
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using HttpResponseMessage created = await client.PostAsJsonAsync("/v1/inquiries",
+            new SubmitInquiryRequest("Probe", "probe@example.org", "555-0100", null, "Web", "Flexible", "April", "Inquiry"), ct);
+        created.EnsureSuccessStatusCode();
+        return (await created.Content.ReadFromJsonAsync<InquiryResponse>(ct))!.Id;
+    }
+
+    private static Task<ITrackedSession> TrackInquiryRequestAsync(WebApplicationFactory<Program> host, Func<Task> request) =>
+        host.Services.TrackActivity().DoNotAssertOnExceptionsDetected().Timeout(_trackingTimeout)
+            .ExecuteAndWaitAsync(async Task (IMessageContext _) => await request());
 
     private Task<ITrackedSession> PublishAndWaitAsync(object message) =>
         factory.Services.TrackActivity()
@@ -194,7 +243,7 @@ public sealed class MultipleHandlerSeparationTests(WallowApiFactory factory)
     private async Task<InquiryId> SeedUnlinkedInquiryAsync(string email)
     {
         using IServiceScope scope = factory.Services.CreateScope();
-        IInquiryRepository repository = scope.ServiceProvider.GetRequiredService<IInquiryRepository>();
+        InquiriesDbContext db = scope.ServiceProvider.GetRequiredService<InquiriesDbContext>();
         TimeProvider timeProvider = scope.ServiceProvider.GetRequiredService<TimeProvider>();
 
         Inquiry inquiry = Inquiry.Create(
@@ -210,8 +259,8 @@ public sealed class MultipleHandlerSeparationTests(WallowApiFactory factory)
             submitterIpAddress: "127.0.0.1",
             timeProvider: timeProvider);
 
-        await repository.AddAsync(inquiry);
-        await repository.SaveChangesAsync();
+        db.Inquiries.Add(inquiry);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         return inquiry.Id;
     }

@@ -2,7 +2,7 @@
   "name": "@bc-solutions-coder/sdk",
   "version": "3.0.0",
   "description": "Wallow TypeScript SDK: browser client, BFF tunnel, and service-account client",
-  "license": "Apache-2.0",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/bc-solutions-coder/wallow.git",
@@ -90,7 +90,7 @@
     "@bc-solutions-coder/config": "workspace:*",
     "@hey-api/openapi-ts": "0.99.0",
     "@tanstack/react-query": "catalog:react",
-    "@types/node": "^24.0.0",
+    "@types/node": "^26.6.12",
     "redis": "^6.4.0",
     "tsx": "4.23.16",
     "typescript": "catalog:tooling",

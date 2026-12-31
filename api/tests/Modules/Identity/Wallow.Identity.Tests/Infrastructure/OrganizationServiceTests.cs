@@ -18,6 +18,8 @@ namespace Wallow.Identity.Tests.Infrastructure;
 
 public sealed class OrganizationServiceTests : IDisposable
 {
+    private readonly IOrganizationAdminEmailResolver _owners = Substitute.For<IOrganizationAdminEmailResolver>();
+    private readonly IIdentityMailIssuer _mail = Substitute.For<IIdentityMailIssuer>();
     private readonly IOrganizationRepository _organizationRepository;
     private readonly MembershipRepository _membershipRepository;
     private readonly IdentityDbContext _dbContext;
@@ -49,11 +51,12 @@ public sealed class OrganizationServiceTests : IDisposable
         SeedRoleCatalog();
 
         _sut = new OrganizationService(
+            _mail,
             _organizationRepository,
             _membershipRepository,
             _dbContext,
             _accessRevoker,
-            Substitute.For<IOrganizationAdminEmailResolver>(),
+            _owners,
             new UnguardedLastOwnerGuard(),
             Substitute.For<IRegisteredClientRepository>(),
             Substitute.For<OpenIddict.Abstractions.IOpenIddictApplicationManager>(),
@@ -94,6 +97,23 @@ public sealed class OrganizationServiceTests : IDisposable
         => _membershipRepository.GetAsync(userId, orgId);
 
     [Fact]
+    public async Task SuspendByPlatform_SnapshotsActiveOwnersBeforeRevocation()
+    {
+        Guid actor = Guid.NewGuid();
+        Organization organization = Organization.Create(default, "Acme", "acme", actor, TimeProvider.System);
+        Guid id = organization.Id.Value;
+        _organizationRepository.GetByIdAsync(organization.Id, Arg.Any<CancellationToken>()).Returns(organization);
+        _owners.ResolveAsync(id, Arg.Any<CancellationToken>())
+            .Returns(_ => organization.IsPlatformSuspended ? Array.Empty<string>() : ["owner@example.org"]);
+
+        await _sut.SuspendByPlatformAsync(id, "review", actor, TestContext.Current.CancellationToken);
+
+        OrganizationSuspendedByPlatformEvent issued = _mail.AssertPublished<OrganizationSuspendedByPlatformEvent>(_messageBus);
+        issued.TenantId.Should().Be(id);
+        issued.RecipientEmails.Should().Equal("owner@example.org");
+    }
+
+    [Fact]
     public async Task CreateOrganizationAsync_ReloadsDomainAndArchiveState()
     {
         _organizationRepository.When(r => r.Add(Arg.Any<Organization>()))
@@ -122,6 +142,7 @@ public sealed class OrganizationServiceTests : IDisposable
         result.Should().NotBe(Guid.Empty);
         _organizationRepository.Received(1).Add(Arg.Any<Organization>());
         await _organizationRepository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+        _mail.AssertPublished<OrganizationCreatedEvent>(_messageBus);
         await _messageBus.Received(1).PublishAsync(Arg.Is<OrganizationCreatedEvent>(e =>
             e.Name == "Test Org" &&
             e.Domain == "test.com" &&
@@ -134,6 +155,7 @@ public sealed class OrganizationServiceTests : IDisposable
     {
         Guid result = await _sut.CreateOrganizationAsync("Test Org", ct: TestContext.Current.CancellationToken);
 
+        _mail.AssertPublished<OrganizationCreatedEvent>(_messageBus);
         await _messageBus.Received(1).PublishAsync(Arg.Is<OrganizationCreatedEvent>(e =>
             e.CreatorEmail == string.Empty));
     }
@@ -258,6 +280,7 @@ public sealed class OrganizationServiceTests : IDisposable
         membership!.IsActive.Should().BeTrue();
         membership.IsOwner.Should().BeFalse();
         membership.RoleIds.Should().BeEquivalentTo([RoleId("user")]);
+        _mail.AssertPublished<OrganizationMemberAddedEvent>(_messageBus);
         await _messageBus.Received(1).PublishAsync(Arg.Is<OrganizationMemberAddedEvent>(e =>
             e.OrganizationId == orgId &&
             e.UserId == userId &&
@@ -356,6 +379,7 @@ public sealed class OrganizationServiceTests : IDisposable
         await _sut.RemoveMemberAsync(orgId, userId, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         (await MembershipFor(userId, orgId)).Should().BeNull();
+        _mail.AssertPublished<OrganizationMemberRemovedEvent>(_messageBus);
         await _messageBus.Received(1).PublishAsync(Arg.Is<OrganizationMemberRemovedEvent>(e =>
             e.OrganizationId == orgId &&
             e.UserId == userId &&

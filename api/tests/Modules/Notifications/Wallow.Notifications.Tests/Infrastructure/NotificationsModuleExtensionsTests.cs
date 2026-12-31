@@ -235,21 +235,21 @@ public class NotificationsModuleExtensionsTests
         descriptor.Should().NotBeNull();
     }
 
-    [Fact]
-    public void AddNotificationsModule_WithUnrecognizedProvider_DefaultsToSmtp()
+    [Theory]
+    [InlineData("UnknownProvider")]
+    [InlineData("Apprise")]
+    public void AddNotificationsModule_WithUnrecognizedProvider_RejectsSmtpFallback(string provider)
     {
         ServiceCollection services = new();
         IConfiguration configuration = CreateConfiguration(new Dictionary<string, string?>
         {
-            ["Notifications:Email:Provider"] = "UnknownProvider"
+            ["Notifications:Email:Provider"] = provider
         });
 
-        services.AddNotificationsModule(configuration);
+        Action register = () => services.AddNotificationsModule(configuration);
 
-        ServiceDescriptor? emailProvider = services.FirstOrDefault(
-            d => d.ServiceType == typeof(IEmailProvider));
-        emailProvider.Should().NotBeNull();
-        emailProvider!.ImplementationType.Should().Be<SmtpEmailProvider>();
+        register.Should().Throw<InvalidOperationException>().WithMessage("*Notifications:ManagedEmail*");
+        services.Should().NotContain(d => d.ServiceType == typeof(IEmailProvider));
     }
 
     [Fact]
@@ -267,17 +267,6 @@ public class NotificationsModuleExtensionsTests
             d => d.ServiceType == typeof(IEmailProvider));
         emailProvider.Should().NotBeNull();
         emailProvider!.ImplementationType.Should().Be<SmtpEmailProvider>();
-    }
-
-    [Fact]
-    public void AddNotificationsModule_ReturnsServiceCollection()
-    {
-        ServiceCollection services = new();
-        IConfiguration configuration = CreateConfiguration();
-
-        IServiceCollection result = services.AddNotificationsModule(configuration);
-
-        result.Should().BeSameAs(services);
     }
 
     [Fact]

@@ -1,19 +1,44 @@
 # Configuration Guide
 
-This guide explains how to configure Wallow modules using the Options Pattern and environment-specific settings.
-
 ## Overview
 
-Wallow uses the **Microsoft.Extensions.Options pattern** for type-safe configuration. Each module defines its own Options class that binds to a section in `appsettings.json`. This provides:
-
-- **Type safety** - Compile-time checking instead of magic strings
-- **Testability** - Easy to mock `IOptions<T>` in unit tests
-- **Documentation** - The class itself documents available settings
-- **Validation** - Can add validation attributes or custom validators
+Use `Microsoft.Extensions.Options` for related settings that need typed binding or validation.
+Some settings are read directly from `IConfiguration`, including module flags and the API key limit.
 
 ## Configuration Reference
 
-This section documents the configuration sections a fork is most likely to change. It is not an exhaustive dump of `api/src/Wallow.Api/appsettings.json` — that file also ships `FeatureManagement` (the `Modules.*` toggles), `Plugins`, `Database`, `ApiKeys` and `Performance` sections, and the OpenIddict/authentication wiring lives in code rather than configuration. Read `appsettings.json` itself when you need the complete set. See the "Quick Start" section below for how to create your own module configuration.
+Start with [appsettings.json](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Wallow.Api/appsettings.json)
+for API defaults. The sections below cover common fork settings. For a new options
+class, see [Bind a module to configuration](#bind-a-module-to-configuration).
+
+### Module flags
+
+Identity is required. The API reads four optional module flags at startup under
+`FeatureManagement` — `Modules.Branding`, `Modules.Notifications`, `Modules.Storage` and
+`Modules.Inquiries`. All four ship enabled. Use a scalar boolean. A missing flag
+disables that module, and an invalid value fails startup. Disabling a module removes
+its controllers and handlers from the API. The migration worker still applies its schema.
+
+With Branding off, Identity falls back to its default client presentation. With Storage
+off, text-only branding edits remain available and logo writes or removals return 503.
+Disabling Storage or Notifications removes that module’s recurring job on startup.
+Keep the same flags across replicas sharing the scheduler. Drain old workers and durable
+queues before turning a receiver off. Follow the [delivery guide](../architecture/messaging.md)
+when changing flags or rolling back.
+
+### API keys
+
+Identity owns key management. There is no separate feature flag. `IdentityDbContext`
+stores key hashes and metadata in `identity.api_keys`. To change the per-user limit, set
+`ApiKeys:MaxPerUser` in API configuration or `ApiKeys__MaxPerUser` in the environment.
+[CreateApiKey](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Identity/Wallow.Identity/Features/ApiKeys/CreateApiKey/ApiKeysController.CreateApiKey.cs)
+defaults to 10 and counts the user's unexpired, unrevoked keys across organizations
+in PostgreSQL before issuing a new one. All entry points share the same owner lock for the
+count and insert. During a rolling upgrade, drain old issuers or pause issuance until all writers
+participate. Do the same for direct uploads and signed reservations when deploying the Storage
+quota change. See [API key authentication](../architecture/authentication.md#api-keys).
+Clients use
+`GET` and `POST /v1/identity/auth/keys` and `DELETE /v1/identity/auth/keys/{keyId}`.
 
 ### Branding
 
@@ -51,7 +76,9 @@ Each color set is a map of camelCase token names to CSS values. The tokens the s
 
 All except `radius` are OKLCH colors; `radius` is a CSS length (`0.5rem`). The map is open-ended -- unknown keys are passed through as CSS custom properties, so a fork can add its own tokens.
 
-The `sidebar*`, `success*` and `warning*` tokens were added after the original set, so all seven resolve through a two-level fallback (`--color-sidebar: var(--sidebar, var(--foreground))`, `--color-warning: var(--warning, var(--primary))`) rather than the plain `var(--x)` the older tokens use. Because `packages/styles/branding.json` is `merge=ours` in `.gitattributes`, a fork whose copy predates these keys never receives them from an upstream merge -- the fallback lands it on a colour its palette already carries instead of on nothing. The `sidebar*` family is the theme's general inverted-surface family, not solely a dashboard sidebar.
+The `sidebar*`, `success*` and `warning*` tokens have fallbacks so an older
+fork palette can still render. See [adding a design token](../development/frontend-setup.md#adding-a-new-design-token)
+and [reviewing fork configuration](fork-guide.md#merge-driver-setup).
 
 **`defaultMode` is only the starting point.** It is the scheme applied when neither the visitor nor their OS states a preference; the frontends resolve the active scheme at load time as persisted choice, then OS `prefers-color-scheme`, then this value, and a visitor can change it at any time through the shared theme toggle. See [Dark Mode](../development/frontend-setup.md#dark-mode).
 
@@ -253,6 +280,8 @@ tally. Tuning lives under `Identity:InvalidClientLockout`:
 | `WindowMinutes` | `5` | How long the failure counter lives before it resets. |
 | `LockoutMinutes` | `5` | How long a tripped client stays rejected. Fixed window, not sliding — further attempts do not extend it. |
 
+The API validates all three settings on startup. Each must be greater than zero.
+
 ### Identity: First-Run Setup and the Bootstrap Admin
 
 The seeder (`Wallow.SeederService`) can bootstrap the first administrator from the seed file's
@@ -386,15 +415,15 @@ The Testing environment keeps the limiter enabled with generous limits
 | Key | Description | Environment Variable |
 |-----|-------------|---------------------|
 | `DefaultConnection` | PostgreSQL connection string | `ConnectionStrings__DefaultConnection` |
+| `ReadReplicaConnection` | Optional connection for `IReadDbContext<T>`. Falls back to `DefaultConnection`. Ordinary repository queries keep their configured connection. | `ConnectionStrings__ReadReplicaConnection` |
 | `Redis` | Redis/Valkey connection string for caching and SignalR backplane | `ConnectionStrings__Redis` |
 
 ### Why there is no CORS configuration
 
-Wallow has no `Cors` configuration section, and the API calls neither `AddCors` nor `UseCors`. This is deliberate: the frontends use the **same-origin BFF pattern**. The browser only ever talks to its own origin, and each React app's server side proxies to the API and holds the token. No cross-origin browser request to the API is made, so there is nothing for CORS to permit.
-
-If you add a genuinely cross-origin client to your fork, you are adding a new deployment shape rather than filling in an existing setting -- wire up ASP.NET Core CORS yourself and treat the allowed origins as fork-owned configuration.
-
-Redirect URIs are a separate mechanism: OIDC clients register their own redirect URIs, which `OpenIddictRedirectUriValidator` validates per client. Those are not CORS origins.
+The browser uses same-origin routes. Web's [BFF](../integrations/bff-pattern.md)
+owns the session. Auth proxies requests to the API and forwards the response cookies.
+The API has no `Cors` section and does not call `AddCors` or `UseCors`.
+OIDC redirect URIs are registered separately for each client.
 
 ### SMTP (Email)
 
@@ -430,27 +459,16 @@ Redirect URIs are a separate mechanism: OIDC clients register their own redirect
 
 ### OpenTelemetry (Observability)
 
-```json
-{
-  "OpenTelemetry": {
-    "EnableLogging": false,
-    "ServiceName": "Wallow",
-    "OtlpEndpoint": "http://localhost:4318",
-    "OtlpGrpcEndpoint": "http://localhost:4317",
-    "TraceSamplingRatio": 1.0
-  }
-}
+[Trace your first inquiry](observability.md) includes the development environment files and separate launch commands. Migrate `OpenTelemetry:ServiceName` to the process variable `OTEL_SERVICE_NAME`. The API still reads `OpenTelemetry:TraceSamplingRatio` when `OTEL_TRACES_SAMPLER_ARG` is absent. Keep `Logging:NamespacePrefix` for module scopes. Never expose server credentials through Vite.
+
+Choose a single export destination for each server. Without one, console logging continues locally. Direct OTLP/HTTP uses a base URL and adds the signal path. The API also supports explicit gRPC. The [telemetry contract](../development/telemetry-contract.md) covers sampling, registered credentials and private header files. For Docker see [deployment modes](../operations/deployment.md#choose-an-observability-mode).
+
+```dotenv
+OTEL_SERVICE_NAME=wallow-api
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+OTEL_TRACES_SAMPLER_ARG=1
 ```
-
-| Key | Default | Description |
-|-----|---------|-------------|
-| `EnableLogging` | `false` | Enable OpenTelemetry logging export |
-| `ServiceName` | `Wallow` | Service name for traces and metrics |
-| `OtlpEndpoint` | `http://localhost:4318` | OTLP HTTP endpoint |
-| `OtlpGrpcEndpoint` | `http://localhost:4317` | OTLP gRPC endpoint (used for traces/metrics) |
-| `TraceSamplingRatio` | `1.0` | Fraction of traces sampled — `1.0` records everything, which is the shipped default because local development wants complete traces |
-
-**Note**: The application currently uses `OtlpGrpcEndpoint` for exporting traces and metrics.
 
 ### Storage Module
 
@@ -493,17 +511,14 @@ That is the shipped `Storage` section in full. There is **no `ClamAv` key in `ap
 | `ClamAv.Host` | `localhost` | ClamAV daemon hostname |
 | `ClamAv.Port` | `3310` | ClamAV daemon port |
 
-**Local development**: GarageHQ runs on `http://localhost:3900` via Docker Compose. The init script auto-creates the access key and bucket. Admin API at `http://localhost:3903`.
+For local Garage endpoints and the development key pair, see the
+[developer guide](developer-guide.md#local-services).
 
 #### ClamAV Virus Scanning (Optional)
 
 ClamAV virus scanning is **disabled by default**. When disabled, file uploads skip scanning entirely (a no-op scanner returns clean for all files). To enable scanning:
 
-1. Start the ClamAV container using the Docker Compose profile:
-
-   ```bash
-   cd docker && docker compose --profile clamav up -d
-   ```
+1. Use Aspire's ClamAV container or start the [manual Compose profile](developer-guide.md#manual-compose).
 
 2. Enable scanning in your configuration:
 
@@ -522,23 +537,23 @@ ClamAV virus scanning is **disabled by default**. When disabled, file uploads sk
    Or via environment variables:
 
    ```bash
-   Storage__ClamAv__Enabled=true
-   Storage__ClamAv__Host=localhost
-   Storage__ClamAv__Port=3310
+   export Storage__ClamAv__Enabled=true
+   export Storage__ClamAv__Host=localhost
+   export Storage__ClamAv__Port=3310
    ```
 
 When enabled, all file uploads are scanned synchronously before storage. Infected files are rejected with a validation error. A ClamAV health check is also registered at `/health` (tagged `clamav`).
 
 ---
 
-## Quick Start
+## Bind a module to configuration
 
 ### 1. Create an Options Class
 
-Create a class in your module's Infrastructure layer:
+Define configuration in the owning runtime and use its infrastructure namespace.
 
 ```csharp
-// api/src/Modules/YourModule/Wallow.YourModule.Infrastructure/Configuration/YourModuleOptions.cs
+// api/src/Modules/YourModule/Wallow.YourModule/Configuration/YourModuleOptions.cs
 namespace Wallow.YourModule.Infrastructure.Configuration;
 
 public sealed class YourModuleOptions
@@ -556,7 +571,7 @@ public sealed class YourModuleOptions
 Bind the configuration section in your module's extension method:
 
 ```csharp
-// api/src/Modules/YourModule/Wallow.YourModule.Infrastructure/Extensions/YourModuleExtensions.cs
+// api/src/Modules/YourModule/Wallow.YourModule/Registration/YourModuleExtensions.cs
 public static IServiceCollection AddYourModuleInfrastructure(
     this IServiceCollection services,
     IConfiguration configuration)
@@ -662,9 +677,7 @@ dotnet run --environment Production
       "Microsoft.EntityFrameworkCore": "Information"
     }
   },
-  "OpenTelemetry": {
-    "EnableLogging": true
-  }
+  "OTEL_EXPORTER_OTLP_ENDPOINT": "http://localhost:4318"
 }
 ```
 
@@ -723,8 +736,8 @@ export Storage__S3__SecretKey="your-secret-key"
 export Storage__S3__BucketName="my-production-bucket"
 
 # OpenTelemetry
-export OpenTelemetry__ServiceName="Wallow"
-export OpenTelemetry__OtlpGrpcEndpoint="http://otel-collector:4317"
+export OTEL_SERVICE_NAME="wallow-api"
+export OTEL_EXPORTER_OTLP_ENDPOINT="https://otel-collector:4318"
 ```
 
 ### Docker/Kubernetes
@@ -756,7 +769,7 @@ metadata:
 data:
   ASPNETCORE_ENVIRONMENT: "Production"
   Storage__Provider: "S3"
-  OpenTelemetry__OtlpGrpcEndpoint: "http://otel-collector:4317"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "https://otel-collector:4318"
 ---
 apiVersion: v1
 kind: Secret
@@ -774,46 +787,15 @@ stringData:
 
 ## Local Development Infrastructure
 
-Start infrastructure services using Docker Compose:
+Use the [developer guide](developer-guide.md#getting-started) for startup and the
+[service matrix](developer-guide.md#local-services) for addresses and credentials.
+Aspire supplies connections to its resources. Manual Compose reads
+`docker/.env` (see the [example](https://github.com/bc-solutions-coder/wallow/blob/main/docker/.env.example))
+for its containers. Host processes need their own matching settings.
 
-```bash
-pnpm backend:infra          # docker compose up -d, from the repo root
-pnpm backend:infra:down     # stop the containers (volumes are kept)
-```
-
-This starts the following services. Every port is published to `127.0.0.1` only, so nothing here is reachable from another machine:
-
-| Service | Port | Purpose | Default Credentials |
-|---------|------|---------|---------------------|
-| PostgreSQL | 5432 | Primary database | `POSTGRES_USER` / `POSTGRES_PASSWORD` from `docker/.env` |
-| Valkey | 6379 | Cache and SignalR backplane | See `docker/.env` |
-| GarageHQ | 3900, 3903 | S3-compatible object storage (S3 API: 3900, Admin: 3903) | See `docker/.env` |
-| Mailpit | 1025, 8025 | Email testing (SMTP: 1025, UI: 8025) | N/A |
-| Grafana Alloy | 4317, 4318 | OpenTelemetry collector (OTLP gRPC: 4317, OTLP HTTP: 4318) | N/A |
-| Grafana LGTM | 3001 | Dashboards and the logs/metrics/traces backend | `admin` / See `docker/.env` |
-| Docs | 5004 | The built DocFX site | N/A |
-| ClamAV (optional) | 3310 | Antivirus file scanning (`--profile clamav`) | N/A |
-
-Alloy is the collector the OTLP endpoints belong to; it forwards to the LGTM stack, which is why 4317/4318 and the Grafana UI are separate containers.
-
-Docker environment variables are configured in `docker/.env` (copy from `docker/.env.example` and set your own values). The full key list is:
-
-```env
-COMPOSE_PROJECT_NAME=wallow
-POSTGRES_USER=wallow
-POSTGRES_PASSWORD=changeme
-POSTGRES_DB=wallow
-VALKEY_PASSWORD=changeme
-VALKEY_MAXMEMORY=256mb
-GARAGE_KEY_NAME=wallow-dev
-GARAGE_ACCESS_KEY=changeme
-GARAGE_SECRET_KEY=changeme
-GARAGE_BUCKET=wallow-files
-GARAGE_REGION=us-east-1
-GF_ADMIN_PASSWORD=changeme
-```
-
-`pnpm lint:env` checks that every `${VAR}` the compose files interpolate is documented in the paired `.env.example`, so this list stays in step with `docker/docker-compose.yml`.
+When adding a Compose variable, update the corresponding example and run `pnpm lint:env`.
+This checks that interpolated names are documented. Verify values separately against
+the service that consumes them.
 
 ## User Secrets (Development Only)
 
@@ -868,14 +850,14 @@ services.AddOptions<YourModuleOptions>()
 | Use environment variables for secrets in production | Commit secrets to source control |
 | Use User Secrets for local development secrets | Store API keys in appsettings.json |
 | Validate configuration with `ValidateOnStart()` | Let the app crash with cryptic errors |
-| Keep Options classes in Infrastructure layer | Put configuration in Domain layer |
+| Bind options in the owning module's registration code | Read configuration from domain entities |
 
 ## File Locations
 
 | Purpose | Location |
 |---------|----------|
-| Options classes | `api/src/Modules/{Module}/Wallow.{Module}.Infrastructure/Configuration/` |
-| Module registration | `api/src/Modules/{Module}/Wallow.{Module}.Infrastructure/Extensions/` |
+| Options classes | `Wallow.{Module}/Configuration/` or `Wallow.Identity/Options/` |
+| Module registration | `Wallow.{Module}/Registration/` or `Wallow.Identity/Extensions/` |
 | Base configuration | `api/src/Wallow.Api/appsettings.json` |
 | Environment overrides | `api/src/Wallow.Api/appsettings.{Environment}.json` |
 

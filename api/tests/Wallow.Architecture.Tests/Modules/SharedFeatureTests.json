@@ -1,0 +1,162 @@
+{
+  "AuthorizeContextController.Get": {
+    "Method": "BoundClient_DescribesClientOrganizationAndScopes",
+    "Path": "Modules/Identity/Wallow.Identity.IntegrationTests/OAuth2/AuthorizeContextTests.cs"
+  },
+  "LocalStorageController.Download": {
+    "Method": "Download_WithValidSignature_StreamsFileContent",
+    "Path": "Modules/Storage/Wallow.Storage.Tests/Api/Controllers/LocalStorageControllerTests.cs"
+  },
+  "LocalStorageController.Upload": {
+    "Method": "Upload_WithValidSignature_WritesRequestBodyToStorage",
+    "Path": "Modules/Storage/Wallow.Storage.Tests/Api/Controllers/LocalStorageControllerTests.cs"
+  },
+  "MeAuthorizationsController.ListConnectedApplications": {
+    "Method": "List_NamesTheConsentedApplicationWithItsScopes",
+    "Path": "Modules/Identity/Wallow.Identity.IntegrationTests/OAuth2/ConnectedApplicationTests.cs"
+  },
+  "MeAuthorizationsController.WithdrawConsent": {
+    "Method": "Withdraw_KillsRefreshAndBearerAccess_AndEmptiesTheList",
+    "Path": "Modules/Identity/Wallow.Identity.IntegrationTests/OAuth2/ConnectedApplicationTests.cs"
+  },
+  "OrganizationClientBrandingController.DeleteLogo": {
+    "Method": "DeleteLogo_ClearsTheLogo_AndPublishes",
+    "Path": "Modules/Branding/Wallow.Branding.Tests/Api/OrganizationClientBrandingControllerTests.cs"
+  },
+  "OrganizationClientBrandingController.GetBranding": {
+    "Method": "GetBranding_ForAForeignOrganization_Returns404",
+    "Path": "Modules/Branding/Wallow.Branding.Tests/Api/OrganizationClientBrandingControllerTests.cs"
+  },
+  "OrganizationClientBrandingController.UpsertBranding": {
+    "Method": "UpsertBranding_ForAForeignOrganization_Returns404",
+    "Path": "Modules/Branding/Wallow.Branding.Tests/Api/OrganizationClientBrandingControllerTests.cs"
+  },
+  "OrganizationClientsController.Delete": {
+    "Method": "Delete_EndsEveryCredential_RemovesBranding_AndAFreshRegistrationStartsClean",
+    "Path": "Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/ClientLifecycleTests.cs"
+  },
+  "OrganizationClientsController.DisableObservability": {
+    "Method": "Lifecycle_RefusesMembersAndOtherOrganizations",
+    "Path": "Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/TelemetryLifecycleTests.cs"
+  },
+  "OrganizationClientsController.EnableObservability": {
+    "Method": "RevokeWithoutGateway_RemainsPending_AndDeletionRetainsTombstone",
+    "Path": "Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/TelemetryLifecycleTests.cs"
+  },
+  "OrganizationClientsController.GetById": {
+    "Method": "Ledger_ListsGetsPatchesAndDeletes_WithoutEverRevealingTheSecretAgain",
+    "Path": "Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/ApplicationRegistrationTests.cs"
+  },
+  "OrganizationClientsController.LiftPlatformSuspension": {
+    "Method": "PlatformSuspension_RefusesTheClientEverywhere_AndTheOrganizationCannotLiftIt",
+    "Path": "Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/ClientPlatformSuspensionTests.cs"
+  },
+  "OrganizationClientsController.List": {
+    "Method": "Ledger_ListsGetsPatchesAndDeletes_WithoutEverRevealingTheSecretAgain",
+    "Path": "Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/ApplicationRegistrationTests.cs"
+  },
+  "OrganizationClientsController.PlacePlatformSuspension": {
+    "Method": "PlatformSuspension_RequiresAGlobalAdmin_AReason_AndRefusesARepeat",
+    "Path": "Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/ClientPlatformSuspensionTests.cs"
+  },
+  "OrganizationClientsController.Register": {
+    "Method": "Register_RefusesAnIncompleteOrUnsafeRequest",
+    "Path": "Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/ApplicationRegistrationTests.cs"
+  },
+  "OrganizationClientsController.Reinstate": {
+    "Method": "Suspend_EndsEveryCredential_AndReinstate_RestoresLoginWithoutAskingConsentAgain",
+    "Path": "Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/ClientLifecycleTests.cs"
+  },
+  "OrganizationClientsController.RevokeObservability": {
+    "Method": "RevokeWithoutGateway_RemainsPending_AndDeletionRetainsTombstone",
+    "Path": "Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/TelemetryLifecycleTests.cs"
+  },
+  "OrganizationClientsController.RotateObservability": {
+    "Method": "Lifecycle_RefusesMembersAndOtherOrganizations",
+    "Path": "Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/TelemetryLifecycleTests.cs"
+  },
+  "OrganizationClientsController.RotateSecret": {
+    "Method": "Rotate_RevealsANewSecretOnce_AndTheOldOneStopsWorkingImmediately",
+    "Path": "Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/ClientSecretRotationTests.cs"
+  },
+  "OrganizationClientsController.Suspend": {
+    "Method": "Suspend_EndsEveryCredential_AndReinstate_RestoresLoginWithoutAskingConsentAgain",
+    "Path": "Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/ClientLifecycleTests.cs"
+  },
+  "OrganizationClientsController.Update": {
+    "Method": "Ledger_ListsGetsPatchesAndDeletes_WithoutEverRevealingTheSecretAgain",
+    "Path": "Modules/Identity/Wallow.Identity.IntegrationTests/OrganizationClients/ApplicationRegistrationTests.cs"
+  },
+  "OrganizationsController.Archive": {
+    "Method": "Archive_RevokesBoundClientAndMemberTokens_AndReactivateRestoresAccess",
+    "Path": "Modules/Identity/Wallow.Identity.IntegrationTests/Organizations/OrganizationArchiveRevocationTests.cs"
+  },
+  "OrganizationsController.Delete": {
+    "Method": "Delete_EndsEveryCredential_RemovesEveryRow_AndLeavesMembersTheirAccounts",
+    "Path": "Modules/Identity/Wallow.Identity.IntegrationTests/Organizations/OrganizationDeletionTests.cs"
+  },
+  "OrganizationsController.LiftPlatformSuspension": {
+    "Method": "PlatformSuspension_KillsEveryTokenAndFreezesTheOrganization_UntilLifted",
+    "Path": "Modules/Identity/Wallow.Identity.IntegrationTests/Organizations/OrganizationPlatformSuspensionTests.cs"
+  },
+  "OrganizationsController.PlacePlatformSuspension": {
+    "Method": "PlatformSuspension_RequiresAGlobalAdmin_AReason_AndRefusesARepeat",
+    "Path": "Modules/Identity/Wallow.Identity.IntegrationTests/Organizations/OrganizationPlatformSuspensionTests.cs"
+  },
+  "OrganizationsController.Reactivate": {
+    "Method": "Reactivate_RestoresOnlyClientsTheOrganizationDidNotSuspendItself",
+    "Path": "Modules/Identity/Wallow.Identity.IntegrationTests/Organizations/OrganizationArchiveRevocationTests.cs"
+  },
+  "PushConfigurationController.GetWebPushKeys": {
+    "Method": "KeyManagement_TestAdministratorCanRotateAndIdempotentlyRetireKeys",
+    "Path": "Modules/Identity/Wallow.Identity.IntegrationTests/OAuth2/WebPushSubscriptionTests.cs"
+  },
+  "PushConfigurationController.RetireWebPushKey": {
+    "Method": "KeyManagement_TestAdministratorCanRotateAndIdempotentlyRetireKeys",
+    "Path": "Modules/Identity/Wallow.Identity.IntegrationTests/OAuth2/WebPushSubscriptionTests.cs"
+  },
+  "PushConfigurationController.RotateWebPushKey": {
+    "Method": "KeyManagement_TestAdministratorCanRotateAndIdempotentlyRetireKeys",
+    "Path": "Modules/Identity/Wallow.Identity.IntegrationTests/OAuth2/WebPushSubscriptionTests.cs"
+  },
+  "PushDevicesController.GetWebPushPublicKey": {
+    "Method": "PublicKey_OrdinaryMemberReceivesOnlyCurrentPublicMaterial",
+    "Path": "Modules/Identity/Wallow.Identity.IntegrationTests/OAuth2/WebPushSubscriptionTests.cs"
+  },
+  "StorageController.Download": {
+    "Method": "Download_WhenFound_ReturnsRedirect",
+    "Path": "Modules/Storage/Wallow.Storage.Tests/Api/Controllers/StorageControllerTests.cs"
+  },
+  "StorageSettingsController.DeleteTenantSetting": {
+    "Method": "DeleteTenantSetting_WithCodeDefinedKey_ReturnsNoContent",
+    "Path": "Modules/Storage/Wallow.Storage.Tests/Api/Controllers/StorageSettingsControllerTests.cs"
+  },
+  "StorageSettingsController.DeleteUserSetting": {
+    "Method": "DeleteUserSetting_WithCodeDefinedKey_ReturnsNoContent",
+    "Path": "Modules/Storage/Wallow.Storage.Tests/Api/Controllers/StorageSettingsControllerTests.cs"
+  },
+  "StorageSettingsController.GetConfig": {
+    "Method": "GetConfig_WhenUserExists_ReturnsOkWithConfig",
+    "Path": "Modules/Storage/Wallow.Storage.Tests/Api/Controllers/StorageSettingsControllerTests.cs"
+  },
+  "StorageSettingsController.GetTenantSettings": {
+    "Method": "GetTenantSettings_WhenNoOverrides_ReturnsEmptyList",
+    "Path": "Modules/Storage/Wallow.Storage.Tests/Api/Controllers/StorageSettingsControllerTests.cs"
+  },
+  "StorageSettingsController.GetUserSettings": {
+    "Method": "GetUserSettings_WhenNoOverrides_ReturnsEmptyList",
+    "Path": "Modules/Storage/Wallow.Storage.Tests/Api/Controllers/StorageSettingsControllerTests.cs"
+  },
+  "StorageSettingsController.UpsertTenantSetting": {
+    "Method": "UpsertTenantSetting_WithCodeDefinedKey_ReturnsNoContent",
+    "Path": "Modules/Storage/Wallow.Storage.Tests/Api/Controllers/StorageSettingsControllerTests.cs"
+  },
+  "StorageSettingsController.UpsertUserSetting": {
+    "Method": "UpsertUserSetting_WithCodeDefinedKey_ReturnsNoContent",
+    "Path": "Modules/Storage/Wallow.Storage.Tests/Api/Controllers/StorageSettingsControllerTests.cs"
+  },
+  "UserNotificationSettingsController.SetNotificationTypeEnabled": {
+    "Method": "SetNotificationTypeEnabled_WhenSuccess_ReturnsNoContent",
+    "Path": "Modules/Notifications/Wallow.Notifications.Tests/Api/UserNotificationSettingsControllerTests.cs"
+  }
+}
