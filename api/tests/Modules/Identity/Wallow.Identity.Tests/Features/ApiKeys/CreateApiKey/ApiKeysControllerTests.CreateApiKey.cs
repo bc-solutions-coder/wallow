@@ -38,6 +38,26 @@ public partial class ApiKeysControllerTests
         await _apiKeyService.DidNotReceiveWithAnyArgs().CreateApiKeyAsync(default!, default, default, ct: ct);
     }
 
+    [Theory]
+    [InlineData("sa-reader", 1)]
+    [InlineData("web-client", 0)]
+    public async Task PermittedClientIssuesOnceAfterAnyRequiredSubsetCheck(string clientId, int checks)
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        _controller.User.AddIdentity(new ClaimsIdentity([new Claim("azp", clientId)]));
+        CreateApiKeyRequest request = new("Report", _storageReadScope);
+        _scopeSubsetValidator.ValidateAsync(clientId, _storageReadScope, ct).Returns(ScopeValidationResult.Success());
+        _apiKeyService.CreateApiKeyAsync("Report", _userId, _tenantId, _storageReadScope, null, ct)
+            .Returns(new ApiKeyCreateResult(true, "id", "key", "prefix", null));
+
+        IActionResult result = await _controller.CreateApiKey(request, ct);
+
+        result.Should().BeOfType<CreatedAtActionResult>();
+        await _scopeSubsetValidator.Received(checks).ValidateAsync(clientId, _storageReadScope, ct);
+        await _apiKeyService.Received(1).CreateApiKeyAsync("Report", _userId, _tenantId, _storageReadScope, null, ct);
+        await _apiKeyService.DidNotReceiveWithAnyArgs().GetApiKeyCountAsync(default, ct);
+    }
+
     [Fact]
     public async Task CreateApiKey_WithValidRequest_ReturnsCreated()
     {

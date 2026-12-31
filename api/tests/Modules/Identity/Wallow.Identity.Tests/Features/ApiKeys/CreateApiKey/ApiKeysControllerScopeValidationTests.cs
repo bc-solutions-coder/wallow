@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Wallow.Identity.Api.Contracts.Requests;
 using Wallow.Identity.Api.Controllers;
+using Wallow.Identity.Application.ApiKeys.CreateApiKey;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Shared.Contracts.Identity;
 using Wallow.Shared.Kernel.Identity.Authorization;
@@ -26,7 +27,8 @@ public class ApiKeysControllerScopeValidationTests
         currentUserService.GetCurrentUserId().Returns(_userId);
 
         IScopeSubsetValidator scopeSubsetValidator = Substitute.For<IScopeSubsetValidator>();
-        _controller = new ApiKeysController(apiKeyService, scopeSubsetValidator, tenantContext, currentUserService);
+        _controller = new ApiKeysController(apiKeyService,
+            new CreateApiKeyWorkflow(apiKeyService, scopeSubsetValidator), tenantContext, currentUserService);
 
         ClaimsPrincipal user = new(new ClaimsIdentity(new[]
         {

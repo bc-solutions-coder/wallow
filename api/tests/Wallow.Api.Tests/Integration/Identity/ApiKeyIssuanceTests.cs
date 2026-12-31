@@ -25,6 +25,29 @@ public sealed class ApiKeyIssuanceTests(WallowApiFactory factory)
     private const string Keys = "/v1/identity/auth/keys";
 
     [Theory]
+    [InlineData(false, HttpStatusCode.Unauthorized)]
+    [InlineData(true, HttpStatusCode.Forbidden)]
+    public async Task KeyManagementRequiresPermission(bool authenticated, HttpStatusCode expected)
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using HttpClient client = factory.CreateClient();
+        if (authenticated)
+        {
+            client.DefaultRequestHeaders.Add("Authorization", "Bearer test-token");
+            client.DefaultRequestHeaders.Add("X-Test-User-Id", Guid.NewGuid().ToString());
+            client.DefaultRequestHeaders.Add("X-Test-Tenant-Id", Guid.NewGuid().ToString());
+            client.DefaultRequestHeaders.Add("X-Test-Roles", "user");
+        }
+
+        using HttpResponseMessage create = await client.PostAsJsonAsync(Keys, new { name = "Denied" }, ct);
+        using HttpResponseMessage list = await client.GetAsync(Keys, ct);
+        using HttpResponseMessage revoke = await client.DeleteAsync($"{Keys}/{Guid.NewGuid()}", ct);
+        create.StatusCode.Should().Be(expected);
+        list.StatusCode.Should().Be(expected);
+        revoke.StatusCode.Should().Be(expected);
+    }
+
+    [Theory]
     [InlineData(true, true)]
     [InlineData(true, false)]
     [InlineData(false, true)]

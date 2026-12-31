@@ -55,8 +55,8 @@ class NavigationTests(unittest.TestCase):
         self.assertIn("ApiKeysController.CreateApiKey.cs:", issue)
         self.assertIn("ApiKeysControllerTests.CreateApiKey.cs:", issue)
         self.assertIn("HTTP body  CreateApiKeyRequest", issue)
-        self.assertIn("direct call  apiKeyService.CreateApiKeyAsync", issue)
-        self.assertRegex(issue, r"service candidate  IApiKeyService .*ApiKeyService\.cs:")
+        self.assertIn("direct call  createApiKey.ExecuteAsync", issue)
+        self.assertRegex(issue, r"service candidate  CreateApiKeyWorkflow .*CreateApiKeyWorkflow\.cs:")
 
     def test_cross_folder_dispatch_from_constructor_and_typed_local(self):
         for key, request, handler in (

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Wallow.Identity.Api.Controllers;
+using Wallow.Identity.Application.ApiKeys.CreateApiKey;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Shared.Contracts.Identity;
 using Wallow.Shared.Kernel.Identity.Authorization;
@@ -30,7 +31,8 @@ public partial class ApiKeysControllerTests
         _currentUserService = Substitute.For<Wallow.Shared.Kernel.Services.ICurrentUserService>();
         _currentUserService.GetCurrentUserId().Returns(_userId);
 
-        _controller = new ApiKeysController(_apiKeyService, _scopeSubsetValidator, _tenantContext, _currentUserService);
+        _controller = new ApiKeysController(_apiKeyService,
+            new CreateApiKeyWorkflow(_apiKeyService, _scopeSubsetValidator), _tenantContext, _currentUserService);
 
         ClaimsPrincipal user = new(new ClaimsIdentity(new[]
         {

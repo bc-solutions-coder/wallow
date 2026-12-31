@@ -75,16 +75,20 @@ scripts/wallow-navigate.py http ApiKeysCreateApiKey
   [query handler](Wallow.Identity/Features/Scopes/GetApiScopes/GetApiScopesHandler.cs)
   is a separate entry point. See the [controller and query tests](../../../tests/Modules/Identity/Wallow.Identity.Tests/Features/Scopes/GetApiScopes/).
 - **Create an API key.** [CreateApiKey](Wallow.Identity/Features/ApiKeys/CreateApiKey/ApiKeysController.CreateApiKey.cs)
-  checks the caller, selected tenant and requested scopes before calling
-  [ApiKeyService](Wallow.Identity/Services/ApiKeyService.cs) to generate the credential.
+  checks the caller and organization, then passes claims and request values to
+  [CreateApiKeyWorkflow](Wallow.Identity/Features/ApiKeys/CreateApiKey/CreateApiKeyWorkflow.cs).
+  [ApiKeyCreationPolicy](Wallow.Identity/Features/ApiKeys/CreateApiKey/ApiKeyCreationPolicy.cs)
+  checks scope names and permissions. The workflow verifies the service account's
+  allowed scopes when applicable and calls [ApiKeyService](Wallow.Identity/Services/ApiKeyService.cs)
+  to generate the credential.
   [ApiKeyRepository](Wallow.Identity/Repositories/ApiKeyRepository.cs) checks the
   owner quota and inserts the hash in one transaction. Check the
   [creation tests](../../../tests/Modules/Identity/Wallow.Identity.Tests/Features/ApiKeys/CreateApiKey/)
   and [key lifecycle](../../../tests/Modules/Identity/Wallow.Identity.IntegrationTests/ApiKeys/ApiKeyLifecycleTests.cs).
 
 For a new operation, put the partial action, its inputs and any local handler together.
-Keep shared HTTP types under `Http/`, policies in services and state changes on domain
-entities. Mirror the resource and operation in the test project. See the
+Keep shared HTTP types under `Http/`, value-only policies in the domain namespace
+and state changes on domain entities. Mirror the resource and operation in the test project. See the
 [module creation guide](../../../../docs/architecture/module-creation.md#add-a-feature).
 
 ### Registration
