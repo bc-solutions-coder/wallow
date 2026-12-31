@@ -1,7 +1,6 @@
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Shared.Contracts.Identity;
 using Wallow.Shared.Kernel.MultiTenancy;
@@ -16,4 +15,4 @@ namespace Wallow.Identity.Api.Controllers;
 [ApiVersion(1)]
 [Route("v{version:apiVersion}/identity/auth/keys")]
 [Authorize]
-public sealed partial class ApiKeysController(IApiKeyService apiKeyService, IScopeSubsetValidator scopeSubsetValidator, ITenantContext tenantContext, ICurrentUserService currentUserService, IConfiguration configuration) : ControllerBase;
+public sealed partial class ApiKeysController(IApiKeyService apiKeyService, IScopeSubsetValidator scopeSubsetValidator, ITenantContext tenantContext, ICurrentUserService currentUserService) : ControllerBase;

@@ -167,7 +167,7 @@ public class OrganizationDeletionTests(WallowApiFactory factory) : OrganizationC
         ApiKey key = ApiKey.Create(
             TenantId.Create(orgId), ownerId, Guid.NewGuid().ToString("N"), "Cascade Key",
             ["organizations.read"], expiresAt: null, ownerId, TimeProvider.System);
-        await keys.AddAsync(key, ct);
+        (await keys.TryAddAsync(key, ct)).Allowed.Should().BeTrue();
         return key;
     }
 

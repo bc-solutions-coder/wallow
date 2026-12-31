@@ -49,7 +49,23 @@ public sealed record ApiKeyCreateResult(
     string? KeyId,
     string? ApiKey,  // The full key - only returned on creation
     string? Prefix,  // "sk_live_" plus the first 8 secret characters
-    string? Error);
+    string? Error)
+{
+    public ApiKeyCreationFailure? Failure { get; private init; }
+
+    public static ApiKeyCreateResult Rejected(ApiKeyCreationFailure failure, string? detail) =>
+        new(false, null, null, null, detail) { Failure = failure };
+
+    public override string ToString() => $"API key issuance (Success = {Success}, KeyId = {KeyId})";
+}
+
+public enum ApiKeyCreationFailure
+{
+    InvalidScopes,
+    InsufficientPermissions,
+    LimitReached,
+    StoreUnavailable
+}
 
 public sealed record ApiKeyValidationResult(
     bool IsValid,

@@ -1,11 +1,13 @@
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Identity;
+using Wallow.Identity.Domain.Policies.CreateApiKey;
 
 namespace Wallow.Identity.Application.Interfaces;
 
 public interface IApiKeyRepository
 {
-    Task AddAsync(ApiKey key, CancellationToken ct);
+    /// <summary>Issue only within the active-key limit for this owner across all tenants.</summary>
+    Task<ApiKeyQuotaDecision> TryAddAsync(ApiKey key, CancellationToken ct);
     Task<int> CountActiveByOwnerAsync(Guid ownerId, CancellationToken ct);
     Task<bool> TryRecordUsageAsync(ApiKeyId id, CancellationToken ct);
     Task<ApiKey?> GetByHashAsync(string hash, Guid tenantId, CancellationToken ct);

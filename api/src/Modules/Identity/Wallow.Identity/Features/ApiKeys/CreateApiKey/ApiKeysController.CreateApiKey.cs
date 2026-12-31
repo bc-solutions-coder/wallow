@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
 using Wallow.Identity.Api.Contracts.Requests;
 using Wallow.Identity.Api.Contracts.Responses;
 using Wallow.Identity.Application.Interfaces;
@@ -88,15 +87,6 @@ public sealed partial class ApiKeysController
             }
         }
 
-        int maxPerUser = configuration.GetValue("ApiKeys:MaxPerUser", 10);
-        int currentCount = await apiKeyService.GetApiKeyCountAsync(userId.Value, ct);
-        if (currentCount >= maxPerUser)
-        {
-            return this.Problem(
-                ApiKeysErrors.LimitReached,
-                $"You have reached the maximum of {maxPerUser} API keys per user. Revoke an existing key before creating a new one.");
-        }
-
         ApiKeyCreateResult result = await apiKeyService.CreateApiKeyAsync(
             request.Name,
             userId.Value,
@@ -107,7 +97,9 @@ public sealed partial class ApiKeysController
 
         if (!result.Success)
         {
-            return this.Problem(ApiKeysErrors.CreateFailed);
+            return result.Failure == ApiKeyCreationFailure.LimitReached
+                ? this.Problem(ApiKeysErrors.LimitReached, result.Error)
+                : this.Problem(ApiKeysErrors.CreateFailed);
         }
 
         ApiKeyCreatedResponse response = new(
