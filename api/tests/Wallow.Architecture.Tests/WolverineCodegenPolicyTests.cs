@@ -21,6 +21,10 @@ public class WolverineCodegenPolicyTests
     private static readonly string[] _expectedServiceLocationExemptions =
     [
         "IBootstrapAdminService",
+        // The queue binds a new context to the restored tenant before evaluating policy.
+        "IEmailDeliveryService",
+        // A retry needs its own Wolverine outbox to discard rolled-back deliveries.
+        "IInquiryStatusOutbox",
         "IOpenIddictApplicationManager",
         "IOrganizationService",
         "ISetupStatusChecker",
