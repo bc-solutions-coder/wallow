@@ -2,10 +2,10 @@
 
 ## Overview
 
-Use the [Inquiries controller](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Inquiries/Wallow.Inquiries.Api/Controllers/InquiriesController.cs)
+Use the [Inquiries controller](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Inquiries/Wallow.Inquiries/InquiriesController.cs)
 to trace a command or query. The controller binds input, checks access, supplies
-the current user's identity and invokes Wolverine. A handler uses the module's
-repositories and returns a `Result<T>`. The controller maps the result to an HTTP
+the current user's identity and invokes Wolverine. A handler uses the module's scoped
+context and returns a `Result<T>`. The controller maps the result to an HTTP
 contract or a Problem Details response. Use a validator for command input and
 reserve exceptions for unexpected failures and domain rules that throw.
 
@@ -20,7 +20,7 @@ and `IdentityDbContext` belong to Identity.
 ### Basic Controller Structure
 
 ```csharp
-// api/src/Modules/Inquiries/Wallow.Inquiries.Api/Controllers/InquiriesController.cs
+// api/src/Modules/Inquiries/Wallow.Inquiries/InquiriesController.cs
 namespace Wallow.Inquiries.Api.Controllers;
 
 [ApiController]
@@ -199,29 +199,22 @@ formatter list says, because that is what the wire carries.
 
 ### Location
 
-Contracts live in the Api layer. Small modules keep them flat:
+Place each operation's request in its feature folder. HTTP response types shared by multiple
+actions live in `Http/`. Public cross-module events have their own contracts project.
+Identity groups related operations under `Features/{Resource}/{Operation}/`. A contract
+can keep its `Wallow.Identity.Api.Contracts` namespace inside the `Wallow.Identity` assembly.
 
-```
-api/src/Modules/Inquiries/Wallow.Inquiries.Api/
-├── Contracts/
+```text
+api/src/Modules/Inquiries/Wallow.Inquiries/
+├── InquiriesController.cs
+├── Features/SubmitInquiry/
+│   ├── InquiriesController.SubmitInquiry.cs
 │   ├── SubmitInquiryRequest.cs
-│   ├── UpdateInquiryStatusRequest.cs
-│   ├── AddInquiryCommentRequest.cs
-│   ├── InquiryResponse.cs
-│   └── InquiryCommentResponse.cs
-└── Controllers/
-    └── InquiriesController.cs
-```
-
-Larger modules split by direction (Identity, Storage) or by feature area
-(Notifications):
-
-```
-Wallow.Identity.Api/Contracts/
-├── Requests/
-│   └── CreateUserRequest.cs
-└── Responses/
-    └── CurrentUserResponse.cs
+│   ├── SubmitInquiryCommand.cs
+│   ├── SubmitInquiryValidator.cs
+│   ├── SubmitInquiryHandler.cs
+│   └── InquirySubmittedMapper.cs
+└── Http/InquiryResponse.cs
 ```
 
 ### Request Records
@@ -229,7 +222,7 @@ Wallow.Identity.Api/Contracts/
 Use `record` types for immutable request contracts:
 
 ```csharp
-// api/src/Modules/Inquiries/Wallow.Inquiries.Api/Contracts/SubmitInquiryRequest.cs
+// api/src/Modules/Inquiries/Wallow.Inquiries/Features/SubmitInquiry/SubmitInquiryRequest.cs
 namespace Wallow.Inquiries.Api.Contracts;
 
 public sealed record SubmitInquiryRequest(
@@ -251,7 +244,7 @@ never trusted -- the controller derives the submitter from the JWT.
 For simple responses, use a positional record:
 
 ```csharp
-// api/src/Modules/Inquiries/Wallow.Inquiries.Api/Contracts/InquiryResponse.cs
+// api/src/Modules/Inquiries/Wallow.Inquiries/Http/InquiryResponse.cs
 namespace Wallow.Inquiries.Api.Contracts;
 
 public sealed record InquiryResponse(
@@ -273,7 +266,7 @@ public sealed record InquiryResponse(
 For shapes assembled from claims rather than a DTO, an init-only record works better:
 
 ```csharp
-// api/src/Modules/Identity/Wallow.Identity.Api/Contracts/Responses/CurrentUserResponse.cs
+// api/src/Modules/Identity/Wallow.Identity/Features/Users/GetCurrentUser/CurrentUserResponse.cs
 namespace Wallow.Identity.Api.Contracts.Responses;
 
 public record CurrentUserResponse
@@ -284,6 +277,7 @@ public record CurrentUserResponse
     public string LastName { get; init; } = string.Empty;
     public IReadOnlyList<string> Roles { get; init; } = [];
     public IReadOnlyList<string> Permissions { get; init; } = [];
+    public bool IsGlobalAdmin { get; init; }
 }
 ```
 
@@ -321,10 +315,10 @@ When DTO and response are identical, return the DTO directly instead of writing 
 
 ### Command Structure
 
-Commands are immutable records in the Application layer:
+Place immutable command records in the operation folder and use the application namespace.
 
 ```csharp
-// api/src/Modules/Inquiries/Wallow.Inquiries.Application/Commands/SubmitInquiry/SubmitInquiryCommand.cs
+// api/src/Modules/Inquiries/Wallow.Inquiries/Features/SubmitInquiry/SubmitInquiryCommand.cs
 namespace Wallow.Inquiries.Application.Commands.SubmitInquiry;
 
 public sealed record SubmitInquiryCommand(
@@ -341,21 +335,33 @@ public sealed record SubmitInquiryCommand(
 
 ### Handler Structure
 
-Use a public instance or static `Handle` or `HandleAsync` method with the message
-first. An instance can receive dependencies via its constructor. Static handlers
-take them as method parameters. Wolverine discovers both shapes in the
-[enabled handler assemblies](../architecture/messaging.md#handlers). Inquiries
-uses static command handlers.
+A write loads any required state, applies an aggregate method and saves in the tenant scope.
+Inquiries uses a transactional writer for its three public events. `[NonTransactional]` disables
+the automatic Wolverine middleware because the writer owns the transaction. See
+[messaging](../architecture/messaging.md#end-to-end-example) before copying this pattern.
 
 ```csharp
-// api/src/Modules/Inquiries/Wallow.Inquiries.Application/Commands/SubmitInquiry/SubmitInquiryHandler.cs
+// api/src/Modules/Inquiries/Wallow.Inquiries/Features/SubmitInquiry/SubmitInquiryHandler.cs
+using Microsoft.Extensions.Configuration;
+using Wallow.Inquiries.Application.DTOs;
+using Wallow.Inquiries.Application.Mappings;
+using Wallow.Inquiries.Domain.Entities;
+using Wallow.Inquiries.Infrastructure.Persistence;
+using Wallow.Inquiries.Messaging;
+using Wallow.Shared.Kernel.Results;
+using Wolverine.Attributes;
+using Wolverine.EntityFrameworkCore;
+
 namespace Wallow.Inquiries.Application.Commands.SubmitInquiry;
 
+[NonTransactional]
 public static class SubmitInquiryHandler
 {
     public static async Task<Result<InquiryDto>> HandleAsync(
         SubmitInquiryCommand command,
-        IInquiryRepository inquiryRepository,
+        InquiriesDbContext db,
+        IDbContextOutbox outbox,
+        IConfiguration configuration,
         TimeProvider timeProvider,
         CancellationToken cancellationToken)
     {
@@ -372,82 +378,54 @@ public static class SubmitInquiryHandler
             string.Empty,
             timeProvider);
 
-        await inquiryRepository.AddAsync(inquiry, cancellationToken);
-        await inquiryRepository.SaveChangesAsync(cancellationToken);
+        db.Inquiries.Add(inquiry);
+        await InquiryEventWriter.CommitAsync(db, outbox, inquiry, InquirySubmittedMapper.Map(inquiry, configuration), cancellationToken);
 
         return Result.Success(inquiry.ToDto());
     }
 }
 ```
 
-Three conventions worth copying:
-
-- **State changes go through the aggregate.** `Inquiry.Create(...)` raises
-  `InquirySubmittedDomainEvent`; the handler never sets fields itself.
-- **`TimeProvider` is injected**, never `DateTime.UtcNow` -- that is what makes the domain
-  tests deterministic.
-- **The handler does not publish integration events.** The domain event raised by the
-  aggregate is bridged in `InquirySubmittedDomainEventHandler`, which publishes
-  `Shared.Contracts.Inquiries.Events.InquirySubmittedEvent` over `IMessageBus`. Keeping the
-  bridge separate is what lets other modules react without referencing Inquiries.
-
-A handler that must look up state first returns a failure `Result` rather than throwing:
-
-```csharp
-// .../Commands/UpdateInquiryStatus/UpdateInquiryStatusHandler.cs
-public static class UpdateInquiryStatusHandler
-{
-    public static async Task<Result<InquiryDto>> HandleAsync(
-        UpdateInquiryStatusCommand command,
-        IInquiryRepository inquiryRepository,
-        TimeProvider timeProvider,
-        CancellationToken cancellationToken)
-    {
-        InquiryId inquiryId = InquiryId.Create(command.InquiryId);
-        Inquiry? inquiry = await inquiryRepository.GetByIdAsync(inquiryId, cancellationToken);
-
-        if (inquiry is null)
-        {
-            return Result.Failure<InquiryDto>(InquiriesErrors.InquiryNotFound);
-        }
-
-        inquiry.TransitionTo(command.NewStatus, timeProvider);
-        await inquiryRepository.UpdateAsync(inquiry, cancellationToken);
-        await inquiryRepository.SaveChangesAsync(cancellationToken);
-
-        return Result.Success(inquiry.ToDto());
-    }
-}
-```
+For a status change, `Features/UpdateInquiryStatus/UpdateInquiryStatusHandler.cs` loads tracked
+state and delegates the transition to the aggregate. A missing row returns the same result as
+a row hidden by the tenant filter.
 
 ### Query Handlers
 
-Queries follow the same shape. `GetInquiriesHandler` is written as an instance class with a
-`Handle` method and primary-constructor injection — the repo norm:
+Read handlers can query the owning context directly. Apply filters and project before
+materializing rows. Wolverine supports instance and static handlers.
 
 ```csharp
-// .../Queries/GetInquiries/GetInquiriesQuery.cs
-public sealed record GetInquiriesQuery(InquiryStatus? Status = null);
+// api/src/Modules/Inquiries/Wallow.Inquiries/Features/GetInquiries/GetInquiriesHandler.cs
+using Microsoft.EntityFrameworkCore;
+using Wallow.Inquiries.Application.DTOs;
+using Wallow.Inquiries.Application.Mappings;
+using Wallow.Inquiries.Domain.Entities;
+using Wallow.Inquiries.Infrastructure.Persistence;
+using Wallow.Shared.Kernel.Results;
 
-// .../Queries/GetInquiries/GetInquiriesHandler.cs
-public sealed class GetInquiriesHandler(IInquiryRepository inquiryRepository)
+namespace Wallow.Inquiries.Application.Queries.GetInquiries;
+
+public sealed class GetInquiriesHandler(InquiriesDbContext db)
 {
     public async Task<Result<IReadOnlyList<InquiryDto>>> Handle(
         GetInquiriesQuery query,
         CancellationToken cancellationToken)
     {
-        IReadOnlyList<Inquiry> inquiries = query.Status is not null
-            ? await inquiryRepository.GetByStatusAsync(query.Status.Value, cancellationToken)
-            : await inquiryRepository.GetAllAsync(cancellationToken);
+        IQueryable<Inquiry> rows = db.Inquiries.AsNoTracking();
+        if (query.Status is { } status)
+        {
+            rows = rows.Where(row => row.Status == status);
+        }
 
-        List<InquiryDto> dtos = inquiries.Select(i => i.ToDto()).ToList();
+        List<InquiryDto> dtos = await rows
+            .OrderByDescending(row => row.CreatedAt)
+            .Select(InquiryMappings.Projection)
+            .ToListAsync(cancellationToken);
         return Result.Success<IReadOnlyList<InquiryDto>>(dtos);
     }
 }
 ```
-
-The repository queries the ordinary module context. To understand where a query
-runs, check the injected context and [read replica registration](database-development.md#read-replicas).
 
 ### Controller to Handler Flow
 
@@ -563,10 +541,10 @@ Result.Failure<InquiryDto>(entry, "Inquiry 'abc' is already closed");
 #### Catalog ownership
 
 - **Each code has one owner.** Declare `public static readonly ErrorCatalogEntry`
-  fields in a public static class under `Wallow.<Module>.Domain/Errors/`. A module
+  fields in a public static class under `Wallow.<Module>/Domain/Errors/`. A module
   can own multiple catalogs. Identity registers both `IdentityErrors` and
   `ApiKeysErrors` in
-  [IdentityModuleExtensions](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Identity/Wallow.Identity.Infrastructure/Extensions/IdentityModuleExtensions.cs).
+  [IdentityModuleExtensions](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Identity/Wallow.Identity/Extensions/IdentityModuleExtensions.cs).
   Duplicate codes in the aggregated catalog fail startup.
 - **`Wallow.Shared.Api` owns `SettingsErrors`** (`Settings.SystemKeyBlocked`,
   `Settings.UnknownKey`): the setting-key checks are one condition whichever module's settings
@@ -586,7 +564,7 @@ Result.Failure<InquiryDto>(entry, "Inquiry 'abc' is already closed");
   declared in its Domain assembly, so a disabled feature flag cannot mask a missing call.
 
 ```csharp
-// api/src/Modules/Inquiries/Wallow.Inquiries.Domain/Errors/InquiriesErrors.cs
+// api/src/Modules/Inquiries/Wallow.Inquiries/Domain/Errors/InquiriesErrors.cs
 public static class InquiriesErrors
 {
     public static readonly ErrorCatalogEntry InquiryNotFound = new(
@@ -740,7 +718,7 @@ scope validation. Identity, Inquiries, Storage and Notifications use
 `AddValidatorsFromAssembly`. Here is the Inquiries registration.
 
 ```csharp
-// api/src/Modules/Inquiries/Wallow.Inquiries.Application/Extensions/ApplicationExtensions.cs
+// api/src/Modules/Inquiries/Wallow.Inquiries/Registration/InquiriesApplicationExtensions.cs
 public static class ApplicationExtensions
 {
     public static IServiceCollection AddInquiriesApplication(this IServiceCollection services)
@@ -753,21 +731,13 @@ public static class ApplicationExtensions
 
 ### Validator File Organization
 
-Validators live alongside their commands:
-
-```
-api/src/Modules/Inquiries/Wallow.Inquiries.Application/
-└── Commands/
-    └── SubmitInquiry/
-        ├── SubmitInquiryCommand.cs
-        ├── SubmitInquiryHandler.cs
-        └── SubmitInquiryValidator.cs
-```
+Validators live alongside their commands, for example in
+`api/src/Modules/Inquiries/Wallow.Inquiries/Features/SubmitInquiry/`.
 
 ### Writing Validators
 
 ```csharp
-// api/src/Modules/Inquiries/Wallow.Inquiries.Application/Commands/SubmitInquiry/SubmitInquiryValidator.cs
+// api/src/Modules/Inquiries/Wallow.Inquiries/Features/SubmitInquiry/SubmitInquiryValidator.cs
 using FluentValidation;
 
 namespace Wallow.Inquiries.Application.Commands.SubmitInquiry;
@@ -984,52 +954,26 @@ mutate a different tenant's records.
 
 ### Checklist
 
-1. **Define the contract** (if the endpoint takes a body)
-
-   ```
-   api/src/Modules/{Module}/Wallow.{Module}.Api/Contracts/{Name}Request.cs
-   ```
-
-2. **Create the command/query**
-
-   ```
-   api/src/Modules/{Module}/Wallow.{Module}.Application/Commands/{Name}/{Name}Command.cs
-   ```
-
-3. **Create the validator** (for commands)
-
-   ```
-   api/src/Modules/{Module}/Wallow.{Module}.Application/Commands/{Name}/{Name}Validator.cs
-   ```
-
-4. **Create the handler**
-
-   ```
-   api/src/Modules/{Module}/Wallow.{Module}.Application/Commands/{Name}/{Name}Handler.cs
-   ```
-
-5. **Add the endpoint to the controller**
-   - HTTP method attribute and `[HasPermission]`
-   - `ProducesResponseType` attributes
-   - Map request to command, filling identity from the token
-   - Invoke via `bus.InvokeAsync`
-   - Map result to response
-
-6. **Test observable behavior** at the relevant boundaries (see [Testing Endpoints](#testing-endpoints)).
+1. Create `api/src/Modules/{Module}/Wallow.{Module}/Features/{Name}/` for a consolidated module.
+2. Put the HTTP request, local message, handler and any input validator in the folder.
+3. Add a partial controller action. Specify the method, permissions and response types.
+   Obtain identity from the authenticated principal and map the result for HTTP.
+4. Add [tests](#testing-endpoints) for the feature, tenant boundary and endpoint.
+   See [module creation](../architecture/module-creation.md) for registration details.
 
 ### Worked Example: "Add Comment to Inquiry"
 
 Follow `POST /v1/inquiries/{id}/comments` through the shipped endpoint.
 
-1. [InquiriesController.AddComment](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Inquiries/Wallow.Inquiries.Api/Controllers/InquiriesController.cs)
+1. [InquiriesController.AddComment](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Inquiries/Wallow.Inquiries/Features/AddInquiryComment/InquiriesController.AddInquiryComment.cs)
    requires `InquiriesWrite`. It maps the route ID, the caller's ID and display name,
    and the request's `Content` and `IsInternal` to `AddInquiryCommentCommand`.
-2. [AddInquiryCommentValidator](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Inquiries/Wallow.Inquiries.Application/Commands/AddInquiryComment/AddInquiryCommentValidator.cs)
+2. [AddInquiryCommentValidator](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Inquiries/Wallow.Inquiries/Features/AddInquiryComment/AddInquiryCommentValidator.cs)
    checks the inquiry ID and author fields and requires nonempty content of at
    most 5,000 characters.
-3. [AddInquiryCommentHandler](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Inquiries/Wallow.Inquiries.Application/Commands/AddInquiryComment/AddInquiryCommentHandler.cs)
-   creates the comment using `TimeProvider`, saves it via `IInquiryCommentRepository`
-   and returns a `Result<InquiryCommentId>`.
+3. [AddInquiryCommentHandler](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Inquiries/Wallow.Inquiries/Features/AddInquiryComment/AddInquiryCommentHandler.cs)
+   loads the parent in the current tenant, creates the comment with that tenant and
+   commits the row and its event using `InquiryEventWriter`. It returns a `Result<InquiryCommentId>`.
 4. The controller maps failure through `ToActionResult()`. On success it returns
    HTTP 201 with a location and a typed `InquiryCommentCreatedResponse` containing
    the new ID.

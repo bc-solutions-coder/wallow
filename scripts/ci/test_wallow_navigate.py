@@ -38,8 +38,17 @@ class NavigationTests(unittest.TestCase):
     def test_operation_matches_partial_controller_and_typescript_hook(self):
         result = self.lookup("http", "organizationClientsEnableObservabilityMutation")
         self.assertIn("use-client-observability.ts:", result)
-        self.assertIn("OrganizationClientsController.Telemetry.cs:", result)
+        self.assertIn("OrganizationClientsController.EnableObservability.cs:", result)
+        self.assertIn("TelemetryLifecycleTests.cs:", result)
         self.assertIn("clients.EnableTelemetryAsync", result)
+
+    def test_identity_scope_and_key_actions_find_their_backend_tests(self):
+        scopes = self.lookup("http", "ScopesList")
+        self.assertIn("Features/Scopes/GetApiScopes/ScopesControllerTests.cs:", scopes)
+        self.assertIn("RegisterClient.tsx:", scopes)
+        issue = self.lookup("http", "ApiKeysCreateApiKey")
+        self.assertIn("ApiKeysController.CreateApiKey.cs:", issue)
+        self.assertIn("ApiKeysControllerTests.CreateApiKey.cs:", issue)
 
     def test_ambiguous_route_and_unknown_symbols(self):
         result = self.lookup("http", "/v1/identity/organizations", success=False)
@@ -49,6 +58,21 @@ class NavigationTests(unittest.TestCase):
         self.assertIn(
             "No source references", self.lookup("message", "UnsentExample", success=False)
         )
+
+    def test_inquiry_slice_and_transactional_publisher(self):
+        route = self.lookup("http", "inquiriesSubmitMutation")
+        self.assertIn("Features/SubmitInquiry/InquiriesController.SubmitInquiry.cs:", route)
+        event = self.lookup("message", "InquirySubmittedEvent")
+        self.assertIn("Wallow.Inquiries.Contracts/Events/InquirySubmittedEvent.cs:", event)
+        self.assertIn("InquirySubmittedMapper.cs:", event)
+        self.assertIn("CommitAsync", event)
+        self.assertNotIn("Publication unverified", event)
+        self.assertIn("Features/SubmitInquiry/SubmitInquiryHandler.cs:", event)
+        self.assertNotIn("AddInquiryCommentHandler.cs:", event)
+
+    def test_declaration_alone_does_not_establish_publication(self):
+        event = self.lookup("message", "NotificationCreatedEvent")
+        self.assertIn("Publication unverified", event)
 
     def test_command_across_module_boundary(self):
         route = self.lookup("http", "POST", "/v1/storage/upload")
@@ -76,7 +100,7 @@ class NavigationTests(unittest.TestCase):
     def test_qualified_event_and_outbox_wrapper(self):
         self.assertRegex(
             self.lookup("message", "InquirySubmittedEvent"),
-            r"PublishAsync +.*InquirySubmittedDomainEventHandler\.cs:",
+            r"mapper +.*InquirySubmittedMapper\.cs:",
         )
         self.assertRegex(
             self.lookup("message", "ClientRegisteredEvent"),

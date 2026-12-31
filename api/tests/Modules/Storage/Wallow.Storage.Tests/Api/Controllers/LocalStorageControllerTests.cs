@@ -189,6 +189,21 @@ public sealed class LocalStorageControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task Upload_WithExpiredSignature_Returns403AndWritesNothing()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        const string key = "tenant-1/bucket/incoming.txt";
+        long expired = DateTimeOffset.UtcNow.AddMinutes(-1).ToUnixTimeSeconds();
+        using MemoryStream body = new([1, 2, 3]);
+        _controller.HttpContext.Request.Body = body;
+
+        IActionResult result = await _controller.Upload(key, expired, SignUpload(key, expired), ct);
+
+        result.Should().BeAssignableTo<ObjectResult>().Subject.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
+        (await _provider.ExistsAsync(key, ct)).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Upload_WithInvalidSignature_Returns403AndWritesNothing()
     {
         string key = "tenant-1/bucket/incoming.txt";

@@ -15,9 +15,12 @@ and follow the actual publish sites and handlers.
 | --- | --- |
 | [Identity](Identity/Events/) | Sign-in, MFA, organizations, invitations, registered clients, telemetry |
 | [Branding](Branding/Events/) | Client branding changes |
-| [Inquiries](Inquiries/Events/) | Submissions, status changes, comments |
+| [Inquiries](../../Modules/Inquiries/Wallow.Inquiries.Contracts/Events/) | Submissions, status changes, comments |
 | [Delivery](Delivery/Events/) | Email, SMS and push delivery |
 | [Notifications](Notifications/Events/) | Notification creation |
+
+The Inquiries events live in `Wallow.Inquiries.Contracts` and retain the v1 namespace
+`Wallow.Shared.Contracts.Inquiries.Events`.
 
 Prefer past-tense facts with the identifiers a consumer needs. Keep persistence
 entities out of messages. Use serializable values and shared types such as
@@ -36,8 +39,8 @@ return types, cancellation and error behavior.
 - [Realtime](Realtime/) holds host dispatch, presence and access revocation
   contracts. [RateLimiting](RateLimiting/) defines the shared window counter.
 - The [upload command](Storage/Commands/UploadFileCommand.cs) lives here. Its
-  [controller](../../Modules/Storage/Wallow.Storage.Api/Controllers/StorageController.cs),
-  [validator and handler](../../Modules/Storage/Wallow.Storage.Application/Commands/UploadFile/)
+  [controller](../../Modules/Storage/Wallow.Storage/Features/UploadFile/StorageController.UploadFile.cs),
+  [validator and handler](../../Modules/Storage/Wallow.Storage/Features/UploadFile/)
   belong to Storage. A shared declaration does not imply cross-module dispatch.
 
 API key management is local to [Identity](../../Modules/Identity/README.md#api-keys-v1identityauthkeys).

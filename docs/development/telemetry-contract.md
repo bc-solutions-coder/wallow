@@ -76,7 +76,7 @@ This catalog describes the `0.2.0` telemetry candidate and the matching API. Ver
 
 ### Extend the inquiry example
 
-In .NET, `api/src/Modules/Inquiries/Wallow.Inquiries.Application/Telemetry/InquiryTelemetry.cs` owns long-lived instruments. The controller starts the operation, logs a named success once and calls `Complete` in `finally`, including when tracing was sampled out. Follow that pattern for another module. Use the existing `Diagnostics` factories in `Wallow.Shared.Kernel`.
+In .NET, `api/src/Modules/Inquiries/Wallow.Inquiries/Features/SubmitInquiry/InquiryTelemetry.cs` owns long-lived instruments. The controller starts the operation, logs a named success once and calls `Complete` in `finally`, including when tracing was sampled out. Follow that pattern for another module. Use the existing `Diagnostics` factories in `Wallow.Shared.Kernel`.
 
 ```csharp
 private static readonly ActivitySource Source = Diagnostics.CreateActivitySource("Inquiries");

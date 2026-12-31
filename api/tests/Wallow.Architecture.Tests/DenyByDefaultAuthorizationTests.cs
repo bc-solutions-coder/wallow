@@ -17,7 +17,7 @@ public class DenyByDefaultAuthorizationTests
         "src",
         "Modules",
         "Identity",
-        "Wallow.Identity.Infrastructure",
+        ModuleLayout.Load("Identity", "Infrastructure").GetName().Name!,
         "Extensions",
         "IdentityInfrastructureExtensions.cs");
 
@@ -42,19 +42,12 @@ public class DenyByDefaultAuthorizationTests
 
         foreach (string moduleName in TestConstants.AllModules)
         {
-            Assembly apiAssembly = Assembly.Load($"Wallow.{moduleName}.Api");
+            Assembly apiAssembly = ModuleLayout.Load(moduleName, "Api");
 
             foreach (Type controller in apiAssembly.GetTypes().Where(type => typeof(ControllerBase).IsAssignableFrom(type) && !type.IsAbstract))
             {
-                if (DeclaresAuthorizationIntent(controller))
-                {
-                    continue;
-                }
-
-                foreach (MethodInfo action in GetActionMethods(controller).Where(action => !DeclaresAuthorizationIntent(action)))
-                {
-                    undeclaredActions.Add($"{moduleName}: {controller.Name}.{action.Name}");
-                }
+                undeclaredActions.AddRange(UndeclaredActions(controller)
+                    .Select(action => $"{moduleName}: {controller.Name}.{action.Name}"));
             }
         }
 
@@ -66,6 +59,28 @@ public class DenyByDefaultAuthorizationTests
             "and forgetting. Undeclared today: {0}",
             string.Join(", ", undeclaredActions.Order(StringComparer.Ordinal)));
     }
+
+    [Fact]
+    public void AnUnannotatedActionIsReportedEvenWithFallbackAuthorization()
+    {
+        UndeclaredActions(typeof(ExampleController)).Select(action => action.Name)
+            .Should().Equal(nameof(ExampleController.MissingIntent));
+    }
+
+    private sealed class ExampleController : ControllerBase
+    {
+        [HttpGet]
+        public OkResult MissingIntent() => Ok();
+
+        [HttpPost]
+        [Authorize]
+        public OkResult ProtectedAction() => Ok();
+    }
+
+    private static IEnumerable<MethodInfo> UndeclaredActions(Type controller) =>
+        DeclaresAuthorizationIntent(controller)
+            ? []
+            : GetActionMethods(controller).Where(action => !DeclaresAuthorizationIntent(action));
 
     private static bool DeclaresAuthorizationIntent(MemberInfo member)
         => member.GetCustomAttributes(inherit: true).Any(attribute => attribute is IAuthorizeData or IAllowAnonymous);

@@ -14,13 +14,12 @@ The Storage module provides a unified file storage abstraction supporting multip
 
 ## Architecture
 
-```
-src/Modules/Storage/
-+-- Wallow.Storage.Domain         # Entities, Value Objects, Enums, Strongly-typed IDs
-+-- Wallow.Storage.Application    # Commands, Queries, Handlers, DTOs, Interfaces
-+-- Wallow.Storage.Infrastructure # EF Core, Storage Providers, Configuration, Scanning
-+-- Wallow.Storage.Api            # Controllers, Request/Response Contracts
-```
+Start with [UploadFile](Wallow.Storage/Features/UploadFile) for multipart uploads.
+Presigned uploads use [GetUploadPresignedUrl](Wallow.Storage/Features/GetUploadPresignedUrl)
+and [CompletePresignedUpload](Wallow.Storage/Features/CompletePresignedUpload). Keep both key
+formats stable. The shared upload command remains in Shared.Contracts for other callers.
+[Providers](Wallow.Storage/Providers) and [Scanning](Wallow.Storage/Scanning) serve both paths.
+The host preserves the previous Hangfire type name for queued orphan sweeps.
 
 **Database Schema**: `storage` (PostgreSQL)
 
@@ -200,7 +199,7 @@ The Storage module does not publish integration events. It operates as a foundat
 
 ```bash
 dotnet ef migrations add MigrationName \
-    --project api/src/Modules/Storage/Wallow.Storage.Infrastructure \
+    --project api/src/Modules/Storage/Wallow.Storage \
     --startup-project api/src/Wallow.Api \
     --context StorageDbContext
 ```

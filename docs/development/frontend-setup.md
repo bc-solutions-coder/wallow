@@ -580,8 +580,9 @@ colour can tell a working scope from a vacuous one.
 
 ## Authentication
 
-Wallow uses OpenIddict as its OIDC provider, hosted in `Wallow.Api` (wired up in
-`Wallow.Identity.Infrastructure`). `apps/wallow-auth` provides the authentication UI (login,
+Wallow uses OpenIddict as its OIDC provider. `Wallow.Api` hosts the endpoints, and
+[Wallow.Identity](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Identity/Wallow.Identity/Extensions/IdentityInfrastructureExtensions.cs)
+registers the server. `apps/wallow-auth` provides the authentication UI (login,
 register, password reset, consent) and serves the OIDC endpoints on its own origin by
 same-origin proxying them to the API. `apps/wallow-web` authenticates users via OpenID Connect
 through its BFF server.

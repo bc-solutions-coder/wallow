@@ -1,5 +1,7 @@
+using Microsoft.Extensions.Caching.Distributed;
 using Wallow.Shared.Infrastructure.Settings;
 using Wallow.Shared.Kernel.Identity;
+using Wallow.Shared.Kernel.Settings;
 using Wallow.Storage.Application.Settings;
 using Wallow.Storage.Infrastructure.Persistence;
 using Wallow.Storage.Infrastructure.Settings;
@@ -56,6 +58,33 @@ public class StorageLimitsProviderTests
         limits.QuotaBytes.Should().Be(100L * 1024 * 1024);
         limits.IsExtensionAllowed(".jpg").Should().BeTrue();
         limits.IsExtensionAllowed(".png").Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(null, null, "50", 50)]
+    [InlineData("10", null, "10", 10)]
+    [InlineData("10", "100", "100", 10)]
+    [InlineData(null, "100", "100", 50)]
+    public async Task UserOverridesChangeConfigWithoutRaisingTheUploadLimit(
+        string? tenantValue, string? userValue, string expectedConfig, int expectedLimitMb)
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        Guid user = Guid.NewGuid();
+        string key = StorageSettingKeys.MaxUploadSizeMb.Key;
+        IUserSettingRepository<StorageDbContext> userSettings = Substitute.For<IUserSettingRepository<StorageDbContext>>();
+        IDistributedCache cache = Substitute.For<IDistributedCache>();
+        cache.GetAsync(Arg.Any<string>(), ct).Returns((byte[]?)null);
+        CachedSettingsService<StorageDbContext> settings = new(_tenantSettings, userSettings, new StorageSettingKeys(), cache);
+        _tenantSettings.GetAllAsync(_tenantId, "storage", ct).Returns(tenantValue is null
+            ? [] : [new TenantSettingEntity(_tenantId, "storage", key, tenantValue)]);
+        userSettings.GetAllAsync(_tenantId, user.ToString(), "storage", ct).Returns(userValue is null
+            ? [] : [new UserSettingEntity(_tenantId, user.ToString(), "storage", key, userValue)]);
+
+        ResolvedSettingsConfig config = await settings.GetConfigAsync(_tenantGuid, user, ct);
+        StorageLimits limits = await _provider.GetLimitsAsync(_tenantGuid, ct);
+
+        config.Settings[key].Should().Be(expectedConfig);
+        limits.MaxUploadSizeBytes.Should().Be(expectedLimitMb * 1024L * 1024);
     }
 
     [Fact]

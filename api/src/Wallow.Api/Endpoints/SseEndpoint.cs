@@ -74,14 +74,18 @@ public static partial class SseEndpoint
 
             using PeriodicTimer heartbeatTimer = new(TimeSpan.FromSeconds(15));
 
+            // Keep the unfinished wait across iterations. PeriodicTimer permits only one pending tick.
+            Task<bool> readTask = reader.WaitToReadAsync(cancellationToken).AsTask();
+            Task<bool> timerTask = heartbeatTimer.WaitForNextTickAsync(cancellationToken).AsTask();
             while (!cancellationToken.IsCancellationRequested)
             {
-                Task<bool> readTask = reader.WaitToReadAsync(cancellationToken).AsTask();
-                Task timerTask = heartbeatTimer.WaitForNextTickAsync(cancellationToken).AsTask();
+                Task<bool> completed = await Task.WhenAny(readTask, timerTask);
+                if (!await completed)
+                {
+                    break;
+                }
 
-                Task completed = await Task.WhenAny(readTask, timerTask);
-
-                if (completed == readTask && await readTask)
+                if (completed == readTask)
                 {
                     while (reader.TryRead(out RealtimeEnvelope? envelope))
                     {
@@ -89,11 +93,14 @@ public static partial class SseEndpoint
                         await httpContext.Response.WriteAsync($"data: {json}\n\n", cancellationToken);
                         await httpContext.Response.Body.FlushAsync(cancellationToken);
                     }
+
+                    readTask = reader.WaitToReadAsync(cancellationToken).AsTask();
                 }
-                else if (completed == timerTask)
+                else
                 {
                     await httpContext.Response.WriteAsync(": heartbeat\n\n", cancellationToken);
                     await httpContext.Response.Body.FlushAsync(cancellationToken);
+                    timerTask = heartbeatTimer.WaitForNextTickAsync(cancellationToken).AsTask();
                 }
             }
         }

@@ -51,7 +51,7 @@ public sealed class OpenIddictTransportSecurityCallSiteTests
     {
         string path = Path.Combine(
             GetSolutionRoot(),
-            "src", "Modules", "Identity", "Wallow.Identity.Infrastructure", "Extensions",
+            "src", "Modules", "Identity", "Wallow.Identity", "Extensions",
             "IdentityInfrastructureExtensions.cs");
 
         File.Exists(path).Should().BeTrue($"the OpenIddict server registration should exist at {path}");

@@ -2,26 +2,29 @@
 
 ## Overview
 
-The Notifications module handles multi-channel notification delivery (email, SMS, in-app, push) and user notification preferences. It is a consumer-only module: it listens to integration events from other modules via Wolverine in-memory messaging and dispatches notifications through the appropriate channels.
+The Notifications module handles multi-channel notification delivery (email, SMS, in-app, push) and user notification preferences. It is a consumer-only module: it listens to integration events from other modules through Wolverine local queues and dispatches notifications through the appropriate channels.
 
 Each notification channel has its own domain entities, delivery pipeline, and status tracking with retry support. Users can configure per-channel and per-notification-type preferences to control what they receive.
 
 ## Architecture
 
-```
-src/Modules/Notifications/
-+-- Wallow.Notifications.Domain         # Entities, Value Objects, Enums, Domain Events
-+-- Wallow.Notifications.Application    # Commands, Queries, Handlers, Event Handlers, DTOs
-+-- Wallow.Notifications.Infrastructure # EF Core, Repositories, Provider Integrations, Jobs
-+-- Wallow.Notifications.Api            # Controllers, Request/Response Contracts
-```
+Start in [Features](Wallow.Notifications/Features) for an HTTP operation or delayed push delivery.
+[EventHandlers](Wallow.Notifications/EventHandlers) owns recipient selection. Follow
+[Channels](Wallow.Notifications/Channels) for delivery policies. Each of the eight Inquiries
+subscriptions uses a separate durable local queue. In-app delivery deduplicates by event,
+tenant, user and notification kind. External email delivery remains subject to provider retries.
+The host preserves the previous Hangfire type name for queued email retries.
 
 **Database Schema**: `notifications` (PostgreSQL)
 
-Integration event handlers in `Wallow.Notifications.Application/EventHandlers/` select
+Integration event handlers in `Wallow.Notifications/EventHandlers/` select
 recipients and delegate delivery to channel services. Email and SMS check preferences
-when the request includes both a user ID and a notification type. In-app delivery saves
-before sending the realtime update. Push queues one `DeliverPushCommand` per eligible
+when the request includes both a user ID and a notification type. A public inquiry reply
+uses the linked submitter’s ID and the `InquiryComment` setting in the inquiry tenant.
+Muting email globally (`*`) or for that type prevents both storage and sending. Guests
+receive email without an account lookup. Internal comments create no email or in-app
+notification. In-app delivery saves before sending the realtime update to the specified
+user in the resolved tenant. Push queues one `DeliverPushCommand` per eligible
 device and schedules retries independently.
 
 ## Notification Channels
@@ -165,7 +168,7 @@ Internal application-triggered notifications can still specify their intended re
 
 ```bash
 dotnet ef migrations add MigrationName \
-    --project api/src/Modules/Notifications/Wallow.Notifications.Infrastructure \
+    --project api/src/Modules/Notifications/Wallow.Notifications \
     --startup-project api/src/Wallow.Api \
     --context NotificationsDbContext
 ```

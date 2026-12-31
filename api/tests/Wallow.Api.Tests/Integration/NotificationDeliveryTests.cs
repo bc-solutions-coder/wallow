@@ -33,7 +33,10 @@ public sealed class NotificationDeliveryTests(WallowApiFactory factory)
             PhoneNumber = "+12025550100"
         };
 
-        await factory.Services.TrackActivity().PublishMessageAndWaitAsync(message, null);
+        // The first registration event may also compile the Wolverine handlers.
+        await factory.Services.TrackActivity()
+            .Timeout(TimeSpan.FromSeconds(60))
+            .PublishMessageAndWaitAsync(message, null);
 
         NotificationsDbContext db = scope.ServiceProvider.GetRequiredService<NotificationsDbContext>();
         SmsMessage sms = await db.SmsMessages.SingleAsync(

@@ -16,13 +16,12 @@ The Branding module manages per-client visual customization for OAuth/OIDC appli
 
 ## Architecture
 
-```
-src/Modules/Branding/
-+-- Wallow.Branding.Domain         # ClientBranding entity, ClientBrandingId
-+-- Wallow.Branding.Application    # DTOs, repository/service interfaces
-+-- Wallow.Branding.Infrastructure # EF Core, repository, caching service, DI registration
-+-- Wallow.Branding.Api            # Controller, request contracts
-```
+Start with [GetBranding](Wallow.Branding/Features/GetBranding),
+[UpsertBranding](Wallow.Branding/Features/UpsertBranding) or
+[DeleteLogo](Wallow.Branding/Features/DeleteLogo). The partial controller root holds the
+route and common ownership and image checks. [Services](Wallow.Branding/Services) owns the
+cache and storage coordination. [EventHandlers](Wallow.Branding/EventHandlers) receives
+client lifecycle events. The public branding provider stays in Shared.Contracts for Identity.
 
 **Database Schema**: `branding` (PostgreSQL), table `client_brandings`
 
@@ -78,6 +77,20 @@ Controller writes use `SaveChangesAndPublishAsync` to commit the change and outb
 together, then invalidate the client's entry in `BrandingCache`. For a new row,
 `UseTenant` sets the repository context to the owning organization before `Add`.
 
+A replacement stages a unique object before saving. A PostgreSQL transaction advisory lock
+serializes logo changes by client ID so the writer can identify the key it actually replaced.
+Uploads and deletions run outside that lock. After commit, Branding evicts the cache entry
+before deleting the displaced object. Deleting a logo clears the stored key first.
+
+Logo keys use the registered application ID and the extension of the validated image format.
+The name submitted by the browser does not determine any part of the storage path.
+
+If the commit acknowledgement is lost, Branding waits for any pending logo transaction
+and reads the current key from the primary database. If that check also fails, both objects
+stay in storage. Unused keys get two bounded delete attempts. Persistent failures are logged
+with the key for manual cleanup. Confirm the key is unreferenced before removal. Storage's
+tenant file sweep deliberately excludes `client-logos/`.
+
 Published:
 
 | Event | Consumers |
@@ -101,13 +114,14 @@ Uses the shared `DefaultConnection` connection string. No additional configurati
 
 ```bash
 ./scripts/run-tests.sh branding
+./scripts/run-tests.sh branding integration
 ```
 
 ## EF Core Migrations
 
 ```bash
 dotnet ef migrations add MigrationName \
-    --project api/src/Modules/Branding/Wallow.Branding.Infrastructure \
+    --project api/src/Modules/Branding/Wallow.Branding \
     --startup-project api/src/Wallow.Api \
     --context BrandingDbContext
 ```

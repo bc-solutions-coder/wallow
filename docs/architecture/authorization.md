@@ -77,7 +77,7 @@ You can apply `[HasPermission]` at the controller level (all actions) or individ
 
 ### Step 1: Define the Role
 
-Register the role in `Wallow.Identity.Infrastructure/Data/DefaultRoleSeeder.cs`
+Register the role in `api/src/Modules/Identity/Wallow.Identity/Data/DefaultRoleSeeder.cs`
 and run the Identity seed process. `RolesController` exposes read-only catalog
 and permission lookups at `GET /v1/identity/roles` and
 `GET /v1/identity/roles/{roleName}/permissions`. Both require `RolesRead`.

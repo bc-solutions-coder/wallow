@@ -22,7 +22,7 @@ public class CqrsConventionTests
     [MemberData(nameof(GetModuleNames))]
     public void CommandConventions_ShouldBeFollowed(string moduleName)
     {
-        Assembly applicationAssembly = GetModuleAssembly(moduleName, "Application");
+        Assembly applicationAssembly = ModuleLayout.Load(moduleName, "Application");
 
 
         List<Type> commandClasses = Types.InAssembly(applicationAssembly)
@@ -114,7 +114,7 @@ public class CqrsConventionTests
     [MemberData(nameof(GetModuleNames))]
     public void QueryConventions_ShouldBeFollowed(string moduleName)
     {
-        Assembly applicationAssembly = GetModuleAssembly(moduleName, "Application");
+        Assembly applicationAssembly = ModuleLayout.Load(moduleName, "Application");
 
 
         List<Type> queryClasses = Types.InAssembly(applicationAssembly)
@@ -199,7 +199,7 @@ public class CqrsConventionTests
     [MemberData(nameof(GetModuleNames))]
     public void Validators_ShouldEndWithValidator(string moduleName)
     {
-        Assembly applicationAssembly = GetModuleAssembly(moduleName, "Application");
+        Assembly applicationAssembly = ModuleLayout.Load(moduleName, "Application");
 
         IEnumerable<Type> validatorTypes = Types.InAssembly(applicationAssembly)
             .That()
@@ -211,11 +211,5 @@ public class CqrsConventionTests
             validator.Name.Should().EndWith("Validator",
                 $"Validator class {validator.FullName} should end with 'Validator' suffix");
         }
-    }
-
-    private static Assembly GetModuleAssembly(string moduleName, string layer)
-    {
-        string assemblyName = $"Wallow.{moduleName}.{layer}";
-        return Assembly.Load(assemblyName);
     }
 }

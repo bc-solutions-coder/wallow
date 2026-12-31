@@ -180,9 +180,9 @@ before enabling any destination.
 Wolverine's handler discovery has **no assembly-name prefix to update**. `Program.cs` builds its
 discovery list from `enabledModules.SelectMany(module => module.HandlerAssemblies)`, and each module
 declares its own assemblies with `typeof(...)` anchors inside its `IWallowModule` implementation
-(`api/src/Modules/{Module}/*.Infrastructure/Modules/{Module}Module.cs`). Renaming namespaces moves
-those anchors and the discovery list follows automatically — a rename that broke one would be a
-compile error, not a silently empty scan.
+(for example `api/src/Modules/Inquiries/Wallow.Inquiries/InquiriesModule.cs`). Renaming
+namespaces moves those anchors. Preserve persisted message names, local queue addresses
+and Hangfire type names separately if upgrading an existing installation.
 
 ### 8. Build and verify
 
@@ -208,7 +208,7 @@ These components reference `"Wallow"` as a string literal and will **fail silent
 | **Diagnostics ActivitySource** | `api/src/Shared/Wallow.Shared.Kernel/Diagnostics.cs` | Custom traces stop appearing (`new ActivitySource("Wallow")`) |
 | **SMTP DefaultFromName** | `api/src/Wallow.Api/appsettings.json` → `Smtp:DefaultFromName` | Emails show "Wallow" as sender |
 | **branding.json** | `packages/styles/branding.json` → `appName` | React app titles and auth screens show "Wallow" |
-| **Email templates** | `SimpleEmailTemplateService` in the Notifications module (`api/src/Modules/Notifications/Wallow.Notifications.Infrastructure/Services/`) | Email bodies may contain hardcoded product name |
+| **Email templates** | `SimpleEmailTemplateService` in the Notifications module (`api/src/Modules/Notifications/Wallow.Notifications/Services/`) | Email bodies may contain hardcoded product name |
 | **Container repositories** | `<ContainerRepository>` in `Wallow.Api.csproj`, `Wallow.MigrationService.csproj`, `Wallow.SeederService.csproj` | Published images keep the upstream image names |
 
 After renaming, search for remaining literal references:

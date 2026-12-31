@@ -29,6 +29,9 @@ bearer token to its shared client. Sending both credentials returns 401.
 - `X-Test-Auth-Skip: true` delegates to real OpenIddict bearer validation.
 - [API key lifecycle tests](../Wallow.Api.Tests/Integration/ModuleGatedPipelineTests.cs)
   exercise Identity's real PostgreSQL service.
+- [Inquiry key tests](../Wallow.Api.Tests/Integration/Inquiries/InquiryApiKeyTests.cs)
+  use the production tenant registration for the key's request and handler scopes.
+  The test host's fallback tenant would otherwise hide the authenticated organization.
 
 - **JwtTokenHelper** (`Helpers/JwtTokenHelper.cs`): Generates and parses test tokens in `test-token:{userId}:{roles}` format for `TestAuthHandler`.
 - **TestConstants** (`Helpers/TestConstants.cs`): Fixed GUIDs for `AdminUserId`, `TestOrgId`, and `TestTenantId`.

@@ -56,6 +56,7 @@ def message_matches(text, name):
     token = re.escape(name)
     rules = {
         "contract": rf"\b(?:record(?: class)?|class|struct)\s+{token}\b",
+        "mapper": rf"public static {token} Map\(",
         "validator": rf"\bAbstractValidator\s*<\s*{token}\s*>",
         "handler": rf"^[ \t]*public\s+(?:static\s+)?(?:async\s+)?[\w<>,.? \t]+\s+"
         rf"(?:Handle(?:Async)?|Start)\s*\(\s*(?:\w+\.)*{token}\s+\w+",
@@ -85,7 +86,18 @@ def message(name, files):
     if not re.fullmatch(r"[A-Za-z_]\w*", name):
         raise ValueError("Use an unqualified C# message type.")
     found = defaultdict(list)
+    files = list(files)
+    # A typed mapper produces the record that a command passes to the transactional writer.
+    mappers = {
+        file.stem
+        for file, text in files
+        if file.name.endswith("Mapper.cs") and f"public static {name} Map(" in text
+    }
     for file, text in files:
+        if mappers and "EventWriter.CommitAsync(" in text and file.is_relative_to("api/src"):
+            for call in re.finditer(r"\b\w+EventWriter\.CommitAsync\([^;]+?\b(\w+Mapper)\.Map\(", text):
+                if call[1] in mappers:
+                    found["CommitAsync"].append(location(file, text, call.start()))
         if name not in text:
             continue
         ref = re.search(rf"\b{name}\b", text)
@@ -103,6 +115,9 @@ def message(name, files):
     for role in sorted(found):
         for link in found[role]:
             print(f"  {role:14} {link}")
+    publishers = {"PublishAsync", "CommitAndPublishAsync", "SaveChangesAndPublishAsync", "CommitAsync"}
+    if name.endswith("Event") and not publishers.intersection(found):
+        print("  Publication unverified. No matching publisher found in the source.")
     if not found["handler"]:
         print("  No matching first-parameter handler found. Check indirect dispatch and aliases.")
 
@@ -143,7 +158,34 @@ def actions(files):
     return prefixes, methods
 
 
+def feature_tests(action, source, shared):
+    """Use the same mirrors and shared scenarios as the architecture tests."""
+    tests = Path("api/tests")
+    if action in shared:
+        target = shared[action]
+        path = tests / target["Path"]
+        text = path.read_text()
+        match = re.search(rf"\b{re.escape(target['Method'])}\s*\(", text)
+        if match:
+            yield location(path, text, match.start())
+        return
+    parts = source.parts
+    if "Features" not in parts:
+        return
+    module = parts[parts.index("Modules") + 1]
+    mirror = tests / "Modules" / module / f"Wallow.{module}.Tests"
+    directory = mirror.joinpath(*parts[parts.index("Features") : -1])
+    for path in sorted(directory.glob("*.cs")):
+        text = path.read_text()
+        match = re.search(r"\[(?:Fact|Theory)\b", text)
+        if match:
+            yield location(path, text, match.start())
+
+
 def operations():
+    shared = json.loads(
+        Path("api/tests/Wallow.Architecture.Tests/Modules/SharedFeatureTests.json").read_text()
+    )
     snapshot = SPEC.read_text()
     sdk = SDK.read_text()
     query = QUERY.read_text()
@@ -200,6 +242,11 @@ def operations():
             for cls, method, http, tail, link, body in methods[key]:
                 action = f"{cls}Controller.{method}"
                 lines.append((action, link))
+                source = Path(link.rsplit(":", 1)[0])
+                tests = list(feature_tests(action, source, shared))
+                if not tests:
+                    errors.append(f"no feature or shared test for {action}")
+                lines.extend(("C# test", test) for test in tests)
                 aliases.add(action)
                 url = ("/" + prefixes.get(cls, "") + "/" + tail).rstrip("/")
                 url = re.sub(r":\w+\}", "}", url)

@@ -1,8 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-
-
-
   <PropertyGroup>
     <RootNamespace>Wallow.Modules.Registry</RootNamespace>
   </PropertyGroup>
@@ -12,11 +9,11 @@
     <ProjectReference Include="..\Shared\Wallow.Shared.Infrastructure\Wallow.Shared.Infrastructure.csproj" />
 
     <!-- Keep the module list below both hosts. Placing it in Shared.Infrastructure would create a dependency cycle. -->
-    <ProjectReference Include="..\Modules\Identity\Wallow.Identity.Infrastructure\Wallow.Identity.Infrastructure.csproj" />
-    <ProjectReference Include="..\Modules\Branding\Wallow.Branding.Infrastructure\Wallow.Branding.Infrastructure.csproj" />
-    <ProjectReference Include="..\Modules\Notifications\Wallow.Notifications.Infrastructure\Wallow.Notifications.Infrastructure.csproj" />
-    <ProjectReference Include="..\Modules\Storage\Wallow.Storage.Infrastructure\Wallow.Storage.Infrastructure.csproj" />
-    <ProjectReference Include="..\Modules\Inquiries\Wallow.Inquiries.Infrastructure\Wallow.Inquiries.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Identity\Wallow.Identity\Wallow.Identity.csproj" />
+    <ProjectReference Include="..\Modules\Branding\Wallow.Branding\Wallow.Branding.csproj" />
+    <ProjectReference Include="..\Modules\Notifications\Wallow.Notifications\Wallow.Notifications.csproj" />
+    <ProjectReference Include="..\Modules\Storage\Wallow.Storage\Wallow.Storage.csproj" />
+    <ProjectReference Include="..\Modules\Inquiries\Wallow.Inquiries\Wallow.Inquiries.csproj" />
   </ItemGroup>
 
 </Project>

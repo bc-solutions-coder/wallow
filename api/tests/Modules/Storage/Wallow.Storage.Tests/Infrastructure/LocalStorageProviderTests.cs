@@ -224,14 +224,23 @@ public sealed class LocalStorageProviderTests : IDisposable
     }
 
     [Fact]
-    public void GetFilePath_WithPathTraversal_ThrowsInvalidOperationException()
+    public async Task GetFilePath_WithPathTraversal_ThrowsInvalidOperationException()
     {
         string key = "../../etc/passwd";
 
-        Func<Task> act = () => _provider.DownloadAsync(key);
+        Func<Task> act = () => _provider.DownloadAsync(key, TestContext.Current.CancellationToken);
 
-        act.Should().ThrowAsync<InvalidOperationException>()
+        await act.Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("*Path traversal detected*");
+    }
+
+    [Fact]
+    public async Task ADirectoryWithTheSamePrefixIsOutsideTheStorageRoot()
+    {
+        string sibling = Path.GetFileName(_tempPath) + "-archive";
+        Func<Task> read = () => _provider.ExistsAsync($"../{sibling}/item.png", TestContext.Current.CancellationToken);
+
+        await read.Should().ThrowAsync<InvalidOperationException>().WithMessage("*Path traversal detected*");
     }
 
     [Fact]

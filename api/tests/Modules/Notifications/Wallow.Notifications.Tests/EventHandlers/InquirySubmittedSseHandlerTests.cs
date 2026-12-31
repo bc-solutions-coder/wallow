@@ -2,6 +2,7 @@ using Wallow.Notifications.Application.EventHandlers;
 using Wallow.Shared.Contracts.Inquiries.Events;
 using Wallow.Shared.Contracts.Realtime;
 using Wallow.Shared.Kernel.Identity;
+using Wallow.Shared.Kernel.Identity.Authorization;
 using Wallow.Shared.Kernel.MultiTenancy;
 
 namespace Wallow.Notifications.Tests.EventHandlers;
@@ -40,7 +41,7 @@ public class InquirySubmittedSseHandlerTests
             Arg.Is<RealtimeEnvelope>(e =>
                 e.Module == "Inquiries" &&
                 e.Type == "InquirySubmitted" &&
-                e.RequiredPermission == "inquiries.read"),
+                e.RequiredPermission == PermissionType.InquiriesRead),
             Arg.Any<CancellationToken>());
     }
 

@@ -2,6 +2,7 @@ using Wallow.Notifications.Application.EventHandlers;
 using Wallow.Shared.Contracts.Inquiries.Events;
 using Wallow.Shared.Contracts.Realtime;
 using Wallow.Shared.Kernel.Identity;
+using Wallow.Shared.Kernel.Identity.Authorization;
 using Wallow.Shared.Kernel.MultiTenancy;
 
 namespace Wallow.Notifications.Tests.EventHandlers;
@@ -67,7 +68,7 @@ public class InquiryStatusChangedSseHandlerTests
 
         await _dispatcher.Received(1).SendToTenantAsync(
             tenantId,
-            Arg.Is<RealtimeEnvelope>(e => e.RequiredPermission == "inquiries.read"),
+            Arg.Is<RealtimeEnvelope>(e => e.RequiredPermission == PermissionType.InquiriesRead),
             Arg.Any<CancellationToken>());
     }
 

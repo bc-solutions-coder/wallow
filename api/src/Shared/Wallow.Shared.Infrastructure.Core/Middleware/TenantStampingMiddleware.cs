@@ -8,6 +8,15 @@ public static class TenantStampingMiddleware
 {
     public static void Before(Envelope envelope, ITenantContext tenantContext)
     {
+        // A durable local envelope already carries the producer's tenant. Do not
+        // replace it with a worker scope's default before restoration runs.
+        if (envelope.Destination?.Scheme == "local" &&
+            envelope.Headers.TryGetValue("X-Tenant-Id", out string? existing) &&
+            Guid.TryParse(existing, out Guid tenant) && tenant != Guid.Empty)
+        {
+            return;
+        }
+
         if (tenantContext.IsResolved)
         {
             envelope.Headers["X-Tenant-Id"] = tenantContext.TenantId.Value.ToString();

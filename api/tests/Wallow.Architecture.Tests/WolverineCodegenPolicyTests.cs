@@ -43,8 +43,8 @@ public class WolverineCodegenPolicyTests
     [MemberData(nameof(GetModuleNames))]
     public void InfrastructureImplementations_OfApplicationInterfaces_ShouldBePublic(string moduleName)
     {
-        Assembly applicationAssembly = Assembly.Load($"Wallow.{moduleName}.Application");
-        Assembly infrastructureAssembly = Assembly.Load($"Wallow.{moduleName}.Infrastructure");
+        Assembly applicationAssembly = ModuleLayout.Load(moduleName, "Application");
+        Assembly infrastructureAssembly = ModuleLayout.Load(moduleName, "Infrastructure");
 
         // Shared interfaces can also be dependencies of module handlers.
         Assembly contractsAssembly = Assembly.Load("Wallow.Shared.Contracts");

@@ -4,7 +4,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Wallow.Inquiries.Application.Interfaces;
 using Wallow.Inquiries.Infrastructure.Extensions;
 using Wallow.Inquiries.Infrastructure.Persistence;
-using Wallow.Inquiries.Infrastructure.Persistence.Repositories;
 using Wallow.Inquiries.Infrastructure.Services;
 
 namespace Wallow.Inquiries.Tests.Infrastructure.Extensions;
@@ -26,9 +25,6 @@ public class InquiriesModuleExtensionsTests
 
         services.AddInquiriesModule(BuildConfiguration());
 
-        ServiceDescriptor? repoDescriptor = services.FirstOrDefault(s => s.ServiceType == typeof(IInquiryRepository));
-        repoDescriptor.Should().NotBeNull();
-
         ServiceDescriptor? rateLimitDescriptor = services.FirstOrDefault(s => s.ServiceType == typeof(IRateLimitService));
         rateLimitDescriptor.Should().NotBeNull();
     }
@@ -42,18 +38,6 @@ public class InquiriesModuleExtensionsTests
 
         ServiceDescriptor? descriptor = services.FirstOrDefault(s => s.ServiceType == typeof(InquiriesDbContext));
         descriptor.Should().NotBeNull();
-    }
-
-    [Fact]
-    public void AddInquiriesModule_RegistersInquiryCommentRepository()
-    {
-        ServiceCollection services = new();
-
-        services.AddInquiriesModule(BuildConfiguration());
-
-        ServiceDescriptor? descriptor = services.FirstOrDefault(s => s.ServiceType == typeof(IInquiryCommentRepository));
-        descriptor.Should().NotBeNull();
-        descriptor!.ImplementationType.Should().Be<InquiryCommentRepository>();
     }
 
     [Fact]
@@ -103,58 +87,6 @@ public class InquiriesInfrastructureExtensionsTests
 
         ServiceDescriptor? descriptor = services.FirstOrDefault(s => s.ServiceType == typeof(DbContextOptions<InquiriesDbContext>));
         descriptor.Should().NotBeNull();
-    }
-
-    [Fact]
-    public void AddInquiriesInfrastructure_RegistersInquiryRepository()
-    {
-        ServiceCollection services = new();
-        IConfiguration configuration = BuildConfiguration();
-
-        services.AddInquiriesInfrastructure(configuration);
-
-        ServiceDescriptor? descriptor = services.FirstOrDefault(s => s.ServiceType == typeof(IInquiryRepository));
-        descriptor.Should().NotBeNull();
-        descriptor!.ImplementationType.Should().Be<InquiryRepository>();
-    }
-
-    [Fact]
-    public void AddInquiriesInfrastructure_RegistersInquiryRepository_AsScoped()
-    {
-        ServiceCollection services = new();
-        IConfiguration configuration = BuildConfiguration();
-
-        services.AddInquiriesInfrastructure(configuration);
-
-        ServiceDescriptor? descriptor = services.FirstOrDefault(s => s.ServiceType == typeof(IInquiryRepository));
-        descriptor.Should().NotBeNull();
-        descriptor!.Lifetime.Should().Be(ServiceLifetime.Scoped);
-    }
-
-    [Fact]
-    public void AddInquiriesInfrastructure_RegistersInquiryCommentRepository()
-    {
-        ServiceCollection services = new();
-        IConfiguration configuration = BuildConfiguration();
-
-        services.AddInquiriesInfrastructure(configuration);
-
-        ServiceDescriptor? descriptor = services.FirstOrDefault(s => s.ServiceType == typeof(IInquiryCommentRepository));
-        descriptor.Should().NotBeNull();
-        descriptor!.ImplementationType.Should().Be<InquiryCommentRepository>();
-    }
-
-    [Fact]
-    public void AddInquiriesInfrastructure_RegistersInquiryCommentRepository_AsScoped()
-    {
-        ServiceCollection services = new();
-        IConfiguration configuration = BuildConfiguration();
-
-        services.AddInquiriesInfrastructure(configuration);
-
-        ServiceDescriptor? descriptor = services.FirstOrDefault(s => s.ServiceType == typeof(IInquiryCommentRepository));
-        descriptor.Should().NotBeNull();
-        descriptor!.Lifetime.Should().Be(ServiceLifetime.Scoped);
     }
 
     [Fact]
@@ -210,17 +142,12 @@ public class InquiriesInfrastructureExtensionsTests
     }
 
     [Fact]
-    public void AddInquiriesInfrastructure_RegistersExactlyExpectedServiceCount()
+    public void AddInquiriesInfrastructure_RegistersOneRateLimitService()
     {
         ServiceCollection services = new();
         IConfiguration configuration = BuildConfiguration();
 
         services.AddInquiriesInfrastructure(configuration);
-
-        int repositoryCount = services.Count(s =>
-            s.ServiceType == typeof(IInquiryRepository) ||
-            s.ServiceType == typeof(IInquiryCommentRepository));
-        repositoryCount.Should().Be(2);
 
         int rateLimitCount = services.Count(s => s.ServiceType == typeof(IRateLimitService));
         rateLimitCount.Should().Be(1);

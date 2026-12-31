@@ -2,6 +2,7 @@ using Wallow.Notifications.Application.EventHandlers;
 using Wallow.Shared.Contracts.Inquiries.Events;
 using Wallow.Shared.Contracts.Realtime;
 using Wallow.Shared.Kernel.Identity;
+using Wallow.Shared.Kernel.Identity.Authorization;
 using Wallow.Shared.Kernel.MultiTenancy;
 
 namespace Wallow.Notifications.Tests.EventHandlers;
@@ -36,6 +37,19 @@ public class InquiryCommentAddedSseHandlerTests
         };
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TenantMismatchDoesNotDispatch(bool isInternal)
+    {
+        _tenantContext.IsResolved.Returns(true);
+        _tenantContext.TenantId.Returns(TenantId.New());
+
+        await InquiryCommentAddedSseHandler.Handle(BuildEvent(isInternal), _tenantContext, _dispatcher);
+
+        _dispatcher.ReceivedCalls().Should().BeEmpty();
+    }
+
     [Fact]
     public async Task Handle_InternalComment_SendsToStaffWithPermission()
     {
@@ -48,7 +62,7 @@ public class InquiryCommentAddedSseHandlerTests
 
         await _dispatcher.Received(1).SendToTenantPermissionAsync(
             _tenantId,
-            "inquiries.manage",
+            PermissionType.InquiriesRead,
             Arg.Is<RealtimeEnvelope>(e =>
                 e.Module == "Inquiries" &&
                 e.Type == "InquiryCommentAdded"),
@@ -68,13 +82,15 @@ public class InquiryCommentAddedSseHandlerTests
 
         await InquiryCommentAddedSseHandler.Handle(@event, _tenantContext, _dispatcher);
 
-        await _dispatcher.Received(1).SendToUserAsync(
-            _submitterUserId.ToString(),
+        await _dispatcher.Received(1).SendToTenantAsync(
+            _tenantId,
             Arg.Is<RealtimeEnvelope>(e =>
                 e.Module == "Inquiries" &&
-                e.Type == "InquiryCommentAdded"),
+                e.Type == "InquiryCommentAdded" &&
+                e.TargetUserId == _submitterUserId.ToString() &&
+                ReferenceEquals(e.Payload, @event)),
             Arg.Any<CancellationToken>());
-        await _dispatcher.DidNotReceiveWithAnyArgs().SendToTenantAsync(default, default!, TestContext.Current.CancellationToken);
+        await _dispatcher.DidNotReceiveWithAnyArgs().SendToUserAsync(default!, default!, TestContext.Current.CancellationToken);
         await _dispatcher.DidNotReceiveWithAnyArgs().SendToTenantPermissionAsync(default, default!, default!, TestContext.Current.CancellationToken);
     }
 
@@ -92,7 +108,7 @@ public class InquiryCommentAddedSseHandlerTests
 
         await _dispatcher.Received(1).SendToTenantPermissionAsync(
             _tenantId,
-            "inquiries.manage",
+            PermissionType.InquiriesRead,
             Arg.Is<RealtimeEnvelope>(e =>
                 e.Module == "Inquiries" &&
                 e.Type == "InquiryCommentAdded"),

@@ -313,10 +313,12 @@ api/src/
   Wallow.ServiceDefaults/            # Shared Aspire service defaults (telemetry, health, resilience)
   Modules/
     Identity/
-      Wallow.Identity.Domain/
-      Wallow.Identity.Application/
-      Wallow.Identity.Infrastructure/
-      Wallow.Identity.Api/
+      Wallow.Identity/               # One runtime for Identity, including API keys
+        Features/{Resource}/{Operation}/
+        OpenIddict/                  # Protocol endpoints
+        Domain/
+        Persistence/
+        Migrations/
     Branding/
     Inquiries/
     Notifications/
@@ -344,7 +346,7 @@ api/tests/
   Benchmarks/                        # BenchmarkDotNet projects
   Modules/
     {Module}/
-      Wallow.{Module}.Tests/         # One test project per module, with per-layer subfolders
+      Wallow.{Module}.Tests/         # Unit tests, including mirrored feature paths
 ```
 
 Each module has a `Wallow.{Module}.Tests` project. Identity also has
@@ -354,6 +356,11 @@ so `./scripts/run-tests.sh integration` selects tests across the solution.
 ---
 
 ## Module Architecture
+
+Each module builds one runtime from `Wallow.{Module}/`. Look under
+`Features/{Operation}/` for the HTTP action and its local types. Identity groups
+operations by resource. Run `scripts/wallow-navigate.py http ApiKeysCreateApiKey`
+to find the action in `Wallow.Identity/Features/ApiKeys/CreateApiKey/` and its tests.
 
 Start with the [module creation guide](../architecture/module-creation.md) for project
 references, persistence, handler discovery and registration. The API and migration
