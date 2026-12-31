@@ -98,9 +98,9 @@ public sealed partial class AccountController
                 return Redirect($"{authUrl}/login?error=external_login_failed");
             }
 
-            await signInManager.SignInAsync(existingUser, isPersistent: false);
             Response.Cookies.Delete("ExternalLoginState");
-            return Redirect(validatedReturnUrl);
+            return await FinishExternalSignInAsync(existingUser, email, loginProvider, validatedReturnUrl,
+                clientId, alreadySignedIn: false);
         }
 
         WallowUser user = WallowUser.Create(
