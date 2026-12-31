@@ -65,7 +65,8 @@ public sealed class BrandingDeliveryTests(WallowApiFactory factory)
         recovered.Select(item => item.Destination).Should().OnlyHaveUniqueItems();
         await runtime.EnqueueDirectlyAsync(recovered);
         using CancellationTokenSource deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        deadline.CancelAfter(TimeSpan.FromSeconds(30));
+        // The first replay can include code generation for both independent receivers.
+        deadline.CancelAfter(TimeSpan.FromMinutes(2));
         foreach (Envelope envelope in recovered)
         {
             while (!await runtime.Storage.Inbox.IsHandledAsync(envelope, deadline.Token))
