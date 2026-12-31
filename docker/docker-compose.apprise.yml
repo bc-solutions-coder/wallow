@@ -1,0 +1,41 @@
+# Opt in with ./scripts/test-apprise.sh. No published ports or production networks.
+services:
+  apprise-mailpit:
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    environment:
+      MP_SMTP_MAX_RECIPIENTS: "1"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  apprise:
+    image: caronc/apprise:2.5.0@sha256:de8e106786d77012dd8369b4647a4863ce6a0c28ebba2d8663425f7004898e33
+    depends_on:
+      apprise-mailpit:
+        condition: service_healthy
+    environment:
+      APPRISE_AUTH_REQUIRED: "yes"
+      APPRISE_USER: fixture-admin
+      APPRISE_PASSWORD: ${APPRISE_TEST_ADMIN_PASSWORD:?Use scripts/test-apprise.sh}
+      APPRISE_CONFIG_LOCK: "yes"
+      APPRISE_STATELESS_MODE: disabled
+      APPRISE_ALLOW_TEMPLATES: "yes"
+      APPRISE_API_ONLY: "yes"
+      APPRISE_REMINDER_ENABLED: "no"
+      APPRISE_WORKER_COUNT: "1"
+      APPRISE_ATTACH_SIZE: "0"
+      NO_PROXY: "localhost,127.0.0.1,apprise,apprise-mailpit"
+      no_proxy: "localhost,127.0.0.1,apprise,apprise-mailpit"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'curl -fsS -u "$$APPRISE_USER:$$APPRISE_PASSWORD" http://127.0.0.1:8000/status >/dev/null'
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+networks:
+  default:
+    internal: true

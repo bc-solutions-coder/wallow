@@ -477,6 +477,9 @@ jobs:
           name: wallow-deploy-${{ github.sha }}-${{ github.run_attempt }}
           path: wallow-deploy.tar.gz
           if-no-files-found: error
+      - name: Test Apprise delivery to isolated Mailpit
+        timeout-minutes: 5
+        run: ./scripts/test-apprise.sh
       - name: Test production install, backup, update and rollback
         run: ./scripts/ci/deployment-smoke.sh
       - name: Run E2E suites

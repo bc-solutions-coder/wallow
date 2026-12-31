@@ -325,6 +325,29 @@ On Linux, add the hosts entry that `host.docker.internal` needs:
 echo "127.0.0.1 host.docker.internal" | sudo tee -a /etc/hosts
 ```
 
+## Apprise email smoke test
+
+From the repository root, with Docker Compose v2, Bash and OpenSSL installed, run
+
+```bash
+./scripts/test-apprise.sh
+```
+
+The full CI `e2e-tests` job runs the same command. It starts only Apprise and a dedicated
+`apprise-mailpit` sink from `docker/docker-compose.apprise.yml`. Each run gets a unique Compose
+project, an internal network, no published ports and temporary credentials. The runner ignores
+local environment files and removes the containers, volumes and network on exit. Leave the
+Identity Mailpit and any existing development stack running.
+
+The test checks Apprise API and core 2.5.0, then provisions one locked email route. It uses
+the application login to send two marked messages to different synthetic addresses and inspects
+Mailpit's raw SMTP messages for the exact envelope, headers and HTML. Rejected requests must
+leave the mailbox unchanged. No provider account or Wallow API is required. This tests the
+transport only. The inquiry event and C# delivery path are separate work.
+
+When upgrading, update the pinned image digests in the Compose file and the expected Apprise
+versions in `scripts/ci/apprise_smoke.py` together, then rerun the command.
+
 ## CI
 
 Tests run in GitHub Actions via `.github/workflows/ci.yml`. The workflow triggers on

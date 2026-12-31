@@ -45,6 +45,7 @@ pairs=(
   "docker-compose.production.yml:.env.production.example"
   "docker-compose.pangolin.yml:.env.pangolin.example"
   "docker-compose.test.yml:.env.example"
+  "docker-compose.apprise.yml:.env.example"
   "turbo-cache/docker-compose.yml:turbo-cache/.env.example"
   "observability/compose.yml:observability/.env.example"
   "observability/compose.operator.yml:observability/.env.operator.example"
