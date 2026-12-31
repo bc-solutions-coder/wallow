@@ -95,10 +95,12 @@ public sealed partial class InquiryHttpTests
             });
 
         Guid source = await inquiries.Notices.Where(n => n.InquiryId == parent.Id).Select(n => n.Id).SingleAsync(ct);
-        EmailStatus[] statuses = await (from operation in db.EmailOperations
-                                       join row in db.EmailMessages on (Guid?)operation.Id equals row.OperationId
-                                       where operation.SourceId == source
-                                       select row.Status).ToArrayAsync(ct);
+        IQueryable<EmailStatus> results =
+            from operation in db.EmailOperations
+            join row in db.EmailMessages on (Guid?)operation.Id equals row.OperationId
+            where operation.SourceId == source
+            select row.Status;
+        EmailStatus[] statuses = await results.ToArrayAsync(ct);
         if (internalComment)
         {
             statuses.Should().BeEmpty();

@@ -70,13 +70,13 @@ public sealed partial class NotificationJourneyTests
     private static async Task VerifyInboxAsync(
         JourneyHost host, TenantId tenant, HttpClient owner, HttpClient restricted, Notification notification, CancellationToken ct)
     {
-        const string Unread = "/v1/notifications/unread-count";
-        using HttpResponseMessage denied = await restricted.GetAsync(Unread, ct);
+        const string unread = "/v1/notifications/unread-count";
+        using HttpResponseMessage denied = await restricted.GetAsync(unread, ct);
         denied.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        (await owner.GetFromJsonAsync<JsonElement>(Unread, ct)).GetProperty("count").GetInt32().Should().Be(1);
+        (await owner.GetFromJsonAsync<JsonElement>(unread, ct)).GetProperty("count").GetInt32().Should().Be(1);
         using HttpResponseMessage read = await owner.PostAsync($"/v1/notifications/{notification.Id.Value}/read", null, ct);
         read.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await owner.GetFromJsonAsync<JsonElement>(Unread, ct)).GetProperty("count").GetInt32().Should().Be(0);
+        (await owner.GetFromJsonAsync<JsonElement>(unread, ct)).GetProperty("count").GetInt32().Should().Be(0);
 
         // Archive is an internal command. Check ownership and the public history projection.
         using IServiceScope scope = host.Services.CreateScope();

@@ -36,13 +36,15 @@ public sealed partial class IdentityMailJourneyTests
         // Kestrel's underlying handler can follow redirects before the factory's
         // redirect middleware sees the cookie. Stop at the local API boundary.
         using HttpClient origin = host.CreateClient();
-        using HttpClient client = new(new SocketsHttpHandler
+        using SocketsHttpHandler transport = new()
         {
             AllowAutoRedirect = false,
             UseCookies = false,
             UseProxy = false
-        }) { BaseAddress = origin.BaseAddress };
-        using HttpClient sink = new(new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false })
+        };
+        using HttpClient client = new(transport, disposeHandler: false) { BaseAddress = origin.BaseAddress };
+        using SocketsHttpHandler probe = new() { UseProxy = false, AllowAutoRedirect = false };
+        using HttpClient sink = new(probe, disposeHandler: false)
         {
             BaseAddress = new Uri("https://probe/api/v1/")
         };

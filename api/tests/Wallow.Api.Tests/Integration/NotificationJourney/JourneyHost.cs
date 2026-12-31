@@ -18,6 +18,19 @@ namespace Wallow.Api.Tests.Integration.NotificationJourney;
 
 internal sealed class JourneyHost(TenantId tenant, bool identity = false) : WebApplicationFactory<Program>
 {
+    private static readonly string[] _tenantPurposes =
+    [
+        "OrganizationCreated", "OrganizationMemberAdded", "OrganizationMemberRemoved",
+        "UserRoleChanged", "AccessRequested", "OrganizationSuspendedByPlatform",
+        "ClientSuspendedByPlatform", "OrganizationDeleted", "InvitationCreated"
+    ];
+
+    private static readonly string[] _platformPurposes =
+    [
+        "MagicLinkRequested", "OtpCodeRequested", "EmailVerificationRequested",
+        "PasswordResetRequested", "EmailVerified", "PasswordChanged"
+    ];
+
     private readonly System.Collections.Concurrent.ConcurrentDictionary<TenantId, byte> _identityOwners = new();
 
     // Add the generated organization to the test gateway's allowlist before its creation event.
@@ -60,16 +73,13 @@ internal sealed class JourneyHost(TenantId tenant, bool identity = false) : WebA
                 {
                     foreach (TenantId owner in _identityOwners.Keys)
                     {
-                        foreach (string purpose in new[] { "OrganizationCreated", "OrganizationMemberAdded", "OrganizationMemberRemoved",
-                            "UserRoleChanged", "AccessRequested", "OrganizationSuspendedByPlatform", "ClientSuspendedByPlatform",
-                            "OrganizationDeleted", "InvitationCreated" })
+                        foreach (string purpose in _tenantPurposes)
                         {
                             bool optional = purpose is "OrganizationCreated" or "OrganizationMemberAdded";
                             AddRoute(purpose, optional ? EmailPolicy.Preference : EmailPolicy.Required, optional ? purpose : null, owner);
                         }
                     }
-                    foreach (string purpose in new[] { "MagicLinkRequested", "OtpCodeRequested", "EmailVerificationRequested",
-                        "PasswordResetRequested", "EmailVerified", "PasswordChanged" })
+                    foreach (string purpose in _platformPurposes)
                     {
                         options.PlatformRoutes.Add(new EmailRoute
                         {
