@@ -1,6 +1,7 @@
 """Offline behavior tests for the navigation CLI and its first-run installer."""
 
 import os
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -41,14 +42,63 @@ class NavigationTests(unittest.TestCase):
         self.assertIn("OrganizationClientsController.EnableObservability.cs:", result)
         self.assertIn("TelemetryLifecycleTests.cs:", result)
         self.assertIn("clients.EnableTelemetryAsync", result)
+        self.assertIn("OrganizationClientService.Telemetry.cs:", result)
 
     def test_identity_scope_and_key_actions_find_their_backend_tests(self):
         scopes = self.lookup("http", "ScopesList")
         self.assertIn("Features/Scopes/GetApiScopes/ScopesControllerTests.cs:", scopes)
         self.assertIn("RegisterClient.tsx:", scopes)
+        self.assertIn("direct call  apiScopeRepository.GetAllAsync", scopes)
+        self.assertRegex(scopes, r"service candidate  IApiScopeRepository .*ApiScopeRepository\.cs:")
+        self.assertNotIn("handler candidate", scopes)
         issue = self.lookup("http", "ApiKeysCreateApiKey")
         self.assertIn("ApiKeysController.CreateApiKey.cs:", issue)
         self.assertIn("ApiKeysControllerTests.CreateApiKey.cs:", issue)
+        self.assertIn("HTTP body  CreateApiKeyRequest", issue)
+        self.assertIn("direct call  apiKeyService.CreateApiKeyAsync", issue)
+        self.assertRegex(issue, r"service candidate  IApiKeyService .*ApiKeyService\.cs:")
+
+    def test_cross_folder_dispatch_from_constructor_and_typed_local(self):
+        for key, request, handler in (
+            ("StorageDownload", "GetPresignedUrlQuery", "GetPresignedUrlHandler.cs"),
+            ("UserNotificationSettingsSetNotificationTypeEnabled", "SetChannelEnabledCommand",
+             "SetChannelEnabledHandler.cs"),
+        ):
+            with self.subTest(operation=key):
+                result = self.lookup("http", key)
+                self.assertIn("bus call  bus.InvokeAsync", result)
+                self.assertIn(f"message  {request}", result)
+                self.assertIn("handler candidate  api/src/Modules/", result)
+                self.assertIn(f"/{handler}:", result)
+                self.assertIn("C# test", result)
+
+    def test_unresolved_dispatch_is_not_inferred_from_an_adjacent_handler(self):
+        trace = runpy.run_path(str(SCRIPTS / "wallow-navigate.py"))["action_trace"]
+        files = [
+            (Path("RootController.cs"), "partial class RootController(IMessageBus bus, IStore store);"),
+            (Path("Read/ReadHandler.cs"), "public Task Handle(ReadQuery query) => Done();"),
+            (Path("Shared/First.cs"), "public static Task Handle(SentEvent e) => Done();"),
+            (Path("Shared/Second.cs"), "public Task HandleAsync(SentEvent e) => Done();"),
+        ]
+        body = """
+            var hint = typeof(ReadQuery);
+            // await bus.InvokeAsync(new ReadQuery());
+            await store.ReadAsync();
+            await bus.InvokeAsync(new MissingQuery());
+            await bus.InvokeAsync(BuildRequest());
+            var payload = new Shared.SentEvent();
+            await bus.PublishAsync(payload);
+        """
+        lines = list(trace(files, "RootController", "Read/RootController.Read.cs:22", body))
+        self.assertIn(("reference only", "ReadQuery"), lines)
+        self.assertNotIn(("message", "ReadQuery"), lines)
+        self.assertIn(("unresolved", "IStore.ReadAsync implementation"), lines)
+        self.assertIn(("unresolved", "no first-parameter handler for MissingQuery"), lines)
+        self.assertIn(("unresolved", "bus.InvokeAsync message type"), lines)
+        self.assertEqual(
+            [value for role, value in lines if role == "handler candidate"],
+            ["Shared/First.cs:1", "Shared/Second.cs:1"],
+        )
 
     def test_ambiguous_route_and_unknown_symbols(self):
         result = self.lookup("http", "/v1/identity/organizations", success=False)
