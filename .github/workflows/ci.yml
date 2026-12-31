@@ -36,6 +36,7 @@ jobs:
         name: Classify complete change set
         env:
           EVENT: ${{ github.event_name }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: python3 "$GITHUB_WORKSPACE/scripts/ci/validation.py" classify --event "$EVENT" --base "$BASE" --head "$HEAD"
@@ -469,7 +470,7 @@ jobs:
       - name: Enable corepack
         run: corepack enable
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -588,6 +589,7 @@ jobs:
     needs: changes
     timeout-minutes: 10
   docs:
+    if: needs.changes.outputs.route != 'deferred'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -602,7 +604,7 @@ jobs:
       - name: Enable corepack
         run: corepack enable
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -746,7 +748,9 @@ jobs:
       docs-only: ${{ needs.changes.outputs.route == 'docs' }}
       profile: ${{ needs.changes.outputs.profile }}
   required:
-    name: CI / required
+    # A skipped required job can satisfy branch protection. Leave that check
+    # absent until a maintainer re-runs all jobs on the Dependabot revision.
+    name: ${{ needs.changes.outputs.route == 'deferred' && 'Dependabot / Re-run all jobs to validate' || 'CI / required' }}
     needs:
       - changes
       - policy
@@ -767,10 +771,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Explain deferred validation
+        if: needs.changes.outputs.route == 'deferred'
+        env:
+          POLICY_RESULT: ${{ needs.policy.result }}
+        run: |
+          echo 'Full CI is required before merge. Select **Re-run all jobs** on the latest CI run.' >> "$GITHUB_STEP_SUMMARY"
+          test "$POLICY_RESULT" = success
+      - if: needs.changes.outputs.route != 'deferred'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - name: Require complete validation evidence
+        if: needs.changes.outputs.route != 'deferred'
         env:
           RESULTS: ${{ toJSON(needs) }}
           ROUTE: ${{ needs.changes.outputs.route }}

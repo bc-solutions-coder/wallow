@@ -178,7 +178,7 @@
   "devDependencies": {
     "@bc-solutions-coder/config": "workspace:*",
     "@tanstack/react-router": "catalog:start",
-    "@types/node": "^24.0.0",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "react": "catalog:react",

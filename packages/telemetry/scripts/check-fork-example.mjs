@@ -33,8 +33,7 @@ for (const [signal, type] of [
 }
 const host = `
   import assert from "node:assert/strict";
-  import {metrics,trace} from "@opentelemetry/api";
-  import {logs} from "@opentelemetry/api-logs";
+  import {logs,metrics,trace} from "@opentelemetry/api";
   import {NodeSDK} from "@opentelemetry/sdk-node";
   const sdk = new NodeSDK({autoDetectResources:false,serviceName:process.env.OTEL_SERVICE_NAME});
   sdk.start();

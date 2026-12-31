@@ -2,6 +2,7 @@ import {
   context,
   metrics,
   ROOT_CONTEXT,
+  SeverityNumber,
   SpanKind,
   SpanStatusCode,
   TraceFlags,
@@ -9,7 +10,6 @@ import {
   type Attributes,
   type Span,
 } from "@opentelemetry/api";
-import { SeverityNumber } from "@opentelemetry/api-logs";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
 import { parseTraceParent } from "@opentelemetry/core";
 import { resourceFromAttributes } from "@opentelemetry/resources";

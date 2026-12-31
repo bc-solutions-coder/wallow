@@ -40,7 +40,9 @@ def classify_diff(data):
     return 'full', 'changed paths require full validation'
 
 
-def classify(event, base, head):
+def classify(event, base, head, *, author='', attempt=''):
+    if event == 'pull_request' and author == 'dependabot[bot]' and attempt == '1':
+        return 'deferred', 'Select Re-run all jobs on this CI run to validate before merging'
     if event not in ('pull_request', 'push') or not all(re.fullmatch(r'[0-9a-fA-F]{40}', ref or '') and ref != '0' * 40 for ref in (base, head)):
         return 'full', 'missing or invalid comparison commits'
     comparison = f'{base}{"..." if event == "pull_request" else ".."}{head}'
@@ -130,7 +132,9 @@ def main():
             parser.exit(1, 'Required validation did not complete successfully.\n')
         print('All required validation completed successfully.')
         return
-    route, reason = classify(args.event, args.base, args.head)
+    route, reason = classify(args.event, args.base, args.head,
+                             author=os.environ.get('PR_AUTHOR', ''),
+                             attempt=os.environ.get('GITHUB_RUN_ATTEMPT', ''))
     output = f'route={route}\nreason={reason}\n'
     if os.environ.get('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'], 'a') as stream:

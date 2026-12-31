@@ -184,6 +184,7 @@
         "packages/query/**",
         "packages/sdk/src/route-context.ts",
         "packages/sdk/src/route-context.test.ts",
+        "packages/sdk/src/query/infinite-query-options.ts",
         "packages/sdk/src/query/invalidations.ts",
         "packages/sdk/src/generated-query-surface.test.ts"
       ],

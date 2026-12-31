@@ -90,7 +90,7 @@
     "@bc-solutions-coder/config": "workspace:*",
     "@hey-api/openapi-ts": "0.99.0",
     "@tanstack/react-query": "catalog:react",
-    "@types/node": "^24.0.0",
+    "@types/node": "^26.6.12",
     "redis": "^6.4.0",
     "tsx": "4.23.16",
     "typescript": "catalog:tooling",

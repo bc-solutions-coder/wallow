@@ -105,7 +105,7 @@ sampler, processors and reader are configured in `src/runtime.ts`. The metric vi
 `src/exporter.ts` limits cardinality to 256 per stream and selects approved dimensions.
 Extend the allowlist in `src/privacy.ts` alongside decoded-wire tests.
 
-The SDK owns batching and periodic collection. In the pinned 0.223.3 OTLP exporters,
+The SDK owns batching and periodic collection. In the pinned 0.303.0 OTLP exporters,
 the default-size trial in `src/otlp-sdk.test.ts` exceeded the 1 MiB gateway limit and
 the export callback did not expose rejected-record counts. The adapter uses the SDK's
 protobuf serializers and response decoders. It adds encoded-size admission, splitting
@@ -207,7 +207,7 @@ Loki and Tempo data. This local fixture does not prove a deployed OIDC or Pangol
 
 ## Fork and release checks
 
-The 0.2.0 candidate uses @opentelemetry/api 1.9.1, stable SDK packages 2.12.2, experimental packages 0.223.3 and Faro 2.18.0. The fixture uses Node 24, TypeScript 7.1.2, Playwright 1.66.1 and protobufjs 8.8.1. Update the pins and repeat the decoded receiver checks together.
+The 0.2.0 candidate uses @opentelemetry/api 1.10.0, stable SDK packages 3.2.0, experimental packages 0.303.0 and Faro 2.18.0. The fixture uses Node 24, TypeScript 7.1.2, Playwright 1.66.1 and protobufjs 8.8.1. Update the pins and repeat the decoded receiver checks together.
 
 From the repository root, install Chromium through the testing workspace and run `./scripts/check-telemetry-artifact.sh`. It type-checks and runs [the module](scripts/fork-example.mjs) in a temporary npm project with package-owned providers, an existing official Node SDK and disabled export. Existing hosts keep their own exporter, logger bridge and shutdown. Load the module after provider startup. The check also loads the packed browser files in Chromium.
 

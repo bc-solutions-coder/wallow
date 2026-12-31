@@ -36,6 +36,26 @@ selects the checks for the complete diff. Both sides of renames count.
 [PR title validation](versioning.md#commit-message-format). See
 [testing](../development/testing.md#ci) for coverage and suite details.
 
+### Validate a Dependabot pull request
+
+[Dependabot](https://github.com/bc-solutions-coder/wallow/blob/main/.github/dependabot.yml)
+groups weekly npm, NuGet and GitHub Actions version updates into one PR. Security
+updates can arrive separately. Review those promptly.
+
+For PRs authored by `dependabot[bot]`, the first attempt of each CI run checks
+routing and policy only. It reports a separate Dependabot check and leaves
+`CI / required` pending. This also applies after an edit, rebase or new push.
+
+1. Review the updates and resolve any policy failures, including the PR title.
+2. Open the **latest CI run** for the current PR revision. Select **Re-run all jobs**
+   in GitHub Actions, or use `gh run rerun RUN_ID` with that run's numeric ID.
+3. Wait for `CI / required` to pass on the current revision. Re-running only
+   failed jobs may reuse the deferred classification. Always re-run all jobs.
+
+The new attempt validates the complete diff using the normal routes above.
+Human-authored PRs, main pushes, scheduled runs and manual dispatches keep
+their usual validation. A dispatch on main does not validate a PR.
+
 ## Configure main Turbo caching
 
 1. Create the `production` environment.

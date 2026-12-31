@@ -5,8 +5,8 @@ import { sharedTypeDocumentation } from "./type-documentation";
 type NamingOptions =
   Parameters<typeof applyNaming> extends [unknown, infer Naming, ...unknown[]] ? Naming : never;
 
-/** Adds operation documentation to TanStack helpers before the generator renders them. */
-export function createQueryDocumentationHooks(): NonNullable<Plugin.Hooks["$hooks"]> {
+/** Configures the imports and documentation for generated TanStack helpers. */
+export function createQueryHooks(): NonNullable<Plugin.Hooks["$hooks"]> {
   const documentation = new Map<string, string[]>();
 
   function register(operation: IR.OperationObject, naming: NamingOptions, purpose: string): void {
@@ -26,6 +26,11 @@ export function createQueryDocumentationHooks(): NonNullable<Plugin.Hooks["$hook
 
   return {
     events: {
+      "symbol:register:before": ({ symbol }) => {
+        if (symbol.external === "@tanstack/react-query" && symbol.name === "infiniteQueryOptions") {
+          symbol.external = "../../query/infinite-query-options";
+        }
+      },
       "plugin:handler:before": ({ plugin }) => {
         documentation.clear();
         const { config } = plugin.getPluginOrThrow("@tanstack/react-query");
