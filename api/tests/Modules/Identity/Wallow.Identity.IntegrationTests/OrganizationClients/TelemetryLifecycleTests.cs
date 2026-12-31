@@ -22,7 +22,7 @@ public sealed class TelemetryLifecycleTests(WallowApiFactory factory) : Organiza
     [InlineData("disable")]
     public async Task RevokeWithoutGateway_RemainsPending_AndDeletionRetainsTombstone(string action)
     {
-        Guid orgId = await OrganizationOwnedBySomeoneElseAsync("Telemetry lifecycle");
+        Guid orgId = await OrganizationOwnedBySomeoneElseAsync($"Telemetry lifecycle {action} {Guid.NewGuid():N}");
         await ActAsEnrolledAsync(orgId, "manager");
         (string clientId, _) = await RegisterApplicationAsync(orgId, "Telemetry lifecycle app");
         string path = $"/identity/organizations/{orgId}/clients/{clientId}";

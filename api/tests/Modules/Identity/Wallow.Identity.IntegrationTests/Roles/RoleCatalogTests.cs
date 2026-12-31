@@ -26,6 +26,7 @@ public sealed class RoleCatalogTests(WallowApiFactory factory) : IdentityIntegra
 
         using HttpResponseMessage anonymous = await client.GetAsync(path, ct);
         anonymous.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        counter.Count.Should().Be(baseline);
         client.DefaultRequestHeaders.Add("Authorization", "Bearer test-token");
         client.DefaultRequestHeaders.Add("X-Test-User-Id", Guid.NewGuid().ToString());
         client.DefaultRequestHeaders.Add("X-Test-Roles", "user");
@@ -53,12 +54,16 @@ public sealed class RoleCatalogTests(WallowApiFactory factory) : IdentityIntegra
 
         public int Count => Volatile.Read(ref _reads);
 
-        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
-            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result,
+        public override ValueTask<DbDataReader> ReaderExecutedAsync(
+            DbCommand command, CommandExecutedEventData eventData, DbDataReader result,
             CancellationToken cancellationToken = default)
         {
-            if (command.CommandText.Replace("\"", "", StringComparison.Ordinal)
-                .Contains("FROM identity.roles ", StringComparison.Ordinal))
+            // Setup reads full role rows before authorization. Membership checks select names by ID.
+            // The role catalog alone projects the name column across all roles.
+            string sql = command.CommandText.Replace("\"", "", StringComparison.Ordinal);
+            if (sql.Contains("FROM identity.roles ", StringComparison.Ordinal)
+                && !sql.Contains("WHERE", StringComparison.OrdinalIgnoreCase)
+                && result.FieldCount == 1 && result.GetName(0) == "name")
             {
                 Interlocked.Increment(ref _reads);
             }

@@ -467,7 +467,7 @@ export type FileMetadataResponse = {
  * Response 400 from POST /v1/identity/auth/keys: Create an API key for the current user.
  * Response 400 from DELETE /v1/identity/auth/keys/{keyId}: Revoke an API key.
  * Response 400 from GET /v1/identity/organizations/{orgId}/clients/{clientId}/branding: Get an application client's branding.
- * Also used by 127 other endpoint/status combinations.
+ * Also used by 129 other endpoint/status combinations.
  */
 export type HttpValidationProblemDetails = {
     type: null | string;
@@ -1353,27 +1353,6 @@ export type UserDto = {
 export type UserNotificationSettingsResponse = {
     userId: string;
     channelSettings: Array<ChannelSettingResponse>;
-};
-
-/**
- * Data used directly or within nested payloads by the following API operations.
- *
- * Response 400 from GET /v1/inquiries/submitted/summaries: List summaries of inquiries submitted by the current user.
- * Response 400 from GET /v1/inquiries/summaries: List inquiry summaries in the current tenant.
- */
-export type ValidationProblemDetails = {
-    type: null | string;
-    title: null | string;
-    status: null | number | string;
-    detail?: null | string;
-    errors?: {
-        [key: string]: Array<string>;
-    };
-    code: ErrorCode;
-    /**
-     * Correlation id of the failed request, for support and log lookup.
-     */
-    traceId: string;
 };
 
 /**
@@ -10085,7 +10064,7 @@ export type InquiriesGetSubmittedSummariesErrors = {
     /**
      * Bad Request
      */
-    400: ValidationProblemDetails;
+    400: HttpValidationProblemDetails;
     /**
      * Unauthorized
      */
@@ -10164,7 +10143,7 @@ export type InquiriesGetSummariesErrors = {
     /**
      * Bad Request
      */
-    400: ValidationProblemDetails;
+    400: HttpValidationProblemDetails;
     /**
      * Unauthorized
      */

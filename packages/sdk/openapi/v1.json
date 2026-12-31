@@ -11639,7 +11639,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
                 }
               }
             }
@@ -11752,7 +11752,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
                 }
               }
             }
@@ -19115,61 +19115,6 @@
             "items": {
               "$ref": "#/components/schemas/ChannelSettingResponse"
             }
-          }
-        }
-      },
-      "ValidationProblemDetails": {
-        "required": [
-          "type",
-          "title",
-          "status",
-          "code",
-          "traceId"
-        ],
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "title": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "status": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "null",
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "detail": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "errors": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            }
-          },
-          "code": {
-            "$ref": "#/components/schemas/ErrorCode"
-          },
-          "traceId": {
-            "type": "string",
-            "description": "Correlation id of the failed request, for support and log lookup."
           }
         }
       },

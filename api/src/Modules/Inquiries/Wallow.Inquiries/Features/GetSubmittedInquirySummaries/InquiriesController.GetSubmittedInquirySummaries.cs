@@ -20,7 +20,6 @@ public partial class InquiriesController
     /// </remarks>
     [HttpGet("submitted/summaries")]
     [ProducesResponseType(typeof(InquirySummaryPage), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetSubmittedSummaries(
         [FromServices] IDataProtectionProvider protection,
         [FromQuery, Range(1, 100)] int limit = 25,
