@@ -1,5 +1,35 @@
 # Changelog
 
+## [4.0.0](https://github.com/bc-solutions-coder/wallow/compare/sdk-v3.0.0...sdk-v4.0.0) (2026-12-31)
+
+
+### ⚠ BREAKING CHANGES
+
+* **observability:** Replace WALLOW_OBSERVABILITY and its profile with OBSERVABILITY_MODE and the Compose file selectors. Set OTEL_SERVICE_NAME per process and use the telemetry package for Node export. See docs/operations/deployment.md for migration and rollback.
+* **identity:** Identity always owns API keys. Remove Modules.ApiKeys configuration and use a fresh database. Previous keys are not imported. Send only one credential per request and use the Identity tag for SDK query invalidation.
+* **deps:** upgrade Redis to 6 and preserve cookie sessions on iron-webcrypto 3 ([#386](https://github.com/bc-solutions-coder/wallow/issues/386))
+
+### Features
+
+* **dashboard:** improve organization selection, client registration and sign-in recovery ([#380](https://github.com/bc-solutions-coder/wallow/issues/380)) ([c5e9b09](https://github.com/bc-solutions-coder/wallow/commit/c5e9b094890a4e88146f264cfcd19045d2c2b25a))
+* **observability:** standardize OpenTelemetry and add Grafana deployment modes ([#439](https://github.com/bc-solutions-coder/wallow/issues/439)) ([7fb4410](https://github.com/bc-solutions-coder/wallow/commit/7fb4410d5188053aeb974cb63cae550de8616d28))
+* standardize vertical slices and A-Frame workflows across Wallow ([#476](https://github.com/bc-solutions-coder/wallow/issues/476)) ([feda9d4](https://github.com/bc-solutions-coder/wallow/commit/feda9d409b3a94eab718216ceaed5862c09ca603))
+
+
+### Bug Fixes
+
+* **deps:** patch vulnerable tooling and OpenAPI generator dependencies ([#348](https://github.com/bc-solutions-coder/wallow/issues/348)) ([2cb9ed5](https://github.com/bc-solutions-coder/wallow/commit/2cb9ed51b8ab7355fbdb8cd26445649e65f5cf77))
+
+
+### Miscellaneous Chores
+
+* **deps:** upgrade Redis to 6 and preserve cookie sessions on iron-webcrypto 3 ([#386](https://github.com/bc-solutions-coder/wallow/issues/386)) ([8870815](https://github.com/bc-solutions-coder/wallow/commit/887081539bb845abd4e85ea69234202a01bcb8cd))
+
+
+### Code Refactoring
+
+* **identity:** move API keys into Identity and update Wallow guides ([#440](https://github.com/bc-solutions-coder/wallow/issues/440)) ([35185eb](https://github.com/bc-solutions-coder/wallow/commit/35185eb4f6aa37603fad0ac5ef2c7e8a69332f36)), refs [#433](https://github.com/bc-solutions-coder/wallow/issues/433)
+
 ## [3.0.0](https://github.com/bc-solutions-coder/wallow/compare/sdk-v2.0.0...sdk-v3.0.0) (2026-09-08)
 
 

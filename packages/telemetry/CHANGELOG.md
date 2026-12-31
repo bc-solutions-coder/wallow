@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.0.0](https://github.com/bc-solutions-coder/wallow/compare/telemetry-v0.2.0...telemetry-v1.0.0) (2026-12-31)
+
+
+### ⚠ BREAKING CHANGES
+
+* **observability:** Replace WALLOW_OBSERVABILITY and its profile with OBSERVABILITY_MODE and the Compose file selectors. Set OTEL_SERVICE_NAME per process and use the telemetry package for Node export. See docs/operations/deployment.md for migration and rollback.
+
+### Features
+
+* **observability:** standardize OpenTelemetry and add Grafana deployment modes ([#439](https://github.com/bc-solutions-coder/wallow/issues/439)) ([7fb4410](https://github.com/bc-solutions-coder/wallow/commit/7fb4410d5188053aeb974cb63cae550de8616d28))
+
 ## [0.2.0](https://github.com/bc-solutions-coder/wallow/compare/telemetry-v0.1.0...telemetry-v0.2.0) (2026-09-08)
 
 

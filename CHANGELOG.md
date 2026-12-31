@@ -1,5 +1,46 @@
 # Changelog
 
+## [7.0.0](https://github.com/bc-solutions-coder/wallow/compare/v6.1.0...v7.0.0) (2026-12-31)
+
+
+### ⚠ BREAKING CHANGES
+
+* **observability:** Replace WALLOW_OBSERVABILITY and its profile with OBSERVABILITY_MODE and the Compose file selectors. Set OTEL_SERVICE_NAME per process and use the telemetry package for Node export. See docs/operations/deployment.md for migration and rollback.
+* **identity:** Identity always owns API keys. Remove Modules.ApiKeys configuration and use a fresh database. Previous keys are not imported. Send only one credential per request and use the Identity tag for SDK query invalidation.
+* **deps:** upgrade Redis to 6 and preserve cookie sessions on iron-webcrypto 3 ([#386](https://github.com/bc-solutions-coder/wallow/issues/386))
+
+### Features
+
+* **dashboard:** improve organization selection, client registration and sign-in recovery ([#380](https://github.com/bc-solutions-coder/wallow/issues/380)) ([c5e9b09](https://github.com/bc-solutions-coder/wallow/commit/c5e9b094890a4e88146f264cfcd19045d2c2b25a))
+* **deploy:** install, back up and update Wallow from prebuilt images ([#390](https://github.com/bc-solutions-coder/wallow/issues/390)) ([be22562](https://github.com/bc-solutions-coder/wallow/commit/be22562cbb7d6e9b6b245d538a9fd5d5500e0451))
+* **docker:** publish the /auth build alongside the root login image ([#388](https://github.com/bc-solutions-coder/wallow/issues/388)) ([7155147](https://github.com/bc-solutions-coder/wallow/commit/7155147dac4fc1bf883234284b63ff323893fe5b))
+* **identity:** validate client lockout settings and export cache metrics ([#394](https://github.com/bc-solutions-coder/wallow/issues/394)) ([9d6e807](https://github.com/bc-solutions-coder/wallow/commit/9d6e807f9f221606faf66ca434a0963cfafa5c36))
+* **observability:** standardize OpenTelemetry and add Grafana deployment modes ([#439](https://github.com/bc-solutions-coder/wallow/issues/439)) ([7fb4410](https://github.com/bc-solutions-coder/wallow/commit/7fb4410d5188053aeb974cb63cae550de8616d28))
+* standardize vertical slices and A-Frame workflows across Wallow ([#476](https://github.com/bc-solutions-coder/wallow/issues/476)) ([feda9d4](https://github.com/bc-solutions-coder/wallow/commit/feda9d409b3a94eab718216ceaed5862c09ca603))
+
+
+### Bug Fixes
+
+* **ci:** verify compressed Docker layers against uncompressed diff IDs ([#387](https://github.com/bc-solutions-coder/wallow/issues/387)) ([8ec5d43](https://github.com/bc-solutions-coder/wallow/commit/8ec5d43fceed88065b60257a98fbd17002a64856))
+* **deploy:** raise the Wallow API memory limit to 2 GiB ([#478](https://github.com/bc-solutions-coder/wallow/issues/478)) ([a5db8e6](https://github.com/bc-solutions-coder/wallow/commit/a5db8e644703aad586d1523eefc73f23d2ca616c))
+* **deps:** patch vulnerable tooling and OpenAPI generator dependencies ([#348](https://github.com/bc-solutions-coder/wallow/issues/348)) ([2cb9ed5](https://github.com/bc-solutions-coder/wallow/commit/2cb9ed51b8ab7355fbdb8cd26445649e65f5cf77))
+* **web:** extend the public homepage theme to iPhone screen edges ([#432](https://github.com/bc-solutions-coder/wallow/issues/432)) ([46d1138](https://github.com/bc-solutions-coder/wallow/commit/46d1138814be6cc3b6eb13ff33caf85f87ae99ab))
+
+
+### Performance Improvements
+
+* **api:** aggregate memberships in SQL and reuse telemetry buffers ([#393](https://github.com/bc-solutions-coder/wallow/issues/393)) ([5399af8](https://github.com/bc-solutions-coder/wallow/commit/5399af8d33a7e65184471bc3a5c6d03a8a09b5d9))
+
+
+### Miscellaneous Chores
+
+* **deps:** upgrade Redis to 6 and preserve cookie sessions on iron-webcrypto 3 ([#386](https://github.com/bc-solutions-coder/wallow/issues/386)) ([8870815](https://github.com/bc-solutions-coder/wallow/commit/887081539bb845abd4e85ea69234202a01bcb8cd))
+
+
+### Code Refactoring
+
+* **identity:** move API keys into Identity and update Wallow guides ([#440](https://github.com/bc-solutions-coder/wallow/issues/440)) ([35185eb](https://github.com/bc-solutions-coder/wallow/commit/35185eb4f6aa37603fad0ac5ef2c7e8a69332f36)), refs [#433](https://github.com/bc-solutions-coder/wallow/issues/433)
+
 ## [6.1.0](https://github.com/bc-solutions-coder/wallow/compare/v6.0.0...v6.1.0) (2026-09-09)
 
 
