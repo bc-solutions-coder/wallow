@@ -92,7 +92,7 @@
     <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="11.1.0" />
     <!-- HTML Processing -->
     <!-- Keep AngleSharp on a patched version when updating HtmlSanitizer (GHSA-pgww-w46g-26qg). -->
-    <PackageVersion Include="HtmlSanitizer" Version="11.0.112" />
+    <PackageVersion Include="HtmlSanitizer" Version="11.0.113" />
     <PackageVersion Include="Humanizer.Core" Version="3.0.10" />
 
     <!-- Benchmarking -->
