@@ -56,27 +56,14 @@ different message. Follow that message separately. A reference alone cannot esta
 dispatch. Check `WallowModuleRegistry`, each module's `HandlerAssemblies` and the enabled
 configuration in the API host before claiming a consumer runs.
 
-## Codebase Memory
+## Callers and injected services
 
-Use the graph for ordinary callers, callees and interface implementations. With native
-MCP, select the `list_projects` entry whose root matches this checkout. Check `index_status`
-and wait for an in-progress index. If missing or stale, call `index_repository` with the
-absolute repository path. Use `search_graph` for qualified names. Use outbound
-`trace_path` with `include_overrides=true` for DI and verify the actual registration and
-configuration in source. Confirm overloads at their declarations.
+Use source search and check service registrations, configuration and overloads
+in the checkout. The HTTP and message lookups need only Git and Python 3.10+.
 
-If the client lacks native tools, use the same engine through the shell. The launcher
-installs it automatically. Use the returned project name in place of PROJECT.
-
-```sh
-scripts/codebase-memory.sh cli list_projects --format json
-scripts/codebase-memory.sh index
-scripts/codebase-memory.sh cli trace_path --project PROJECT --function-name SendMagicLink --direction outbound --include-overrides --depth 1
-```
-
-CLI queries do not keep a watcher alive. Refresh with `index` after changes or when
-the project is missing. If the graph is unavailable, the two source lookups above
-work offline with Git and Python 3.10+. See [Cloud setup](../../../docs/agents/codebase-memory.md).
+If the user has enabled [Codebase Memory](../../../docs/agents/codebase-memory.md)
+locally, use the graph to narrow the search. Otherwise stay with source lookups
+unless the user requests graph setup or a CLI query.
 
 Return a short path from entry point to owner and downstream effects. Cite files and
 symbols, distinguish observed references from inferred behavior and identify relevant
