@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.DependencyInjection;
 using OpenIddict.Abstractions;
 using Wallow.Branding.Domain.Entities;
@@ -12,6 +13,8 @@ using Wallow.Shared.Contracts.Branding.Events;
 using Wallow.Shared.Infrastructure.AsyncApi;
 using Wallow.Shared.Infrastructure.Core.Auditing;
 using Wallow.Shared.Infrastructure.Modules;
+using Wallow.Shared.Kernel.Identity;
+using Wallow.Shared.Kernel.Settings;
 using Wallow.Tests.Common.Factories;
 using Wolverine;
 using Wolverine.Runtime;
@@ -24,6 +27,37 @@ namespace Wallow.Api.Tests.Integration;
 [Trait("Category", "Integration")]
 public sealed class EventCatalogIntegrationTests(WallowApiFactory factory)
 {
+    [Fact]
+    public async Task SharedSettingsHandlers_InvalidateOnlyTheirOwnCacheEntries()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        await using AsyncServiceScope scope = factory.Services.CreateAsyncScope();
+        IServiceProvider services = scope.ServiceProvider;
+        IDistributedCache cache = services.GetRequiredService<IDistributedCache>();
+        IMessageBus bus = services.GetRequiredService<IMessageBus>();
+        TenantId tenant = TenantId.New();
+        UserId user = UserId.New();
+        string tenantKey = $"settings:identity:{tenant.Value}";
+        string userKey = $"{tenantKey}:{user.Value}";
+        string otherKey = $"settings:identity:{TenantId.New().Value}:{user.Value}";
+        foreach (string key in new[] { tenantKey, userKey, otherKey })
+        {
+            await cache.SetStringAsync(key, "cached", new DistributedCacheEntryOptions
+            {
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(2),
+            }, ct);
+        }
+
+        await bus.InvokeAsync(new TenantSettingChangedEvent(tenant, "key", "identity"), ct);
+        (await cache.GetStringAsync(tenantKey, ct)).Should().BeNull();
+        (await cache.GetStringAsync(userKey, ct)).Should().Be("cached");
+
+        await bus.InvokeAsync(new UserSettingChangedEvent(user, tenant, "key", "identity"), ct);
+        (await cache.GetStringAsync(userKey, ct)).Should().BeNull();
+        (await cache.GetStringAsync(otherKey, ct)).Should().Be("cached");
+        await cache.RemoveAsync(otherKey, ct);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

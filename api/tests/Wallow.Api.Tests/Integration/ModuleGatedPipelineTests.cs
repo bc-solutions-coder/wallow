@@ -71,7 +71,10 @@ public sealed class ModuleGatedPipelineTests(WallowApiFactory factory)
     public void NotificationsRecurringJob_IsRegistered_WhenTheNotificationsModuleIsEnabled()
     {
         // The unconditional heartbeat job confirms this storage contains the host registrations.
-        using IStorageConnection connection = Factory.Services.GetRequiredService<JobStorage>().GetConnection();
+        // Another host on this shared test database may have disabled Notifications.
+        using WebApplicationFactory<Program> host = Factory.WithWebHostBuilder(builder =>
+            builder.UseSetting("FeatureManagement:Modules.Notifications", "true"));
+        using IStorageConnection connection = host.Services.GetRequiredService<JobStorage>().GetConnection();
 
         IEnumerable<string> recurringJobIds = connection.GetRecurringJobs().Select(job => job.Id);
 

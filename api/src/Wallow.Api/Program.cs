@@ -567,6 +567,11 @@ try
                 job => job.ExecuteAsync(CancellationToken.None),
                 "*/5 * * * *");
         }
+        else
+        {
+            // A previous enabled deployment may have persisted this schedule.
+            jobManager.RemoveIfExists("retry-failed-emails");
+        }
 
         jobManager.AddOrUpdate<OpenIddictTokenPruningJob>(
             "openiddict-token-pruning",
@@ -589,6 +594,11 @@ try
                 "storage-orphaned-object-sweep",
                 job => job.ExecuteAsync(CancellationToken.None),
                 Cron.Daily());
+        }
+        else
+        {
+            // A previous enabled deployment may have persisted this schedule.
+            jobManager.RemoveIfExists("storage-orphaned-object-sweep");
         }
 
     }
