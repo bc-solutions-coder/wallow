@@ -5,6 +5,7 @@ using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Shared.Infrastructure.Core.Auditing;
+using Wallow.Tests.Common.Bases;
 using Wallow.Tests.Common.Factories;
 using Wolverine;
 using Wolverine.Tracking;
@@ -13,10 +14,11 @@ namespace Wallow.Identity.IntegrationTests.Memberships;
 
 /// <summary>
 /// Checks persisted audit actors for approval, denial, suspension, reinstatement, and leaving.
-/// Wait for the buffered consumer, including its first dynamic compilation, before reading the audit row.
+/// Use a dedicated host so earlier enrollment traffic cannot queue ahead of these transitions.
 /// </summary>
 [Trait("Category", "Integration")]
-public class MembershipTransitionAuditTests(WallowApiFactory factory) : IdentityIntegrationTestBase(factory)
+public class MembershipTransitionAuditTests(WallowApiFactory factory)
+    : WallowIntegrationTestBase(factory), IClassFixture<WallowApiFactory>
 {
     [Fact]
     public async Task ApproveAsync_AuditsWhoLetThePersonIn()
@@ -124,8 +126,6 @@ public class MembershipTransitionAuditTests(WallowApiFactory factory) : Identity
     private async Task RunTransitionAsync(Func<Task> transition)
     {
         await Factory.Services.TrackActivity()
-            // An earlier test can still be draining membership events on this shared host.
-            .IgnoreEnvelopesFromBeforeTheSession()
             .Timeout(TimeSpan.FromSeconds(60))
             .ExecuteAndWaitAsync(async Task (IMessageContext _) => await transition());
     }
