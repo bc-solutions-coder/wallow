@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
+using Wallow.Branding.Application;
 using Wallow.Branding.Application.Interfaces;
 using Wallow.Branding.Infrastructure.Modules;
 using Wallow.Branding.Infrastructure.Persistence;
@@ -63,6 +64,10 @@ public static class BrandingInfrastructureExtensions
 
         services.AddScoped<IClientBrandingRepository, ClientBrandingRepository>();
 
+        services.AddScoped<ClientLogoStorage>();
+        services.AddScoped<BrandingWrite>();
+        services.AddScoped<UpsertBrandingWorkflow>();
+        services.AddScoped<DeleteLogoWorkflow>();
         services.AddScoped<IClientBrandingService, ClientBrandingService>();
         services.TryAddScoped<IClientBrandingProvider, ClientBrandingProvider>();
     }

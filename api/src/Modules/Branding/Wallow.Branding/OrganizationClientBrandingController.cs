@@ -4,13 +4,10 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Wallow.Branding.Application;
 using Wallow.Branding.Application.Interfaces;
-using Wallow.Shared.Contracts.Branding.Events;
 using Wallow.Shared.Contracts.Identity;
-using Wallow.Shared.Contracts.Storage;
 using Wallow.Shared.Kernel.Configuration;
 using Wallow.Shared.Kernel.Extensions;
 using Wallow.Shared.Kernel.Identity.Authorization;
@@ -31,14 +28,12 @@ namespace Wallow.Branding.Api.Controllers;
 [Tags("Organization Client Branding")]
 [Produces("application/json")]
 public partial class OrganizationClientBrandingController(
-    IClientBrandingRepository repository,
+    UpsertBrandingWorkflow upsert,
     IClientBrandingService brandingService,
-    IStorageProvider storageProvider,
+    DeleteLogoWorkflow deleteLogo,
     IOrganizationClientDirectory clientDirectory,
     ITenantContext tenantContext,
-    IOptions<ForkBrandingOptions> forkBranding,
-    TimeProvider timeProvider,
-    ILogger<OrganizationClientBrandingController> logger) : ControllerBase
+    IOptions<ForkBrandingOptions> forkBranding) : ControllerBase
 {
     private static readonly HashSet<string> _allowedImageTypes = ["image/png", "image/jpeg", "image/webp"];
     private static readonly Dictionary<string, byte[]> _magicBytes = new()
@@ -81,58 +76,11 @@ public partial class OrganizationClientBrandingController(
             && await clientDirectory.CanManageClientsAsync(orgId, callerId, ct);
     }
 
-    private Guid ActorId() => Guid.Parse(User.GetUserId()!);
+    private BrandingActor Actor(OrganizationClientInfo client) =>
+        new(client, Guid.Parse(User.GetUserId()!), HttpContext.Connection.RemoteIpAddress?.ToString());
 
-    private ClientBrandingUpdatedEvent UpdatedEvent(string clientId, Guid orgId, Guid actorId, string displayName) =>
-        new()
-        {
-            ClientId = clientId,
-            OrganizationId = orgId,
-            ActorId = actorId,
-            DisplayName = displayName,
-            IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString(),
-        };
-
-    // A transport error can follow a successful commit. Never infer rollback from an exception
-    // or trust the tracked row, which already contains the proposed key in both cases.
-    private async Task ReconcileLogosAsync(string clientId, string? previous, string? staged)
-    {
-        string? committed;
-        try
-        {
-            if (previous is null && staged is null)
-            {
-                return;
-            }
-
-            using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(5));
-            committed = await repository.FindCommittedLogoAsync(clientId, timeout.Token);
-        }
-        catch (Exception ex)
-        {
-            // Preserve both files if the primary cannot establish the outcome.
-            LogUnknownCommit(logger, ex, clientId, previous, staged);
-            return;
-        }
-        finally
-        {
-            brandingService.InvalidateCache(clientId);
-        }
-
-        if (staged != committed)
-        {
-            await LogoCleanup.DeleteAsync(storageProvider, staged, logger);
-        }
-
-        if (previous != committed && previous != staged)
-        {
-            await LogoCleanup.DeleteAsync(storageProvider, previous, logger);
-        }
-    }
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Could not verify branding commit for {ClientId}, keeping {Previous} and {Staged}")]
-    private static partial void LogUnknownCommit(
-        ILogger logger, Exception exception, string clientId, string? previous, string? staged);
+    // The host applies its catalogued 5xx Problem Details response.
+    private StatusCodeResult StorageUnavailable() => StatusCode(StatusCodes.Status503ServiceUnavailable);
 
     private static async Task<string?> ValidateLogoAsync(IFormFile logo)
     {

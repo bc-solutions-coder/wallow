@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using Wallow.Branding.Application;
 using Wallow.Branding.Application.Interfaces;
 using Wallow.Branding.Domain.Entities;
 using Wallow.Branding.Infrastructure.Handlers;
@@ -23,7 +24,8 @@ public sealed class OrganizationDeletedHandlerTests
     public OrganizationDeletedHandlerTests()
     {
         _sut = new OrganizationDeletedHandler(
-            _repository, _service, _storage, NullLogger<OrganizationDeletedHandler>.Instance);
+            _repository, _service, new ClientLogoStorage(NullLogger<ClientLogoStorage>.Instance, _storage),
+            NullLogger<OrganizationDeletedHandler>.Instance);
     }
 
     [Fact]

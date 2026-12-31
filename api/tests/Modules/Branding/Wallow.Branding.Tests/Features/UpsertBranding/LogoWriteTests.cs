@@ -10,6 +10,7 @@ using Microsoft.Extensions.Options;
 using NSubstitute.Extensions;
 using Wallow.Branding.Api.Contracts.Requests;
 using Wallow.Branding.Api.Controllers;
+using Wallow.Branding.Application;
 using Wallow.Branding.Domain.Entities;
 using Wallow.Branding.Infrastructure.Persistence;
 using Wallow.Branding.Infrastructure.Repositories;
@@ -331,10 +332,13 @@ public sealed class LogoWriteTests(PostgresContainerFixture postgres) : IClassFi
         directory.FindAsync(_orgId, _clientId, Arg.Any<CancellationToken>())
             .Returns(new OrganizationClientInfo(_clientId, _orgId, OrganizationClientKind.Application));
         ClientBrandingRepository repository = new(db, _outbox);
-        ClientBrandingService service = new(repository, _storage, _cache);
-        return new OrganizationClientBrandingController(repository, service, _storage, directory, tenant,
-            Options.Create(new ForkBrandingOptions()), TimeProvider.System,
-            NullLogger<OrganizationClientBrandingController>.Instance)
+        ClientLogoStorage logos = new(NullLogger<ClientLogoStorage>.Instance, _storage);
+        ClientBrandingService service = new(repository, logos, _cache);
+        BrandingWrite completion = new(repository, service, logos, NullLogger<BrandingWrite>.Instance);
+        return new OrganizationClientBrandingController(
+            new UpsertBrandingWorkflow(repository, logos, completion, TimeProvider.System), service,
+            new DeleteLogoWorkflow(repository, logos, completion, TimeProvider.System), directory, tenant,
+            Options.Create(new ForkBrandingOptions()))
         {
             ControllerContext = new ControllerContext
             {

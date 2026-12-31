@@ -5,11 +5,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Wallow.Branding.Api.Contracts.Requests;
 using Wallow.Branding.Application;
 using Wallow.Branding.Application.DTOs;
-using Wallow.Branding.Application.Exceptions;
-using Wallow.Branding.Domain.Entities;
-using Wallow.Shared.Contracts.Branding.Events;
 using Wallow.Shared.Contracts.Identity;
-using Wallow.Shared.Kernel.Identity;
 
 namespace Wallow.Branding.Api.Controllers;
 
@@ -94,87 +90,19 @@ public partial class OrganizationClientBrandingController
             return ValidationProblem(ModelState);
         }
 
-        Guid actorId = ActorId();
-
-        string? logoStorageKey = null;
-        if (logo is not null)
+        await using Stream? stream = logo?.OpenReadStream();
+        BrandingWriteResult outcome = await upsert.ExecuteAsync(
+            Actor(client), displayName, tagline, themeJson, stream, logo?.ContentType, ct);
+        if (outcome == BrandingWriteResult.Missing)
         {
-            // Derive storage paths from the owned application and validated image format.
-            string extension = logo.ContentType switch
-            {
-                "image/png" => ".png",
-                "image/jpeg" => ".jpg",
-                "image/webp" => ".webp",
-                _ => throw new InvalidOperationException("Unsupported logo format.")
-            };
-            logoStorageKey = $"client-logos/{Uri.EscapeDataString(client.ClientId)}/{Guid.NewGuid():N}{extension}";
-        }
-
-        ClientBranding? existing = await repository.GetByClientIdAsync(clientId, ct);
-        if (logo is not null && logoStorageKey is not null)
-        {
-            try
-            {
-                await using Stream stream = logo.OpenReadStream();
-                await storageProvider.UploadAsync(stream, logoStorageKey, logo.ContentType, ct);
-            }
-            catch
-            {
-                // The provider can write partial bytes before reporting failure.
-                await LogoCleanup.DeleteAsync(storageProvider, logoStorageKey, logger);
-                throw;
-            }
-        }
-
-        string? previous = logo is null ? null : existing?.LogoStorageKey;
-        string? displaced;
-        try
-        {
-            if (existing is not null)
-            {
-                ApplyRequest(existing);
-            }
-            else
-            {
-                // Registration may still be in progress. Always create under the owning tenant.
-                repository.UseTenant(TenantId.Create(orgId));
-                repository.Add(ClientBranding.Create(
-                    clientId, displayName, tagline, logoStorageKey, themeJson, timeProvider));
-            }
-
-            ClientBrandingUpdatedEvent updated = UpdatedEvent(clientId, orgId, actorId, displayName);
-            try
-            {
-                displaced = await repository.SaveChangesAndPublishAsync(updated, ct);
-            }
-            catch (DuplicateClientBrandingException)
-            {
-                // The losing insert is detached. Retry once against registration's winning row.
-                existing = await repository.GetByClientIdAsync(clientId, ct);
-                if (existing is null)
-                {
-                    await LogoCleanup.DeleteAsync(storageProvider, logoStorageKey, logger);
-                    return NotFound();
-                }
-
-                previous = logo is null ? null : existing.LogoStorageKey;
-                ApplyRequest(existing);
-                displaced = await repository.SaveChangesAndPublishAsync(updated, ct);
-            }
-        }
-        catch (ClientBrandingConcurrentlyDeletedException)
-        {
-            await LogoCleanup.DeleteAsync(storageProvider, logoStorageKey, logger);
             return NotFound();
         }
-        catch
+
+        if (outcome == BrandingWriteResult.StorageUnavailable)
         {
-            await ReconcileLogosAsync(clientId, previous, logoStorageKey);
-            throw;
+            return StorageUnavailable();
         }
 
-        brandingService.InvalidateCache(clientId);
-        await LogoCleanup.DeleteAsync(storageProvider, displaced, logger);
         ClientBrandingDto? result = await brandingService.GetBrandingAsync(clientId, ct);
         // PostgreSQL jsonb normalizes whitespace and key order. Keep the submitted text
         // in the PUT response, unless the reload found another writer's different theme.
@@ -185,8 +113,5 @@ public partial class OrganizationClientBrandingController
         }
 
         return Ok(result);
-
-        void ApplyRequest(ClientBranding target) =>
-            target.Update(displayName, tagline, logoStorageKey ?? target.LogoStorageKey, themeJson, timeProvider);
     }
 }
