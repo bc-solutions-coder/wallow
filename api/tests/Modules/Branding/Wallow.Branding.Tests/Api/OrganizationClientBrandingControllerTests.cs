@@ -304,6 +304,40 @@ public sealed class OrganizationClientBrandingControllerTests
     }
 
     [Fact]
+    public async Task UpsertBranding_WhenOnlyNameIsSubmitted_ClearsOptionalTextAndPreservesLogo()
+    {
+        ClientBranding existing = ClientBranding.Create(ClientId, "Old", "Tagline", "old.png", "{}");
+        _repository.GetByClientIdAsync(ClientId, Arg.Any<CancellationToken>()).Returns(existing);
+        _sut.HttpContext.Connection.RemoteIpAddress = System.Net.IPAddress.Loopback;
+
+        await _sut.UpsertBranding(_orgId, ClientId, Request("  New  "), null, TestContext.Current.CancellationToken);
+
+        existing.DisplayName.Should().Be("New");
+        existing.LogoStorageKey.Should().Be("old.png");
+        existing.Tagline.Should().BeNull();
+        existing.ThemeJson.Should().BeNull();
+        await _repository.Received(1).SaveChangesAndPublishAsync(
+            Arg.Is<ClientBrandingUpdatedEvent>(e => e.IpAddress == "127.0.0.1" && e.DisplayName == "New"),
+            Arg.Any<CancellationToken>());
+        _storageProvider.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Write_ForServiceAccount_DeniesBothMutationsBeforeTouchingStorageOrRows()
+    {
+        _directory.FindAsync(_orgId, ClientId, Arg.Any<CancellationToken>())
+            .Returns(new OrganizationClientInfo(ClientId, _orgId, OrganizationClientKind.ServiceAccount));
+        CancellationToken ct = TestContext.Current.CancellationToken;
+
+        (await _sut.UpsertBranding(_orgId, ClientId, Request(), FormFile(PngBytes(), "logo.png", "image/png"), ct))
+            .Result.Should().BeOfType<NotFoundResult>();
+        (await _sut.DeleteLogo(_orgId, ClientId, ct)).Should().BeOfType<NotFoundResult>();
+
+        _repository.ReceivedCalls().Should().BeEmpty();
+        _storageProvider.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task UpsertBranding_WithoutARow_CreatesOne_UnderTheOwningTenant()
     {
         _repository.GetByClientIdAsync(ClientId, Arg.Any<CancellationToken>()).Returns((ClientBranding?)null);

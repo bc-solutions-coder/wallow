@@ -115,6 +115,65 @@ public sealed class LogoWriteTests(PostgresContainerFixture postgres) : IClassFi
     }
 
     [Fact]
+    public async Task OverlappingWriters_CommitThroughBothRepositories_KeepOnlyTheWinnerReadable()
+    {
+        await SeedAsync();
+        await using BrandingDbContext first = Open();
+        await using BrandingDbContext second = Open();
+        TaskCompletionSource staged = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource resume = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        OrganizationClientBrandingController paused = Controller(first, () =>
+        {
+            staged.SetResult();
+            return resume.Task.WaitAsync(TimeSpan.FromSeconds(30), Token);
+        });
+
+        Task change = paused.UpsertBranding(_orgId, _clientId, _request, Logo(), Token);
+        await staged.Task.WaitAsync(TimeSpan.FromSeconds(30), Token);
+        string? intermediate;
+        try
+        {
+            OrganizationClientBrandingController other = Controller(second);
+            await other.UpsertBranding(_orgId, _clientId, new("Other", null, null), Logo(), Token);
+            intermediate = await StoredKeyAsync();
+            intermediate.Should().NotBeNull().And.NotBe(OldKey);
+            _objects[intermediate!].Should().Equal(_png);
+        }
+        finally
+        {
+            resume.SetResult();
+        }
+
+        await change;
+        string? current = await StoredKeyAsync();
+        current.Should().NotBeNull().And.NotBe(intermediate);
+        _objects.Keys.Should().Equal(current!);
+        _objects[current!].Should().Equal(_png);
+        await _outbox.Received(2).FlushOutgoingMessagesAsync();
+    }
+
+    [Fact]
+    public async Task RequestCanceledAfterCommit_RetainsTheCommittedObject()
+    {
+        await SeedAsync();
+        using CancellationTokenSource request = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        await using BrandingDbContext db = Open(new AfterCommit(async () =>
+        {
+            await request.CancelAsync();
+            request.Token.ThrowIfCancellationRequested();
+        }));
+        OrganizationClientBrandingController controller = Controller(db);
+
+        Func<Task> change = () => controller.UpsertBranding(_orgId, _clientId, _request, Logo(), request.Token);
+
+        await change.Should().ThrowAsync<OperationCanceledException>();
+        string? current = await StoredKeyAsync();
+        current.Should().NotBeNull().And.NotBe(OldKey);
+        _objects.Keys.Should().Equal(current!);
+        _objects[current!].Should().Equal(_png);
+    }
+
+    [Fact]
     public async Task TimeoutAfterCommit_DoesNotRetryOverAnotherWritersWinningKey()
     {
         await SeedAsync();
@@ -245,7 +304,7 @@ public sealed class LogoWriteTests(PostgresContainerFixture postgres) : IClassFi
 
     private OrganizationClientBrandingController Controller(BrandingDbContext db, Func<Task>? afterUpload = null)
     {
-        _storage.UploadAsync(Arg.Any<Stream>(), Arg.Any<string>(), "image/png", Arg.Any<CancellationToken>())
+        _storage.Configure().UploadAsync(Arg.Any<Stream>(), Arg.Any<string>(), "image/png", Arg.Any<CancellationToken>())
             .Returns(async call =>
             {
                 using MemoryStream bytes = new();
@@ -258,7 +317,7 @@ public sealed class LogoWriteTests(PostgresContainerFixture postgres) : IClassFi
 
                 return "uploaded";
             });
-        _storage.DeleteAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
+        _storage.Configure().DeleteAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
         {
             _objects.Remove(call.Arg<string>());
             return Task.CompletedTask;
