@@ -336,7 +336,7 @@ Process one resource at a time. For each action trace the controller root, featu
 
 - [ ] **7.3.1** Run the full local verification matrix on a clean candidate with disposable infrastructure. Retain environment versions, commands, exit codes, actual discovered tests, counts, skips and sanitized evidence. Resolve failures and rerun affected groups. List CI-only deployment and security jobs as pending until authorized publication.
 - [x] **7.3.2** Compare the final OpenAPI, SDK, event and schema snapshots with phase 1. Permit only documented additions. Verify existing session cookies, bearer tokens, scoped keys, background jobs and durable messages still work across the upgrade. Test enabled and disabled module configurations.
-- [ ] **7.3.3** Rehearse previous → candidate → previous with two distinct build SHAs and disposable data. Follow the [prior procedure](../2026-12-30/2115-architecture-transition.md#repeating-the-compatibility-check) using this run’s compatible starting version. Check sessions, keys, client fallback, scheduled and queued work, object references and schema compatibility at each hop. Drain old issuers or keep issuance paused until quota safety is proven. Aliasing one image twice is insufficient.
+- [x] **7.3.3** Rehearse previous → candidate → previous with two distinct build SHAs and disposable data. Follow the [prior procedure](../2026-12-30/2115-architecture-transition.md#repeating-the-compatibility-check) using this run’s compatible starting version. Check sessions, keys, client fallback, scheduled and queued work, object references and schema compatibility at each hop. Drain old issuers or keep issuance paused until quota safety is proven. Aliasing one image twice is insufficient.
 - [ ] **7.3.4** Record local readiness, compatibility evidence, unresolved risks, rollback owner and the candidate revision. Prepare one review summary. Mark local work ready for review when all local gates pass. Leave protected CI pending until a push is authorized. A passing local run grants no authority to publish, merge, release or deploy.
 
 **Exit** · Every original and added operation has one accountable path. Checks reject the known violations. No unapproved compatibility changes remain. A clean checkout and a previous client can use the final build. Report local and remote gates separately as defined below.
@@ -422,7 +422,7 @@ The coordinator reviews the integrated changes from the platform, feature and ve
 | Step | Revision and changed paths | Behavior or keep decision | Verification and evidence | Rollback and open risks |
 | --- | --- | --- | --- | --- |
 | Baseline | `dbf6fb03` | Original five runtimes | [Prior green PR run](https://github.com/bc-solutions-coder/wallow/actions/runs/52975006023) · reproduce in 1.1 | Preserve this compatibility baseline |
-| 1.1 | dbf6fb03 and 02ab2114 | Five runtimes. The only upstream drift is #473, optional local navigation tooling. | Verification · 324 architecture checks, 156 published operations, two hidden streams and 77 other entries. | Preserve the original schemas and application versions. |
+| 1.1 | dbf6fb03 and 02ab2114 | Five runtimes. Integrated #473 and #474, including the architecture overview and API description. | Verification · 324 architecture checks, 156 published operations, two hidden streams and 77 other entries. | Preserve the original schemas and application versions. |
 | 1.2 | 375e7eee, 43813241 | Select an owner by following calls from the action. | Platform · module guide and navigator tests, including direct reads, dispatch and local workflows. | Revert guide and navigator together. |
 | 1.3 | 2ca74404, a0b7493b | Guard shared project edges, domain decisions and duplicate repository calls. | Verification · 338 initial checks. The new guard fails on the old Scopes pair and passes after its removal. | Restore advisory mode only for unresolved calls. |
 | 2.1 | 7cf0fdbd · ApiKeyIssuanceTests | The old HTTP path returned two 201s with one slot, including across tenants. The direct service also admitted an extra key. | Feature · same-tenant and two-tenant barrier tests, distinct owner control. | Pause old issuers while deploying. |
@@ -444,11 +444,13 @@ The coordinator reviews the integrated changes from the platform, feature and ve
 | 6.4 | 001eead8 · SDK and Web | Hydrate the scoped first page. Reject stale tab expectations, hide denied data, restart rejected cursors and refresh loaded pages by tag. | Verification · generated drift check, 99 Web cases and 108 SDK proxy tests passed. | Restore the old Web reader first. Keep additive endpoints until clients stop using them. |
 | 7.1 | a0b7493b · ownership | Reconcile the original actions plus two additions. Block only a proven bypass. | Verification · 347 architecture tests, 186 CI Python tests and the ledgers below. | Keep uncertain helper or dynamic resolutions advisory. |
 | 7.2 | 00423459, 001eead8 · guides | Teach decisions, effects, tests, receivers and rollout from the operation folder. | Platform · clean checkout traced ScopesList, ApiKeysCreateApiKey, InquiriesUpdateStatus, StorageGetPresignedDownloadUrl and InquirySubmittedEvent. All 14 navigator tests passed. | Keep examples aligned with the owner. |
-| 7.3 | 61b52313 · integrated verification | Single integration branch. No provider or tenant schema change. | Coordinator · see verification record and PR checks. | No deployment or merge authorized. Revert Web first, preserve quota, MFA and durable processing. |
+| 7.3 | 61b52313 · version switch and verification | Single integration branch. No provider or tenant schema change. | Coordinator · see verification record and PR checks. | No deployment or merge authorized. Revert Web first, preserve quota, MFA and durable processing. |
 
 ### Verification record
 
-The baseline was `dbf6fb03`. Upstream `02ab2114` changed only checkout tooling and its guides.
+The baseline was `dbf6fb03`. Upstream `02ab2114` changed checkout tooling and its guides.
+The next base, `34593a97`, clarified the architecture and API description. The integration
+keeps that description, the new overview and the operation examples together.
 The coordinator integrated work in one branch. The three reviewers covered architecture and Identity,
 API keys and scopes, and platform behavior and delivery. The dashboard received a separate review
 for session switches, expired continuations and permission loss.
@@ -498,13 +500,32 @@ LIMIT @limit_plus_one
 ```
 
 The first page omits the seek. The submitted and filtered variants also constrain submitter
-and status in SQL. The small-tenant median for all items and the submitted p95 increased in this run.
-The primary benefit at that size is a smaller response. Retain the simpler existing indexes and
-repeat the small cases under a stable load before making a latency claim.
+and status in SQL. The small-tenant median for all items and the submitted p95 initially increased. A second run
+reversed both differences, with all-items p50 of 113 vs 81 ms and submitted p95 of 576 vs 278 ms.
+Closed p50 went from 104 to 271 ms in the repeat. With concurrent build load, the small-case timings
+do not establish a consistent advantage. Accept the bounded response and smaller payload, and
+check latency on a dedicated runner before drawing performance conclusions.
+
+#### Version switch
+
+The original `dbf6fb03` binaries created a disposable PostgreSQL database, a session and
+cookie, a scoped API key, a stored inquiry, a Branding reference and a local Storage object.
+The producer exited after commit with three incoming envelopes and three scheduled jobs.
+The candidate at `61b52313` used the same database, object storage and Valkey key ring.
+After migrations and seeding, it retrieved the original row under the old key, listed the
+same active session, opened the original object and executed all three delayed job types.
+It drained all three queues. Replaying the event ID left one in-app notification.
+
+The old binaries then reopened the same data, resolved the key and session, read the logo,
+saw the three succeeded jobs and replayed the event without duplicating the in-app effect.
+The schema-only PostgreSQL dump matched at all three points. No pending or dead-lettered
+envelopes remained. SMTP was unreachable in this isolated fixture. This demonstrates independent
+in-app recovery and does not establish external email delivery. No concurrent issuance ran
+during the version switch.
 
 #### Delivery
 
-Keep this plan active pending integrated and remote checks. The preceding focused runs,
+Keep this plan active pending integrated and remote checks. [PR #476](https://github.com/bc-solutions-coder/wallow/pull/476) holds the single delivery branch. The preceding focused runs,
 nine deployment configurations and generated-output checks passed. Review the exact PR head for
 CI, security, browser journeys and rollout evidence. Production rollout is a separate decision.
 Drain all old quota writers before allowing new writes. Roll the API out to all replicas before
