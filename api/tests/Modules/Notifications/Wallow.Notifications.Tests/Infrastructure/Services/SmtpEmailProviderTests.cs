@@ -260,9 +260,11 @@ public sealed class SmtpEmailProviderTests
     public async Task SendAsync_WhenFails_SetsActivityStatusToError()
     {
         List<Activity> activities = [];
+        // Initialize the source before registering a listener that runs during source creation.
+        ActivitySource emailSource = EmailModuleTelemetry.ActivitySource;
         using ActivityListener listener = new()
         {
-            ShouldListenTo = source => source.Name == EmailModuleTelemetry.ActivitySource.Name,
+            ShouldListenTo = source => source == emailSource,
             Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
             ActivityStopped = activity => activities.Add(activity)
         };
@@ -274,21 +276,20 @@ public sealed class SmtpEmailProviderTests
         EmailDeliveryResult result = await sut.SendAsync(request, TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
-        if (activities.Count > 0)
-        {
-            Activity activity = activities[0];
-            activity.Status.Should().Be(ActivityStatusCode.Error);
-            activity.Events.Should().Contain(e => e.Name == "exception");
-        }
+        Activity activity = activities.Should().ContainSingle().Which;
+        activity.Status.Should().Be(ActivityStatusCode.Error);
+        activity.Events.Should().Contain(e => e.Name == "exception");
     }
 
     [Fact]
     public async Task SendAsync_WhenFails_SetsActivityTags()
     {
         List<Activity> activities = [];
+        // Initialize the source before registering a listener that runs during source creation.
+        ActivitySource emailSource = EmailModuleTelemetry.ActivitySource;
         using ActivityListener listener = new()
         {
-            ShouldListenTo = source => source.Name == EmailModuleTelemetry.ActivitySource.Name,
+            ShouldListenTo = source => source == emailSource,
             Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
             ActivityStopped = activity => activities.Add(activity)
         };
@@ -299,12 +300,9 @@ public sealed class SmtpEmailProviderTests
 
         await sut.SendAsync(request, TestContext.Current.CancellationToken);
 
-        if (activities.Count > 0)
-        {
-            Activity activity = activities[0];
-            activity.GetTagItem("email.to").Should().NotBeNull();
-            activity.GetTagItem("email.template").Should().Be("Tagged Subject");
-        }
+        Activity activity = activities.Should().ContainSingle().Which;
+        activity.GetTagItem("email.to").Should().NotBeNull();
+        activity.GetTagItem("email.template").Should().Be("Tagged Subject");
     }
 
     [Fact]
