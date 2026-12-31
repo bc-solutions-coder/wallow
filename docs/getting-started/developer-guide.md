@@ -405,19 +405,14 @@ to check that Wolverine can compile the discovered handlers.
 
 ## Technology Stack
 
-| Purpose | Technology |
-|---------|------------|
-| Framework | .NET 11 |
-| Database | PostgreSQL 18 |
-| ORM | EF Core |
-| CQRS & Messaging | Wolverine with local queues and PostgreSQL message storage |
-| Logging | Serilog |
-| Real-time | SignalR and server-sent events |
-| Validation | FluentValidation |
-| Identity / Auth | ASP.NET Core Identity + OpenIddict |
-| Caching | Valkey (Redis-compatible) |
-| Object Storage | GarageHQ (S3-compatible) |
-| Testing | xUnit, Testcontainers, AwesomeAssertions |
+See the [technology stack](technology-stack.md) for the current tools, service
+images, package versions and links to the upstream documentation.
+
+To rebuild locally, run `dotnet tool restore`
+and `./scripts/docs-serve.sh --build-only` from the repository root. Omit
+`--build-only` to serve the site. The build reads the restored solution, the
+pnpm lockfile and workspace manifests, the toolchain pins and the development
+Compose file. Update those inputs and rebuild to refresh the tables.
 
 ---
 

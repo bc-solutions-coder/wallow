@@ -18,6 +18,10 @@ done
 echo "Generating docs theme from branding.json..."
 node scripts/generate-docs-theme.mjs packages/styles/branding.json
 
+echo "Generating the technology stack from project dependencies..."
+dotnet restore api/Wallow.slnx
+sh scripts/docs-stack/generate.sh
+
 if [[ "$BUILD_ONLY" == "true" ]]; then
   echo "Building docs site..."
   dotnet docfx docfx.json

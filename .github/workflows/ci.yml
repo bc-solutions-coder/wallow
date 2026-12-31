@@ -610,15 +610,12 @@ jobs:
         run: pnpm install --frozen-lockfile --filter @bc-solutions-coder/testing
       - name: Install Playwright browser
         run: pnpm --filter ./packages/testing exec playwright install --with-deps chromium
-      - name: Generate theme CSS
-        run: |
-          mkdir -p docfx/templates/wallow/public
-          node scripts/generate-docs-theme.mjs packages/styles/branding.json
       - name: Restore tools and build docs
         run: |
-          dotnet restore api/Wallow.slnx
           dotnet tool restore
-          dotnet docfx docfx.json
+          ./scripts/docs-serve.sh --build-only
+      - name: Test technology stack generation
+        run: node --test scripts/docs-stack.test.mjs
       - name: Check rendered guide links and fragments
         run: python3 scripts/ci/docs_check.py --site
       - name: Test rendered theme contrast
