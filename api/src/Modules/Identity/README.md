@@ -71,9 +71,10 @@ scripts/wallow-navigate.py http ApiKeysCreateApiKey
   route. [List](Wallow.Identity/Features/Scopes/GetApiScopes/ScopesController.GetApiScopes.cs)
   requires `ScopeRead`, calls [ApiScopeRepository.GetAllAsync](Wallow.Identity/Repositories/ApiScopeRepository.cs)
   through `IApiScopeRepository` and maps the rows to `ApiScopeDto`. The catalog is global.
-  A category filters it before ordering by category and code. The
-  [query handler](Wallow.Identity/Features/Scopes/GetApiScopes/GetApiScopesHandler.cs)
-  is a separate entry point. See the [controller and query tests](../../../tests/Modules/Identity/Wallow.Identity.Tests/Features/Scopes/GetApiScopes/).
+  A nonblank category filters by exact match before ordering by category and code.
+  The [controller tests](../../../tests/Modules/Identity/Wallow.Identity.Tests/Features/Scopes/GetApiScopes/ScopesControllerTests.cs)
+  and [HTTP tests](../../../tests/Modules/Identity/Wallow.Identity.IntegrationTests/Scopes/ApiScopesTests.cs)
+  check authorization, a single catalog query and public metadata.
 - **Create an API key.** [CreateApiKey](Wallow.Identity/Features/ApiKeys/CreateApiKey/ApiKeysController.CreateApiKey.cs)
   checks the caller and organization, then passes claims and request values to
   [CreateApiKeyWorkflow](Wallow.Identity/Features/ApiKeys/CreateApiKey/CreateApiKeyWorkflow.cs).

@@ -1,7 +1,14 @@
+using System.Data.Common;
+using System.Net;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Wallow.Identity.Application.DTOs;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
+using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Tests.Common.Factories;
 
 namespace Wallow.Identity.IntegrationTests.Scopes;
@@ -10,6 +17,60 @@ namespace Wallow.Identity.IntegrationTests.Scopes;
 public class ApiScopesTests(WallowApiFactory factory) : IdentityIntegrationTestBase(factory)
 {
     private IApiScopeRepository ApiScopeRepository => ScopedServices.GetRequiredService<IApiScopeRepository>();
+
+    [Fact]
+    public async Task CatalogChecksScopeReadBeforeOneGlobalQueryPerAuthorizedRequest()
+    {
+        const string path = "/v1/identity/scopes";
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        CatalogReads reads = new();
+        using WebApplicationFactory<Program> host = Factory.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services => services.ConfigureDbContext<IdentityDbContext>(
+                options => options.AddInterceptors(reads), ServiceLifetime.Singleton)));
+        using HttpClient client = host.CreateClient();
+        int before = reads.Count;
+        using HttpResponseMessage anonymous = await client.GetAsync(path, ct);
+        anonymous.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        client.DefaultRequestHeaders.Add("Authorization", "Bearer test-token");
+        client.DefaultRequestHeaders.Add("X-Test-User-Id", Guid.NewGuid().ToString());
+        client.DefaultRequestHeaders.Add("X-Test-Roles", "user");
+        using HttpResponseMessage denied = await client.GetAsync(path, ct);
+        denied.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        reads.Count.Should().Be(before);
+
+        client.DefaultRequestHeaders.Remove("X-Test-Roles");
+        client.DefaultRequestHeaders.Add("X-Test-Roles", "admin");
+        IReadOnlyList<ApiScope> catalog = await ApiScopeRepository.GetAllAsync(ct: ct);
+        foreach (string? category in new string?[] { null, "", "  ", "Identity", "Unknown" })
+        {
+            client.DefaultRequestHeaders.Remove("X-Test-Tenant-Id");
+            client.DefaultRequestHeaders.Add("X-Test-Tenant-Id", Guid.NewGuid().ToString());
+            string url = category is null ? path : $"{path}?category={Uri.EscapeDataString(category)}";
+            List<ApiScopeDto>? actual = await client.GetFromJsonAsync<List<ApiScopeDto>>(url, ct);
+            before++;
+            reads.Count.Should().Be(before);
+            actual.Should().Equal(catalog
+                .Where(scope => string.IsNullOrWhiteSpace(category) || scope.Category == category)
+                .Select(ApiScopeDto.From));
+        }
+    }
+
+    private sealed class CatalogReads : DbCommandInterceptor
+    {
+        public int Count { get; private set; }
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (command.CommandText.Contains("api_scopes", StringComparison.Ordinal))
+            {
+                Count++;
+            }
+
+            return new(result);
+        }
+    }
 
     [Fact]
     public async Task Should_List_All_Available_Scopes()
