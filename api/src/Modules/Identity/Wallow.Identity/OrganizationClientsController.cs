@@ -59,6 +59,18 @@ public partial class OrganizationClientsController(
                 orgId, callerId, PermissionType.OrganizationClientsManage, ct);
     }
 
+    // Both public aliases request the same durable telemetry revocation.
+    private async Task<ActionResult<TelemetryStatusDto>> RevokeTelemetryAsync(Guid orgId, string clientId, CancellationToken ct)
+    {
+        if (!await CanAddressOrganizationAsync(orgId, ct))
+        {
+            return NotFound();
+        }
+
+        TelemetryStatusDto? result = await clients.RevokeTelemetryAsync(orgId, clientId, ct);
+        return result is null ? NotFound() : Ok(result);
+    }
+
     private async Task<ActionResult<OrganizationClientResponse>> TransitionAsync(
         Guid orgId,
         string clientId,
@@ -73,45 +85,6 @@ public partial class OrganizationClientsController(
         OrganizationClientDto? client = await transition(orgId, clientId, ct);
         return client is null ? NotFound() : Ok(OrganizationClientResponse.From(client));
     }
-
-    /// <summary>
-    /// Trims application branding and rejects excessive lengths or reserved platform display names.
-    /// Service-account branding is ignored.
-    /// </summary>
-    private (string? DisplayName, string? Tagline) NormalizeBranding(
-        RegisteredClientKind? kind, RegisterOrganizationClientRequest request)
-    {
-        if (kind != RegisteredClientKind.Application)
-        {
-            return (null, null);
-        }
-
-        string? displayName = TrimmedOrNull(request.Branding?.DisplayName);
-        string? tagline = TrimmedOrNull(request.Branding?.Tagline);
-
-        if (displayName is { Length: > 200 })
-        {
-            ModelState.AddModelError(BrandingDisplayNameField, "Display name must be at most 200 characters.");
-        }
-
-        if (tagline is { Length: > 500 })
-        {
-            ModelState.AddModelError(BrandingTaglineField, "Tagline must be at most 500 characters.");
-        }
-
-        string effectiveDisplayName = displayName ?? request.Name?.Trim() ?? string.Empty;
-        if (effectiveDisplayName.Length > 0 && forkBranding.Value.IsReservedDisplayName(effectiveDisplayName))
-        {
-            ModelState.AddModelError(
-                BrandingDisplayNameField,
-                $"'{forkBranding.Value.AppName}' is reserved for the platform itself.");
-        }
-
-        return (displayName, tagline);
-    }
-
-    private static string? TrimmedOrNull(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private ClientActorContext Actor() => new(
         Guid.Parse(User.GetUserId()!),

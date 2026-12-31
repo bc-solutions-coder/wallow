@@ -17,8 +17,10 @@ namespace Wallow.Identity.IntegrationTests.OrganizationClients;
 [Trait("Category", "Integration")]
 public sealed class TelemetryLifecycleTests(WallowApiFactory factory) : OrganizationClientsTestBase(factory)
 {
-    [Fact]
-    public async Task RevokeWithoutGateway_RemainsPending_AndDeletionRetainsTombstone()
+    [Theory]
+    [InlineData("revoke")]
+    [InlineData("disable")]
+    public async Task RevokeWithoutGateway_RemainsPending_AndDeletionRetainsTombstone(string action)
     {
         Guid orgId = await OrganizationOwnedBySomeoneElseAsync("Telemetry lifecycle");
         await ActAsEnrolledAsync(orgId, "manager");
@@ -28,7 +30,7 @@ public sealed class TelemetryLifecycleTests(WallowApiFactory factory) : Organiza
         enabled.StatusCode.Should().Be(HttpStatusCode.OK);
         JsonElement reveal = await enabled.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken);
         string credential = reveal.GetProperty("configuration").GetProperty("credential").GetString()!;
-        using HttpResponseMessage revoked = await Client.PostAsync($"{path}/observability/revoke", null, TestContext.Current.CancellationToken);
+        using HttpResponseMessage revoked = await Client.PostAsync($"{path}/observability/{action}", null, TestContext.Current.CancellationToken);
         revoked.StatusCode.Should().Be(HttpStatusCode.OK);
         JsonElement status = await revoked.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken);
         status.GetProperty("status").GetString().Should().Be("pending-revocation");

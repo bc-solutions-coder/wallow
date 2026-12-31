@@ -5,6 +5,7 @@ using Wallow.Identity.Api.Contracts.Requests;
 using Wallow.Identity.Api.Contracts.Responses;
 using Wallow.Identity.Application.DTOs;
 using Wallow.Identity.Domain.Enums;
+using Wallow.Identity.Domain.Policies.OrganizationClientsRegister;
 using Wallow.Shared.Kernel.Identity.Authorization;
 
 namespace Wallow.Identity.Api.Controllers;
@@ -46,16 +47,32 @@ public partial class OrganizationClientsController
                 $"Kind must be '{OrganizationClientResponse.ApplicationKind}' or '{OrganizationClientResponse.ServiceAccountKind}'.");
         }
 
-        if (string.IsNullOrWhiteSpace(request.Name))
+        ClientRegistrationNames names = ClientRegistrationNames.Evaluate(kind, request.Name,
+            request.Branding?.DisplayName, request.Branding?.Tagline, forkBranding.Value);
+        if (names.MissingName)
         {
             ModelState.AddModelError(nameof(request.Name), "Name is required.");
         }
-        else if (request.Name.Trim().Length > 200)
+        else if (names.LongName)
         {
             ModelState.AddModelError(nameof(request.Name), "Name must be at most 200 characters.");
         }
 
-        (string? brandingDisplayName, string? brandingTagline) = NormalizeBranding(kind, request);
+        if (names.LongDisplayName)
+        {
+            ModelState.AddModelError(BrandingDisplayNameField, "Display name must be at most 200 characters.");
+        }
+
+        if (names.LongTagline)
+        {
+            ModelState.AddModelError(BrandingTaglineField, "Tagline must be at most 500 characters.");
+        }
+
+        if (names.Reserved)
+        {
+            ModelState.AddModelError(BrandingDisplayNameField,
+                $"'{forkBranding.Value.AppName}' is reserved for the platform itself.");
+        }
 
         ClientConfigurationInput? configuration = ParseConfiguration(
             kind ?? RegisteredClientKind.Application,
@@ -73,7 +90,7 @@ public partial class OrganizationClientsController
         // Registration and its outbox event commit together in the service.
         OrganizationClientRegistrationResult result = await clients.RegisterAsync(
             orgId,
-            new RegisterClientInput(kind.Value, request.Name.Trim(), configuration, brandingDisplayName, brandingTagline, request.EnableObservability),
+            new RegisterClientInput(kind.Value, names.Name, configuration, names.DisplayName, names.Tagline, request.EnableObservability),
             Actor(),
             ct);
 
