@@ -2,7 +2,7 @@
 
 # Redesign Wallow notifications around a working delivery path
 
-[Wallow source](https://github.com/bc-solutions-coder/wallow/tree/312485b997168b81a898c0d26295363042a512a6) · [Apprise API](https://github.com/caronc/apprise-api/tree/d946c99b9f19b7bef3ed4bd35fa22a1f8baa5eda) and [core](https://github.com/caronc/apprise/tree/0760dedb6e9a67bebf52f1ee46a31d9e803b227e) 2.5.0 · Implementation work is open
+[Wallow source](https://github.com/bc-solutions-coder/wallow/tree/312485b997168b81a898c0d26295363042a512a6) · [Apprise API](https://github.com/caronc/apprise-api/tree/d946c99b9f19b7bef3ed4bd35fa22a1f8baa5eda) and [core](https://github.com/caronc/apprise/tree/0760dedb6e9a67bebf52f1ee46a31d9e803b227e) 2.5.0 · Phase 1 verified locally · Phases 2–8 open
 
 ## What we are building
 
@@ -25,11 +25,17 @@ Start by running Apprise against a local mail sink. A known-good legacy example,
 
 **Lead** Platform and QA. **Requires** a disposable development or CI environment.
 
-- [ ] **1.1 Start the test stack.** Use a dedicated `apprise-mailpit` service based on Mailpit from [local Compose](../../../docker/docker-compose.yml) and [the isolated test stack](../../../docker/docker-compose.test.yml). Add an opt-in Apprise service, readiness checks and teardown. Verify both API and core versions in the image and pin its digest. Keep the test stack off production networks, with no live credentials or external delivery.
-- [ ] **1.2 Provision one email route.** Use the [saved YAML template feature](https://github.com/caronc/apprise-api/blob/d946c99b9f19b7bef3ed4bd35fa22a1f8baa5eda/README.md#L644). Enable authentication and templates, disable stateless delivery, and keep management separate. Create a locked test login and exactly one tagged SMTP service. No recipient defaults, hidden copies or environment substitution. Use a single test profile for this first check. Exercise multi-app isolation in 7.1.
-- [ ] **1.3 Prove delivery at the sink.** Make two authenticated requests with different synthetic addresses, including a mixed-case plus alias. Query Mailpit by unique marker. Assert one envelope recipient and correct sender, subject and body each time. Fail on extra messages. Check missing destination, incorrect login and unknown route with zero outbound sends. Save a repeatable smoke test. Keep the existing Identity mail fixture separate. Give the Apprise route exclusive access to the dedicated SMTP sink.
+- [x] **1.1 Start the test stack.** Use a dedicated `apprise-mailpit` service based on Mailpit from [local Compose](../../../docker/docker-compose.yml) and [the isolated test stack](../../../docker/docker-compose.test.yml). Add an opt-in Apprise service, readiness checks and teardown. Verify both API and core versions in the image and pin its digest. Keep the test stack off production networks, with no live credentials or external delivery.
+- [x] **1.2 Provision one email route.** Use the [saved YAML template feature](https://github.com/caronc/apprise-api/blob/d946c99b9f19b7bef3ed4bd35fa22a1f8baa5eda/README.md#L644). Enable authentication and templates, disable stateless delivery, and keep management separate. Create a locked test login and exactly one tagged SMTP service. No recipient defaults, hidden copies or environment substitution. Use a single test profile for this first check. Exercise multi-app isolation in 7.1.
+- [x] **1.3 Prove delivery at the sink.** Make two authenticated requests with different synthetic addresses, including a mixed-case plus alias. Query Mailpit by unique marker. Assert one envelope recipient and correct sender, subject and body each time. Fail on extra messages. Check missing destination, incorrect login and unknown route with zero outbound sends. Save a repeatable smoke test. Keep the existing Identity mail fixture separate. Give the Apprise route exclusive access to the dedicated SMTP sink.
 
 **Exit gate** A clean environment starts, accepts a dynamic destination, produces the expected SMTP envelope and tears down without a live account.
+
+**Verified locally** · Platform and QA · Wallow `14a613f8` · `./scripts/test-apprise.sh`
+
+Apprise API and core both reported 2.5.0. The dedicated Mailpit received one message for `Guest+case@example.org` and one for `Another.User@example.net`. Both had the expected SMTP envelope, sender, subject and HTML. Missing recipient, invalid login, unknown configuration, unknown tag, all tags and omitted tag each returned an error. The mailbox stayed at two messages. The runner removed the disposable stack.
+
+**Implementation review.** A per-configuration status request timed out during the first run. The test now checks the permissions directly. The sender received HTTP 403 when reading or replacing the configuration and could still send through the locked route. The reviewers confirmed the fix. The test counts accepted messages at the sink. It does not count connection attempts or exercise Wallow’s C# delivery path.
 
 Example saved test configuration with service names resolved on the private Compose network.
 
@@ -188,5 +194,3 @@ Three independent reviewers checked this redesign against Wallow’s source, the
 | R2 · Production defaults | 7.1 | Verify effective authentication, locked access, disabled stateless calls and no alternate network path |
 | R3 · Old jobs and route changes | 2.5, 7.4, 7.5 | Change new routing with queued work, pause workers and roll back without duplicate delivery |
 | R4 · Unnecessary prerequisites | 1.2, 3.1, 7.1 | Start with a single local profile. Test a second app later. Require each check only once it exists |
-
-**Example validation.** The saved YAML and JSON above were exercised with Apprise API and core 2.5.0 in process. A test network mapping routed `apprise-mailpit:1025` to a loopback SMTP capture server. Two requests preserved the exact mixed-case recipient and sender. Missing recipient, wrong route and invalid login produced no outgoing mail. This verifies the example in isolation. The Compose services, C# client and complete Wallow feature are still to be implemented.
