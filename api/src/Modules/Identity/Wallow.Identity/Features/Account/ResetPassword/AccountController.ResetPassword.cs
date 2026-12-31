@@ -41,7 +41,7 @@ public sealed partial class AccountController
             IdentityError failure = result.Errors.First();
             if (failure.Code.StartsWith("Password", StringComparison.Ordinal))
             {
-                await mail.ReleaseClaimAsync(user.Id, "PasswordResetRequested", operation);
+                await mail.ReleaseClaimAsync(user.Id, "PasswordResetRequested", operation.OperationId);
             }
 
             return failure.Code == "InvalidToken"

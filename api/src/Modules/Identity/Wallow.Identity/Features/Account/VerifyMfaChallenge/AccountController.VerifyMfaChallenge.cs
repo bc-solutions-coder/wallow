@@ -85,7 +85,9 @@ public sealed partial class AccountController
         });
 
         string? email = user.Email;
-        string? signInTicket = email is not null ? CreateSignInTicket(email, payload.RememberMe) : null;
+        string? signInTicket = email is not null
+            ? CreateSignInTicket(user.Id, email, user.SecurityStamp, payload.RememberMe)
+            : null;
         return Ok(new { succeeded = true, signInTicket });
     }
 }

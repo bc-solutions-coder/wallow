@@ -452,7 +452,7 @@ public sealed class PasswordlessServiceAdditionalGapTests
     public async Task ValidateMagicLinkAsync_ExpiredToken_ReturnsFailure()
     {
         string token = $"{Guid.NewGuid():N}.expired";
-        Result<string> result = await _sut.ValidateMagicLinkAsync(token, CancellationToken.None);
+        Result<IdentityMailClaim> result = await _sut.ValidateMagicLinkAsync(token, CancellationToken.None);
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be(IdentityErrors.AuthTokenExpired.Code);
     }

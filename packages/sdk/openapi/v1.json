@@ -2252,7 +2252,7 @@
           "Identity"
         ],
         "summary": "Verify a passwordless sign-in link.",
-        "description": "Available without authentication. Validates the emailed token and removes it after successful validation.\nReturns the email and a signInTicket valid for 60 seconds for browser navigation to exchange-ticket; it does\nnot return an access token.",
+        "description": "Available without authentication. Consumes the currently valid emailed token exactly once.\nReturns the email and a signInTicket valid for 60 seconds for browser navigation to exchange-ticket; it does\nnot return an access token.",
         "operationId": "AccountVerifyMagicLink",
         "parameters": [
           {
@@ -2475,7 +2475,7 @@
           "Identity"
         ],
         "summary": "Verify an email sign-in code.",
-        "description": "Available without authentication. Accepts the email and six-digit code, then removes the stored code on\nsuccess. Returns the email and a signInTicket valid for 60 seconds for browser navigation to exchange-ticket;\nRememberMe controls the eventual cookie persistence.",
+        "description": "Available without authentication. Accepts the email and current six-digit code, then consumes the code on\nsuccess. Returns the email and a signInTicket valid for 60 seconds for browser navigation to exchange-ticket;\nRememberMe controls the eventual cookie persistence.",
         "operationId": "AccountVerifyOtp",
         "requestBody": {
           "content": {
@@ -4093,7 +4093,7 @@
           "Invitations"
         ],
         "summary": "Invite a user to the resolved organization.",
-        "description": "Requires OrganizationsManageMembers in the resolved tenant. Creates an email invitation valid for seven days,\nor renews an outstanding invitation with the same token, and requests delivery. Existing active members cannot\nbe invited; the response includes invitation status and expiry.",
+        "description": "Requires OrganizationsManageMembers in the resolved tenant. Creates an email invitation valid for seven days,\nor renews an outstanding invitation with a new token, and requests delivery. Existing active members cannot\nbe invited; the response includes invitation status and expiry.",
         "operationId": "InvitationsCreate",
         "requestBody": {
           "content": {

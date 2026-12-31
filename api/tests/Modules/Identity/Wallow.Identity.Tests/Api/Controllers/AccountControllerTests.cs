@@ -47,7 +47,8 @@ public partial class AccountControllerTests
         _redirectUriValidator = Substitute.For<IRedirectUriValidator>();
         _dataProtectionProvider = Substitute.For<IDataProtectionProvider>();
 
-        _mail.TryClaimAsync(Arg.Any<Guid>(), Arg.Any<string>(), "valid-token").Returns(Guid.NewGuid());
+        _mail.TryClaimAsync(Arg.Any<Guid>(), Arg.Any<string>(), "valid-token")
+            .Returns(new IdentityMailClaim(Guid.NewGuid(), Guid.NewGuid(), "test@test.com", "stamp"));
         _controller = new AccountController(
             _mail,
             _signInManager,

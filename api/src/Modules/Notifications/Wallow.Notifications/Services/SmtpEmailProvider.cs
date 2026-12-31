@@ -141,7 +141,9 @@ public sealed partial class SmtpEmailProvider(
         }
         catch (Exception)
         {
+#pragma warning disable MA0054 // The provider exception can contain a mailbox, credential or SMTP response.
             throw new InvalidOperationException(Failure);
+#pragma warning restore MA0054
         }
     }
 

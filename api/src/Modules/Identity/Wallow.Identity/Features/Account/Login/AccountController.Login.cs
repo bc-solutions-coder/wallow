@@ -73,7 +73,7 @@ public sealed partial class AccountController
                         UserId = user.Id,
                         IpAddress = ipAddress
                     });
-                    string graceTicket = CreateSignInTicket(user.Email!, request.RememberMe);
+                    string graceTicket = CreateSignInTicket(user.Id, user.Email!, user.SecurityStamp, request.RememberMe);
                     return Ok(new { succeeded = true, mfaEnrollmentRequired = true, mfaGraceDeadline = user.MfaGraceDeadline, signInTicket = graceTicket });
                 }
 
@@ -90,7 +90,7 @@ public sealed partial class AccountController
                 UserId = user.Id,
                 IpAddress = ipAddress
             });
-            string ticket = CreateSignInTicket(user.Email!, request.RememberMe);
+            string ticket = CreateSignInTicket(user.Id, user.Email!, user.SecurityStamp, request.RememberMe);
             LogLoginSucceededWithTicket(user.Email!);
             return Ok(new { succeeded = true, signInTicket = ticket });
         }

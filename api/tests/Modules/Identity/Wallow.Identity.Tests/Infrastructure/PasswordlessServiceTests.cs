@@ -119,7 +119,7 @@ public sealed class PasswordlessServiceTests
     [Fact]
     public async Task ValidateMagicLink_BadFormat_Fails()
     {
-        Result<string> r = await _sut.ValidateMagicLinkAsync("nodots", CancellationToken.None);
+        Result<IdentityMailClaim> r = await _sut.ValidateMagicLinkAsync("nodots", CancellationToken.None);
         r.IsFailure.Should().BeTrue();
         r.Error.Code.Should().Be(IdentityErrors.AuthTokenInvalid.Code);
     }
@@ -127,7 +127,7 @@ public sealed class PasswordlessServiceTests
     [Fact]
     public async Task ValidateMagicLink_InvalidOperation_Fails()
     {
-        Result<string> r = await _sut.ValidateMagicLinkAsync("raw.badsig", CancellationToken.None);
+        Result<IdentityMailClaim> r = await _sut.ValidateMagicLinkAsync("raw.badsig", CancellationToken.None);
         r.IsFailure.Should().BeTrue();
         r.Error.Code.Should().Be(IdentityErrors.AuthTokenInvalid.Code);
     }
@@ -167,7 +167,7 @@ public sealed class PasswordlessServiceTests
     {
         WallowUser user = WallowUser.Create("A", "B", "u@t.com", TimeProvider.System);
         _userManager.FindByEmailAsync("u@t.com").Returns(user);
-        Result<string> result = await _sut.ValidateOtpAsync("u@t.com", "123456", CancellationToken.None);
+        Result<IdentityMailClaim> result = await _sut.ValidateOtpAsync("u@t.com", "123456", CancellationToken.None);
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be(IdentityErrors.AuthOtpInvalid.Code);
     }
@@ -177,9 +177,10 @@ public sealed class PasswordlessServiceTests
     {
         WallowUser user = WallowUser.Create("A", "B", "u@t.com", TimeProvider.System);
         _userManager.FindByEmailAsync("U@t.com").Returns(user);
-        _mail.TryClaimAsync(user.Id, "OtpCodeRequested", "123456").Returns(Guid.NewGuid());
-        Result<string> r = await _sut.ValidateOtpAsync("U@t.com", "123456", CancellationToken.None);
+        IdentityMailClaim claim = new(Guid.NewGuid(), user.Id, user.Email!, "original-stamp");
+        _mail.TryClaimAsync(user.Id, "OtpCodeRequested", "123456").Returns(claim);
+        Result<IdentityMailClaim> r = await _sut.ValidateOtpAsync("U@t.com", "123456", CancellationToken.None);
         r.IsSuccess.Should().BeTrue();
-        r.Value.Should().Be(user.Email);
+        r.Value.Should().Be(claim);
     }
 }

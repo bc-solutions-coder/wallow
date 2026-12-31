@@ -13,7 +13,9 @@ internal static class InquirySubmittedMapper
     public static string AudienceHash(InquirySubmittedEvent message) =>
         Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
         {
-            message.EventId, message.AdminEmail, message.AdminUserIds
+            message.EventId,
+            message.AdminEmail,
+            message.AdminUserIds
         })));
 
     public static InquirySubmittedEvent Map(Inquiry inquiry, IConfiguration configuration)

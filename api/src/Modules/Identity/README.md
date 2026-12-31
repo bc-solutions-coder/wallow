@@ -159,6 +159,11 @@ credential, changing the account security stamp or reaching the original deadlin
 invalidates the old operation. A password-policy rejection can release the claim
 only while that generation is still current. It cannot extend the deadline.
 
+Each 60-second sign-in ticket binds the account ID and security stamp from
+authentication. Passwordless tickets use the values from the winning credential
+claim. Exchange rejects a different account, changed stamp, lockout or an older
+unbound ticket. Users caught mid-sign-in during deployment must sign in again.
+
 Keep Valkey and the Data Protection key ring available across API and worker
 restarts. Use a single Valkey primary for the two-key issuance script. Valkey
 Cluster deployments with keys in different hash slots cannot run this operation.

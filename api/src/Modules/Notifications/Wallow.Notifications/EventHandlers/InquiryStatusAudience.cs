@@ -41,7 +41,7 @@ public sealed class InquiryStatusAudience(ITenantContext tenant, IEnumerable<IIn
         InquirySubmittedEvent? receipt = await reader.FindSubmissionAsync(message.TenantId, message.EventId, ct);
         // Record equality compares list instances. Check the configured recipients by value.
         return receipt is not null && message.AdminUserIds.SequenceEqual(receipt.AdminUserIds) &&
-            (message with { AdminUserIds = receipt.AdminUserIds }) == receipt;
+            message with { AdminUserIds = receipt.AdminUserIds } == receipt;
     }
 
     private IInquiryStatusReader? ReaderFor(Guid tenantId, Guid inquiryId, Guid eventId, Envelope envelope)

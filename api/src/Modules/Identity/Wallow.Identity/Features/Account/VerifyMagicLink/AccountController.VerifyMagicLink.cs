@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Wallow.Identity.Api.Contracts.Responses;
+using Wallow.Identity.Application.Interfaces;
 using Wallow.Shared.Api.Extensions;
 using Wallow.Shared.Kernel.Results;
 
@@ -25,14 +26,15 @@ public sealed partial class AccountController
     [ProducesResponseType(typeof(PasswordlessVerificationResponse), StatusCodes.Status200OK)]
     public async Task<IActionResult> VerifyMagicLink([FromQuery] string token, [FromQuery] bool rememberMe = false, CancellationToken ct = default)
     {
-        Result<string> result = await passwordlessService.ValidateMagicLinkAsync(token, ct);
+        Result<IdentityMailClaim> result = await passwordlessService.ValidateMagicLinkAsync(token, ct);
         if (result.IsFailure)
         {
             return result.ToActionResult();
         }
 
-        string email = result.Value;
-        string signInTicket = CreateSignInTicket(email, rememberMe);
+        IdentityMailClaim claim = result.Value;
+        string email = claim.Email;
+        string signInTicket = CreateSignInTicket(claim.UserId, email, claim.SecurityStamp, rememberMe);
         return Ok(new { succeeded = true, email, signInTicket });
     }
 }

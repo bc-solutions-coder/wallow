@@ -5,11 +5,17 @@ using Wallow.Shared.Contracts.Identity.Events;
 
 namespace Wallow.Identity.Application.Interfaces;
 
+/// <summary>The account that owned the credential at issuance and redemption.</summary>
+public sealed record IdentityMailClaim(Guid OperationId, Guid UserId, string Email, string? SecurityStamp)
+{
+    public override string ToString() => OperationId.ToString();
+}
+
 /// <summary>Only Identity may issue or consume these operations.</summary>
 public interface IIdentityMailIssuer : IIdentityMailReader
 {
     Task RecordAsync(IntegrationEvent message, WallowUser? user = null, string? credential = null);
-    Task<Guid?> TryClaimAsync(Guid userId, string purpose, string credential);
+    Task<IdentityMailClaim?> TryClaimAsync(Guid userId, string purpose, string credential);
     Task ReleaseClaimAsync(Guid userId, string purpose, Guid operationId);
 }
 

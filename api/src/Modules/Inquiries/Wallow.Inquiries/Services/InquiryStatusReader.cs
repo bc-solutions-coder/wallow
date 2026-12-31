@@ -49,7 +49,11 @@ public sealed class InquiryStatusReader(IDbContextFactory<InquiriesDbContext> fa
                          join comment in db.InquiryComments on notice.CommentId equals comment.Id
                          where notice.Id == transitionId && comment.InquiryId == inquiry.Id
                          select new { notice, inquiry, comment }).SingleOrDefaultAsync(cancellationToken);
-        return row is null ? null : new InquiryCommentReceipt(InquiryCommentAddedMapper.FromComment(
+        if (row is null)
+        {
+            return null;
+        }
+        return new InquiryCommentReceipt(InquiryCommentAddedMapper.FromComment(
             row.comment, row.inquiry, transitionId, row.notice.OccurredAt, row.notice.SubmitterUserId), row.inquiry.SubmitterId);
     }
 

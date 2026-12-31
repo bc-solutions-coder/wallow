@@ -75,7 +75,7 @@ public sealed partial class ManagedEmailJourneyTests
             PlatformEmail[] pending = await db.PlatformEmails.ToArrayAsync(ct);
             pending.Should().HaveCount(6);
             pending.Should().OnlyContain(m => m.Status == EmailStatus.Pending);
-            pending.Should().OnlyContain(m => !m.ProtectedDestination.Contains("@") && !m.ProtectedDestination.Contains("001234"));
+            pending.Should().OnlyContain(m => !m.ProtectedDestination.Contains('@') && !m.ProtectedDestination.Contains("001234"));
             (await db.EmailMessages.IgnoreQueryFilters().CountAsync(m => m.TenantId == tenant, ct)).Should().Be(13);
             (await InboxSizeAsync()).Should().Be(before);
         }

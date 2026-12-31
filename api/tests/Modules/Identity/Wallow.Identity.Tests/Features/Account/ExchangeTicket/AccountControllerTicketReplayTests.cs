@@ -95,6 +95,35 @@ public class AccountControllerTicketReplayTests
         return doc.RootElement.GetProperty("signInTicket").GetString()!;
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ExchangeTicket_AccountReplacedOrStampRotated_DoesNotSignIn(bool reassignEmail)
+    {
+        string ticket = await CreateTicketViaLogin();
+        _redisDb.StringSetAsync(
+                Arg.Any<RedisKey>(), Arg.Any<RedisValue>(), Arg.Any<TimeSpan?>(),
+                Arg.Any<bool>(), Arg.Any<When>(), Arg.Any<CommandFlags>())
+            .Returns(true);
+
+        WallowUser original = (await _userManager.FindByEmailAsync(TestEmail))!;
+        if (reassignEmail)
+        {
+            WallowUser replacement = WallowUser.Create("Another", "User", TestEmail, TimeProvider.System);
+            replacement.SecurityStamp = original.SecurityStamp;
+            _userManager.FindByEmailAsync(TestEmail).Returns(replacement);
+        }
+        else
+        {
+            original.SecurityStamp = Guid.NewGuid().ToString();
+        }
+
+        IActionResult result = await _controller.ExchangeTicket(ticket, null);
+
+        result.Should().BeOfType<ProblemResult>().Subject.Code.Should().Be(IdentityErrors.AuthTicketInvalid.Code);
+        await _signInManager.DidNotReceive().SignInAsync(Arg.Any<WallowUser>(), Arg.Any<bool>(), Arg.Any<string?>());
+    }
+
     [Fact]
     public async Task ExchangeTicket_LockedAfterIssuance_DoesNotSignIn()
     {

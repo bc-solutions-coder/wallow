@@ -116,14 +116,15 @@ public sealed class IdentityMailVaultTests(RedisFixture redis) : IClassFixture<R
         string? protectedData = await services.GetRequiredService<IConnectionMultiplexer>().GetDatabase()
             .StringGetAsync($"identity:mail:receipt:{next.OperationId:N}");
         protectedData.Should().NotBeNullOrEmpty().And.NotContain(token).And.NotContain(user.Email!);
-        async Task<Result<string>> RedeemAsync()
+        async Task<Result<IdentityMailClaim>> RedeemAsync()
         {
             await using AsyncServiceScope instance = services.CreateAsyncScope();
             return await instance.ServiceProvider.GetRequiredService<IPasswordlessService>().ValidateMagicLinkAsync(token, ct);
         }
 
-        Result<string>[] outcomes = await Task.WhenAll(RedeemAsync(), RedeemAsync());
-        outcomes.Single(result => result.IsSuccess).Value.Should().Be(user.Email);
+        Result<IdentityMailClaim>[] outcomes = await Task.WhenAll(RedeemAsync(), RedeemAsync());
+        outcomes.Single(result => result.IsSuccess).Value.Should().Be(
+            new IdentityMailClaim(next.OperationId, user.Id, user.Email!, user.SecurityStamp));
         (await mail.FindAsync(next.OperationId, ct)).Should().BeNull();
     }
 
@@ -144,14 +145,15 @@ public sealed class IdentityMailVaultTests(RedisFixture redis) : IClassFixture<R
         string code = ((OtpCodeRequestedEvent)issued.Event).Code;
         code.Should().HaveLength(6);
         (await login.ValidateOtpAsync(user.Email!, "wrong", ct)).IsFailure.Should().BeTrue();
-        async Task<Result<string>> RedeemAsync()
+        async Task<Result<IdentityMailClaim>> RedeemAsync()
         {
             await using AsyncServiceScope instance = services.CreateAsyncScope();
             return await instance.ServiceProvider.GetRequiredService<IPasswordlessService>().ValidateOtpAsync(user.Email!, code, ct);
         }
 
-        Result<string>[] outcomes = await Task.WhenAll(RedeemAsync(), RedeemAsync());
-        outcomes.Count(result => result.IsSuccess).Should().Be(1);
+        Result<IdentityMailClaim>[] outcomes = await Task.WhenAll(RedeemAsync(), RedeemAsync());
+        outcomes.Single(result => result.IsSuccess).Value.Should().Be(
+            new IdentityMailClaim(issued.OperationId, user.Id, user.Email!, user.SecurityStamp));
         (await mail.FindAsync(issued.OperationId, ct)).Should().BeNull();
 
         (await login.SendOtpAsync(user.Email!, ct)).IsSuccess.Should().BeTrue();
@@ -182,20 +184,23 @@ public sealed class IdentityMailVaultTests(RedisFixture redis) : IClassFixture<R
         }, user, verify);
         confirmation.VerifyUrl.Should().BeEmpty();
         (await mail.FindAsync(confirmation.EventId, ct)).Should().NotBeNull();
-        Guid?[] claims = await Task.WhenAll(
+        IdentityMailClaim?[] claims = await Task.WhenAll(
             mail.TryClaimAsync(user.Id, "EmailVerificationRequested", verify),
             mail.TryClaimAsync(user.Id, "EmailVerificationRequested", verify));
-        claims.Count(id => id == confirmation.EventId).Should().Be(1);
+        claims.Count(claim => claim?.OperationId == confirmation.EventId).Should().Be(1);
         (await users.ConfirmEmailAsync(user, verify)).Succeeded.Should().BeTrue();
         (await mail.FindAsync(confirmation.EventId, ct)).Should().BeNull();
 
         string reset = await users.GeneratePasswordResetTokenAsync(user);
         PasswordResetRequestedEvent first = new()
         {
-            UserId = user.Id, Email = user.Email!, ResetToken = reset, ResetUrl = $"https://auth.example.org/{reset}"
+            UserId = user.Id,
+            Email = user.Email!,
+            ResetToken = reset,
+            ResetUrl = $"https://auth.example.org/{reset}"
         };
         await mail.RecordAsync(first, user, reset);
-        (await mail.TryClaimAsync(user.Id, "PasswordResetRequested", reset)).Should().Be(first.EventId);
+        (await mail.TryClaimAsync(user.Id, "PasswordResetRequested", reset))!.OperationId.Should().Be(first.EventId);
         string nextToken = await users.GeneratePasswordResetTokenAsync(user);
         PasswordResetRequestedEvent next = first with { EventId = Guid.NewGuid(), ResetToken = nextToken };
         await mail.RecordAsync(next, user, nextToken);

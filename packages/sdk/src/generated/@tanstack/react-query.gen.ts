@@ -576,7 +576,7 @@ export const accountSendMagicLinkMutation = (options?: Partial<Options<AccountSe
  *
  * Builds the cache key for this query without sending a request.
  *
- * Available without authentication. Validates the emailed token and removes it after successful validation.
+ * Available without authentication. Consumes the currently valid emailed token exactly once.
  * Returns the email and a signInTicket valid for 60 seconds for browser navigation to exchange-ticket; it does
  * not return an access token.
  */
@@ -587,7 +587,7 @@ export const accountVerifyMagicLinkQueryKey = (options?: Options<AccountVerifyMa
  *
  * Builds TanStack Query options with the request function and cache key.
  *
- * Available without authentication. Validates the emailed token and removes it after successful validation.
+ * Available without authentication. Consumes the currently valid emailed token exactly once.
  * Returns the email and a signInTicket valid for 60 seconds for browser navigation to exchange-ticket; it does
  * not return an access token.
  */
@@ -626,7 +626,7 @@ export const accountSendOtpMutation = (options?: Partial<Options<AccountSendOtpD
  *
  * Builds TanStack Query mutation options. Calling the mutation sends the request; this factory does not.
  *
- * Available without authentication. Accepts the email and six-digit code, then removes the stored code on
+ * Available without authentication. Accepts the email and current six-digit code, then consumes the code on
  * success. Returns the email and a signInTicket valid for 60 seconds for browser navigation to exchange-ticket;
  * RememberMe controls the eventual cookie persistence.
  */
@@ -1058,7 +1058,7 @@ export const invitationsGetByTenantOptions = (options?: Options<InvitationsGetBy
  * Builds TanStack Query mutation options. Calling the mutation sends the request; this factory does not.
  *
  * Requires OrganizationsManageMembers in the resolved tenant. Creates an email invitation valid for seven days,
- * or renews an outstanding invitation with the same token, and requests delivery. Existing active members cannot
+ * or renews an outstanding invitation with a new token, and requests delivery. Existing active members cannot
  * be invited; the response includes invitation status and expiry.
  */
 export const invitationsCreateMutation = (options?: Partial<Options<InvitationsCreateData>>): UseMutationOptions<InvitationsCreateResponse, InvitationsCreateError, Options<InvitationsCreateData>> => {

@@ -51,11 +51,11 @@ public sealed partial class AppriseEmailAdapter(AppriseClient client, EmailRoute
 
     private const int MaxAttachmentBytes = 10 * 1024 * 1024;
 
-    [GeneratedRegex(@"\A[\p{L}\p{N}][\p{L}\p{N}\p{M} _+.,()\-]{0,249}\z")]
+    [GeneratedRegex(@"\A[\p{L}\p{N}][\p{L}\p{N}\p{M} _+.,()\-]{0,249}\z", RegexOptions.None, 1000)]
     private static partial Regex Filename();
 
     [GeneratedRegex(@"\A(?:application|audio|font|image|model|text|video)/[a-z0-9][a-z0-9!#$&^_.+\-]{0,126}\z",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 1000)]
     private static partial Regex MimeType();
 
     internal async Task<TransportResult> SendWithAttachmentAsync(EmailRoute route, string recipient, string subject,
@@ -87,11 +87,15 @@ public sealed partial class AppriseEmailAdapter(AppriseClient client, EmailRoute
         try
         {
             using MultipartFormDataContent form = new();
-            form.Add(new StringContent(route.Tag), "tag");
-            form.Add(new StringContent(recipient), "template[recipient]");
-            form.Add(new StringContent(html), "body");
-            form.Add(new StringContent("html"), "format");
-            ByteArrayContent file = new(snapshot);
+            using StringContent tag = new(route.Tag);
+            using StringContent address = new(recipient);
+            using StringContent body = new(html);
+            using StringContent format = new("html");
+            form.Add(tag, "tag");
+            form.Add(address, "template[recipient]");
+            form.Add(body, "body");
+            form.Add(format, "format");
+            using ByteArrayContent file = new(snapshot);
             file.Headers.ContentType = new MediaTypeHeaderValue(mimeType);
             form.Add(file, "attach", filename);
             // Ingress must accept the complete 10 MiB file plus framing and fields.

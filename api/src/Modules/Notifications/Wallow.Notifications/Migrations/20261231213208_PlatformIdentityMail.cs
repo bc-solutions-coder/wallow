@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Wallow.Notifications.Infrastructure.Migrations;
 
 /// <inheritdoc />
-public partial class _20261231213208_PlatformIdentityMail : Migration
+public partial class PlatformIdentityMail : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)

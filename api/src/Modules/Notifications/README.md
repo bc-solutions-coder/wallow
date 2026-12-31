@@ -122,7 +122,9 @@ and Identity `DigestInvitationTokens` migrations after their predecessors. Back 
 the databases first. Keep the digest migration on rollback. Drain old credential
 events and review legacy plaintext retry records before deploying the new
 contracts. Retire outstanding credentials that lack a valid issuance record
-and reissue as needed. Keep the Data Protection key ring shared and durable.
+and reissue as needed. Allow 60 seconds for previously issued sign-in tickets
+to drain. New tickets require the original user ID and security stamp at
+exchange. A changed or locked account must sign in again. Keep the Data Protection key ring shared and durable.
 Identity depends on a trusted, persistent Valkey instance with single-node
 atomic multi-key operations. Only store secrets in protected configuration.
 

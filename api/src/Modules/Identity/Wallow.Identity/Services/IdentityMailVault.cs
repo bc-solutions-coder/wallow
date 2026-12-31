@@ -151,11 +151,11 @@ public sealed partial class IdentityMailVault(
 
     public async Task<IdentityMailReceipt?> FindAsync(Guid operationId, CancellationToken cancellationToken)
     {
-        (IdentityMailReceipt? receipt, _) = await ReadAsync(operationId, cancellationToken);
+        (IdentityMailReceipt? receipt, _, _) = await ReadAsync(operationId, cancellationToken);
         return receipt;
     }
 
-    private async Task<(IdentityMailReceipt? Receipt, string? Credential)> ReadAsync(
+    private async Task<(IdentityMailReceipt? Receipt, string? Credential, string? SecurityStamp)> ReadAsync(
         Guid operationId, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -214,7 +214,7 @@ public sealed partial class IdentityMailVault(
             }
         }
 
-        return stored.Deadline > clock.GetUtcNow().UtcDateTime ? (receipt, stored.Credential) : default;
+        return stored.Deadline > clock.GetUtcNow().UtcDateTime ? (receipt, stored.Credential, stored.SecurityStamp) : default;
     }
 
     private async Task<bool> IsCurrentAccountAsync(Guid id, IdentityMailReceipt receipt, Stored stored)
@@ -272,7 +272,7 @@ public sealed partial class IdentityMailVault(
         };
     }
 
-    public async Task<Guid?> TryClaimAsync(Guid userId, string purpose, string credential)
+    public async Task<IdentityMailClaim?> TryClaimAsync(Guid userId, string purpose, string credential)
     {
         string key = CurrentKey(userId, purpose);
         string? current = await _cache.StringGetAsync(key);
@@ -281,7 +281,7 @@ public sealed partial class IdentityMailVault(
             return null;
         }
 
-        (IdentityMailReceipt? receipt, string? expected) = await ReadAsync(operation, CancellationToken.None);
+        (IdentityMailReceipt? receipt, string? expected, string? stamp) = await ReadAsync(operation, CancellationToken.None);
         if (receipt?.UserId != userId || receipt.Purpose != purpose || string.IsNullOrEmpty(expected) ||
             !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(expected), Encoding.UTF8.GetBytes(credential)))
         {
@@ -290,7 +290,9 @@ public sealed partial class IdentityMailVault(
 
         // Only one contender can replace the exact generation it validated. A replacement,
         // a second callback and an expired key all fail this compare-and-set.
-        return await SwapAsync(key, current, $"{current}:used") ? operation : null;
+        return await SwapAsync(key, current, $"{current}:used")
+            ? new IdentityMailClaim(operation, userId, receipt.Recipients.Single(), stamp)
+            : null;
     }
 
     // A rejected new password is retryable, but cannot reinstate a replaced or expired reset.

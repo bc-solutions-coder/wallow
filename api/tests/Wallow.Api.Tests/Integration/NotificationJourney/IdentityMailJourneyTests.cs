@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using MimeKit;
-using Wallow.Modules.Registry;
+using Wallow.Identity.Domain.Entities;
 using Wallow.Notifications.Domain.Channels.Email.Enums;
 using Wallow.Notifications.Infrastructure.Persistence;
 using Wallow.Shared.Kernel.Identity;
@@ -24,13 +24,28 @@ public sealed partial class IdentityMailJourneyTests
     public async Task MailboxOwner_CanVerifyResetAndSignIn_WithoutATenant()
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
-        TenantId unrelated = TenantId.New();
+        // Complete the application's first-run gate. None of the anonymous requests
+        // carries this administrator's identity, tenant, permissions or cookie.
+        WallowUser admin = WallowUser.Create("Setup", "Admin", "setup@example.org", TimeProvider.System);
+        Organization owner = Organization.Create(default, "Setup", "journey-setup", admin.Id, TimeProvider.System);
+        Organization other = Organization.Create(default, "Other", "journey-other", admin.Id, TimeProvider.System);
+        TenantId unrelated = owner.TenantId;
         await using JourneyHost host = new(unrelated, identity: true);
         host.UseKestrel(0);
-        await WallowModules.RunTestMigrationsAsync(host.Services, WallowModuleRegistry.All);
-        host.ClientOptions.AllowAutoRedirect = false;
-        using HttpClient client = host.CreateClient();
-        using HttpClient sink = new() { BaseAddress = new Uri("https://probe/api/v1/") };
+        await host.SeedAsync(owner, other, admin, ct);
+        // Kestrel's underlying handler can follow redirects before the factory's
+        // redirect middleware sees the cookie. Stop at the local API boundary.
+        using HttpClient origin = host.CreateClient();
+        using HttpClient client = new(new SocketsHttpHandler
+        {
+            AllowAutoRedirect = false,
+            UseCookies = false,
+            UseProxy = false
+        }) { BaseAddress = origin.BaseAddress };
+        using HttpClient sink = new(new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false })
+        {
+            BaseAddress = new Uri("https://probe/api/v1/")
+        };
         string email = $"login-{Guid.NewGuid():N}@example.org";
         string password = $"Welcome!{Guid.NewGuid():N}4";
         await PostAsync("register", new { email, password, confirmPassword = password });
@@ -65,9 +80,11 @@ public sealed partial class IdentityMailJourneyTests
         NotificationsDbContext db = scope.ServiceProvider.GetRequiredService<NotificationsDbContext>();
         (await db.PlatformEmails.CountAsync(m => m.Status == EmailStatus.Accepted, ct)).Should().Be(6);
         (await db.EmailMessages.IgnoreQueryFilters().CountAsync(ct)).Should().Be(0);
+        await TenantMailJourney.VerifyAsync(host, unrelated, sink, ct);
+        using JsonDocument delivered = JsonDocument.Parse(await sink.GetStringAsync("messages", ct));
+        delivered.RootElement.GetProperty("total").GetInt32().Should().Be(15);
         using JsonDocument login = JsonDocument.Parse(await sink.GetStringAsync("http://mailpit:8025/api/v1/messages", ct));
         login.RootElement.GetProperty("total").GetInt32().Should().Be(0);
-        await TenantMailJourney.VerifyAsync(host, unrelated, sink, ct);
         await File.WriteAllTextAsync("/fixture/verified", "ok", ct);
 
         async Task PostAsync(string route, object request)
@@ -81,9 +98,14 @@ public sealed partial class IdentityMailJourneyTests
             response.StatusCode.Should().Be(HttpStatusCode.OK);
             using JsonDocument body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
             string ticket = body.RootElement.GetProperty("signInTicket").GetString()!;
-            using HttpResponseMessage exchange = await client.GetAsync($"{Auth}exchange-ticket?ticket={Uri.EscapeDataString(ticket)}", ct);
+            string path = $"{Auth}exchange-ticket?ticket={Uri.EscapeDataString(ticket)}";
+            using HttpResponseMessage exchange = await client.GetAsync(path, ct);
             exchange.StatusCode.Should().Be(HttpStatusCode.Redirect);
+            exchange.Headers.Location!.Host.Should().Be("auth.example.org");
             exchange.Headers.Contains("Set-Cookie").Should().BeTrue();
+            using HttpResponseMessage used = await client.GetAsync(path, ct);
+            used.IsSuccessStatusCode.Should().BeFalse();
+            used.Headers.Contains("Set-Cookie").Should().BeFalse();
         }
 
         async Task<string> TokenAsync(string subject, string parameter)

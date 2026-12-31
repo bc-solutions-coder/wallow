@@ -111,17 +111,17 @@ public sealed partial class IdentityMailDelivery(IServiceScopeFactory scopes, IO
                 continue;
             }
 
-            if (receipt.ExpiresAt <= clock.GetUtcNow().UtcDateTime ||
-                await services.GetRequiredService<IIdentityMailReader>().FindAsync(receipt.OperationId, ct) is null)
-            {
-                LogLegacyFailure(logger, receipt.OperationId, index);
-                continue;
-            }
-
             // SMTP failure can be ambiguous. Never replay a whole fan-out for one failed address
             // or surface provider diagnostics that might contain a credential or recipient.
             try
             {
+                if (receipt.ExpiresAt <= clock.GetUtcNow().UtcDateTime ||
+                    await services.GetRequiredService<IIdentityMailReader>().FindAsync(receipt.OperationId, ct) is null)
+                {
+                    LogLegacyFailure(logger, receipt.OperationId, index);
+                    continue;
+                }
+
                 EmailDeliveryResult result = await provider.SendAsync(new EmailDeliveryRequest(address, null, content.Subject, content.Body), ct);
                 if (!result.Success)
                 {

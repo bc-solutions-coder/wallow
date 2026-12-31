@@ -83,14 +83,44 @@ public sealed class LegacyIdentityMailTests
         }
     }
 
-    private static IdentityMailReceipt LegacyReceipt(string purpose) =>
-        IdentityMailCase.All(Guid.NewGuid(), DateTimeOffset.UtcNow)
-            .Single(example => example.Receipt.Purpose == purpose).Receipt with { Managed = false };
-
-    private async Task DeliverAsync(IdentityMailReceipt receipt, CancellationToken ct)
+    [Fact]
+    public async Task ReceiptTimeoutDuringFanOut_DoesNotReplayPreviousRecipients()
     {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        IdentityMailReceipt receipt = LegacyReceipt("AccessRequested") with
+        {
+            Recipients = ["a@example.org", "b@example.org", "c@example.org"]
+        };
         IIdentityMailReader reader = Substitute.For<IIdentityMailReader>();
-        reader.FindAsync(receipt.OperationId, ct).Returns(receipt);
+        int reads = 0;
+        // The admission read and A succeed. Only B's pre-send check fails.
+        reader.FindAsync(receipt.OperationId, ct).Returns(_ =>
+            ++reads == 3 ? throw new TimeoutException("sensitive b@example.org") : receipt);
+        _provider.SendAsync(Arg.Any<EmailDeliveryRequest>(), ct).Returns(new EmailDeliveryResult(true, null));
+
+        await DeliverAsync(receipt, ct, reader);
+
+        reads.Should().Be(4);
+        await _provider.Received(1).SendAsync(Arg.Is<EmailDeliveryRequest>(r => r.To == "a@example.org"), ct);
+        await _provider.DidNotReceive().SendAsync(Arg.Is<EmailDeliveryRequest>(r => r.To == "b@example.org"), ct);
+        await _provider.Received(1).SendAsync(Arg.Is<EmailDeliveryRequest>(r => r.To == "c@example.org"), ct);
+        _logger.Entries.Should().ContainSingle().Which.Message.Should().NotContain("sensitive").And.NotContain("@");
+    }
+
+    private static IdentityMailReceipt LegacyReceipt(string purpose)
+    {
+        IdentityMailCase example = IdentityMailCase.All(Guid.NewGuid(), DateTimeOffset.UtcNow)
+            .Single(item => item.Receipt.Purpose == purpose);
+        return example.Receipt with { Managed = false };
+    }
+
+    private async Task DeliverAsync(IdentityMailReceipt receipt, CancellationToken ct, IIdentityMailReader? reader = null)
+    {
+        if (reader is null)
+        {
+            reader = Substitute.For<IIdentityMailReader>();
+            reader.FindAsync(receipt.OperationId, ct).Returns(receipt);
+        }
         IConfiguration configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["AuthUrl"] = "https://auth.example.org",

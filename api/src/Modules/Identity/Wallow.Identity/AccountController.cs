@@ -81,13 +81,13 @@ public sealed partial class AccountController(
             "AuthUrl must be configured in appsettings.json. " +
             "Example: \"AuthUrl\": \"https://auth.yourdomain.com\"");
 
-    private string CreateSignInTicket(string email, bool rememberMe)
+    private string CreateSignInTicket(Guid userId, string email, string? securityStamp, bool rememberMe)
     {
         ITimeLimitedDataProtector protector = dataProtectionProvider
             .CreateProtector(TicketPurpose)
             .ToTimeLimitedDataProtector();
 
-        SignInTicketPayload payload = new(email, rememberMe, Guid.NewGuid());
+        SignInTicketPayload payload = new(userId, email, securityStamp, rememberMe, Guid.NewGuid());
         string json = JsonSerializer.Serialize(payload);
         return protector.Protect(json, _ticketLifetime);
     }
@@ -119,7 +119,10 @@ public sealed partial class AccountController(
         public required bool EmailVerified { get; init; }
     }
 
-    private sealed record SignInTicketPayload(string Email, bool RememberMe, Guid Jti);
+    private sealed record SignInTicketPayload(Guid UserId, string Email, string? SecurityStamp, bool RememberMe, Guid Jti)
+    {
+        public override string ToString() => UserId.ToString();
+    }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Email verification requested for {Email}")]
     private partial void LogEmailVerificationRequested(string email);
@@ -151,23 +154,17 @@ public sealed partial class AccountController(
     [LoggerMessage(Level = LogLevel.Information, Message = "OIDC login succeeded, ticket issued for {Email}")]
     private partial void LogLoginSucceededWithTicket(string email);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "OIDC exchange-ticket request: hasReturnUrl={HasReturnUrl}")]
-    private partial void LogExchangeTicketRequest(bool hasReturnUrl);
-
     [LoggerMessage(Level = LogLevel.Warning, Message = "OIDC exchange-ticket: ticket validation failed (invalid or expired)")]
     private partial void LogExchangeTicketInvalid();
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "OIDC exchange-ticket validated: email={Email}, jti={Jti}")]
-    private partial void LogExchangeTicketValidated(string email, Guid jti);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "OIDC sign-in ticket was already used")]
+    private partial void LogExchangeTicketAlreadyUsed();
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "OIDC exchange-ticket already used: jti={Jti}")]
-    private partial void LogExchangeTicketAlreadyUsed(Guid jti);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "OIDC ticket account unavailable")]
+    private partial void LogExchangeTicketAccountUnavailable();
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "OIDC exchange-ticket user not found: {Email}")]
-    private partial void LogExchangeTicketUserNotFound(string email);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "OIDC exchange-ticket signed in: email={Email}, userId={UserId}")]
-    private partial void LogExchangeTicketSignedIn(string email, Guid userId);
+    [LoggerMessage(Level = LogLevel.Information, Message = "OIDC ticket sign-in succeeded for user {UserId}")]
+    private partial void LogExchangeTicketSignedIn(Guid userId);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "OIDC exchange-ticket redirecting to validated return URL")]
     private partial void LogExchangeTicketRedirecting();

@@ -74,22 +74,23 @@ public sealed partial class PasswordlessService : IPasswordlessService
         return Result.Success();
     }
 
-    public async Task<Result<string>> ValidateMagicLinkAsync(string token, CancellationToken ct)
+    public async Task<Result<IdentityMailClaim>> ValidateMagicLinkAsync(string token, CancellationToken ct)
     {
         string[] parts = token.Split('.', 2);
         if (parts.Length != 2 || !Guid.TryParseExact(parts[0], "N", out Guid operation))
         {
-            return Result.Failure<string>(IdentityErrors.AuthTokenInvalid);
+            return Result.Failure<IdentityMailClaim>(IdentityErrors.AuthTokenInvalid);
         }
 
         if ((await _mail.FindAsync(operation, ct))?.Event is not MagicLinkRequestedEvent issued ||
-            await _mail.TryClaimAsync(issued.UserId, "MagicLinkRequested", token) != operation)
+            await _mail.TryClaimAsync(issued.UserId, "MagicLinkRequested", token) is not { } claim ||
+            claim.OperationId != operation)
         {
-            return Result.Failure<string>(IdentityErrors.AuthTokenExpired);
+            return Result.Failure<IdentityMailClaim>(IdentityErrors.AuthTokenExpired);
         }
 
         LogMagicLinkValidated(issued.Email);
-        return issued.Email;
+        return claim;
     }
 
     public async Task<Result> SendOtpAsync(string email, CancellationToken ct)
@@ -121,19 +122,19 @@ public sealed partial class PasswordlessService : IPasswordlessService
         return Result.Success();
     }
 
-    public async Task<Result<string>> ValidateOtpAsync(string email, string code, CancellationToken ct)
+    public async Task<Result<IdentityMailClaim>> ValidateOtpAsync(string email, string code, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         WallowUser? user = await _userManager.FindByEmailAsync(email);
         if (user is not { IsActive: true, Email: not null } ||
-            await _mail.TryClaimAsync(user.Id, "OtpCodeRequested", code) is null)
+            await _mail.TryClaimAsync(user.Id, "OtpCodeRequested", code) is not { } claim)
         {
             LogInvalidOtp(email);
-            return Result.Failure<string>(IdentityErrors.AuthOtpInvalid);
+            return Result.Failure<IdentityMailClaim>(IdentityErrors.AuthOtpInvalid);
         }
 
         LogOtpValidated(user.Email);
-        return user.Email;
+        return claim;
     }
 
     /// <summary>

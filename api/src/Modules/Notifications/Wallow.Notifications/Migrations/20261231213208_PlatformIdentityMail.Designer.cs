@@ -13,7 +13,7 @@ namespace Wallow.Notifications.Infrastructure.Migrations;
 
 [DbContext(typeof(NotificationsDbContext))]
 [Migration("20261231213208_PlatformIdentityMail")]
-partial class _20261231213208_PlatformIdentityMail
+partial class PlatformIdentityMail
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)

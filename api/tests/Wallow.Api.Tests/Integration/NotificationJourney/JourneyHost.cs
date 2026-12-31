@@ -40,6 +40,8 @@ internal sealed class JourneyHost(TenantId tenant, bool identity = false) : WebA
         }
         builder.ConfigureTestServices(services =>
         {
+            // Hangfire also shuts down between real worker processes in a constrained test container.
+            services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromMinutes(3));
             if (!identity)
             {
                 // Supply test credentials only. Keep permission expansion, authorization,

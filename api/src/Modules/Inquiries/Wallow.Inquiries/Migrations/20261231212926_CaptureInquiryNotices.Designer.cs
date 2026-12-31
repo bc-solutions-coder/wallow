@@ -13,7 +13,7 @@ namespace Wallow.Inquiries.Infrastructure.Migrations;
 
 [DbContext(typeof(InquiriesDbContext))]
 [Migration("20261231212926_CaptureInquiryNotices")]
-partial class _20261231212926_CaptureInquiryNotices
+partial class CaptureInquiryNotices
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)

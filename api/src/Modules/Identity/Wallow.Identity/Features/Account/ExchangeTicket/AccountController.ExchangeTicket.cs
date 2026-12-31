@@ -29,35 +29,33 @@ public sealed partial class AccountController
         [FromQuery] string? returnUrl,
         [FromQuery] string? clientId = null)
     {
-        LogExchangeTicketRequest(!string.IsNullOrEmpty(returnUrl));
-
         SignInTicketPayload? payload = ValidateSignInTicket(ticket);
-        if (payload is null)
+        if (payload is null || payload.UserId == Guid.Empty)
         {
             LogExchangeTicketInvalid();
             return this.Problem(IdentityErrors.AuthTicketInvalid);
         }
-
-        LogExchangeTicketValidated(payload.Email, payload.Jti);
 
         // Atomically reserve the ticket id in Redis for longer than the ticket lifetime.
         IDatabase redisDb = redis.GetDatabase();
         bool wasSet = await redisDb.StringSetAsync($"ticket:used:{payload.Jti}", "1", TimeSpan.FromSeconds(90), false, When.NotExists);
         if (!wasSet)
         {
-            LogExchangeTicketAlreadyUsed(payload.Jti);
+            LogExchangeTicketAlreadyUsed();
             return this.Problem(IdentityErrors.AuthTicketAlreadyUsed);
         }
 
         WallowUser? user = await signInManager.UserManager.FindByEmailAsync(payload.Email);
-        if (user is not { IsActive: true } || await signInManager.UserManager.IsLockedOutAsync(user))
+        // A mailbox may be reassigned or the account revoked while a ticket is in flight.
+        if (user is not { IsActive: true } || user.Id != payload.UserId || user.SecurityStamp != payload.SecurityStamp ||
+            await signInManager.UserManager.IsLockedOutAsync(user))
         {
-            LogExchangeTicketUserNotFound(payload.Email);
+            LogExchangeTicketAccountUnavailable();
             return this.Problem(IdentityErrors.AuthTicketInvalid);
         }
 
         await signInManager.SignInAsync(user, isPersistent: payload.RememberMe);
-        LogExchangeTicketSignedIn(payload.Email, user.Id);
+        LogExchangeTicketSignedIn(user.Id);
 
         // Permit local routes and allowed absolute origins; otherwise return to AuthUrl.
         if (!string.IsNullOrEmpty(returnUrl)

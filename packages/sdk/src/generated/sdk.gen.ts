@@ -362,7 +362,7 @@ export const accountSendMagicLink = <ThrowOnError extends boolean = true>(option
 /**
  * Verify a passwordless sign-in link.
  *
- * Available without authentication. Validates the emailed token and removes it after successful validation.
+ * Available without authentication. Consumes the currently valid emailed token exactly once.
  * Returns the email and a signInTicket valid for 60 seconds for browser navigation to exchange-ticket; it does
  * not return an access token.
  */
@@ -394,7 +394,7 @@ export const accountSendOtp = <ThrowOnError extends boolean = true>(options: Opt
 /**
  * Verify an email sign-in code.
  *
- * Available without authentication. Accepts the email and six-digit code, then removes the stored code on
+ * Available without authentication. Accepts the email and current six-digit code, then consumes the code on
  * success. Returns the email and a signInTicket valid for 60 seconds for browser navigation to exchange-ticket;
  * RememberMe controls the eventual cookie persistence.
  */
@@ -667,7 +667,7 @@ export const invitationsGetByTenant = <ThrowOnError extends boolean = true>(opti
  * Invite a user to the resolved organization.
  *
  * Requires OrganizationsManageMembers in the resolved tenant. Creates an email invitation valid for seven days,
- * or renews an outstanding invitation with the same token, and requests delivery. Existing active members cannot
+ * or renews an outstanding invitation with a new token, and requests delivery. Existing active members cannot
  * be invited; the response includes invitation status and expiry.
  */
 export const invitationsCreate = <ThrowOnError extends boolean = true>(options: Options<InvitationsCreateData, ThrowOnError>): RequestResult<InvitationsCreateResponses, InvitationsCreateErrors, ThrowOnError, 'data'> => (options.client ?? client).post<InvitationsCreateResponses, InvitationsCreateErrors, ThrowOnError, 'data'>({

@@ -47,7 +47,7 @@ public sealed class EmailEligibility(INotificationPreferenceChecker preferences,
         // Compare the entire operation, including an intentionally empty audience.
         ManagedEmail expected = InquirySubmittedEmail.Create(receipt);
         return request.Destinations.SequenceEqual(expected.Destinations) &&
-            (request with { Destinations = expected.Destinations }) == expected;
+            request with { Destinations = expected.Destinations } == expected;
     }
 
     internal async Task<string?> SuppressionAsync(RecipientSnapshot snapshot,

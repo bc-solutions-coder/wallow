@@ -64,7 +64,8 @@ public partial class AccountControllerAdditionalTests
         redisMultiplexer.GetDatabase(Arg.Any<int>(), Arg.Any<object>()).Returns(redisDb);
         redisDb.StringSetAsync(Arg.Any<RedisKey>(), Arg.Any<RedisValue>(), Arg.Any<TimeSpan?>(), Arg.Any<bool>(), Arg.Any<When>(), Arg.Any<CommandFlags>()).Returns(true);
 
-        _mail.TryClaimAsync(Arg.Any<Guid>(), Arg.Any<string>(), "valid-token").Returns(Guid.NewGuid());
+        _mail.TryClaimAsync(Arg.Any<Guid>(), Arg.Any<string>(), "valid-token")
+            .Returns(new IdentityMailClaim(Guid.NewGuid(), Guid.NewGuid(), "test@test.com", "stamp"));
         _controller = new AccountController(
             _mail,
             _signInManager,

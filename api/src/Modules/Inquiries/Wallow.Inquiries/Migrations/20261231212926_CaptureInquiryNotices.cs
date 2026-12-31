@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Wallow.Inquiries.Infrastructure.Migrations;
 
 /// <inheritdoc />
-public partial class _20261231212926_CaptureInquiryNotices : Migration
+public partial class CaptureInquiryNotices : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
