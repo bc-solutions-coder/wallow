@@ -1,5 +1,26 @@
 # Changelog
 
+## [3.0.0](https://github.com/bc-solutions-coder/wallow/compare/api-errors-v2.0.0...api-errors-v3.0.0) (2026-12-31)
+
+
+### ⚠ BREAKING CHANGES
+
+* **identity:** Identity always owns API keys. Remove Modules.ApiKeys configuration and use a fresh database. Previous keys are not imported. Send only one credential per request and use the Identity tag for SDK query invalidation.
+
+### Features
+
+* **dashboard:** improve organization selection, client registration and sign-in recovery ([#380](https://github.com/bc-solutions-coder/wallow/issues/380)) ([c5e9b09](https://github.com/bc-solutions-coder/wallow/commit/c5e9b094890a4e88146f264cfcd19045d2c2b25a))
+
+
+### Bug Fixes
+
+* **deps:** patch vulnerable tooling and OpenAPI generator dependencies ([#348](https://github.com/bc-solutions-coder/wallow/issues/348)) ([2cb9ed5](https://github.com/bc-solutions-coder/wallow/commit/2cb9ed51b8ab7355fbdb8cd26445649e65f5cf77))
+
+
+### Code Refactoring
+
+* **identity:** move API keys into Identity and update Wallow guides ([#440](https://github.com/bc-solutions-coder/wallow/issues/440)) ([35185eb](https://github.com/bc-solutions-coder/wallow/commit/35185eb4f6aa37603fad0ac5ef2c7e8a69332f36)), refs [#433](https://github.com/bc-solutions-coder/wallow/issues/433)
+
 ## [2.0.0](https://github.com/bc-solutions-coder/wallow/compare/api-errors-v1.0.0...api-errors-v2.0.0) (2026-09-08)
 
 
