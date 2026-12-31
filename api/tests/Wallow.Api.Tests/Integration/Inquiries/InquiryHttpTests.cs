@@ -27,6 +27,8 @@ public sealed partial class InquiryHttpTests(WallowApiFactory factory)
     [Theory]
     [InlineData("GET", "")]
     [InlineData("GET", "/submitted")]
+    [InlineData("GET", "/summaries")]
+    [InlineData("GET", "/submitted/summaries")]
     [InlineData("GET", "/{id}")]
     [InlineData("GET", "/{id}/comments")]
     [InlineData("POST", "")]

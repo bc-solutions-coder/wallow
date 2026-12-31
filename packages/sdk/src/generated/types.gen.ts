@@ -544,6 +544,31 @@ export type InquiryResponse = {
 /**
  * Data used directly or within nested payloads by the following API operations.
  *
+ * Response 200 from GET /v1/inquiries/submitted/summaries: List summaries of inquiries submitted by the current user.
+ * Response 200 from GET /v1/inquiries/summaries: List inquiry summaries in the current tenant.
+ */
+export type InquirySummary = {
+    id: string;
+    name: string;
+    company: null | string;
+    status: string;
+    createdAt: string;
+};
+
+/**
+ * Data used directly or within nested payloads by the following API operations.
+ *
+ * Response 200 from GET /v1/inquiries/submitted/summaries: List summaries of inquiries submitted by the current user.
+ * Response 200 from GET /v1/inquiries/summaries: List inquiry summaries in the current tenant.
+ */
+export type InquirySummaryPage = {
+    items: Array<InquirySummary>;
+    nextCursor: null | string;
+};
+
+/**
+ * Data used directly or within nested payloads by the following API operations.
+ *
  * Response 200 from GET /v1/identity/invitations: List organization invitations.
  * Response 201 from POST /v1/identity/invitations: Invite a user to the resolved organization.
  * Response 200 from GET /v1/identity/invitations/verify/{token}: Look up an invitation token.
@@ -895,7 +920,7 @@ export type PresignedUrlResponse = {
  * Response 400 from GET /v1/identity/auth/keys: List the current user's unrevoked API keys.
  * Response 401 from GET /v1/identity/auth/keys: List the current user's unrevoked API keys.
  * Response 403 from GET /v1/identity/auth/keys: List the current user's unrevoked API keys.
- * Also used by 827 other endpoint/status combinations.
+ * Also used by 837 other endpoint/status combinations.
  */
 export type ProblemDetails = {
     type: null | string;
@@ -1328,6 +1353,27 @@ export type UserDto = {
 export type UserNotificationSettingsResponse = {
     userId: string;
     channelSettings: Array<ChannelSettingResponse>;
+};
+
+/**
+ * Data used directly or within nested payloads by the following API operations.
+ *
+ * Response 400 from GET /v1/inquiries/submitted/summaries: List summaries of inquiries submitted by the current user.
+ * Response 400 from GET /v1/inquiries/summaries: List inquiry summaries in the current tenant.
+ */
+export type ValidationProblemDetails = {
+    type: null | string;
+    title: null | string;
+    status: null | number | string;
+    detail?: null | string;
+    errors?: {
+        [key: string]: Array<string>;
+    };
+    code: ErrorCode;
+    /**
+     * Correlation id of the failed request, for support and log lookup.
+     */
+    traceId: string;
 };
 
 /**
@@ -10011,6 +10057,164 @@ export type InquiriesGetSubmittedResponses = {
  * Endpoint: GET /v1/inquiries/submitted.
  */
 export type InquiriesGetSubmittedResponse = InquiriesGetSubmittedResponses[keyof InquiriesGetSubmittedResponses];
+
+/**
+ * Request arguments for this endpoint, including its URL and supported body, path, query, and header fields.
+ *
+ * List summaries of inquiries submitted by the current user.
+ * Endpoint: GET /v1/inquiries/submitted/summaries.
+ */
+export type InquiriesGetSubmittedSummariesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        limit?: number | string;
+        cursor?: string;
+        status?: string;
+    };
+    url: '/v1/inquiries/submitted/summaries';
+};
+
+/**
+ * Error response bodies indexed by HTTP status code for this endpoint.
+ *
+ * List summaries of inquiries submitted by the current user.
+ * Endpoint: GET /v1/inquiries/submitted/summaries.
+ */
+export type InquiriesGetSubmittedSummariesErrors = {
+    /**
+     * Bad Request
+     */
+    400: ValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
+};
+
+/**
+ * Union of the documented error response bodies for this endpoint. This describes API payloads, not client-side transport exceptions.
+ *
+ * List summaries of inquiries submitted by the current user.
+ * Endpoint: GET /v1/inquiries/submitted/summaries.
+ */
+export type InquiriesGetSubmittedSummariesError = InquiriesGetSubmittedSummariesErrors[keyof InquiriesGetSubmittedSummariesErrors];
+
+/**
+ * Successful response bodies indexed by HTTP status code for this endpoint.
+ *
+ * List summaries of inquiries submitted by the current user.
+ * Endpoint: GET /v1/inquiries/submitted/summaries.
+ */
+export type InquiriesGetSubmittedSummariesResponses = {
+    /**
+     * OK
+     */
+    200: InquirySummaryPage;
+};
+
+/**
+ * Union of successful response bodies returned by this endpoint.
+ *
+ * List summaries of inquiries submitted by the current user.
+ * Endpoint: GET /v1/inquiries/submitted/summaries.
+ */
+export type InquiriesGetSubmittedSummariesResponse = InquiriesGetSubmittedSummariesResponses[keyof InquiriesGetSubmittedSummariesResponses];
+
+/**
+ * Request arguments for this endpoint, including its URL and supported body, path, query, and header fields.
+ *
+ * List inquiry summaries in the current tenant.
+ * Endpoint: GET /v1/inquiries/summaries.
+ */
+export type InquiriesGetSummariesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        limit?: number | string;
+        cursor?: string;
+        status?: string;
+    };
+    url: '/v1/inquiries/summaries';
+};
+
+/**
+ * Error response bodies indexed by HTTP status code for this endpoint.
+ *
+ * List inquiry summaries in the current tenant.
+ * Endpoint: GET /v1/inquiries/summaries.
+ */
+export type InquiriesGetSummariesErrors = {
+    /**
+     * Bad Request
+     */
+    400: ValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetails;
+};
+
+/**
+ * Union of the documented error response bodies for this endpoint. This describes API payloads, not client-side transport exceptions.
+ *
+ * List inquiry summaries in the current tenant.
+ * Endpoint: GET /v1/inquiries/summaries.
+ */
+export type InquiriesGetSummariesError = InquiriesGetSummariesErrors[keyof InquiriesGetSummariesErrors];
+
+/**
+ * Successful response bodies indexed by HTTP status code for this endpoint.
+ *
+ * List inquiry summaries in the current tenant.
+ * Endpoint: GET /v1/inquiries/summaries.
+ */
+export type InquiriesGetSummariesResponses = {
+    /**
+     * OK
+     */
+    200: InquirySummaryPage;
+};
+
+/**
+ * Union of successful response bodies returned by this endpoint.
+ *
+ * List inquiry summaries in the current tenant.
+ * Endpoint: GET /v1/inquiries/summaries.
+ */
+export type InquiriesGetSummariesResponse = InquiriesGetSummariesResponses[keyof InquiriesGetSummariesResponses];
 
 /**
  * Request arguments for this endpoint, including its URL and supported body, path, query, and header fields.

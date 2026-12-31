@@ -440,6 +440,7 @@ public static class IdentityInfrastructureExtensions
         services.TryAddScoped<Wallow.Shared.Contracts.Identity.IOrganizationClientDirectory, OrganizationClientDirectory>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IUserQueryService, UserQueryService>();
+        services.AddScoped<IRoleCatalog, RoleCatalog>();
         services.AddScoped<IInvitationService, InvitationService>();
         services.AddScoped<IDefaultMemberRoleResolver, DefaultMemberRoleResolver>();
         services.AddScoped<IAccessRequestRecipientResolver, AccessRequestRecipientResolver>();

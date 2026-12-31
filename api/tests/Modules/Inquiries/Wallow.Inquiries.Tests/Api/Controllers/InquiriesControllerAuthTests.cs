@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
@@ -210,6 +211,22 @@ public class InquiriesControllerAuthTests
     }
 
     #endregion
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("sa-service", "sa-service")]
+    public async Task SubmittedSummaries_WithoutAHumanSubmitter_NeverDispatch(string? subject, string? client)
+    {
+        SetUser(subject, client);
+        IActionResult result = await _controller.GetSubmittedSummaries(
+            new EphemeralDataProtectionProvider(), ct: TestContext.Current.CancellationToken);
+
+        OkObjectResult ok = result.Should().BeOfType<OkObjectResult>().Subject;
+        InquirySummaryPage page = ok.Value.Should().BeOfType<InquirySummaryPage>().Subject;
+        page.Items.Should().BeEmpty();
+        page.NextCursor.Should().BeNull();
+        _bus.ReceivedCalls().Should().BeEmpty();
+    }
 
     #region GetComments Auth
 

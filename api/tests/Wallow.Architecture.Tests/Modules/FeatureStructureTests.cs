@@ -19,6 +19,8 @@ public sealed class FeatureStructureTests
     [InlineData("GetAll", "GetInquiries", "Query")]
     [InlineData("GetById", "GetInquiryById", "Query")]
     [InlineData("GetSubmitted", "GetSubmittedInquiries", "Query")]
+    [InlineData("GetSummaries", "GetInquirySummaries", "Query")]
+    [InlineData("GetSubmittedSummaries", "GetSubmittedInquirySummaries", "Query")]
     [InlineData("UpdateStatus", "UpdateInquiryStatus", "Command")]
     [InlineData("AddComment", "AddInquiryComment", "Command")]
     [InlineData("GetComments", "GetInquiryComments", "Query")]

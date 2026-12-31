@@ -19,6 +19,13 @@ Identity is required. The API reads four optional module flags at startup under
 disables that module, and an invalid value fails startup. Disabling a module removes
 its controllers and handlers from the API. The migration worker still applies its schema.
 
+With Branding off, Identity falls back to its default client presentation. With Storage
+off, text-only branding edits remain available and logo writes or removals return 503.
+Disabling Storage or Notifications removes that module’s recurring job on startup.
+Keep the same flags across replicas sharing the scheduler. Drain old workers and durable
+queues before turning a receiver off. Follow the [delivery guide](../architecture/messaging.md)
+when changing flags or rolling back.
+
 ### API keys
 
 Identity owns key management. There is no separate feature flag. `IdentityDbContext`
@@ -26,7 +33,10 @@ stores key hashes and metadata in `identity.api_keys`. To change the per-user li
 `ApiKeys:MaxPerUser` in API configuration or `ApiKeys__MaxPerUser` in the environment.
 [CreateApiKey](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Identity/Wallow.Identity/Features/ApiKeys/CreateApiKey/ApiKeysController.CreateApiKey.cs)
 defaults to 10 and counts the user's unexpired, unrevoked keys across organizations
-in PostgreSQL before issuing a new one. See [API key authentication](../architecture/authentication.md#api-keys).
+in PostgreSQL before issuing a new one. All entry points share the same owner lock for the
+count and insert. During a rolling upgrade, drain old issuers or pause issuance until all writers
+participate. Do the same for direct uploads and signed reservations when deploying the Storage
+quota change. See [API key authentication](../architecture/authentication.md#api-keys).
 Clients use
 `GET` and `POST /v1/identity/auth/keys` and `DELETE /v1/identity/auth/keys/{keyId}`.
 

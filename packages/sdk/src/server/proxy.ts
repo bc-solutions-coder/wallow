@@ -820,6 +820,21 @@ async function proxyRequest(
     currentRef = await writeSession(cookies, config, store, fresh);
   }
 
+  // A tab can still have the previous viewer’s query keys after a sign-in or
+  // organization switch in another tab. Expectations can only reject a read.
+  // They do not select the user, organization or bearer and are never forwarded.
+  const expectedUser = request.headers.get("x-wallow-expected-subject");
+  const expectedOrg = request.headers.get("x-wallow-expected-organization");
+  if (
+    (expectedUser !== null && expectedUser !== fresh.user.sub) ||
+    (expectedOrg !== null && expectedOrg !== (fresh.user.organizationId ?? ""))
+  ) {
+    return problemResponse(FORBIDDEN_STATUS, ErrorCode.AUTH_FORBIDDEN, {
+      requestId,
+      headers: cookies,
+    });
+  }
+
   const target: string | null = upstreamTarget(config, path, url.search);
   if (target === null) {
     return problemResponse(NOT_FOUND_STATUS, ErrorCode.HTTP_NOT_FOUND, {

@@ -29,7 +29,9 @@ public class CrossTenantTestGateTests
     /// </summary>
     private static readonly string[] _crossTenantTestFiles =
     [
+        "api/tests/Wallow.Api.Tests/Integration/Identity/ApiKeyIssuanceTests.cs",
         "api/tests/Wallow.Api.Tests/Integration/Inquiries/InquiryApiKeyTests.cs",
+        "api/tests/Wallow.Api.Tests/Integration/Inquiries/InquiryHttpTests.Summaries.cs",
         "api/tests/Wallow.Shared.Infrastructure.Tests/Messaging/TenantJobScopeTests.cs",
         "api/tests/Modules/Identity/Wallow.Identity.IntegrationTests/OAuth2/CrossOrgRoleIsolationTests.cs",
         "api/tests/Modules/Identity/Wallow.Identity.Tests/Api/Controllers/OrganizationsControllerCrossTenantTests.cs",

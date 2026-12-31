@@ -89,10 +89,11 @@ scripts/wallow-navigate.py http ApiKeysCreateApiKey
 1. Start at `api/src/Modules/Identity/Wallow.Identity/`. Read `ScopesController.cs`
    for the route, then `Features/Scopes/GetApiScopes/ScopesController.GetApiScopes.cs`.
    The action is named `List` and calls `IApiScopeRepository.GetAllAsync` directly.
-   The colocated query handler serves a separate entry point.
-2. Open `ApiKeysController.cs`, then `Features/ApiKeys/CreateApiKey/`. The action
-   checks permissions, requested scopes and the quota before calling `IApiKeyService`.
-   Follow the binding in `Extensions/IdentityInfrastructureExtensions.cs` to
+   The catalog has no second message entry point. Check omitted, empty and unknown categories.
+2. Open `ApiKeysController.cs`, then `Features/ApiKeys/CreateApiKey/`. The action binds
+   the caller. The scoped `CreateApiKeyWorkflow` checks permitted scopes and calls
+   `IApiKeyService`. The repository checks the owner’s quota inside the issuing
+   transaction. Follow the binding in `Extensions/IdentityInfrastructureExtensions.cs` to
    `Services/ApiKeyService.cs`. Check tenant isolation and revocation in
    [ApiKeyLifecycleTests](https://github.com/bc-solutions-coder/wallow/blob/main/api/tests/Modules/Identity/Wallow.Identity.IntegrationTests/ApiKeys/ApiKeyLifecycleTests.cs).
 

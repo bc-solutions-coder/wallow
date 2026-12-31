@@ -1,10 +1,12 @@
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using Wallow.Inquiries.Api.Contracts;
 using Wallow.Inquiries.Application.DTOs;
+using Wallow.Inquiries.Domain.Enums;
 using Wallow.Shared.Kernel.Extensions;
 using Wallow.Shared.Kernel.MultiTenancy;
 using Wolverine;
@@ -20,6 +22,36 @@ namespace Wallow.Inquiries.Api.Controllers;
 [Consumes("application/json")]
 public partial class InquiriesController(IMessageBus bus, ITenantContext tenantContext, ILogger<InquiriesController> logger) : ControllerBase
 {
+    private bool TryGetPage(
+        IDataProtectionProvider protection, string audience, string? status, int limit, string? cursor,
+        out InquiryPageRequest page, out InquiryCursor continuation)
+    {
+        InquiryStatus? filter = null;
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            if (Enum.TryParse(status, ignoreCase: true, out InquiryStatus parsed) &&
+                Enum.IsDefined(parsed) && string.Equals(parsed.ToString(), status.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                filter = parsed;
+            }
+            else
+            {
+                ModelState.AddModelError(nameof(status), "Specify New, Reviewed, Contacted or Closed.");
+            }
+        }
+
+        continuation = new InquiryCursor(protection, audience, tenantContext.TenantId.Value,
+            User.GetUserId(), User.GetClientId(), filter);
+        if (!continuation.TryRead(cursor, out InquiryPosition? after) ||
+            (cursor is null && Request.Query.ContainsKey(nameof(cursor))))
+        {
+            ModelState.AddModelError(nameof(cursor), "Invalid or expired cursor. Restart from the first page.");
+        }
+
+        page = new InquiryPageRequest(filter, limit, after);
+        return ModelState.IsValid;
+    }
+
     private string? ExtractSubmitterId()
     {
         string? azp = User.GetClientId();

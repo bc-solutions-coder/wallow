@@ -124,6 +124,18 @@ drive the rules below:
   - `queriesForOperation(exemplarKey)` — every cached entry for one operation whatever arguments
     it was called with. Pass a key built by that operation's `{operation}QueryKey()`, so no call
     site depends on the generator's internal `_id` spelling.
+- **Scope paged reads to the signed-in viewer.** In Web, `features/inquiries/api.ts` builds
+  the infinite query from the generated operation key. Append audience and the current user
+  and organization IDs to that key. Keep the filter in the generated segment and the
+  continuation in the page parameter. Use this one factory in the route loader and the
+  component. Only the two public IDs from `/bff/user` belong in loader data. Never cache
+  that endpoint’s raw response.
+- The Web client sends `x-wallow-expected-subject` and `x-wallow-expected-organization`
+  on these reads. The SDK proxy rejects a mismatch with the refreshed session before
+  contacting the API. An empty organization means the user has no active organization.
+  These optional headers cannot select a tenant or grant access. A different tab may have
+  changed sessions. Hide previously displayed rows on 401 or 403. Keep rows visible after
+  a transient network failure. If the server rejects a continuation, restart at page one.
 - **Bind every call to an explicit client.** Generated factories take `{ client }`; pass the
   request-scoped instance from `createWallowSdk(...)`. There is no module-global client to
   configure and nothing to bootstrap before first use.

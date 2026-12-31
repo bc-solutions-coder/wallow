@@ -22,7 +22,12 @@ with `dotnet format api/Wallow.slnx`.
   `scripts/wallow-navigate.py http ScopesList` for a read or
   `scripts/wallow-navigate.py http ApiKeysCreateApiKey` for a write.
 - Keep the partial action, operation-specific types and any handler and validator together.
-  Use Inquiries' `GetInquiries` and `UpdateInquiryStatus` for Wolverine examples.
+  Use one service call for a direct read (`ScopesList`), a handler for a projection
+  (`InquiriesGetSummaries`), a domain decision between load and save
+  (`UpdateInquiryStatus`), or an independent receiver for a committed fact
+  (`InquiryStatusChangedNotificationHandler`). A scoped feature workflow can own
+  a credential or stream that should stay local. Keep effects out of domain decisions.
+  Follow [the module guide](../docs/architecture/module-creation.md) for tests and examples.
   Mirror the feature path in the test project. For existing multi-operation tests, check
   `tests/Wallow.Architecture.Tests/Modules/SharedFeatureTests.json`.
   See the [module guide](../docs/architecture/module-creation.md) for registration and ownership.

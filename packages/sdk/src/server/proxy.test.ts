@@ -2287,6 +2287,64 @@ describe("createApiProxy header handling", () => {
 /**
  * Every proxy response returns a valid supplied or generated request ID, and forwarded requests carry that same correlation value.
  */
+describe("createApiProxy cache scope", () => {
+  it.each([
+    ["previous-user", "new-org"],
+    ["user-123", "previous-org"],
+    ["user-123", ""],
+  ])(
+    "refuses stale expectations %s / %s without calling the API",
+    async (subject, organization) => {
+      const config = makeConfig("https://scope.example.com");
+      const session = makeSession();
+      const { store } = makeFakeStore({
+        ...session,
+        user: { ...session.user, organizationId: "new-org" },
+      });
+      const fetchMock = stubUpstreamOk();
+      const response = await makeHandle(
+        config,
+        store,
+      )(
+        new Request("http://localhost/api/users", {
+          headers: {
+            cookie: `${config.cookieName}=fake-ref`,
+            "x-wallow-expected-subject": subject,
+            "x-wallow-expected-organization": organization,
+          },
+        }),
+      );
+      expect(response.status).toBe(403);
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it("forwards a matched request without either expectation header", async () => {
+    const config = makeConfig("https://match.example.com");
+    const { store } = makeFakeStore(makeSession());
+    const fetchMock = stubUpstreamOk();
+    const response = await makeHandle(
+      config,
+      store,
+    )(
+      new Request("http://localhost/api/users", {
+        headers: {
+          cookie: `${config.cookieName}=fake-ref`,
+          "x-wallow-expected-subject": "user-123",
+          "x-wallow-expected-organization": "",
+        },
+      }),
+    );
+    expect(response.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledOnce();
+    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    const sent = new Headers(init.headers);
+    expect(sent.has("x-wallow-expected-subject")).toBe(false);
+    expect(sent.has("x-wallow-expected-organization")).toBe(false);
+    expect(sent.get("authorization")).toBe("Bearer access-token-abc");
+  });
+});
+
 describe("createApiProxy request-id correlation", () => {
   /** The header a scripted upstream attempt was called with. */
   function sentHeader(

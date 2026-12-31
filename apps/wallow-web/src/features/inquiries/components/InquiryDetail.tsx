@@ -47,9 +47,8 @@ import { z } from "zod";
 
 import {
   inquiriesAddCommentMutation,
-  inquiriesGetAllQueryKey,
+  queriesWithTag,
   inquiriesGetByIdOptions,
-  inquiriesGetByIdQueryKey,
   inquiriesGetCommentsOptions,
   inquiriesGetCommentsQueryKey,
   inquiriesUpdateStatusMutation,
@@ -146,12 +145,7 @@ function StatusControl(props: {
   const mutation = useMutation({
     ...inquiriesUpdateStatusMutation({ client }),
     onSuccess: async (_, variables) => {
-      const detail = inquiriesGetByIdQueryKey({ client, path: { id: inquiryId } });
-      const list = inquiriesGetAllQueryKey({ client });
-      await Promise.all([
-        queryClient.invalidateQueries(queriesForOperation(detail)),
-        queryClient.invalidateQueries(queriesForOperation(list)),
-      ]);
+      await queryClient.invalidateQueries(queriesWithTag("Inquiries"));
       setDraft((next) => (next === variables.body.newStatus ? null : next));
     },
   });

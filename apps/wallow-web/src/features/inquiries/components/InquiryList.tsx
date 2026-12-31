@@ -1,13 +1,9 @@
-/**
- * Inquiries list component (Wallow-8w1h.7.2) — copies the CANONICAL
- * OrganizationList shape. It drives `useQuery(inquiriesGetAllOptions({ client }))`
- * and renders four states: loading, errored, empty, and a list of `inquiry-item`
- * rows, each showing the inquiry's status via `inquiry-item-status`.
- */
-import { useQuery } from "@bc-solutions-coder/query";
-import type { InquiryResponse } from "@bc-solutions-coder/sdk";
+import { isApiFailure } from "@bc-solutions-coder/api-errors";
+import { useInfiniteQuery, useQueryClient } from "@bc-solutions-coder/query";
+import type { InquirySummary } from "@bc-solutions-coder/sdk";
 import {
   Badge,
+  Button,
   EmptyState,
   FailureBanner,
   ListCard,
@@ -17,14 +13,16 @@ import {
 } from "@bc-solutions-coder/ui";
 import { Link, useRouteContext } from "@tanstack/react-router";
 
-import { inquiriesGetAllOptions } from "../api";
+import { useEffect } from "react";
+
+import { inquiryPages, queriesWithTag, type InquiryScope } from "../api";
 
 /**
  * The row's stacked identity block — name over an optional company line. Its own
  * component because `li > div > span` would otherwise exceed the repo's JSX
  * nesting budget.
  */
-function InquiryIdentity({ inquiry }: { inquiry: InquiryResponse }) {
+function InquiryIdentity({ inquiry }: { inquiry: InquirySummary }) {
   return (
     <div className="flex flex-col">
       <Text
@@ -51,7 +49,7 @@ function InquiryIdentity({ inquiry }: { inquiry: InquiryResponse }) {
  * As in `OrganizationList`, `ListRow`'s `render` substitutes the `li`, so the
  * row itself is the `Link` to the inquiry's detail route.
  */
-function InquiryRow({ inquiry }: { inquiry: InquiryResponse }) {
+function InquiryRow({ inquiry }: { inquiry: InquirySummary }) {
   return (
     <ListRow
       name="inquiry"
@@ -79,13 +77,38 @@ function InquiriesEmptyState() {
   );
 }
 
-export function InquiryList() {
-  const { sdk } = useRouteContext({ from: "__root__" });
-  const { data, isPending, isError, error, refetch } = useQuery(
-    inquiriesGetAllOptions({ client: sdk.client }),
-  );
+const BAD_REQUEST = 400;
+const UNAUTHORIZED = 401;
+const FORBIDDEN = 403;
 
-  if (isPending) {
+function useInquiryEvents(scope: InquiryScope) {
+  const client = useQueryClient();
+  useEffect(() => {
+    if (!scope.userId || !scope.tenantId || typeof EventSource === "undefined") {
+      return;
+    }
+    const stream = new EventSource("/api/events?subscribe=Inquiries");
+    const refresh = () => {
+      void client.invalidateQueries(queriesWithTag("Inquiries"));
+    };
+    // The connection is filtered server-side. Always refetch authorized data,
+    // including after a disconnect, instead of merging untrusted event payloads.
+    stream.addEventListener("message", refresh);
+    stream.addEventListener("error", () => {
+      stream.addEventListener("open", refresh, { once: true });
+    });
+    return () => stream.close();
+  }, [client, scope.tenantId, scope.userId]);
+}
+
+export function InquiryList({ scope }: { scope: InquiryScope }) {
+  const { sdk } = useRouteContext({ from: "__root__" });
+  const cache = useQueryClient();
+  const options = inquiryPages(sdk.client, scope);
+  const query = useInfiniteQuery(options);
+  useInquiryEvents(scope);
+
+  if (query.isPending) {
     return (
       <MutedText data-testid="inquiries-loading" className="text-center py-12">
         Loading inquiries…
@@ -93,27 +116,50 @@ export function InquiryList() {
     );
   }
 
-  // The same branch the sibling `InquiryDetail` already ships: error only when
-  // there is no cached list, so "we could not ask" never reads as "none yet".
-  if (isError && data === undefined) {
-    return <FailureBanner data-testid="inquiries-error" error={error} onRetry={refetch} />;
+  const status = isApiFailure(query.error) ? query.error.status : undefined;
+  const denied = status === UNAUTHORIZED || status === FORBIDDEN;
+  const restart = status === BAD_REQUEST && query.isFetchNextPageError;
+  const retry = () => {
+    if (restart || denied) {
+      void cache.resetQueries({ queryKey: options.queryKey, exact: true });
+    } else if (query.isFetchNextPageError) {
+      void query.fetchNextPage();
+    } else {
+      void query.refetch();
+    }
+  };
+  if (!query.data || denied) {
+    return <FailureBanner data-testid="inquiries-error" error={query.error} onRetry={retry} />;
   }
 
-  // No narrowing cast: under `responseStyle: "data"` the generated operation
-  // resolves the body, so `data` is already `InquiryResponse[]`.
-  const inquiries: readonly InquiryResponse[] = data ?? [];
-
-  if (inquiries.length === 0) {
-    return <InquiriesEmptyState />;
-  }
-
-  // `ListCard`, not the ui `Card`: Card's fixed padding fights row cells that
-  // have to bleed to the card edge. `inquiries-table` is derived from `name`.
+  const inquiries = query.data.pages.flatMap((page) => page.items);
   return (
-    <ListCard name="inquiries">
-      {inquiries.map((inquiry) => (
-        <InquiryRow key={inquiry.id} inquiry={inquiry} />
-      ))}
-    </ListCard>
+    <div className="space-y-4">
+      {inquiries.length === 0 ? (
+        <InquiriesEmptyState />
+      ) : (
+        <ListCard name="inquiries">
+          {inquiries.map((inquiry) => (
+            <InquiryRow key={inquiry.id} inquiry={inquiry} />
+          ))}
+        </ListCard>
+      )}
+      {query.isError && (
+        <FailureBanner data-testid="inquiries-error" error={query.error} onRetry={retry} />
+      )}
+      {query.hasNextPage && !restart && (
+        <Button
+          type="button"
+          data-testid="inquiries-more"
+          disabled={query.isFetching}
+          onClick={() => void query.fetchNextPage()}
+        >
+          {query.isFetchingNextPage ? "Loading more…" : "Load more"}
+        </Button>
+      )}
+      {!query.hasNextPage && inquiries.length > 0 && (
+        <MutedText role="status">All inquiries loaded.</MutedText>
+      )}
+    </div>
   );
 }
