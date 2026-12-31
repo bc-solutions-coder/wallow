@@ -1,4 +1,3 @@
-using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -27,7 +26,8 @@ public sealed class ManagedSmsJourneyTests
         await db.Database.MigrateAsync(ct);
         await using AsyncServiceScope scope = fixture.Services.CreateAsyncScope();
         AppriseSmsAdapter adapter = scope.ServiceProvider.GetRequiredService<AppriseSmsAdapter>();
-        using HttpClient observer = new(new SocketsHttpHandler { UseProxy = false }) { BaseAddress = new Uri(fixture.Route.Origin) };
+        using SocketsHttpHandler handler = new() { UseProxy = false };
+        using HttpClient observer = new(handler, disposeHandler: false) { BaseAddress = new Uri(fixture.Route.Origin) };
         string revision = fixture.Route.Fingerprint();
         string from = fixture.Route.From;
         UserRegisteredEvent registration = fixture.Registration;

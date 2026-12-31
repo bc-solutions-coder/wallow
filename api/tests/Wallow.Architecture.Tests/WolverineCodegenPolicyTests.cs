@@ -30,6 +30,8 @@ public class WolverineCodegenPolicyTests
         "ISetupStatusChecker",
         "ITenantContext",
         "ITenantContextSetter",
+        // The SMS queue must bind its private verification and persistence scope after header restoration.
+        "IWelcomeSmsQueue",
     ];
 
     public static IEnumerable<object[]> GetModuleNames()
