@@ -20,7 +20,7 @@ The host preserves the previous Hangfire type name for queued email retries.
 **Database Schema**: `notifications` (PostgreSQL)
 
 Integration event handlers in `Wallow.Notifications/EventHandlers/` select
-recipients and delegate delivery to channel services. Email and SMS check preferences
+recipients and delegate delivery to channel services. Legacy email and SMS check preferences
 when the request includes both a user ID and a notification type. A public inquiry reply
 uses the linked submitter’s ID and the `InquiryComment` setting in the inquiry tenant.
 Muting email globally (`*`) or for that type suppresses delivery. The operation receipt remains. Guests
@@ -157,10 +157,71 @@ See the [isolated test procedure](../../../../docs/development/testing.md#appris
 
 ### SMS
 
-- **SmsMessage** (Aggregate Root): Tracks SMS delivery with phone number, body (max 1600 chars), status, and retry count.
-- **Value Object**: `PhoneNumber` (E.164 format validation).
-- **Legacy status**: `Pending -> Sent | Failed`.
-- **Provider**: Twilio (configured via `TwilioSettings`), falls back to `NullSmsProvider` when unconfigured.
+Welcome SMS stays **off by default**. Neither [user management](../Identity/Wallow.Identity/Services/UserManagementService.cs)
+nor [external registration](../Identity/Wallow.Identity/Features/Account/CompleteExternalRegistration/AccountController.CompleteExternalRegistration.cs)
+supplies a verified phone. The built-in deployment has no [verification source](Wallow.Notifications/Channels/Sms/Delivery/IWelcomeSmsQueue.cs).
+Changing a flag or adding a phone to an event cannot enable delivery. Login codes remain on their existing path.
+
+[UserRegisteredNotificationHandler](Wallow.Notifications/EventHandlers/UserRegisteredNotificationHandler.cs)
+forwards the event and independent tenant header to the managed queue. Tenant, header and
+restored scope must agree. Platform registrations are ineligible. For each valid tenant
+registration, the original receipt wins even when disabled, missing a phone or opted out.
+Replaying an event cannot expand the audience. The queue rejects events older than 30 days
+or more than five minutes ahead. A welcome expires 24 hours after the original registration.
+
+An approved source must attest to the registration ID, occurrence time, tenant, account,
+verified number and affirmative consent. Rotate its generation if any grant changes.
+Notifications also requires a matching opted-in `SmsPreference` and honors both `*` and
+`Welcome` channel vetoes. The worker rechecks these after verification before submission.
+An opt-out arriving after that check may race an in-flight request. Collecting phones and
+managing proof of ownership remain outside this module.
+
+#### Route and cost controls
+
+- Apply `20261231225559_ManagedWelcomeSms` before deploying the consumer. Preserve
+  `notifications.welcome_sms` and `notifications.sms_budgets` on rollback. The downgrade
+  refuses to drop a populated table. Pending payloads use the shared Data Protection key
+  ring. Terminal receipts discard the payload. Retain receipts across the replay window.
+- `Notifications:ManagedSms:EnqueueEnabled` controls new eligibility. When false, the
+  queue records suppression for valid tenant events. `DispatchEnabled` pauses queued
+  work independently. Both default to false. An enabled route also needs an approved
+  verifier and the release checks below.
+- Configure exactly one entry per tenant under `Notifications:ManagedSms:Routes`.
+  Set `TenantId`, `Enabled`, `Revision`, HTTPS `Origin`, `ConfigurationKey`, `Username`,
+  a secret `Password`, `Tag` equal to `sms`, the enrolled `From` number and positive
+  `MaxSegments` and `DailySegmentLimit`. Pin one locked gateway profile and one Twilio
+  service with `retry=0`, `overflow=upstream` and the single `phone` template field.
+  Keep credentials and the actual sender selection in Apprise. Match `From` to that
+  sender and rotate the revision whenever its remote settings change. Prevent gateway
+  profile edits by the sending principal. Never use the synthetic fixture in production.
+- The [adapter](Wallow.Notifications/Delivery/AppriseSmsAdapter.cs) requires one
+  canonical number with a leading plus and 10–14 ASCII digits. The sender needs 11–14.
+  An equal destination, lists, formatting, leading zero or unsupported length fail
+  locally. The adapter sends plain text with no title and a maximum of 1,600 UTF-16
+  units. It rejects invalid text and surrounding whitespace. Welcome text includes
+  the configured app name and omits user-supplied names.
+- [Segment estimates](Wallow.Notifications/Domain/Channels/Sms/ValueObjects/SmsContent.cs)
+  count GSM-7 extensions and UTF-16 pairs. Single-part capacities are 160 and 70.
+  Multipart estimates use conservative capacities of 152 and 66 to cover toll-free
+  routes. The tenant's UTC daily limit reserves segments in the same transaction as
+  each dispatch attempt. Pauses before sending and proven rejections release the
+  reservation. Accepted and uncertain sends retain it. Carrier billing, country
+  restrictions, surcharges and final delivery require independent provider evidence.
+- `Accepted` means Apprise acknowledged the submission. No Twilio SID is available
+  through this route. `RequireProviderReceipt=true` blocks the route. Reconcile
+  `Unknown` with provider evidence before any manual follow-up. An ambiguous 424,
+  timeout, or interrupted dispatch has no automatic retry. Only set
+  `RejectsBeforeSendOn429` for a verified ingress rejection before forwarding.
+  Then the worker honors Retry-After within expiry and the three-attempt cap.
+
+Before live use, obtain an approved consent source, protect phone-bearing envelopes
+and dead letters or use opaque references, secure the preference store, verify
+gateway drift controls and provider opt-outs, and run a sandbox and authorized
+handset check. See the [isolated test](../../../../docs/development/testing.md#apprise-sms-test).
+
+Legacy `SmsMessage` and direct `TwilioSettings` remain available separately.
+The legacy `NullSmsProvider` reports simulated success. Registration never calls
+either legacy provider or falls back on a managed failure.
 
 ### In-App
 
@@ -186,6 +247,7 @@ See the [isolated test procedure](../../../../docs/development/testing.md#appris
 | `NotificationType` | TaskAssigned, TaskCompleted, TaskComment, SystemAlert, Mention, SystemNotification, InquirySubmitted, InquiryComment |
 | `ChannelType` | Email, Sms, InApp, Push |
 | `EmailStatus` | Pending, Sent, Failed, Claimed, Dispatching, Accepted, Suppressed, Blocked, Unknown |
+| `DeliveryStatus` | Shared dispatch states for managed SMS and email. Only legacy mail uses `Sent`. |
 | `SmsStatus` | Pending, Sent, Failed |
 | `PushStatus` | Pending, Delivered, Failed |
 | `PushPlatform` | Fcm, Apns, WebPush |
@@ -264,7 +326,8 @@ Internal application-triggered notifications can still specify their intended re
 | `ConnectionStrings:DefaultConnection` | Shared PostgreSQL connection |
 | `Smtp` | SMTP email provider settings |
 | `Notifications:Email:Provider` | Email provider selection (default: `Smtp`) |
-| `TwilioSettings` | Twilio SMS credentials (optional; `NullSmsProvider` used when absent) |
+| `Notifications:ManagedSms` | Welcome policy, worker control and per-tenant Apprise routes |
+| `TwilioSettings` | Legacy Twilio SMS credentials (optional; `NullSmsProvider` used when absent) |
 | `PushSettings` | Push notification settings |
 
 ## Dependencies

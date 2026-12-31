@@ -1,26 +1,18 @@
-using Microsoft.Extensions.Configuration;
 using Wallow.Notifications.Application.Channels.Sms.Delivery;
 using Wallow.Shared.Contracts.Identity.Events;
+using Wolverine;
+using Wolverine.Configuration;
+using Wolverine.Transports.Local;
 
 namespace Wallow.Notifications.Application.EventHandlers;
 
-public static class UserRegisteredNotificationHandler
+public sealed class UserRegisteredNotificationHandler : IConfigureLocalQueue
 {
-    public static async Task Handle(
-        UserRegisteredEvent message,
-        ISmsDeliveryService delivery,
-        IConfiguration configuration,
-        CancellationToken cancellationToken)
+    public static void Configure(LocalQueueConfiguration configuration) => configuration.UseDurableInbox();
+
+    public static Task Handle(UserRegisteredEvent message, Envelope envelope, IWelcomeSmsQueue queue, CancellationToken cancellationToken)
     {
-        if (!string.IsNullOrWhiteSpace(message.PhoneNumber))
-        {
-            string appName = configuration["Branding:AppName"] ?? "Wallow";
-
-            SmsDelivery request = new(
-                To: message.PhoneNumber,
-                Body: $"Welcome to {appName}, {message.FirstName}! Your account is ready.");
-
-            await delivery.SendAsync(request, cancellationToken);
-        }
+        Guid? tenant = envelope.Headers.TryGetValue("X-Tenant-Id", out string? header) && Guid.TryParse(header, out Guid id) ? id : null;
+        return queue.ReceiveAsync(message, tenant, cancellationToken);
     }
 }

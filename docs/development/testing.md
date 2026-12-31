@@ -210,6 +210,27 @@ output. The normal fast suite covers worker and client decisions without a provi
 When upgrading, update the pinned image digests in the Compose file and the expected Apprise
 versions in `scripts/ci/apprise_smoke.py` together, then rerun the command.
 
+## Apprise SMS test
+
+Run the isolated SMS fixture from the repository root with the pinned .NET SDK and Docker Compose.
+
+```bash
+./scripts/test-apprise-sms.sh
+```
+
+The runner builds the Notifications tests in Release mode. CI uses `--no-build` after
+extracting that build. The Compose overlay provisions disposable PostgreSQL and the
+pinned Apprise API and core on an internal network. A locked route uses synthetic
+Twilio credentials. The test intercepts the final prepared provider request after
+template expansion and number parsing, before any external connection.
+
+The test compares the gateway request count with captured To, From and Body values.
+It checks unsupported numbers, consent, opt-out, replay, daily quota, Unicode and
+1,600-character bodies. A synthetic provider 429 surfaces as an ambiguous 424.
+The worker must keep one uncertain receipt across restart. No real SMS is sent.
+This fixture cannot establish carrier charges, SID availability or handset delivery.
+Repeat it when changing the gateway image, SMS template or plugin.
+
 ## Inquiry status notification journey
 
 Use Docker Compose v2.24 or newer with Bash, OpenSSL and the pinned .NET SDK.

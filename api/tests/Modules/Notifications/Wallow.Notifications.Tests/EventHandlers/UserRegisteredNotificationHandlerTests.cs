@@ -1,64 +1,37 @@
-using Microsoft.Extensions.Configuration;
 using Wallow.Notifications.Application.Channels.Sms.Delivery;
 using Wallow.Notifications.Application.EventHandlers;
 using Wallow.Shared.Contracts.Identity.Events;
+using Wolverine;
 
 namespace Wallow.Notifications.Tests.EventHandlers;
 
 public class UserRegisteredNotificationHandlerTests
 {
-    private readonly ISmsDeliveryService _delivery = Substitute.For<ISmsDeliveryService>();
-    private readonly IConfiguration _configuration;
-
-    public UserRegisteredNotificationHandlerTests()
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData(null, true)]
+    [InlineData("+12025550123", true)]
+    public async Task Handle_PassesOriginalRegistrationAndIndependentTenantToPolicy(string? phone, bool stamped)
     {
-        _configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Branding:AppName"] = "TestApp"
-            })
-            .Build();
-    }
-
-    [Fact]
-    public async Task Handle_WithPhoneNumber_SendsWelcomeSms()
-    {
-        UserRegisteredEvent @event = new()
+        IWelcomeSmsQueue queue = Substitute.For<IWelcomeSmsQueue>();
+        UserRegisteredEvent registration = new()
         {
             UserId = Guid.NewGuid(),
             TenantId = Guid.NewGuid(),
-            Email = "user@test.com",
+            Email = "user@example.org",
             FirstName = "John",
             LastName = "Doe",
-            PhoneNumber = "+1234567890"
+            PhoneNumber = phone
         };
-
-        await UserRegisteredNotificationHandler.Handle(@event, _delivery, _configuration, TestContext.Current.CancellationToken);
-
-        await _delivery.Received(1).SendAsync(
-            Arg.Is<SmsDelivery>(request =>
-                request.To == "+1234567890" &&
-                request.Body.Contains("John") &&
-                request.Body.Contains("TestApp")),
-            Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task Handle_WithoutPhoneNumber_DoesNotSendSms()
-    {
-        UserRegisteredEvent @event = new()
+        Guid? source = stamped ? Guid.NewGuid() : null;
+        Envelope envelope = new();
+        if (source.HasValue)
         {
-            UserId = Guid.NewGuid(),
-            TenantId = Guid.NewGuid(),
-            Email = "user@test.com",
-            FirstName = "John",
-            LastName = "Doe"
-        };
+            envelope.Headers["X-Tenant-Id"] = source.Value.ToString();
+        }
 
-        await UserRegisteredNotificationHandler.Handle(@event, _delivery, _configuration, TestContext.Current.CancellationToken);
+        await UserRegisteredNotificationHandler.Handle(registration, envelope, queue, TestContext.Current.CancellationToken);
 
-        await _delivery.DidNotReceive().SendAsync(
-            Arg.Any<SmsDelivery>(),
-            Arg.Any<CancellationToken>());
+        await queue.Received(1).ReceiveAsync(registration, source, TestContext.Current.CancellationToken);
     }
 }

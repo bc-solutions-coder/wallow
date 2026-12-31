@@ -127,9 +127,9 @@ When extracting a service, account for the middleware that used to run on the in
 Validate the service input before writes, preserve the tenant context and pass the cancellation
 token through. Keep each handler's dependencies within a single module database context.
 
-For example, `EmailVerificationNotificationHandler` renders the verification template and
-calls `IEmailDeliveryService.SendAsync`. The service validates the email, saves a pending
-record, calls the provider and saves the outcome. Other email consumers use the same service.
+For example, `EmailVerificationNotificationHandler` passes a protected operation
+reference to `IIdentityMailDelivery`. The registration handler delegates separately to
+`IWelcomeSmsQueue`. Both services resolve their private scope after tenant restoration.
 The architecture suite checks handler dependencies, direct calls and inline Wolverine
 invocations, including calls through helpers in the same assembly.
 
@@ -198,6 +198,14 @@ binds the verified tenant before resolving scoped services. Six explicitly
 authorized account events have their own platform queue in PostgreSQL.
 Missing tenant data never promotes an organization event to platform mail.
 
+A separate durable receiver handles `UserRegisteredEvent`. User management stamps
+`X-Tenant-Id` when creating a tenant user. The handler passes the original header to the
+welcome queue for comparison with the event and resolved scope. Registration and
+the three Inquiries facts skip automatic tenant stamping so missing or contradictory
+publisher metadata cannot be repaired from ambient context. A platform registration
+has no eligible SMS tenant. The [SMS fixture](../development/testing.md#apprise-sms-test)
+exercises verified consent independently of login mail.
+
 Inquiry facts and envelopes commit together. Identity business writes, Valkey
 and publication still commit separately. Durable local inboxes cover work
 after publication. An earlier crash can require reconciliation or reissue.
@@ -232,7 +240,7 @@ via `opts.ConfigureStandardErrorHandling()`:
 
 ## Message Middleware
 
-Policies registered in Program.cs wrap every handler:
+The host applies these policies to the relevant handlers.
 
 | Middleware | Location | Purpose |
 |------------|----------|---------|

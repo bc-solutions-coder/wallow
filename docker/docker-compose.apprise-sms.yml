@@ -1,0 +1,30 @@
+# Overlay docker-compose.apprise.yml for scripts/test-apprise-sms.sh only.
+# The base pins the images and keeps the network internal, without published ports.
+services:
+  apprise-mailpit:
+    profiles: [unused]
+
+  apprise:
+    depends_on: !reset {}
+    working_dir: /opt/apprise/webapp
+    command: ["python3", "-m", "apprise_sms"]
+    volumes:
+      - ../scripts/ci/apprise_sms.py:/opt/apprise/webapp/apprise_sms.py:ro
+      - ../scripts/ci/apprise_smoke.py:/opt/apprise/webapp/apprise_smoke.py:ro
+    environment:
+      ALLOWED_HOSTS: "apprise,127.0.0.1"
+    stop_grace_period: 1s
+
+  managed-test:
+    environment:
+      WALLOW_MANAGED_EMAIL_FIXTURE: "0"
+      WALLOW_MANAGED_SMS_FIXTURE: "1"
+    command:
+      [
+        "dotnet",
+        "vstest",
+        "/tests/Wallow.Notifications.Tests.dll",
+        "--TestCaseFilter:Fixture=ManagedSms",
+        "--",
+        "RunConfiguration.TreatNoTestsAsError=true",
+      ]

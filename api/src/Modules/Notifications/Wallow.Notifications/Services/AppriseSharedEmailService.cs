@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Options;
 using Wallow.Notifications.Application.Channels.Email.Delivery;
-using Wallow.Notifications.Domain.Channels.Email.Enums;
+using Wallow.Notifications.Domain.Delivery;
 using Wallow.Notifications.Infrastructure.Delivery;
 using Wallow.Shared.Contracts.Notifications.Email;
 using Wallow.Shared.Kernel.MultiTenancy;
@@ -45,9 +45,9 @@ public sealed class AppriseSharedEmailService(
 
     private static void EnsureAccepted(TransportResult result)
     {
-        if (result.Status != EmailStatus.Accepted)
+        if (result.Status != DeliveryStatus.Accepted)
         {
-            throw new EmailSubmissionException(result.Status == EmailStatus.Unknown);
+            throw new EmailSubmissionException(result.Status == DeliveryStatus.Unknown);
         }
     }
 }

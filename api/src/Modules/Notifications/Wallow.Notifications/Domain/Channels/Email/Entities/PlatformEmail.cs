@@ -1,4 +1,5 @@
 using Wallow.Notifications.Domain.Channels.Email.Enums;
+using Wallow.Notifications.Domain.Delivery;
 
 namespace Wallow.Notifications.Domain.Channels.Email.Entities;
 
@@ -31,11 +32,11 @@ public sealed class PlatformEmail
         FailureReason = enabled ? null : "route-disabled";
     }
 
-    internal DeliveryProgress Progress => new(Status, DueAt, ExpiresAt, RetryCount, AttemptedAt, FailureReason);
+    internal DeliveryProgress Progress => new((DeliveryStatus)Status, DueAt, ExpiresAt, RetryCount, AttemptedAt, FailureReason);
 
     internal void Apply(DeliveryProgress progress)
     {
-        Status = progress.Status;
+        Status = (EmailStatus)progress.Status;
         DueAt = progress.DueAt;
         RetryCount = progress.RetryCount;
         AttemptedAt = progress.AttemptedAt;

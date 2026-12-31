@@ -128,7 +128,9 @@ public sealed class UserManagementServiceTests : IDisposable
 
         result.Should().NotBeEmpty();
         await _userManager.Received(1).CreateAsync(Arg.Any<WallowUser>(), "Password123!");
-        await _messageBus.Received(1).PublishAsync(Arg.Any<UserRegisteredEvent>());
+        await _messageBus.Received(1).PublishAsync(
+            Arg.Is<UserRegisteredEvent>(e => e.TenantId == _organizationId && e.PhoneNumber == null),
+            Arg.Is<DeliveryOptions>(o => o.Headers["X-Tenant-Id"] == _organizationId.ToString()));
     }
 
     [Fact]

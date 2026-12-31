@@ -1,4 +1,5 @@
 using Wallow.Notifications.Domain.Channels.Email.Enums;
+using Wallow.Notifications.Domain.Delivery;
 using Wallow.Notifications.Domain.Channels.Email.Identity;
 using Wallow.Notifications.Domain.Channels.Email.ValueObjects;
 
@@ -42,18 +43,18 @@ public sealed partial class EmailMessage
 
     private DeliveryProgress Progress => OperationId is null
         ? throw new InvalidOperationException("Only managed mail can be claimed.")
-        : new(Status, DueAt, ExpiresAt, RetryCount, AttemptedAt, FailureReason);
+        : new((DeliveryStatus)Status, DueAt, ExpiresAt, RetryCount, AttemptedAt, FailureReason);
 
     public void Claim(DateTimeOffset now) => Apply(Progress.Claim(now), now);
     public void BeginAttempt(DateTimeOffset now) => Apply(Progress.BeginAttempt(now), now);
     public void PauseBeforeSend(DateTimeOffset now) => Apply(Progress.PauseBeforeSend(now), now);
 
     public void Complete(EmailStatus outcome, DateTimeOffset now, string? reason, TimeSpan? retryAfter = null) =>
-        Apply(Progress.Complete(outcome, now, reason, retryAfter), now);
+        Apply(Progress.Complete((DeliveryStatus)outcome, now, reason, retryAfter), now);
 
     private void Apply(DeliveryProgress progress, DateTimeOffset now)
     {
-        Status = progress.Status;
+        Status = (EmailStatus)progress.Status;
         DueAt = progress.DueAt;
         RetryCount = progress.RetryCount;
         AttemptedAt = progress.AttemptedAt;

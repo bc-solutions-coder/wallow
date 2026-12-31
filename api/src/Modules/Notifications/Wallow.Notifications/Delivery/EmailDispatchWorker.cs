@@ -211,7 +211,7 @@ public sealed partial class EmailDispatcher(
             {
                 TransportResult result = await adapter.SendAsync(route, snapshot.Destination.Mailbox,
                     content.Subject, content.Body, cancellationToken);
-                message.Complete(result.Status, clock.GetUtcNow(), result.Reason, result.RetryAfter);
+                message.Complete((EmailStatus)result.Status, clock.GetUtcNow(), result.Reason, result.RetryAfter);
             }
         }
         await db.SaveChangesAsync(cancellationToken);

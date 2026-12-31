@@ -19,6 +19,8 @@ public sealed class NotificationsDbContext : TenantAwareDbContext<NotificationsD
     public DbSet<EmailPreference> EmailPreferences => Set<EmailPreference>();
 
 
+    public DbSet<WelcomeSms> WelcomeSms => Set<WelcomeSms>();
+    internal DbSet<SmsBudget> SmsBudgets => Set<SmsBudget>();
     public DbSet<SmsMessage> SmsMessages => Set<SmsMessage>();
     public DbSet<SmsPreference> SmsPreferences => Set<SmsPreference>();
 

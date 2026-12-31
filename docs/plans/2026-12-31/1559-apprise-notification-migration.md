@@ -2,7 +2,7 @@
 
 # Redesign Wallow notifications around a working delivery path
 
-[Wallow source](https://github.com/bc-solutions-coder/wallow/tree/feda9d409b3a94eab718216ceaed5862c09ca603) · [Apprise API](https://github.com/caronc/apprise-api/tree/d946c99b9f19b7bef3ed4bd35fa22a1f8baa5eda) and [core](https://github.com/caronc/apprise/tree/0760dedb6e9a67bebf52f1ee46a31d9e803b227e) 2.5.0 · Phases 1–4 verified locally · Phases 5–8 open
+[Wallow source](https://github.com/bc-solutions-coder/wallow/tree/feda9d409b3a94eab718216ceaed5862c09ca603) · [Apprise API](https://github.com/caronc/apprise-api/tree/d946c99b9f19b7bef3ed4bd35fa22a1f8baa5eda) and [core](https://github.com/caronc/apprise/tree/0760dedb6e9a67bebf52f1ee46a31d9e803b227e) 2.5.0 · Phases 1–5 verified locally · Phases 6–8 open
 
 ## What we are building
 
@@ -138,11 +138,19 @@ Run [the managed transport fixture](../../../scripts/test-apprise.sh) with `--ma
 
 **Lead** Notifications and Identity with QA. **Requires** Phase 3. Independent of email expansion and push.
 
-- [ ] **5.1 Define the welcome behavior.** The [registration handler](../../../api/src/Modules/Notifications/Wallow.Notifications/EventHandlers/UserRegisteredNotificationHandler.cs) needs a phone number. The [account](../../../api/src/Modules/Identity/Wallow.Identity/AccountController.cs) and [user management](../../../api/src/Modules/Identity/Wallow.Identity/Services/UserManagementService.cs) publishers currently omit it or pass null. Exercise absence, no consent and opt-out as suppression. Bypass `NullSmsProvider` for disabled managed sends because its success result would inflate acceptance. Test the enabled path with a verified consented fixture. Keep phone collection and a change to login OTP outside this redesign.
-- [ ] **5.2 Implement a single-number adapter.** Send a body without a title and one `template.phone` to a fixed SMS route. [Wallow](../../../api/src/Modules/Notifications/Wallow.Notifications/Domain/Channels/Sms/ValueObjects/PhoneNumber.cs) accepts 7–15 digits. The tested [Apprise parser](https://github.com/caronc/apprise/blob/0760dedb6e9a67bebf52f1ee46a31d9e803b227e/apprise/utils/parse.py#L526) accepts 10–14 and [Twilio can fall back to the sender](https://github.com/caronc/apprise/blob/0760dedb6e9a67bebf52f1ee46a31d9e803b227e/apprise/plugins/twilio.py#L432). Require a single canonical ASCII E.164 number in the verified subset. Block unsupported lengths before I/O until a compatible route is verified. Never truncate or substitute.
-- [ ] **5.3 Prove addressing and receipts.** Capture final To, From and body for each length, malformed, multiple and equal-to-sender destinations. Test Unicode, 1,600 characters, cost, opt-outs, quota and ambiguity. Suppression and invalid targets must make zero calls. The API did not expose Twilio’s SID in the lab. Require a supported receipt integration if support or reconciliation depends on it. Validate with a provider sandbox and authorized test handset before live enablement.
+- [x] **5.1 Define the welcome behavior.** The [registration handler](../../../api/src/Modules/Notifications/Wallow.Notifications/EventHandlers/UserRegisteredNotificationHandler.cs) passes the event and original tenant header to the welcome queue. The [external registration](../../../api/src/Modules/Identity/Wallow.Identity/Features/Account/CompleteExternalRegistration/AccountController.CompleteExternalRegistration.cs) and [user management](../../../api/src/Modules/Identity/Wallow.Identity/Services/UserManagementService.cs) publishers supply no verified phone. Keep this route dormant. A controlled fixture must prove that one verified, consented recipient can qualify and that disabled, unverified or opted-out registrations yield zero acceptances. Leave phone collection and login OTP unchanged.
+- [x] **5.2 Implement a single-number adapter.** Use the [managed SMS adapter](../../../api/src/Modules/Notifications/Wallow.Notifications/Delivery/AppriseSmsAdapter.cs) to send one plain body without a title and one `template.phone` to a locked route. Require a canonical plus-prefixed number with 10–14 ASCII digits. The [Apprise parser](https://github.com/caronc/apprise/blob/0760dedb6e9a67bebf52f1ee46a31d9e803b227e/apprise/utils/parse.py#L526) accepts a narrower range than Wallow and [Twilio can fall back to the sender](https://github.com/caronc/apprise/blob/0760dedb6e9a67bebf52f1ee46a31d9e803b227e/apprise/plugins/twilio.py#L432). Reject unsupported lengths, lists and the enrolled sender before I/O.
+- [x] **5.3 Prove addressing and receipts locally.** Capture final To, From and body after plugin expansion. Check invalid numbers and suppressions against the gateway attempt count. Exercise Unicode, 1,600 characters, segment limits, opt-outs, replay, competing claims and uncertain results. Block routes requiring a provider SID. Carry sandbox, billing and handset verification into the release gate before any live enablement.
 
 **Exit gate** The adapter demonstrates exact routing, consent enforcement and failure behavior. Keep the business route dormant if there is no approved producer. Track unverified number coverage and provider receipts separately.
+
+**Local evidence** · Notifications, Identity and QA · [SMS fixture](../../../scripts/test-apprise-sms.sh) · [test cases](../../../api/tests/Modules/Notifications/Wallow.Notifications.Tests/Infrastructure/Delivery/ManagedSmsJourneyTests.cs)
+
+The pinned Apprise API and core 2.5.0 sent seven prepared forms to the isolated [Twilio capture](../../../scripts/ci/apprise_sms.py). Five direct adapter cases covered 10–14 digits, including 1,600 ASCII and 1,600 Unicode characters. The PostgreSQL worker added one welcome to the verified fixture and one uncertain attempt. The simulated provider 429 produced a gateway 424. Replaying the event and restarting the worker did not repeat the POST. The fixture made no live provider calls.
+
+**Team review.** The tenant publisher now stamps the original header. Verification binds the registration time, checks current ownership and consent generation, and reads the local grant and vetoes together after external verification. A pause before submission or a proven rejection releases the reservation. Uncertain attempts retain it. [Fast tests](../../../api/tests/Modules/Notifications/Wallow.Notifications.Tests/Infrastructure/Delivery/ManagedSmsTests.cs) cover opt-out during verification, stale routes, interrupted dispatch, segment accounting and the trusted throttle retry cap. The [operating guide](../../../api/src/Modules/Notifications/README.md#sms) lists the migration, deployment switches and release conditions.
+
+**Blocked for live use** · Identity and Product own the missing verification and consent source. Operations and QA own sender enrollment, provider opt-out enforcement, cost reconciliation, a sandbox run and an authorized handset check. Review at Phase 7 before enabling any SMS route. A workflow requiring a Twilio SID stays blocked until a supported receipt integration exists. No automatic expansion to 7–9 or 15 digits.
 
 ## Phase 6 — Implement push by platform
 
@@ -189,6 +197,7 @@ Use [Wallow’s API guide](../../../api/AGENTS.md) and [messaging rules](../../a
 |---|---|
 | Each backend change | `./scripts/run-tests.sh notifications` and `./scripts/run-tests.sh arch`. Include targeted Inquiries tests for the reference path |
 | Handler or dependency changes | `./scripts/run-tests.sh api integration` including handler generation. Run `./scripts/test-apprise.sh --managed` and `./scripts/test-notification-journey.sh` |
+| SMS | `./scripts/test-apprise-sms.sh` against a locked profile and a synthetic Twilio capture |
 | Identity mail | `./scripts/run-tests.sh api/tests/Modules/Identity/Wallow.Identity.IntegrationTests integration` and login, verification, invitation and recovery journeys |
 | Deployment or UI changes | `pnpm lint:env`, disposable Compose validation and deployment smoke tests for configuration changes. Run `pnpm check` and relevant client journeys when clients change |
 | Release | `./scripts/run-tests.sh all`, CI `Category=CrossTenant` coverage, clean install, failure drill and supported consumer journeys. Store sanitized evidence against the route revision |
@@ -198,8 +207,8 @@ Use [Wallow’s API guide](../../../api/AGENTS.md) and [messaging rules](../../a
 | Owner and deadline | Decision | Safe behavior pending proof |
 |---|---|---|
 | Identity, 4.4–4.5 | Define non-consuming validation, authoritative expiry and concurrent redemption | Hold unverified sensitive routes |
-| Identity and product owner, 5.1 | Decide whether a legitimate phone source and consent exist | Leave registration SMS suppressed without a verified destination |
-| Backend, 5.3 | Resolve supported phone range and required provider receipt identifiers | Block unsupported numbers and any flow requiring unavailable evidence |
+| Identity and product owner, 5.1 | Approve a verified phone source and explicit consent before enabling registration SMS | Leave registration SMS suppressed without a verified destination |
+| Backend, 5.3 | Verify any extension beyond 10–14 digits and integrate required provider receipts | Block unsupported numbers and any flow requiring unavailable evidence |
 | Mobile, 6.3–6.6 | Choose device feedback, Apple credentials and a browser transport with correct lifetime | Keep verified direct routes where necessary and hold unproven ones |
 | Operations and Security, 7.1–7.6 | Set retention, throughput, availability, incident and support requirements for live operation | No customer traffic until relevant controls and recovery pass |
 

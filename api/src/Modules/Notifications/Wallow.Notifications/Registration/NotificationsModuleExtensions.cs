@@ -10,6 +10,7 @@ using Wallow.Notifications.Application.Channels.Email.Delivery;
 using Wallow.Notifications.Application.Channels.Email.Interfaces;
 using Wallow.Notifications.Application.Channels.InApp.Interfaces;
 using Wallow.Notifications.Application.Channels.Push.Interfaces;
+using Wallow.Notifications.Application.Channels.Sms.Delivery;
 using Wallow.Notifications.Application.Channels.Sms.Interfaces;
 using Wallow.Notifications.Application.Extensions;
 using Wallow.Notifications.Application.Preferences.Interfaces;
@@ -168,6 +169,13 @@ public static class NotificationsModuleExtensions
             .ConfigureAdditionalHttpMessageHandlers((handlers, _) => handlers.Clear())
             .RemoveAllLoggers();
 
+
+        services.Configure<ManagedSmsOptions>(configuration.GetSection("Notifications:ManagedSms"));
+        services.AddScoped<IWelcomeSmsQueue, WelcomeSmsQueue>();
+        services.AddScoped<WelcomeSmsPolicy>();
+        services.AddScoped<AppriseSmsAdapter>();
+        services.AddScoped<SmsDispatcher>();
+        services.AddHostedService<SmsDispatchWorker>();
 
         services.Configure<TwilioSettings>(configuration.GetSection("TwilioSettings"));
 

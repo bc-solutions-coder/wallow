@@ -16,7 +16,7 @@ partial class NotificationsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231213208_PlatformIdentityMail";
+    public override string LastMigrationId => "20261231225559_ManagedWelcomeSms";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -534,6 +534,27 @@ partial class NotificationsDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("tenant_push_configurations", "notifications");
             });
 
+        modelBuilder.Entity("Wallow.Notifications.Domain.Channels.Sms.Entities.SmsBudget", b =>
+            {
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<DateOnly>("Day")
+                    .HasColumnType("date")
+                    .HasColumnName("day");
+
+                b.Property<int>("Reserved")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer")
+                    .HasColumnName("reserved");
+
+                b.HasKey("TenantId", "Day")
+                    .HasName("pk_sms_budgets");
+
+                b.ToTable("sms_budgets", "notifications");
+            });
+
         modelBuilder.Entity("Wallow.Notifications.Domain.Channels.Sms.Entities.SmsMessage", b =>
             {
                 b.Property<Guid>("Id")
@@ -621,6 +642,71 @@ partial class NotificationsDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("sms_preferences", "notifications");
+            });
+
+        modelBuilder.Entity("Wallow.Notifications.Domain.Channels.Sms.Entities.WelcomeSms", b =>
+            {
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<Guid>("EventId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("event_id");
+
+                b.Property<DateTimeOffset?>("AttemptedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("attempted_at");
+
+                b.Property<int>("Attempts")
+                    .HasColumnType("integer")
+                    .HasColumnName("attempts");
+
+                b.Property<DateTimeOffset?>("DueAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("due_at");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.Property<string>("ProtectedPayload")
+                    .HasColumnType("text")
+                    .HasColumnName("protected_payload");
+
+                b.Property<string>("Reason")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("reason");
+
+                b.Property<string>("RouteRevision")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("route_revision");
+
+                b.Property<int>("Segments")
+                    .HasColumnType("integer")
+                    .HasColumnName("segments");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(24)
+                    .HasColumnType("character varying(24)")
+                    .HasColumnName("status");
+
+                b.Property<Guid>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uuid")
+                    .HasColumnName("version");
+
+                b.HasKey("TenantId", "EventId")
+                    .HasName("pk_welcome_sms");
+
+                b.HasIndex("TenantId", "DueAt")
+                    .HasDatabaseName("ix_welcome_sms_due")
+                    .HasFilter("due_at IS NOT NULL");
+
+                b.ToTable("welcome_sms", "notifications");
             });
 
         modelBuilder.Entity("Wallow.Notifications.Domain.Preferences.Entities.ChannelPreference", b =>

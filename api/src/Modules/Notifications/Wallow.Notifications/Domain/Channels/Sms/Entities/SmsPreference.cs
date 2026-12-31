@@ -27,10 +27,13 @@ public sealed class SmsPreference : Entity<SmsPreferenceId>, ITenantScoped
         IsOptedIn = isOptedIn;
     }
 
+    public static SmsPreference Create(TenantId tenant, Guid userId, PhoneNumber number, bool isOptedIn) =>
+        new(userId, number, isOptedIn) { TenantId = tenant };
+
     public static SmsPreference Create(
         Guid userId,
         PhoneNumber phoneNumber,
-        bool isOptedIn = true)
+        bool isOptedIn = false)
     {
         return new SmsPreference(userId, phoneNumber, isOptedIn);
     }

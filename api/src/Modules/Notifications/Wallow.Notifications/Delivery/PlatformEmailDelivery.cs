@@ -7,6 +7,7 @@ using Npgsql;
 using Wallow.Notifications.Application.Channels.Email.Delivery;
 using Wallow.Notifications.Domain.Channels.Email.Entities;
 using Wallow.Notifications.Domain.Channels.Email.Enums;
+using Wallow.Notifications.Domain.Delivery;
 using Wallow.Notifications.Infrastructure.Persistence;
 using Wallow.Notifications.Infrastructure.Services;
 using Wallow.Shared.Contracts.Identity;
@@ -96,7 +97,7 @@ public sealed class PlatformEmailDelivery(NotificationsDbContext db, IDataProtec
         }
         catch (Exception ex) when (ex is CryptographicException or JsonException)
         {
-            message.Apply(message.Progress.Complete(EmailStatus.Blocked, clock.GetUtcNow(), "recipient-unavailable"));
+            message.Apply(message.Progress.Complete(DeliveryStatus.Blocked, clock.GetUtcNow(), "recipient-unavailable"));
             await db.SaveChangesAsync(ct);
             return;
         }
@@ -109,7 +110,7 @@ public sealed class PlatformEmailDelivery(NotificationsDbContext db, IDataProtec
 
         if (message.ExpiresAt <= now)
         {
-            message.Apply(message.Progress.Complete(EmailStatus.Suppressed, now, "expired"));
+            message.Apply(message.Progress.Complete(DeliveryStatus.Suppressed, now, "expired"));
             await db.SaveChangesAsync(ct);
             return;
         }
@@ -130,7 +131,7 @@ public sealed class PlatformEmailDelivery(NotificationsDbContext db, IDataProtec
         }
         catch (Exception) when (!ct.IsCancellationRequested)
         {
-            message.Apply(message.Progress.Complete(EmailStatus.Blocked, clock.GetUtcNow(), "identity-content-unavailable"));
+            message.Apply(message.Progress.Complete(DeliveryStatus.Blocked, clock.GetUtcNow(), "identity-content-unavailable"));
             await db.SaveChangesAsync(ct);
             return;
         }
@@ -147,11 +148,11 @@ public sealed class PlatformEmailDelivery(NotificationsDbContext db, IDataProtec
         }
         else if (route is null || route.Fingerprint() != message.RouteRevision)
         {
-            message.Apply(message.Progress.Complete(EmailStatus.Blocked, now, "route-mismatch"));
+            message.Apply(message.Progress.Complete(DeliveryStatus.Blocked, now, "route-mismatch"));
         }
         else if (mail is null || message.ExpiresAt <= now || !route.Enabled)
         {
-            message.Apply(message.Progress.Complete(EmailStatus.Suppressed, now, route.Enabled ? "invalid-operation" : "route-disabled"));
+            message.Apply(message.Progress.Complete(DeliveryStatus.Suppressed, now, route.Enabled ? "invalid-operation" : "route-disabled"));
         }
         else
         {

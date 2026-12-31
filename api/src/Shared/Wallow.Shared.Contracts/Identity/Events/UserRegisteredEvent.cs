@@ -3,7 +3,7 @@ namespace Wallow.Shared.Contracts.Identity.Events;
 
 /// <summary>
 /// Published when a new user registers.
-/// Consumers: Notifications (welcome email, setup)
+/// Notifications evaluates welcome SMS eligibility. The phone field alone never authorizes delivery.
 /// </summary>
 public sealed record UserRegisteredEvent : IntegrationEvent
 {

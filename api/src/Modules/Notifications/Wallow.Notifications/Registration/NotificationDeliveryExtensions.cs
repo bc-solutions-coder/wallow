@@ -33,6 +33,7 @@ public static class NotificationDeliveryExtensions
             typeof(OtpCodeRequestedNotificationHandler),
             typeof(PasswordChangedNotificationHandler),
             typeof(PasswordResetNotificationHandler),
+            typeof(UserRegisteredNotificationHandler),
             typeof(UserRoleChangedNotificationHandler)
         ];
 

@@ -65,14 +65,17 @@ public sealed partial class UserManagementService(
             await membershipRepository.SaveChangesAsync(ct);
         }
 
+        DeliveryOptions? options = organizationId == Guid.Empty
+            ? null
+            : new DeliveryOptions().WithHeader("X-Tenant-Id", organizationId.ToString());
         await messageBus.PublishAsync(new UserRegisteredEvent
         {
             UserId = user.Id,
-            TenantId = tenantContext.TenantId.Value,
+            TenantId = organizationId,
             Email = email,
             FirstName = firstName,
             LastName = lastName
-        });
+        }, options);
 
         LogUserCreated(email, user.Id);
 

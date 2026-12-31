@@ -34,10 +34,12 @@ using Wallow.Identity.Infrastructure.Jobs;
 using Wallow.Identity.Infrastructure.Middleware;
 using Wallow.Identity.Infrastructure.MultiTenancy;
 using Wallow.Notifications.Application.Channels.Email.Delivery;
+using Wallow.Notifications.Application.Channels.Sms.Delivery;
 using Wallow.Notifications.Infrastructure.Extensions;
 using Wallow.Notifications.Infrastructure.Jobs;
 using Wallow.Notifications.Infrastructure.Modules;
 using Wallow.ServiceDefaults;
+using Wallow.Shared.Contracts.Identity.Events;
 using Wallow.Shared.Contracts.Inquiries.Events;
 using Wallow.Shared.Contracts.Realtime;
 using Wallow.Shared.Infrastructure.BackgroundJobs;
@@ -196,6 +198,7 @@ try
         // The queue resolves its private database scope after tenant restoration.
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IEmailDeliveryService>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IIdentityMailDelivery>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IWelcomeSmsQueue>();
 
         // ASP.NET authorization handlers must not become Wolverine message handlers.
         opts.Discovery.CustomizeHandlerDiscovery(types => types.Excludes.Implements<IAuthorizationHandler>());
@@ -242,10 +245,10 @@ try
         opts.Policies.AddMiddleware(typeof(WolverineModuleTaggingMiddleware));
 
         // Preserve tenant context across message dispatch.
-        // The Inquiries outbox stamps the owning tenant. Preserve missing or contradictory metadata for rejection.
+        // The Inquiries outbox and registration publisher stamp the owning tenant. Preserve missing or contradictory metadata for rejection.
         opts.Policies.AddMiddleware(typeof(TenantStampingMiddleware), chain =>
             chain.MessageType != typeof(InquiryStatusChangedEvent) && chain.MessageType != typeof(InquirySubmittedEvent) &&
-            chain.MessageType != typeof(InquiryCommentAddedEvent));
+            chain.MessageType != typeof(InquiryCommentAddedEvent) && chain.MessageType != typeof(UserRegisteredEvent));
         opts.Policies.AddMiddleware(typeof(TenantRestoringMiddleware));
 
         // Require a tenant header on remote messages.

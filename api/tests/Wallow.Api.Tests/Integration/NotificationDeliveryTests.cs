@@ -2,12 +2,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Wallow.Notifications.Application.Channels.Sms.Interfaces;
 using Wallow.Notifications.Domain.Channels.Sms.Entities;
-using Wallow.Notifications.Domain.Channels.Sms.Enums;
+using Wallow.Notifications.Domain.Delivery;
 using Wallow.Notifications.Infrastructure.Persistence;
 using Wallow.Notifications.Infrastructure.Services;
 using Wallow.Shared.Contracts.Identity.Events;
 using Wallow.Tests.Common.Factories;
 using Wallow.Tests.Common.Helpers;
+using Wolverine;
 using Wolverine.Tracking;
 
 namespace Wallow.Api.Tests.Integration;
@@ -17,7 +18,7 @@ namespace Wallow.Api.Tests.Integration;
 public sealed class NotificationDeliveryTests(WallowApiFactory factory)
 {
     [Fact]
-    public async Task UserRegistered_PersistsOneWelcomeSmsForTheCurrentTenant()
+    public async Task UserRegistered_DisabledWelcomeIsSuppressedWithoutLegacyDelivery()
     {
         using IServiceScope scope = factory.Services.CreateScope();
         scope.ServiceProvider.GetRequiredService<ISmsProvider>().Should().BeOfType<NullSmsProvider>(
@@ -36,13 +37,17 @@ public sealed class NotificationDeliveryTests(WallowApiFactory factory)
         // The first registration event may also compile the Wolverine handlers.
         await factory.Services.TrackActivity()
             .Timeout(TimeSpan.FromSeconds(60))
-            .PublishMessageAndWaitAsync(message, null);
+            .ExecuteAndWaitAsync(async Task (IMessageContext context) => await context.PublishAsync(message,
+                new DeliveryOptions().WithHeader("X-Tenant-Id", TestConstants.TestTenantId.ToString())));
 
         NotificationsDbContext db = scope.ServiceProvider.GetRequiredService<NotificationsDbContext>();
-        SmsMessage sms = await db.SmsMessages.SingleAsync(
-            item => item.Body.Contains(message.FirstName), TestContext.Current.CancellationToken);
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        WelcomeSms sms = await db.WelcomeSms.SingleAsync(item => item.EventId == message.EventId, ct);
         sms.TenantId.Value.Should().Be(TestConstants.TestTenantId);
-        sms.To.Value.Should().Be(message.PhoneNumber);
-        sms.Status.Should().Be(SmsStatus.Sent);
+        sms.Status.Should().Be(DeliveryStatus.Suppressed);
+        sms.Reason.Should().Be("sms-disabled");
+        sms.Attempts.Should().Be(0);
+        sms.ProtectedPayload.Should().BeNull();
+        (await db.SmsMessages.AnyAsync(item => item.Body.Contains(message.FirstName), ct)).Should().BeFalse();
     }
 }

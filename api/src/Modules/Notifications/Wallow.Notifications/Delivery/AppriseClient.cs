@@ -4,11 +4,11 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using Wallow.Notifications.Domain.Channels.Email.Enums;
+using Wallow.Notifications.Domain.Delivery;
 
 namespace Wallow.Notifications.Infrastructure.Delivery;
 
-public sealed record TransportResult(EmailStatus Status, string? Reason = null, TimeSpan? RetryAfter = null);
+public sealed record TransportResult(DeliveryStatus Status, string? Reason = null, TimeSpan? RetryAfter = null);
 
 public sealed partial class AppriseEmailAdapter(AppriseClient client, EmailRoutes routes)
 {
@@ -31,11 +31,11 @@ public sealed partial class AppriseEmailAdapter(AppriseClient client, EmailRoute
     {
         if (!route.Enabled || !routes.IsValid(route))
         {
-            return Task.FromResult(new TransportResult(EmailStatus.Blocked, "route-invalid"));
+            return Task.FromResult(new TransportResult(DeliveryStatus.Blocked, "route-invalid"));
         }
         if (!IsValid(recipient, subject, html))
         {
-            return Task.FromResult(new TransportResult(EmailStatus.Failed, "invalid-content"));
+            return Task.FromResult(new TransportResult(DeliveryStatus.Failed, "invalid-content"));
         }
 
         // The caller cannot supply a URL, attachment, tag or extra template keys.
@@ -63,7 +63,7 @@ public sealed partial class AppriseEmailAdapter(AppriseClient client, EmailRoute
     {
         if (!route.Enabled || !routes.IsValid(route))
         {
-            return new(EmailStatus.Blocked, "route-invalid");
+            return new(DeliveryStatus.Blocked, "route-invalid");
         }
 
         // Apprise 2.5 limits multipart bodies to 32,768 characters and guesses a
@@ -78,7 +78,7 @@ public sealed partial class AppriseEmailAdapter(AppriseClient client, EmailRoute
                 !filename.EndsWith(".bin", StringComparison.OrdinalIgnoreCase) &&
                 !filename.EndsWith(".dat", StringComparison.OrdinalIgnoreCase))
         {
-            return new(EmailStatus.Failed, "invalid-attachment");
+            return new(DeliveryStatus.Failed, "invalid-attachment");
         }
 
         // Take ownership before yielding. A caller may reuse its array while
@@ -101,7 +101,7 @@ public sealed partial class AppriseEmailAdapter(AppriseClient client, EmailRoute
             // Ingress must accept the complete 10 MiB file plus framing and fields.
             if (form.Headers.ContentLength is null or > 11 * 1024 * 1024)
             {
-                return new(EmailStatus.Failed, "payload-too-large");
+                return new(DeliveryStatus.Failed, "payload-too-large");
             }
 
             // The pinned form's title field stops at 250 characters. Its
@@ -117,7 +117,7 @@ public sealed partial class AppriseEmailAdapter(AppriseClient client, EmailRoute
 
 public sealed class AppriseClient(HttpClient http, TimeProvider clock)
 {
-    internal async Task<TransportResult> NotifyAsync<T>(EmailRoute route, T payload, CancellationToken cancellationToken)
+    internal async Task<TransportResult> NotifyAsync<T>(AppriseRoute route, T payload, CancellationToken cancellationToken)
     {
         // Apprise's WSGI stack requires a Content-Length. Streaming JsonContent can send
         // chunked requests that the application reads as an empty body.
@@ -130,7 +130,7 @@ public sealed class AppriseClient(HttpClient http, TimeProvider clock)
         return await SubmitAsync(route, content, null, budget.Token);
     }
 
-    internal async Task<TransportResult> SubmitAsync(EmailRoute route, HttpContent content, string? title,
+    internal async Task<TransportResult> SubmitAsync(AppriseRoute route, HttpContent content, string? title,
         CancellationToken cancellationToken)
     {
         using HttpRequestMessage request = new(HttpMethod.Post, $"{route.Origin}/notify/{route.ConfigurationKey}");
@@ -150,12 +150,12 @@ public sealed class AppriseClient(HttpClient http, TimeProvider clock)
             switch (response.StatusCode)
             {
                 case HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.NotFound:
-                    return new(EmailStatus.Blocked, "route-rejected");
+                    return new(DeliveryStatus.Blocked, "route-rejected");
                 case HttpStatusCode.RequestEntityTooLarge or HttpStatusCode.UnsupportedMediaType or HttpStatusCode.UnprocessableEntity:
-                    return new(EmailStatus.Failed, "payload-rejected");
+                    return new(DeliveryStatus.Failed, "payload-rejected");
                 case HttpStatusCode.TooManyRequests when route.RejectsBeforeSendOn429:
                     RetryConditionHeaderValue? hint = response.Headers.RetryAfter;
-                    return new(EmailStatus.Pending, "throttled", hint?.Delta ?? hint?.Date - clock.GetUtcNow());
+                    return new(DeliveryStatus.Pending, "throttled", hint?.Delta ?? hint?.Date - clock.GetUtcNow());
                 case HttpStatusCode.OK when response.Content.Headers.ContentType?.MediaType == "application/json":
                     using (JsonDocument json = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(cancellationToken)))
                     {
@@ -166,16 +166,16 @@ public sealed class AppriseClient(HttpClient http, TimeProvider clock)
                             details.EnumerateArray().All(entry => entry.ValueKind == JsonValueKind.Array &&
                                 entry.GetArrayLength() == 3 && entry.EnumerateArray().All(field => field.ValueKind == JsonValueKind.String)))
                         {
-                            return new(EmailStatus.Accepted);
+                            return new(DeliveryStatus.Accepted);
                         }
                     }
                     break;
             }
-            return new(EmailStatus.Unknown, "unconfirmed-response");
+            return new(DeliveryStatus.Unknown, "unconfirmed-response");
         }
         catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException or JsonException)
         {
-            return new(EmailStatus.Unknown, "unconfirmed-transport");
+            return new(DeliveryStatus.Unknown, "unconfirmed-transport");
         }
     }
 }

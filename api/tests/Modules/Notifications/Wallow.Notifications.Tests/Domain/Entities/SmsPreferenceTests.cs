@@ -19,12 +19,12 @@ public class SmsPreferenceTests
     }
 
     [Fact]
-    public void Create_DefaultIsOptedIn_ReturnsTrue()
+    public void Create_WithoutConsent_DefaultsToOptedOut()
     {
         PhoneNumber phone = PhoneNumber.Create("+447911123456");
         SmsPreference preference = SmsPreference.Create(Guid.NewGuid(), phone);
 
-        preference.IsOptedIn.Should().BeTrue();
+        preference.IsOptedIn.Should().BeFalse();
     }
 
     [Fact]
