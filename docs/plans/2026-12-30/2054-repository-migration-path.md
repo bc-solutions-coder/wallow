@@ -413,7 +413,7 @@ Use `api/tests/Wallow.Architecture.Tests/` as the entry point. Existing tests pr
 | Starting point | Proposed positive assertion | Negative fixture that must fail |
 | --- | --- | --- |
 | `Modules/ModuleLayoutCoverageTests`, `ModuleIsolationTests` | Every runtime and contracts project has one owner. Cross-module references point only at approved contracts. | A sibling runtime project reference or orphaned contracts assembly |
-| `CleanArchitectureTests`, `Modules/InquiryBoundaryTests` | Check namespace dependencies inside consolidated runtimes and retain approved Identity exceptions. | A domain rule using EF, MVC or a provider |
+| Module boundary tests, `Modules/InquiryBoundaryTests` | Check namespace dependencies inside consolidated runtimes and retain approved Identity exceptions. | A domain rule using EF, MVC or a provider |
 | `Modules/FeatureStructureTests`, `HandlerIsolationTests` | Each migrated action maps to one feature and a test. A dispatched request has one handler. A direct service action may have none. | Duplicate or missing handler, nested handler dispatch, stale exception |
 | `ApiConventionTests`, `DenyByDefaultAuthorizationTests` | Match live action metadata to the SDK plus reviewed hidden surfaces, including both userinfo verbs. | A missing authorization rule, changed route, accidental public development action |
 | `Modules/ModuleSchemaTests`, `MultiTenancyArchitectureTests` | Module, context, migration history and filters agree. Verify tenant behavior on PostgreSQL as well. | An entity missing its required filter or history pointing at the wrong schema |

@@ -562,9 +562,12 @@ git push origin feat/my-feature
 ### Guidelines for upstream contributions
 
 - Remove all product-specific references, naming, and configuration.
-- Follow the existing module patterns: Clean Architecture layers, strongly-typed IDs, Result pattern.
+- Add a [vertical slice](../architecture/module-creation.md#add-a-feature) to the owning module.
+  Follow its conventions for strongly typed IDs and `Result<T>`. Use the
+  [A-Frame write example](../architecture/overview.md#how-does-a-write-work) for business rules.
 - Follow the upstream [testing guide](../development/testing.md) and add coverage for changed behavior.
-- Integration events go in `Shared.Contracts`. Domain logic stays within the module.
+- Publish integration events through [shared or module-owned contracts](../architecture/messaging.md).
+  Keep domain logic and persistence inside the module.
 - Update documentation in `docs/` if adding a new module or significant feature.
 
 ---

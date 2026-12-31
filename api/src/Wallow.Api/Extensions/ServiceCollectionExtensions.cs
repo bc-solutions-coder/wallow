@@ -225,7 +225,7 @@ internal static partial class ServiceCollectionExtensions
         {
             Title = $"{appName} API",
             Version = version,
-            Description = "A modular monolith API built with Clean Architecture, DDD, and CQRS",
+            Description = "A multi-tenant modular monolith API using Vertical Slice Architecture, A-Frame Architecture and Wolverine messaging.",
             Contact = new OpenApiContact
             {
                 Name = appName

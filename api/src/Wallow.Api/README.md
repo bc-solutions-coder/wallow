@@ -2,17 +2,27 @@
 
 ## Overview
 
-Wallow.Api is the main entry point and orchestration host for the Wallow modular monolith. It wires together autonomous modules, coordinates inter-module messaging via Wolverine, manages cross-cutting concerns (authentication, multi-tenancy, observability), and provides the unified API surface.
+Wallow.Api hosts the [modular monolith](../../../docs/architecture/overview.md).
+It configures authentication, tenant resolution, observability and messaging.
+The modules own the HTTP actions and business rules. Start in the owning
+module's `Features/` folder to change an operation.
 
 ## Key Concepts
 
 ### Module Wiring
 
-Modules are registered through `WallowModules.cs`, which calls each module's extension method (e.g., `AddIdentityModule()`, `AddNotificationsModule()`). These methods encapsulate module-specific services, infrastructure, and event consumers.
+[WallowModules](WallowModules.cs) selects enabled modules from the
+[registry](../Wallow.Modules.Registry/WallowModuleRegistry.cs), calls each module's
+`AddServices` and removes disabled controller assemblies from MVC. Identity is always
+enabled. The migration worker uses the entire registry.
 
 ### CQRS via Wolverine
 
-Wolverine provides the unified mediator pattern for commands and queries across all modules. Commands are validated via FluentValidation before handlers execute. The durable outbox pattern (PostgreSQL) guarantees at-least-once delivery.
+A vertical slice can dispatch a command or query to a Wolverine handler or call a
+module service directly. For example, [UpdateInquiryStatus](../Modules/Inquiries/Wallow.Inquiries/Features/UpdateInquiryStatus/)
+uses a handler and a PostgreSQL outbox. [CreateApiKey](../Modules/Identity/Wallow.Identity/Features/ApiKeys/CreateApiKey/)
+calls Identity's key service. See [messaging](../../../docs/architecture/messaging.md)
+for transaction and delivery rules.
 
 ### Multi-tenancy
 

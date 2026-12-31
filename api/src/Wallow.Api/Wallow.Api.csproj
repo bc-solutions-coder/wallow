@@ -85,15 +85,13 @@
       </ItemGroup>
 
   <ItemGroup>
-    <!-- Module Api projects -->
+    <!-- Module runtimes and public contracts -->
     <ProjectReference Include="..\Modules\Inquiries\Wallow.Inquiries.Contracts\Wallow.Inquiries.Contracts.csproj" />
     <ProjectReference Include="..\Modules\Branding\Wallow.Branding\Wallow.Branding.csproj" />
     <ProjectReference Include="..\Modules\Notifications\Wallow.Notifications\Wallow.Notifications.csproj" />
     <ProjectReference Include="..\Modules\Identity\Wallow.Identity\Wallow.Identity.csproj" />
     <ProjectReference Include="..\Modules\Storage\Wallow.Storage\Wallow.Storage.csproj" />
     <ProjectReference Include="..\Modules\Inquiries\Wallow.Inquiries\Wallow.Inquiries.csproj" />
-
-    <!-- Module Infrastructure projects -->
   </ItemGroup>
 
   <ItemGroup>

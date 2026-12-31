@@ -55,8 +55,10 @@ The module provides:
 ## Architecture
 
 [Wallow.Identity](Wallow.Identity/Wallow.Identity.csproj) builds one runtime assembly.
-The `Wallow.Identity.Api`, `.Application`, `.Domain` and `.Infrastructure` namespaces
-remain in use. Start with the operation under `Wallow.Identity/Features/{Resource}/{Operation}/`.
+Identity groups [vertical slices](../../../../docs/architecture/overview.md) by resource.
+Start under `Wallow.Identity/Features/{Resource}/{Operation}/`. The `Wallow.Identity.Api`,
+`.Application`, `.Domain` and `.Infrastructure` namespaces describe responsibilities
+within that assembly.
 
 ### Find an operation
 

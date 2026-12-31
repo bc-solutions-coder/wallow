@@ -8,7 +8,9 @@ Each notification channel has its own domain entities, delivery pipeline, and st
 
 ## Architecture
 
-Start in [Features](Wallow.Notifications/Features) for an HTTP operation or delayed push delivery.
+Look under [Features](Wallow.Notifications/Features) for the
+[vertical slice](../../../../docs/architecture/overview.md) that handles an HTTP operation
+or delayed push delivery.
 [EventHandlers](Wallow.Notifications/EventHandlers) owns recipient selection. Follow
 [Channels](Wallow.Notifications/Channels) for delivery policies. Each of the eight Inquiries
 subscriptions uses a separate durable local queue. In-app delivery deduplicates by event,

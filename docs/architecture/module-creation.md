@@ -1,8 +1,9 @@
 # Module creation guide
 
-Start with the business operation. A new action on an existing aggregate belongs beside its
-siblings. Create a module when the capability owns rules and data that other modules should
-access only through a public contract. Wallow runs these modules in one API process.
+Start with one business operation. In [Vertical Slice Architecture](overview.md), a
+new action on an existing aggregate belongs beside its siblings in the same module.
+Create a module when the capability owns rules and data that other modules should
+access only through a public contract.
 
 ## Add a feature
 
@@ -65,7 +66,8 @@ projecting a private field. A list endpoint and a detail endpoint can share a pr
 
 ### Write example
 
-Open `Features/UpdateInquiryStatus/` in the same project. The validator checks the input.
+Open `Features/UpdateInquiryStatus/` in the same project for an
+[A-Frame Architecture example](overview.md#how-does-a-write-work). The validator checks the input.
 The handler loads tracked state through the tenant filter. The aggregate in
 `Domain/Entities/Inquiry.cs` owns the valid transitions. The mapper preserves the ID and
 timestamp of the resulting fact. The writer commits the state change and the outgoing

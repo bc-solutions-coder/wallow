@@ -16,7 +16,8 @@ The Branding module manages per-client visual customization for OAuth/OIDC appli
 
 ## Architecture
 
-Start with [GetBranding](Wallow.Branding/Features/GetBranding),
+Branding's [vertical slices](../../../../docs/architecture/overview.md) call module services
+directly. Start with [GetBranding](Wallow.Branding/Features/GetBranding),
 [UpsertBranding](Wallow.Branding/Features/UpsertBranding) or
 [DeleteLogo](Wallow.Branding/Features/DeleteLogo). The partial controller root holds the
 route and common ownership and image checks. The feature workflows own the write sequence.
