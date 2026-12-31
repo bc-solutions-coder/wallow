@@ -43,7 +43,7 @@ catalogs:
     react: ^19.3.1
     react-dom: ^19.3.1
     "@tanstack/react-form": ^1.33.6
-    "@tanstack/react-query": ^5.102.0
+    "@tanstack/react-query": ^5.109.0
     zustand: ^5.1.1
   # Exact pin. The compiler is a build-wide singleton in the way that matters:
   # two members on different tsc versions disagree about what typechecks, and the
@@ -56,10 +56,9 @@ catalogs:
 overrides:
   # Faro still uses the 0.223 transformer, whose SDK peers require API <1.10.
   "@grafana/faro-core>@opentelemetry/api": 1.9.1
-  # Keep SSR and SDK on a single Query runtime. Newer Query declarations
-  # expose a private symbol when TypeScript emits infinite query options.
-  "@tanstack/react-query": 5.102.0
-  "@tanstack/query-core": 5.102.0
+  # Keep SSR and the SDK on a single Query runtime. Bump both pins with the React catalog.
+  "@tanstack/react-query": 5.109.0
+  "@tanstack/query-core": 5.109.0
   "@hey-api/json-schema-ref-parser>js-yaml": 5.4.1
   # Minimum safe transitive versions for the CI dependency scan.
   "brace-expansion@>=5 <5.0.12": 5.1.6

@@ -86,10 +86,11 @@ function overridesRedeclaringTheRule(): OxlintOverride[] {
   );
 }
 
-/** The globs the facade exemption covers: the facade package and its four SDK peers. */
+/** The globs the facade exemption covers: the facade package and its SDK peers. */
 const FACADE_EXEMPTION_FILES: readonly string[] = [
   "packages/query/**",
   "packages/sdk/src/generated-query-surface.test.ts",
+  "packages/sdk/src/query/infinite-query-options.ts",
   "packages/sdk/src/query/invalidations.ts",
   "packages/sdk/src/route-context.test.ts",
   "packages/sdk/src/route-context.ts",
@@ -104,10 +105,10 @@ const ZERO_DEP_CHARTER_FILES: readonly string[] = [
 ];
 
 /**
- * The override that RE-DECLARES the rule for the facade and its four SDK peers,
+ * The override that RE-DECLARES the rule for the facade and its SDK peers,
  * instead of switching it off.
  *
- * oxlint has no per-name partial disable, so the only way to let those five
+ * oxlint has no per-name partial disable, so the only way to let these files
  * import the real package while every other ban survives is to copy the rule
  * minus one entry.
  */
@@ -429,10 +430,10 @@ const MIRROR_FIXTURES: Readonly<Record<string, string>> = {
     'import { useQuery } from "@tanstack/react-query";\nexport const use = useQuery;\n',
   "packages/testing/src/render.tsx":
     'import { QueryClient } from "@tanstack/react-query";\nexport const use = QueryClient;\n',
-  // Inside the SDK but not one of the four named files: the exemption must be
+  // Inside the SDK but not one of the named files: the exemption must be
   // per-file, not `packages/sdk/**`.
   "packages/sdk/src/create-sdk.ts": 'export { useQuery } from "@tanstack/react-query";\n',
-  // Inside the SDK's query directory but not invalidations.ts.
+  // Inside the SDK's query directory outside the named exemptions.
   "packages/sdk/src/query/index.ts":
     'import { useQuery } from "@tanstack/react-query";\nexport const use = useQuery;\n',
 
@@ -440,7 +441,7 @@ const MIRROR_FIXTURES: Readonly<Record<string, string>> = {
   "apps/wallow-web/src/router.tsx":
     'import { createQueryClient } from "@bc-solutions-coder/web-shell";\nexport const use = createQueryClient;\n',
 
-  // The exemption's five locations. Each also carries a violation of a ban that
+  // The exemption's named locations. Each also carries a violation of a ban that
   // must SURVIVE the re-declaration, so a drift to `"off"` fails here.
   "packages/query/src/index.ts": [
     'export * from "@tanstack/react-query";',
@@ -467,6 +468,8 @@ const MIRROR_FIXTURES: Readonly<Record<string, string>> = {
     "export const surface = [QueryClient, thing];",
     "",
   ].join("\n"),
+  "packages/sdk/src/query/infinite-query-options.ts":
+    'export { infiniteQueryOptions } from "@tanstack/react-query";\n',
   "packages/sdk/src/query/invalidations.ts":
     'import type { QueryKey } from "@tanstack/react-query";\nexport type Key = QueryKey;\n',
   "packages/sdk/src/generated-query-surface.test.ts":
@@ -535,6 +538,7 @@ describe("only the facade may import @tanstack/react-query", () => {
     "packages/query/src/query-client.ts",
     "packages/sdk/src/route-context.ts",
     "packages/sdk/src/route-context.test.ts",
+    "packages/sdk/src/query/infinite-query-options.ts",
     "packages/sdk/src/query/invalidations.ts",
     "packages/sdk/src/generated-query-surface.test.ts",
   ])("allows the direct import in %s", (file: string) => {
@@ -617,11 +621,10 @@ describe("the facade exemption is narrow by construction", () => {
     ).toEqual([new Set(FACADE_EXEMPTION_FILES), new Set(ZERO_DEP_CHARTER_FILES)]);
   });
 
-  it("covers the facade package and exactly the four SDK peers", () => {
+  it("covers the facade package and only the named SDK peers", () => {
     const [override] = facadeExemption();
 
-    // Compared as a set, and exactly — a sixth glob here is how the exemption
-    // grows from "the facade plus its four peers" into "whatever was failing".
+    // Compare the full set so an extra glob cannot broaden the exemption.
     expect(new Set(override.files)).toEqual(new Set(FACADE_EXEMPTION_FILES));
   });
 

@@ -3,7 +3,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { QueryClient, type QueryFilters } from "@tanstack/react-query";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, test } from "vitest";
 
 import generatorConfig from "../openapi-ts.config";
 import { createWallowSdk, type WallowSdk } from "./create-sdk";
@@ -241,6 +241,32 @@ describe("(D4) a server instance and a browser instance emit identical query key
       JSON.stringify(build({ client: sdk.client, path: { id: "org-2" } })),
     );
   });
+});
+
+test("preserves the bucket, page parameter and typed cache entry for infinite file queries", async () => {
+  const page = { items: [], page: 2, pageSize: 20, totalCount: 21 };
+  const sdk = createWallowSdk({
+    baseUrl: BROWSER_BASE_URL,
+    fetch: (input) => {
+      const { searchParams } = new URL(new Request(input).url);
+      expect(searchParams.get("bucket")).toBe("reports");
+      expect(searchParams.get("page")).toBe(String(page.page));
+      return Promise.resolve(Response.json(page));
+    },
+  });
+  const files = queryEntry.storageListFilesInfiniteOptions({
+    client: sdk.client,
+    query: { bucket: "reports" },
+  });
+  const cache = new QueryClient();
+  await cache.fetchInfiniteQuery({
+    ...files,
+    initialPageParam: page.page,
+    getNextPageParam: () => undefined,
+  });
+  const cached = cache.getQueryData(files.queryKey);
+  expect(cached?.pages[0]?.totalCount).toBe(page.totalCount);
+  expect(cached?.pageParams).toEqual([page.page]);
 });
 
 describe("curated invalidations sweep the flat generated keys", () => {

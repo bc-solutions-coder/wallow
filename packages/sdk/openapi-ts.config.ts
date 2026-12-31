@@ -3,7 +3,7 @@ import {
   createTypeDocumentationHooks,
   createSdkTypeDocumentationHooks,
 } from "./scripts/type-documentation";
-import { createQueryDocumentationHooks } from "./scripts/query-documentation";
+import { createQueryHooks } from "./scripts/query-hooks";
 
 export default defineConfig({
   input: "./openapi/v1.json",
@@ -27,7 +27,7 @@ export default defineConfig({
     { name: "@hey-api/sdk", responseStyle: "data", $hooks: createSdkTypeDocumentationHooks() },
     {
       name: "@tanstack/react-query",
-      $hooks: createQueryDocumentationHooks(),
+      $hooks: createQueryHooks(),
       queryOptions: true,
       // `tags` is what `src/query/invalidations.ts` sweeps by — hey-api emits no
       // hierarchical key prefix, so without them a subtree invalidation has
