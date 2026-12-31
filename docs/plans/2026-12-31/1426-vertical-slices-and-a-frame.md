@@ -1,12 +1,14 @@
-**status: active**
+**status: completed**
 
 # Consistent vertical slices and A-Frame workflows in Wallow
+
+**Completed all seven phases, 23 steps and 75 tasks.** [Implementation](https://github.com/bc-solutions-coder/wallow/commit/c2bcd3bd5558b66969bddef42b534919025c2b21) · [Verification record](#verification-record) · [PR #476](https://github.com/bc-solutions-coder/wallow/pull/476)
 
 The goal is for a developer or agent to find an operation, identify the code that decides its outcome and change it safely from one example. Keep the five-module monolith. Make the operation folder the starting point, the business rule independently testable and the effects explicit.
 
 **Starting revision** · [Wallow after #455](https://github.com/bc-solutions-coder/wallow/commit/dbf6fb03da36d1f59e7f5dc8c2b31f3c9ebd490a). This plan follows the [completed transition](../2026-12-30/2115-architecture-transition.md). It covers backend structure, tests, supporting tools, one additive inquiry API change and its consumers. **Finbuckle is a separate project.** Keep the existing tenant provider, resolution order, query filters and message propagation throughout. No provider packages, dual resolution or tenant data migration belong here.
 
-**Scope** · 7 phases, 23 steps and 75 tasks. Start with the [coordinator handoff](#coordinator-handoff), then assign `1.1.1`. The first behavior to prove is API key quota enforcement under concurrency. The first substantial extraction is the Branding write workflow. Existing Inquiries writes remain the reference.
+**Scope** · 7 phases, 23 steps and 75 tasks. The [coordinator handoff](#coordinator-handoff) records the assignments and dependencies. Concurrency tests cover API key quotas. The Branding write workflow demonstrates the extraction pattern. Existing Inquiries writes remain the reference.
 
 **Done means** every original operation has a discoverable production path and behavior test, all five modules follow the same decision rules, both summary reads are bounded, and the integrated revision passes the compatibility, tenant and release checks. There is no target handler count.
 
@@ -46,19 +48,19 @@ Use one integration branch with small, reversible commits per step. Prepare one 
 | 3.2 | Platform / Feature | 3.1 | Coordinator, policy table and PostgreSQL failure proof | Accepted |
 | 3.3 | Platform / Verification | 3.2 | Upload, delete, cache and stale-reader evidence | Accepted |
 | 4.1 | Platform / Verification | P3 | Twenty actions, signed URL tests and sweep proof | Accepted |
-| 4.2 | Verification / Platform | P3 | Nineteen actions and six additional feature dispositions | Review |
-| 4.3 | Platform / Verification | 4.1, 4.2 | Receiver matrix, job identities and recovery tests | Review |
-| 5.1 | Feature / Verification | P2, P3 | Twenty actions and retirement of the Roles exception | Review |
-| 5.2 | Feature / Platform | 5.1 | Fifty-one actions with evidence per resource group | Review |
-| 5.3 | Feature / Verification | 5.2 | Thirty-four actions with authentication journeys | Review |
-| 5.4 | Verification / Feature | 5.3 | Identity reconciliation and adapter tests | Review |
-| 6.1 | Platform / Verification | P4 | Seven existing flows and reproducible measurements | Review |
+| 4.2 | Verification / Platform | P3 | Nineteen actions and six additional feature dispositions | Accepted |
+| 4.3 | Platform / Verification | 4.1, 4.2 | Receiver matrix, job identities and recovery tests | Accepted |
+| 5.1 | Feature / Verification | P2, P3 | Twenty actions and retirement of the Roles exception | Accepted |
+| 5.2 | Feature / Platform | 5.1 | Fifty-one actions with evidence per resource group | Accepted |
+| 5.3 | Feature / Verification | 5.2 | Thirty-four actions with authentication journeys | Accepted |
+| 5.4 | Verification / Feature | 5.3 | Identity reconciliation and adapter tests | Accepted |
+| 6.1 | Platform / Verification | P4 | Seven existing flows and reproducible measurements | Accepted |
 | 6.2 | Coordinator / Platform | 6.1 | Two reviewed contracts, authorization and cursor examples | Accepted |
-| 6.3 | Platform / Verification | 6.2 | Bounded PostgreSQL queries and measured comparison | Review |
-| 6.4 | Feature / Coordinator | 6.3 | SDK diff, compatibility and Web tests | Review |
+| 6.3 | Platform / Verification | 6.2 | Bounded PostgreSQL queries and measured comparison | Accepted |
+| 6.4 | Feature / Coordinator | 6.3 | SDK diff, compatibility and Web tests | Accepted |
 | 7.1 | Verification / Platform | P2, P3, P4, P5, P6 | Coverage reconciliation and local workflow proof | Accepted |
-| 7.2 | Platform / Feature | 7.1 | Guide and clean-checkout exercise | Review |
-| 7.3 | Coordinator / Verification | 7.2 | Integrated acceptance, rollback evidence and review handoff | Review |
+| 7.2 | Platform / Feature | 7.1 | Guide and clean-checkout exercise | Accepted |
+| 7.3 | Coordinator / Verification | 7.2 | Integrated acceptance, rollback evidence and review handoff | Accepted |
 
 **Dispatch order** · After phase 1, start 2.1 and 3.1 independently. When 3 passes, Storage and Notifications can start. Identity can continue after 2 and 3. After 4, Inquiries can proceed alongside remaining Identity work. Coordinate the shared client and registration files across 5 and 6. Verification owns the cross-module run on the combined tip. On a single worker, follow numerical order.
 
@@ -232,7 +234,7 @@ Mirror features under `api/tests/Modules/{Name}/Wallow.{Name}.Tests/Features/`. 
 
 ### 4.2 · Review all 19 Notifications actions and six non-HTTP feature folders
 
-- [ ] **4.2.1** Trace inbox, unread-count, read-state, preference and device actions. Exercise different users and tenants, preference suppression and repeated requests. Keep `SetNotificationTypeEnabled` routed through `SetChannelEnabledCommand` with its existing notification type.
+- [x] **4.2.1** Trace inbox, unread-count, read-state, preference and device actions. Exercise different users and tenants, preference suppression and repeated requests. Keep `SetNotificationTypeEnabled` routed through `SetChannelEnabledCommand` with its existing notification type.
 - [x] **4.2.2** Review push configuration, public key reads, rotation, retirement and delivery. Keep configuration and provider access out of decision code. Preserve key visibility rules, activation boundaries, provider errors, retries and existing payloads.
 - [x] **4.2.3** Classify `ArchiveNotification`, `DeliverPush`, `GetChannelPreferences`, `GetEmailPreferences`, `SetChannelPreference` and `UpdateEmailPreferences` by real invocation or retained compatibility. Check handlers declared in request files. Look for jobs and queued envelopes before removing an apparently unused type.
 
@@ -240,8 +242,8 @@ Mirror features under `api/tests/Modules/{Name}/Wallow.{Name}.Tests/Features/`. 
 
 - [x] **4.3.1** Compare the [public catalog tests](../../../api/tests/Wallow.Architecture.Tests/PublicEventCatalogTests.cs) and `EventCatalogIntegrationTests` to registered producers and consumers. The snapshot has 47 public declarations, including four declaration-only types and nine published without a consumer. Preserve intentional states. Record the reason for any delta. Verify tenant and user settings cache invalidation, EmailVerified linking, Branding registration and deletion, and organization cleanup. Keep flags and expected recipients explicit.
 - [x] **4.3.2** Trace the three Inquiries facts through their mappers, `InquiryEventWriter`, the outbox, tenant restoration and [durable delivery registration](../../../api/src/Modules/Notifications/Wallow.Notifications/Registration/InquiryDeliveryExtensions.cs). Expect three submission, two status and three comment handlers with Notifications enabled. Confirm independent queues and stable event IDs.
-- [ ] **4.3.3** Exercise a failed email sibling, duplicate delivery, producer loss after commit, replay, Notifications disabled, tenant mismatch, internal comments, recipient preferences and SSE reconnection. Assert external calls only where allowed. Record residual duplicate-mail risk when provider acknowledgement is lost.
-- [ ] **4.3.4** Cover all six recurring jobs in `Wallow.Api/Program.cs`, Identity telemetry reconciliation and service-account tracking, shared settings handlers, the SSE subscriber, `/events` and `/hubs/realtime`. Include their flag conditions, serialized identities, authorization, tenant restoration, cancellation and retries. Check expected host, shared and enabled module handlers against the runtime graph and dispatch representative messages. Compiling only discovered handlers can miss an omitted receiver.
+- [x] **4.3.3** Exercise a failed email sibling, duplicate delivery, producer loss after commit, replay, Notifications disabled, tenant mismatch, internal comments, recipient preferences and SSE reconnection. Assert external calls only where allowed. Record residual duplicate-mail risk when provider acknowledgement is lost.
+- [x] **4.3.4** Cover all six recurring jobs in `Wallow.Api/Program.cs`, Identity telemetry reconciliation and service-account tracking, shared settings handlers, the SSE subscriber, `/events` and `/hubs/realtime`. Include their flag conditions, serialized identities, authorization, tenant restoration, cancellation and retries. Check expected host, shared and enabled module handlers against the runtime graph and dispatch representative messages. Compiling only discovered handlers can miss an omitted receiver.
 
 **Exit** · Storage 20/20 and Notifications 19/19 reviewed. All six non-HTTP folders and the job and event inventory have a disposition. Public integration contracts, active recipients and module toggles have behavior-level evidence.
 
@@ -256,25 +258,25 @@ Process one resource at a time. For each action trace the controller root, featu
 ### 5.1 · Low-risk reads and configuration · 20 actions
 
 - [x] **5.1.1** Users (8), Roles (2) and Me (1). Move `RolesController.GetRoles` projection and EF materialization to one scoped query owner. Delete the temporary 1.3.2 exception in the same commit. Prove one DB read, global role names, `RolesRead`, denial and unchanged SDK. Preserve global user directory versus tenant-scoped roles. Test paging, status, assignment and revocation across two tenants.
-- [ ] **5.1.2** Review IdentitySettings (7). Separate validation and override precedence from repository and cache access. Test tenant defaults, user overrides, removal, cross-tenant access and cache invalidation.
-- [ ] **5.1.3** Review Setup (2). Retain the two existing handlers, anonymous status constraints and first-admin bootstrap safeguards. Exercise concurrent initialization and prove setup closes when an eligible administrator exists.
+- [x] **5.1.2** Review IdentitySettings (7). Separate validation and override precedence from repository and cache access. Test tenant defaults, user overrides, removal, cross-tenant access and cache invalidation.
+- [x] **5.1.3** Review Setup (2). Retain the two existing handlers, anonymous status constraints and first-admin bootstrap safeguards. Exercise concurrent initialization and prove setup closes when an eligible administrator exists.
 
 ### 5.2 · Organization and client lifecycle · 51 actions
 
-- [ ] **5.2.1** Split Organizations (26) into directory and settings, membership decisions, and lifecycle and branding changes. Reuse `LastOwnerGuard` and existing access policies. Test conflicting member decisions, last-owner protection, role visibility, suspension, restore and session effects.
-- [ ] **5.2.2** Review Invitations (5). Separate expiry, membership and authorization decisions from token handling, writes and notification delivery. Test concurrent acceptance, already-used invitations, wrong tenant, cancellation and failed mail.
+- [x] **5.2.1** Split Organizations (26) into directory and settings, membership decisions, and lifecycle and branding changes. Reuse `LastOwnerGuard` and existing access policies. Test conflicting member decisions, last-owner protection, role visibility, suspension, restore and session effects.
+- [x] **5.2.2** Review Invitations (5). Separate expiry, membership and authorization decisions from token handling, writes and notification delivery. Test concurrent acceptance, already-used invitations, wrong tenant, cancellation and failed mail.
 - [x] **5.2.3** Review Clients (6) and OrganizationClients (14) in small batches. Keep client registration, suspension, secret rotation and observability workflows with their current service owner. Exercise ownership, repeated transitions, display-name synchronization and credential disclosure rules. Confirm Branding interacts through the public seam.
 
 ### 5.3 · Authentication and user sessions · 34 actions
 
 - [x] **5.3.1** Process Account (20) by registration and account recovery, sign-in and passwordless flows, external-provider callbacks, then logout. Leave cookie, redirect, challenge and validation semantics at the protocol edge. Keep decision code free of MVC and provider clients. Exercise success, rejection, expiration and replay.
-- [ ] **5.3.2** Process Mfa (9) with the existing services for enrollment, challenge, recovery, lockout and administrative reset. Preserve rate limits, token lifetime and audit behavior. Verify no secret enters an event, log or new response field.
-- [ ] **5.3.3** Process AuthorizeContext (1), MeAuthorizations (2) and Session (2). Keep consent and revocation decisions explicit. Verify withdrawn consent invalidates access, session revocation cannot affect a different tenant and forward and back-channel logout still work.
+- [x] **5.3.2** Process Mfa (9) with the existing services for enrollment, challenge, recovery, lockout and administrative reset. Preserve rate limits, token lifetime and audit behavior. Verify no secret enters an event, log or new response field.
+- [x] **5.3.3** Process AuthorizeContext (1), MeAuthorizations (2) and Session (2). Keep consent and revocation decisions explicit. Verify withdrawn consent invalidates access, session revocation cannot affect a different tenant and forward and back-channel logout still work.
 
 ### 5.4 · Prove the protocol boundary and close Identity
 
-- [ ] **5.4.1** Check the seven methods in [IdentityAdapterTests](../../../api/tests/Wallow.Architecture.Tests/Modules/IdentityAdapterTests.cs), including both Userinfo verbs and the development-only test action. Keep these outside ordinary feature counting. Exercise discovery, authorize, token, userinfo and logout over HTTP, including denied flows and production exclusion of test support.
-- [ ] **5.4.2** Run the Identity integration project, handler compilation, cross-tenant tests and Auth, Web and external-client journeys. Compare established authorization metadata, logout frames, cookie behavior, API key validation and token claims. Record a pass or blocker per journey.
+- [x] **5.4.1** Check the seven methods in [IdentityAdapterTests](../../../api/tests/Wallow.Architecture.Tests/Modules/IdentityAdapterTests.cs), including both Userinfo verbs and the development-only test action. Keep these outside ordinary feature counting. Exercise discovery, authorize, token, userinfo and logout over HTTP, including denied flows and production exclusion of test support.
+- [x] **5.4.2** Run the Identity integration project, handler compilation, cross-tenant tests and Auth, Web and external-client journeys. Compare established authorization metadata, logout frames, cookie behavior, API key validation and token claims. Record a pass or blocker per journey.
 - [x] **5.4.3** Reconcile 4 + 20 + 51 + 34 = 109 actions with navigation output. Check the known direct, dispatched and shared paths. Remove orphaned helpers only after verifying inbound callers, generated clients, plugin use and persisted type names.
 
 **Exit** · Every Identity action has a tested owner and a recorded disposition. All protocol adapters remain explicit. No route, grant, generated client, job name or authentication behavior changes.
@@ -288,7 +290,7 @@ Process one resource at a time. For each action trace the controller root, featu
 ### 6.1 · Verify the reference slices and measure the baseline
 
 - [x] **6.1.1** Review all seven folders under [Inquiries Features](../../../api/src/Modules/Inquiries/Wallow.Inquiries/Features). Check permissions and visibility on detail and comments. Verify the three write paths still produce exactly the intended fact. Keep the original status row lock, tenant predicate, retry verification and writer behavior unless a proven defect requires change.
-- [ ] **6.1.2** Re-run transition, invalid input, competing writer, lost acknowledgement, producer recovery and optional Notifications tests. Keep the transition matrix independent of HTTP and database work. Confirm unrecognized legacy status filters, missing resources, repeated transitions and public versus internal comment handling.
+- [x] **6.1.2** Re-run transition, invalid input, competing writer, lost acknowledgement, producer recovery and optional Notifications tests. Keep the transition matrix independent of HTTP and database work. Confirm unrecognized legacy status filters, missing resources, repeated transitions and public versus internal comment handling.
 - [x] **6.1.3** Measure the current `GetInquiries` and `GetSubmittedInquiries` queries on disposable PostgreSQL with small and large synthetic tenants. Include equal creation times, a selective status filter and long messages. Record fixture sizes, SQL, plans, database calls, row and byte counts and repeated warm request p50/p95 on the same machine. Use fixed seeds and the same runner. Start with 25 and 10,000 rows, five warm-ups and 30 measured requests per case. Save distribution, query plans and payload sizes. Repeat unexpected results and require a written disposition on regressions before acceptance.
 
 ### 6.2 · Design a compatible read contract
@@ -303,14 +305,14 @@ Process one resource at a time. For each action trace the controller root, featu
 - [x] **6.3.1** Build both partial HTTP actions, bind limit, cursor and supported filters, declare permissions and response metadata, then dispatch one local query to one handler per operation. Verify both allowed and denied requests over HTTP. Share the small summary projection and paging predicate inside Inquiries. Use no tracking, order by `CreatedAt DESC, Id DESC`, seek past the exact last returned pair and request `limit + 1`. Use the extra row only to detect a next page. Avoid a total count.
 - [x] **6.3.2** Prove provider-side filtering, sorting and limiting with the actual strongly typed ID converter and PostgreSQL timestamp precision. Verify the key comparison translates before relying on it. Fail tests on client-side paging, per-row fetches or loading detail columns.
 - [x] **6.3.3** Exercise first, middle, last and empty pages, exact multiples, identical timestamps, insertion between requests, malformed and mismatched cursors, status changes and a second tenant. A stable fixture must yield each expected ID exactly once. Assert one bounded list query after authorization and no more than the requested number of items. Check zero detail fetches, at most `limit + 1` candidate rows returned by SQL and at most `limit` items emitted. Tag quota and pagination isolation suites `CrossTenant` and add their named files to `CrossTenantTestGateTests` when introduced.
-- [ ] **6.3.4** Compare the same workloads and plans from 6.1. Add a tenant and ordering index or a selective variant only if measurements justify it. Isolate any index migration, estimate write and lock costs, test upgrade and rollback, and leave the older API compatible. Record the measured tradeoff.
+- [x] **6.3.4** Compare the same workloads and plans from 6.1. Add a tenant and ordering index or a selective variant only if measurements justify it. Isolate any index migration, estimate write and lock costs, test upgrade and rollback, and leave the older API compatible. Record the measured tradeoff.
 
 ### 6.4 · Move the dashboard safely
 
 - [x] **6.4.1** Regenerate SDK and API errors from the running API. Compare the live contract to the approved 6.2 shape. Review and stage the snapshot and both generated trees together before `pnpm check:generated`. Test exports, operation IDs and schemas. Add the two new operations to `FeatureStructureTests`, owner, test and navigator coverage. Expect 158 published operations if both ship and the baseline is unchanged.
 - [x] **6.4.2** Update `apps/wallow-web/src/features/inquiries/api.ts`, exports, the [dashboard loader](../../../apps/wallow-web/src/app/routes/dashboard/inquiries/index.tsx) and [InquiryList](../../../apps/wallow-web/src/features/inquiries/components/InquiryList.tsx). Reuse the initial server-rendered page and provide an accessible load-more interaction with loading, retry, empty and end states. Keep detail reads unchanged.
 - [x] **6.4.3** Use one SSR and client query-options factory. Preserve the first generated key segment with `_id` and tags for `queriesForOperation` and `queriesWithTag`. Scope cached pages by audience, tenant, user and filter without credentials. Check two SSR users and a delayed response arriving after switching tenants. Verify creation, status mutations and realtime changes refresh all loaded filtered pages and existing keys.
-- [ ] **6.4.4** Test SSR and hydration, browser navigation, load more, create, change status, reconnect, denied and cross-tenant cases. Recheck both legacy arrays with an older client. Document client migration. Retiring or silently truncating legacy arrays requires separate work. Serve the new routes on every API replica before switching the Web client or provide a tested fallback during a mixed rollout. Confirm rollback with an old client and preserve legacy arrays.
+- [x] **6.4.4** Test SSR and hydration, browser navigation, load more, create, change status, reconnect, denied and cross-tenant cases. Recheck both legacy arrays with an older client. Document client migration. Retiring or silently truncating legacy arrays requires separate work. Serve the new routes on every API replica before switching the Web client or provide a tested fallback during a mixed rollout. Confirm rollback with an old client and preserve legacy arrays.
 
 **Exit** · Existing contracts are intact. New queries are bounded, translated, authorized and measured. No duplicate or missing rows on an unchanged data set. The dashboard uses bounded reads and its cache follows the active tenant.
 
@@ -334,10 +336,10 @@ Process one resource at a time. For each action trace the controller root, featu
 
 ### 7.3 · Verify the integrated revision
 
-- [ ] **7.3.1** Run the full local verification matrix on a clean candidate with disposable infrastructure. Retain environment versions, commands, exit codes, actual discovered tests, counts, skips and sanitized evidence. Resolve failures and rerun affected groups. List CI-only deployment and security jobs as pending until authorized publication.
+- [x] **7.3.1** Run the full local verification matrix on a clean candidate with disposable infrastructure. Retain environment versions, commands, exit codes, actual discovered tests, counts, skips and sanitized evidence. Resolve failures and rerun affected groups. List CI-only deployment and security jobs as pending until authorized publication.
 - [x] **7.3.2** Compare the final OpenAPI, SDK, event and schema snapshots with phase 1. Permit only documented additions. Verify existing session cookies, bearer tokens, scoped keys, background jobs and durable messages still work across the upgrade. Test enabled and disabled module configurations.
 - [x] **7.3.3** Rehearse previous → candidate → previous with two distinct build SHAs and disposable data. Follow the [prior procedure](../2026-12-30/2115-architecture-transition.md#repeating-the-compatibility-check) using this run’s compatible starting version. Check sessions, keys, client fallback, scheduled and queued work, object references and schema compatibility at each hop. Drain old issuers or keep issuance paused until quota safety is proven. Aliasing one image twice is insufficient.
-- [ ] **7.3.4** Record local readiness, compatibility evidence, unresolved risks, rollback owner and the candidate revision. Prepare one review summary. Mark local work ready for review when all local gates pass. Leave protected CI pending until a push is authorized. A passing local run grants no authority to publish, merge, release or deploy.
+- [x] **7.3.4** Record local readiness, compatibility evidence, unresolved risks, rollback owner and the candidate revision. Prepare one review summary. Mark local work ready for review when all local gates pass. Leave protected CI pending until a push is authorized. A passing local run grants no authority to publish, merge, release or deploy.
 
 **Exit** · Every original and added operation has one accountable path. Checks reject the known violations. No unapproved compatibility changes remain. A clean checkout and a previous client can use the final build. Report local and remote gates separately as defined below.
 
@@ -417,7 +419,7 @@ Use the [browser prerequisites](../../../docs/development/testing-e2e.md). Inclu
 
 ## Evidence log
 
-The coordinator reviews the integrated changes from the platform, feature and verification leads. Rows in review identify the test target until the integrated result is recorded. Include reviewer, integrated SHA and a durable path to the detailed proof. Log each phase exit and its rollback point. Carry unresolved blockers forward on every handoff. Use synthetic identifiers and redact all sensitive values. A keep decision requires a link to the retained behavior and its proof. A failed or skipped required check leaves the step open.
+The coordinator reviewed the integrated changes from the platform, feature and verification leads. Include reviewer, integrated SHA and a durable path to the detailed proof. Log each phase exit and its rollback point. Carry unresolved blockers forward on every handoff. Use synthetic identifiers and redact all sensitive values. A keep decision requires a link to the retained behavior and its proof. A failed or skipped required check leaves the step open.
 
 | Step | Revision and changed paths | Behavior or keep decision | Verification and evidence | Rollback and open risks |
 | --- | --- | --- | --- | --- |
@@ -431,20 +433,20 @@ The coordinator reviews the integrated changes from the platform, feature and ve
 | 3.1 | f1f6c002 | Preserve upload, conflict, cancel and cleanup behavior. | Platform · 114 original cases plus concurrent writer characterization in LogoWriteTests. | Uncertain outcomes retain both objects. |
 | 3.2 | 45bd32b5 | Separate logo upload and delete coordination from the committed-reference decision. | Platform · 129 Branding tests, including storage-off text edits and refused logo changes. | Restore workflow and service together. |
 | 3.3 | d30b3ab7, 6dcbf8a4, 70c32c7f | Deliver audit and display name changes through separate durable queues. | Verification · BrandingDeliveryTests captured zero recoverable messages before and two after interrupted flush. Recovery passed. | Drain each queue and verify the committed reference before cleanup. |
-| 4.1 | 43db190a · Storage | 20 actions. Direct writes and signed reservations now share quota admission. | Platform · 554 tests. Two 640 KiB writes under a 1 MiB limit previously both succeeded. One can now commit. | Drain old writers and retain both guards. Expiry alone never frees a pending reservation. |
+| 4.1 | 43db190a, c2bcd3bd · Storage | 20 actions. Direct writes and signed reservations now share quota admission. | Platform · 556 tests, including deferred cleanup and cancellation. Two 640 KiB writes under a 1 MiB limit previously both succeeded. One can now commit. | Drain old writers and retain both guards. Expiry alone never frees a pending reservation. |
 | 4.2 | 001eead8 · Notifications | 19 actions and six message-only features. WebPushCredentials owns retirement and registration eligibility. | Verification · WebPushCredentialsTests and the additional ledger distinguish DeliverPush from the five compatibility handlers. | Keep the old key until existing registrations are accounted for. |
 | 4.3 | 8934ec8e, d30b3ab7, 00423459 | 47 public events, 51 receiver locations, eight independent Inquiries reactions. Restore settings discovery and remove disabled schedules. | Platform · all-on, each optional module off and all optional modules off. Eight focused flag, job and settings checks passed. | Drain queues, check delivery receipts and expect possible duplicate mail after provider acknowledgement loss. |
 | 5.1 | 3da294e6, 001eead8 | 20 actions. RoleCatalog materializes role names. Assignment policy operates on values. No controller EF exception remains. | Verification · 212 focused unit cases, RoleCatalogTests, tenant settings and setup locators in the ledger. | Revert the projection and scoped registration together. |
 | 5.2 | 944dffa4 | 51 actions. Share telemetry revocation and keep client naming decisions separate from registration effects. | Feature · 26 organization, 5 invitation, 6 client and 14 organization-client dispositions, including registration tests. | Retain both public aliases. |
-| 5.3 | 3cb9d955 | 34 actions. A verified external account link must still satisfy local MFA. | Verification · four originally failing challenge cases, two exemption or grace controls and 200 passing focused tests in the final run. | Preserve the MFA correction independently. |
+| 5.3 | 3cb9d955, c2bcd3bd | 34 actions. A verified external account link must still satisfy local MFA. | Verification · 117 callback and registration cases plus 37 MFA cases. Enrollment, challenge, exemption and grace period covered. | Preserve the MFA correction independently. |
 | 5.4 | 8198e3fe | Separate seven protocol and development adapters from 109 Identity actions. | Verification · IdentityAdapterTests, EndSessionRevocationTests, MembershipStatusGateTests and DevelopmentRouteTests. | Keep old callback, session and client identities readable. |
 | 6.1 | dbf6fb03 · Inquiries | Seven existing actions retained, including legacy unbounded arrays. | Platform · baseline measured on PostgreSQL, legacy full-array comparisons below. | Preserve writes, handlers and durable event IDs. |
 | 6.2 | 001eead8 · HTTP contracts | Two additive paths, first page 25, maximum 100. Cursor purpose binds audience, tenant, caller and normalized filter for 15 minutes. | Coordinator · new OpenAPI schemas, authorization matrix and response example in the module README. | Deploy API before Web. |
 | 6.3 | 001eead8 · queries | Seek on creation time and typed ID. Reauthorize, filter, project five fields and take one extra row. | Verification · 177 non-integration Inquiries tests and 15 focused HTTP cases covering ties, cross-replica reads, rotation, expiry, altered cursors and changes between pages. | Existing indexes retained. Monitor selective reads and ties. |
-| 6.4 | 001eead8 · SDK and Web | Hydrate the scoped first page. Reject stale tab expectations, hide denied data, restart rejected cursors and refresh loaded pages by tag. | Verification · generated drift check, 99 Web cases and 108 SDK proxy tests passed. | Restore the old Web reader first. Keep additive endpoints until clients stop using them. |
+| 6.4 | 001eead8, de36f09c, c2bcd3bd · SDK and Web | Hydrate the scoped first page. Reject stale tab expectations, hide denied data, restart rejected cursors and refresh loaded pages by tag. | Verification · generated drift check, 100 Web cases and 108 SDK proxy tests passed. | Restore the old Web reader first. Keep additive endpoints until clients stop using them. |
 | 7.1 | a0b7493b · ownership | Reconcile the original actions plus two additions. Block only a proven bypass. | Verification · 347 architecture tests, 186 CI Python tests and the ledgers below. | Keep uncertain helper or dynamic resolutions advisory. |
 | 7.2 | 00423459, 001eead8 · guides | Teach decisions, effects, tests, receivers and rollout from the operation folder. | Platform · clean checkout traced ScopesList, ApiKeysCreateApiKey, InquiriesUpdateStatus, StorageGetPresignedDownloadUrl and InquirySubmittedEvent. All 14 navigator tests passed. | Keep examples aligned with the owner. |
-| 7.3 | 61b52313 · version switch and verification | Single integration branch. No provider or tenant schema change. | Coordinator · see verification record and PR checks. | No deployment or merge authorized. Revert Web first, preserve quota, MFA and durable processing. |
+| 7.3 | 61b52313, de36f09c, c2bcd3bd · version switch and verification | Single integration branch. No provider or tenant schema change. | Coordinator · see verification record and PR checks. | Merge after green CI and review. Deployment is separate. Revert Web first, preserve quota, MFA and durable processing. |
 
 ### Verification record
 
@@ -466,8 +468,8 @@ Source references are pinned to this implementation. An indirect call in the las
 navigation hint. For those 45 rows, check the resource review, settings implementation or protocol
 helper before changing the behavior. A matching name alone does not prove dispatch. The 69 contract
 files and all 36 migration files match the baseline. The live OpenAPI comparison preserved every
-existing operation and schema. Two new paths add `InquirySummary`, `InquirySummaryPage` and a
-validation problem schema. Both generated trees were rebuilt together. The error codes are unchanged.
+existing operation and schema. Two new paths add `InquirySummary` and `InquirySummaryPage`. Both use the existing
+`HttpValidationProblemDetails` schema for validation errors. Both generated trees were rebuilt together. The error codes are unchanged.
 
 #### Inquiry measurements
 
@@ -523,11 +525,70 @@ envelopes remained. SMTP was unreachable in this isolated fixture. This demonstr
 in-app recovery and does not establish external email delivery. No concurrent issuance ran
 during the version switch.
 
+#### Integrated verification
+
+The release candidate was [`c2bcd3bd`](https://github.com/bc-solutions-coder/wallow/commit/c2bcd3bd5558b66969bddef42b534919025c2b21). The [required check](https://github.com/bc-solutions-coder/wallow/actions/runs/53004788137/job/164131976100)
+passed on the [implementation run](https://github.com/bc-solutions-coder/wallow/actions/runs/53004788137). For the evidence-only update, follow the [PR checks](https://github.com/bc-solutions-coder/wallow/pull/476/checks)
+for the current merge revision. Counts overlap across suites.
+
+| Area | Outcome |
+| --- | --- |
+| Backend | [5,050 unit tests](https://github.com/bc-solutions-coder/wallow/actions/runs/53004788137/job/164124220991), [494 integration tests](https://github.com/bc-solutions-coder/wallow/actions/runs/53004788137/job/164124221156) and [217 cross-tenant cases](https://github.com/bc-solutions-coder/wallow/actions/runs/53004788137/job/164124220916) passed. These include the separate Identity integration project, handler compilation, independent event delivery and the catalog. |
+| Tooling | [Release build and formatting](https://github.com/bc-solutions-coder/wallow/actions/runs/53004788137/job/164120211244), [SDK and Web](https://github.com/bc-solutions-coder/wallow/actions/runs/53004788137/job/164120211317), [live contract](https://github.com/bc-solutions-coder/wallow/actions/runs/53004788137/job/164120211333) and [docs](https://github.com/bc-solutions-coder/wallow/actions/runs/53004788137/job/164120211177) passed. Local checks covered the five navigation examples, all 46 rendered guides, two docs stack tests and four DocFX tests. |
+| End to end | [Browser and deployment](https://github.com/bc-solutions-coder/wallow/actions/runs/53004788137/job/164127102411) passed. Chromium ran 40 Auth, 11 Web and 13 cross-app cases. The optional inquiry trace requires registered Grafana access and local mail delivery. This case was skipped. |
+| Security | [Container scan](https://github.com/bc-solutions-coder/wallow/actions/runs/53004788137/job/164127102564) and CodeQL for [C#](https://github.com/bc-solutions-coder/wallow/actions/runs/53004788137/job/164120211439) and [Actions](https://github.com/bc-solutions-coder/wallow/actions/runs/53004788137/job/164120211342) passed. |
+
+The initial integration run found a duplicate organization slug in the telemetry fixture,
+a role read count that included setup and a duplicate validation schema. The final tests use
+independent organization names, count the unfiltered role-name projection and verify the standard
+400 contract on both routes. All three failures passed on rerun.
+
+In a separate Chromium run, 26 inquiries shared one timestamp. The hydrated page showed
+25 rows and loading more produced 26 unique names. A full document reload used to lose the second page.
+The router link now returns from a status change with the reviewed row visible. Submitting a
+new inquiry refreshed both pages. The test isolated the external app’s readable localhost CSRF
+cookie as in the repository’s cross-app logout test. Web’s session and CSRF checks stayed enabled.
+
+The external client covered consent rejection, the S256 code flow, refresh rotation, both
+UserInfo verbs and logout. The service account could read inquiries and received 403 outside
+its catalog scope. These tests used disposable data and Mailpit.
+
+#### Final review
+
+Three reviewers checked ownership, runtime behavior and delivery. The coordinator verified
+the fixes on `c2bcd3bd` against the affected tests and the integrated checks above.
+
+- **Identity and Auth** use the linked local account even when a provider changes or omits
+  its email claim. An enrolled user who needs verification goes to the challenge. A user
+  past the organization's enrollment grace period goes to enrollment. Both screens wait
+  for server approval of absolute destinations before continuing. Confirmation upgrades
+  the partial cookie only after a valid code. Tests use simulated external providers.
+- **Storage** preserves the quota error when the provider cannot delete an uncommitted
+  object. The log records only the failure type. Cancellation still propagates.
+- **Inquiries** removes denied rows and reloads the session before a retry. This protects
+  a reader whose organization or account has changed in another tab.
+
+#### Local checks
+
+The Release build and formatter, 217 cross-tenant tests, `pnpm check`, nine deployment
+configurations, 46 rendered guides and all 158 published navigation entries passed.
+The 959 Auth and 548 Web tests include the new redirect and retry coverage.
+
+The first combined backend run discovered 14 projects, including 295 Identity integration
+tests. It caught an outdated 400 response schema and a test inspecting cleared logger
+state. The corrected groups passed with 46 API cases and 556 Storage cases. The logger
+now records the formatted message as it is written. A separate run covered 117 external
+login and registration cases and 37 MFA cases. Use the integrated run above for the
+complete candidate counts.
+
+After a local Docker space failure, the coordinator removed temporary build layers and
+reran `./scripts/e2e.sh` with the seven prebuilt test images. All 64 browser cases passed
+with the same optional telemetry skip as CI. The stack was disposable.
+
 #### Delivery
 
-Keep this plan active pending integrated and remote checks. [PR #476](https://github.com/bc-solutions-coder/wallow/pull/476) holds the single delivery branch. The preceding focused runs,
-nine deployment configurations and generated-output checks passed. Review the exact PR head for
-CI, security, browser journeys and rollout evidence. Production rollout is a separate decision.
+[PR #476](https://github.com/bc-solutions-coder/wallow/pull/476) is the only integration PR. The release coordinator owns rollback.
+Production rollout is a separate decision.
 Drain all old quota writers before allowing new writes. Roll the API out to all replicas before
 switching Web. On rollback, restore the old Web client first. Keep previous Data Protection keys,
 the fixed quota checks, MFA decision and durable consumers until work has drained.
@@ -539,11 +600,11 @@ the fixed quota checks, MFA decision and durable consumers until work has draine
 | P1 | Coordinator | Count reconciliation, guard fixtures and flag matrix | Accepted |
 | P2 | Verification | HTTP and direct quota proof and single catalog path | Accepted |
 | P3 | Verification | Durable delivery, concurrency and recovery proof | Accepted |
-| P4 | Coordinator | Storage and Notifications dispositions and runtime graph | Review |
-| P5 | Coordinator | 109 actions, seven adapters and zero expired exceptions | Review |
-| P6 | Verification | SQL, benchmark, SDK compatibility and tenant-safe UI | Review |
-| P7 | Coordinator | Integrated matrix, real rollback rehearsal and local review summary | Review |
-| Remote | Coordinator | Authorized PR head, required CI, deployment and security links | Check PR head |
+| P4 | Coordinator | Storage and Notifications dispositions and runtime graph | Accepted |
+| P5 | Coordinator | 109 actions, seven adapters and zero expired exceptions | Accepted |
+| P6 | Verification | SQL, benchmark, SDK compatibility and tenant-safe UI | Accepted |
+| P7 | Coordinator | Integrated matrix, real rollback rehearsal and local review summary | Accepted |
+| Remote | Coordinator | Authorized PR head, required CI, deployment and security links | Verified on `c2bcd3bd` |
 
 ## Deferred work
 
