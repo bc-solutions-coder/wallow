@@ -37,7 +37,7 @@ The legacy path queues a separate `DeliverPushCommand` per eligible device.
 - **EmailPreference**: Per-user, per-notification-type opt-in/out for email delivery.
 - **Value Objects**: `EmailAddress` (validated format), `EmailContent` (subject + body).
 - **Legacy status**: `Pending -> Sent | Failed` (failed messages can be retried up to 3 times).
-- **Provider**: Configurable via `Notifications:Email:Provider` (defaults to SMTP). Uses Polly resilience pipeline.
+- **Provider**: Configurable via `Notifications:Email:Provider` (defaults to SMTP). Polly limits the time spent on the SMTP submission.
 - **Background Job**: The [API host](../../Wallow.Api/Program.cs) schedules `RetryFailedEmailsJob` every five minutes when Notifications is enabled.
 
 #### Managed email delivery
@@ -155,7 +155,7 @@ Identity business writes, receipt creation and event publication are separate.
 A crash before durable publication can lose a notice. Reconcile by operation
 ID and reissue credentials or invitations through Identity. For administrative
 notices, confirm the business change and the original recipient set before
-intervening. Legacy SMTP remains best effort and may retry internally.
+intervening. Direct SMTP makes a single submission attempt. Reconcile an uncertain outcome before reissuing.
 
 Shared methods complete on confirmed Apprise acceptance. They throw on rejection
 or uncertainty. Reconcile an ambiguous result before another submission. A
