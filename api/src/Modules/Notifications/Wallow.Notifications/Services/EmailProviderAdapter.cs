@@ -21,7 +21,7 @@ public sealed class EmailProviderAdapter(IEmailProvider emailProvider) : IEmailS
 
     private async Task SubmitAsync(EmailDeliveryRequest request, CancellationToken cancellationToken)
     {
-        // Legacy retry jobs log exceptions and persist their messages. Provider
+        // Legacy callers may persist exception messages. Provider
         // diagnostics can echo addresses, message content or credentials.
         const string failure = "Legacy email submission failed.";
         EmailDeliveryResult result;

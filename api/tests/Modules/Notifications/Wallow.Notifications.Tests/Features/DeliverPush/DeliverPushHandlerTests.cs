@@ -99,8 +99,10 @@ public class DeliverPushHandlerTests
         await _pushMessageRepository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact]
-    public async Task Handle_WhenProviderFails_MarksMessageFailed()
+    [Theory]
+    [InlineData(false, "delivery-failed")]
+    [InlineData(true, "provider-suppressed")]
+    public async Task Handle_WhenProviderDoesNotSend_RecordsOnlySafeReasons(bool suppressed, string reason)
     {
         TenantId tenantId = TenantId.New();
         PushMessage pushMessage = PushMessage.Create(
@@ -112,7 +114,7 @@ public class DeliverPushHandlerTests
 
         IPushProvider provider = Substitute.For<IPushProvider>();
         provider.SendAsync(Arg.Any<PushMessage>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(new PushDeliveryResult(false, "Token expired"));
+            .Returns(new PushDeliveryResult(false, "private", Suppressed: suppressed));
 
         _pushProviderFactory.GetProviderAsync(Arg.Any<Wallow.Notifications.Domain.Channels.Push.DeviceRegistration>()).Returns(provider);
 
@@ -122,7 +124,11 @@ public class DeliverPushHandlerTests
         await _handler.Handle(command, CancellationToken.None);
 
         pushMessage.Status.Should().Be(PushStatus.Failed);
-        pushMessage.FailureReason.Should().Be("delivery-failed");
+        pushMessage.FailureReason.Should().Be(reason);
+        pushMessage.EraseContent();
+        pushMessage.FailureReason.Should().Be(reason);
+        device.IsActive.Should().BeTrue();
+        _bus.ReceivedCalls().Should().BeEmpty();
     }
 
     [Fact]

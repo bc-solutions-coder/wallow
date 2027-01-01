@@ -395,24 +395,6 @@ public class NotificationsModuleExtensionsTests
     }
 
     [Fact]
-    public void AddNotificationsModule_ConfiguresPushSettings()
-    {
-        ServiceCollection services = new();
-        IConfiguration configuration = CreateConfiguration(new Dictionary<string, string?>
-        {
-            ["PushSettings:Enabled"] = "true"
-        });
-
-        services.AddNotificationsModule(configuration);
-        ServiceProvider provider = services.BuildServiceProvider();
-
-        Microsoft.Extensions.Options.IOptions<PushSettings> options =
-            provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<PushSettings>>();
-
-        options.Value.Should().NotBeNull();
-    }
-
-    [Fact]
     public void AddNotificationsModule_RegistersDataProtection()
     {
         ServiceCollection services = new();

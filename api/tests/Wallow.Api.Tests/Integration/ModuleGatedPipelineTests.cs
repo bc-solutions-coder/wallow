@@ -4,6 +4,7 @@ using Hangfire.Storage;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Wallow.Identity.Api.Contracts.Responses;
+using Wallow.Notifications.Infrastructure.Jobs;
 using Wallow.Tests.Common.Bases;
 using Wallow.Tests.Common.Factories;
 using Wallow.Tests.Common.Helpers;
@@ -68,10 +69,14 @@ public sealed class ModuleGatedPipelineTests(WallowApiFactory factory)
     }
 
     [Fact]
-    public void NotificationsRecurringJob_IsRegistered_WhenTheNotificationsModuleIsEnabled()
+    public void LegacyEmailRetries_AreRetiredEvenWhenNotificationsAreEnabled()
     {
-        // The unconditional heartbeat job confirms this storage contains the host registrations.
-        // Another host on this shared test database may have disabled Notifications.
+        IRecurringJobManager manager = Factory.Services.GetRequiredService<IRecurringJobManager>();
+        manager.AddOrUpdate<RetryFailedEmailsJob>("retry-failed-emails",
+            job => job.ExecuteAsync(CancellationToken.None), Cron.Never());
+        using IStorageConnection previous = Factory.Services.GetRequiredService<JobStorage>().GetConnection();
+        previous.GetRecurringJobs().Should().Contain(job => job.Id == "retry-failed-emails");
+
         using WebApplicationFactory<Program> host = Factory.WithWebHostBuilder(builder =>
             builder.UseSetting("FeatureManagement:Modules.Notifications", "true"));
         using IStorageConnection connection = host.Services.GetRequiredService<JobStorage>().GetConnection();
@@ -81,9 +86,7 @@ public sealed class ModuleGatedPipelineTests(WallowApiFactory factory)
         recurringJobIds.Should().Contain(
             "system-heartbeat",
             "the ungated job next to it must be here, otherwise this assertion proves nothing");
-        recurringJobIds.Should().Contain(
-            "retry-failed-emails",
-            "Notifications is enabled by default, so its recurring job must be registered");
+        recurringJobIds.Should().NotContain("retry-failed-emails");
     }
 
     private static HttpClient CreateAdminClient(WebApplicationFactory<Program> factory)

@@ -38,7 +38,6 @@ using Wallow.Notifications.Application.Channels.Push.Interfaces;
 using Wallow.Notifications.Application.Channels.Sms.Delivery;
 using Wallow.Notifications.Infrastructure.Delivery;
 using Wallow.Notifications.Infrastructure.Extensions;
-using Wallow.Notifications.Infrastructure.Jobs;
 using Wallow.Notifications.Infrastructure.Modules;
 using Wallow.ServiceDefaults;
 using Wallow.Shared.Contracts.Identity.Events;
@@ -611,18 +610,8 @@ try
             job => job.ExecuteAsync(),
             "*/5 * * * *");
 
-        if (enabledModules.IsModuleEnabled<NotificationsModule>() && NotificationDeployment.CanRetryLegacy(app.Configuration))
-        {
-            jobManager.AddOrUpdate<RetryFailedEmailsJob>(
-                "retry-failed-emails",
-                job => job.ExecuteAsync(CancellationToken.None),
-                "*/5 * * * *");
-        }
-        else
-        {
-            // A previous enabled deployment may have persisted this schedule.
-            jobManager.RemoveIfExists("retry-failed-emails");
-        }
+        // Retire schedules persisted by older hosts, including development and test hosts.
+        jobManager.RemoveIfExists("retry-failed-emails");
 
         jobManager.AddOrUpdate<OpenIddictTokenPruningJob>(
             "openiddict-token-pruning",

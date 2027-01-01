@@ -72,17 +72,24 @@ public class SmsDeliveryServiceTests
         await _smsProvider.DidNotReceive().SendAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
-    [Fact]
-    public async Task SendAsync_WhenProviderReturnsFailed_MarksSmsAsFailed()
+    [Theory]
+    [InlineData(false, "SMS submission failed.")]
+    [InlineData(true, "provider-suppressed")]
+    public async Task SendAsync_WhenProviderDoesNotSend_RecordsOnlySafeReasons(bool suppressed, string reason)
     {
         SmsDelivery request = new("+12025550100", "Hello!", null);
 
         _smsProvider.SendAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(new SmsDeliveryResult(false, null, "Invalid number"));
+            .Returns(new SmsDeliveryResult(false, null, "private", Suppressed: suppressed));
+        SmsMessage? stored = null;
+        _smsMessageRepository.Add(Arg.Do<SmsMessage>(message => stored = message));
 
         await _service.SendAsync(request, TestContext.Current.CancellationToken);
 
-        _smsMessageRepository.Received(1).Add(Arg.Is<SmsMessage>(item => item.Status == SmsStatus.Failed));
+        stored!.Status.Should().Be(SmsStatus.Failed);
+        stored.FailureReason.Should().Be(reason);
+        stored.EraseContent();
+        stored.FailureReason.Should().Be(reason);
         await _smsMessageRepository.Received(2).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 

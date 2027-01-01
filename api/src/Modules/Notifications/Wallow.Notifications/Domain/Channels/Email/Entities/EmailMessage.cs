@@ -55,7 +55,7 @@ public sealed partial class EmailMessage : AggregateRoot<EmailMessageId>, ITenan
         {
             throw new InvalidOperationException("Expected an unsealed SMTP message.");
         }
-        ProtectedRecipient = Status == EmailStatus.Sent || !CanRetry() ? null : ciphertext;
+        ProtectedRecipient = Status == EmailStatus.Pending ? ciphertext : null;
         To = null;
         From = null;
         Content = EmailContent.Redacted();
@@ -79,10 +79,7 @@ public sealed partial class EmailMessage : AggregateRoot<EmailMessageId>, ITenan
         Status = EmailStatus.Failed;
         FailureReason = reason;
         RetryCount++;
-        if (!CanRetry())
-        {
-            ProtectedRecipient = null;
-        }
+        ProtectedRecipient = null;
         SetUpdated(timeProvider.GetUtcNow());
 
         RaiseDomainEvent(new EmailFailedDomainEvent(
@@ -91,13 +88,4 @@ public sealed partial class EmailMessage : AggregateRoot<EmailMessageId>, ITenan
             reason,
             RetryCount));
     }
-
-    public void ResetForRetry(TimeProvider timeProvider)
-    {
-        Status = EmailStatus.Pending;
-        FailureReason = null;
-        SetUpdated(timeProvider.GetUtcNow());
-    }
-
-    public bool CanRetry(int maxRetries = 3) => OperationId is null && RetryCount < maxRetries;
 }

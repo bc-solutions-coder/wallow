@@ -7,7 +7,6 @@ using Microsoft.Extensions.Options;
 using MimeKit;
 using Npgsql;
 using Wallow.Notifications.Application.Channels.Email.Delivery;
-using Wallow.Notifications.Application.Channels.Email.Interfaces;
 using Wallow.Notifications.Domain.Channels.Email.Entities;
 using Wallow.Notifications.Domain.Channels.Email.Enums;
 using Wallow.Notifications.Domain.Channels.Email.ValueObjects;
@@ -15,6 +14,7 @@ using Wallow.Notifications.Domain.Preferences;
 using Wallow.Notifications.Domain.Preferences.Entities;
 using Wallow.Notifications.Infrastructure.Delivery;
 using Wallow.Notifications.Infrastructure.Extensions;
+using Wallow.Notifications.Infrastructure.Jobs;
 using Wallow.Notifications.Infrastructure.Persistence;
 using Wallow.Shared.Contracts.Identity;
 using Wallow.Shared.Kernel.Extensions;
@@ -264,8 +264,11 @@ public sealed partial class ManagedEmailJourneyTests
         legacy.MarkAsFailed("failure", clock);
         db.EmailMessages.Add(legacy);
         await db.SaveChangesAsync(ct);
-        IEmailMessageRepository repository = provider.GetRequiredService<IEmailMessageRepository>();
-        (await repository.GetFailedRetryableAsync(3, 100, ct)).Should().ContainSingle().Which.Id.Should().Be(legacy.Id);
+        await provider.GetRequiredService<RetryFailedEmailsJob>().ExecuteAsync(ct);
+        await db.Entry(legacy).ReloadAsync(ct);
+        await db.Entry(failed).ReloadAsync(ct);
+        legacy.Status.Should().Be(EmailStatus.Failed);
+        failed.Status.Should().Be(EmailStatus.Failed);
     }
 
     private static async Task VerifyMailAsync(ManagedEmail first, CancellationToken ct)

@@ -9,6 +9,5 @@ public sealed class SmtpSettings
     public string? Password { get; set; }
     public string DefaultFromAddress { get; set; } = "noreply@wallow.local";
     public string DefaultFromName { get; set; } = "Wallow";
-    public int MaxRetries { get; set; } = 3;
     public int TimeoutSeconds { get; set; } = 30;
 }

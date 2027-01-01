@@ -53,7 +53,7 @@ public sealed class SmsDeliveryService(
             }
             else
             {
-                smsMessage.MarkAsFailed("SMS submission failed.", timeProvider);
+                smsMessage.MarkAsFailed(deliveryResult.Suppressed ? "provider-suppressed" : "SMS submission failed.", timeProvider);
             }
         }
         catch (Exception)

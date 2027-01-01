@@ -17,11 +17,13 @@ public sealed class EmailMessageRepositoryTests : RepositoryTestBase
         _repository = new EmailMessageRepository(Context, _keys);
     }
 
-    [Fact]
-    public async Task DirectMessageProtectsEveryFieldAndRemovesTheSnapshotAfterRetry()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DirectMessageProtectsEveryFieldAndRemovesTheSnapshotAfterOneAttempt(bool accepted)
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
-        _repository.Add(CreateEmailMessage(EmailStatus.Failed));
+        _repository.Add(CreateEmailMessage());
         await _repository.SaveChangesAsync(ct);
         Context.ChangeTracker.Clear();
         EmailMessage stored = await Context.EmailMessages.AsTracking().SingleAsync(ct);
@@ -31,7 +33,14 @@ public sealed class EmailMessageRepositoryTests : RepositoryTestBase
         stored.Content.Body.Should().NotContain("Body");
         stored.ProtectedRecipient.Should().NotBeNullOrEmpty().And.NotContain("@");
         LegacyMail.Read(stored, _keys).Should().Be(new LegacyMail("to@example.com", "from@example.com", "Subject", "Body"));
-        stored.MarkAsSent(TimeProvider.System);
+        if (accepted)
+        {
+            stored.MarkAsSent(TimeProvider.System);
+        }
+        else
+        {
+            stored.MarkAsFailed("SMTP submission failed.", TimeProvider.System);
+        }
         await _repository.SaveChangesAsync(ct);
         (await Context.EmailMessages.SingleAsync(ct)).ProtectedRecipient.Should().BeNull();
     }
@@ -112,53 +121,6 @@ public sealed class EmailMessageRepositoryTests : RepositoryTestBase
         IReadOnlyList<EmailMessage> result = await _repository.GetPendingAsync(10, TestContext.Current.CancellationToken);
 
         result.Should().BeEmpty();
-    }
-
-    [Fact]
-    public async Task GetFailedRetryableAsync_ReturnsFailedUnderMaxRetries()
-    {
-        EmailMessage failed = CreateEmailMessage(status: EmailStatus.Failed);
-        _repository.Add(failed);
-        _repository.Add(CreateEmailMessage());
-        _repository.Add(CreateEmailMessage(status: EmailStatus.Sent));
-        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
-
-        IReadOnlyList<EmailMessage> result = await _repository.GetFailedRetryableAsync(maxRetries: 3, limit: 10, cancellationToken: TestContext.Current.CancellationToken);
-
-        result.Should().HaveCount(1);
-        result[0].Status.Should().Be(EmailStatus.Failed);
-    }
-
-    [Fact]
-    public async Task GetFailedRetryableAsync_ExcludesMessagesAtMaxRetries()
-    {
-        EmailMessage message = CreateEmailMessage();
-
-        message.MarkAsFailed("fail1", TimeProvider.System);
-        message.MarkAsFailed("fail2", TimeProvider.System);
-        message.MarkAsFailed("fail3", TimeProvider.System);
-        message.ClearDomainEvents();
-        _repository.Add(message);
-        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
-
-        IReadOnlyList<EmailMessage> result = await _repository.GetFailedRetryableAsync(maxRetries: 3, limit: 10, cancellationToken: TestContext.Current.CancellationToken);
-
-        result.Should().BeEmpty();
-    }
-
-    [Fact]
-    public async Task GetFailedRetryableAsync_RespectsLimit()
-    {
-        for (int i = 0; i < 5; i++)
-        {
-            _repository.Add(CreateEmailMessage(status: EmailStatus.Failed));
-        }
-
-        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
-
-        IReadOnlyList<EmailMessage> result = await _repository.GetFailedRetryableAsync(maxRetries: 3, limit: 2, cancellationToken: TestContext.Current.CancellationToken);
-
-        result.Should().HaveCount(2);
     }
 
     [Fact]

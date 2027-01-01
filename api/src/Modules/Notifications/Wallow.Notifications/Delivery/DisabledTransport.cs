@@ -14,10 +14,10 @@ public sealed class DisabledTransport : IEmailProvider, IPushProviderFactory, IP
         Task.FromResult(new EmailDeliveryResult(false, Reason));
 
     public Task<SmsDeliveryResult> SendAsync(string to, string body, CancellationToken cancellationToken = default) =>
-        Task.FromResult(new SmsDeliveryResult(false, null, Reason));
+        Task.FromResult(new SmsDeliveryResult(false, null, Reason, Suppressed: true));
 
     public Task<IPushProvider> GetProviderAsync(DeviceRegistration device) => Task.FromResult<IPushProvider>(this);
 
     public Task<PushDeliveryResult> SendAsync(PushMessage message, string deviceToken, CancellationToken cancellationToken = default) =>
-        Task.FromResult(new PushDeliveryResult(false, Reason));
+        Task.FromResult(new PushDeliveryResult(false, Reason, Suppressed: true));
 }

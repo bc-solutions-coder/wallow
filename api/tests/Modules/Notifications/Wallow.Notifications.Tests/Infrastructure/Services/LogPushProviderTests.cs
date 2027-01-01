@@ -15,42 +15,43 @@ public class LogPushProviderTests
 #pragma warning restore CA2000
 
     [Fact]
-    public async Task SendAsync_AlwaysReturnsSuccess()
+    public async Task SendAsync_AlwaysReturnsSuppression()
     {
         PushMessage message = PushMessage.Create(
             TenantId.New(), new UserId(Guid.NewGuid()), "Test Title", "Test Body", TimeProvider.System);
 
         PushDeliveryResult result = await _provider.SendAsync(message, "device-token-abc", TestContext.Current.CancellationToken);
 
-        result.Success.Should().BeTrue();
-        result.ErrorMessage.Should().BeNull();
+        result.Success.Should().BeFalse();
+        result.Suppressed.Should().BeTrue();
+        result.ErrorMessage.Should().Be("push-suppressed");
     }
 
     [Fact]
-    public async Task SendAsync_WithDifferentDeviceToken_ReturnsSuccess()
+    public async Task SendAsync_WithDifferentDeviceToken_ReturnsSuppression()
     {
         PushMessage message = PushMessage.Create(
             TenantId.New(), new UserId(Guid.NewGuid()), "Alert", "Something happened", TimeProvider.System);
 
         PushDeliveryResult result = await _provider.SendAsync(message, "another-device-token-xyz", TestContext.Current.CancellationToken);
 
-        result.Success.Should().BeTrue();
-        result.ErrorMessage.Should().BeNull();
+        result.Success.Should().BeFalse();
+        result.ErrorMessage.Should().Be("push-suppressed");
     }
 
     [Fact]
-    public async Task SendAsync_WithMinimalBody_ReturnsSuccess()
+    public async Task SendAsync_WithMinimalBody_ReturnsSuppression()
     {
         PushMessage message = PushMessage.Create(
             TenantId.New(), new UserId(Guid.NewGuid()), "Title Only", ".", TimeProvider.System);
 
         PushDeliveryResult result = await _provider.SendAsync(message, "device-token", TestContext.Current.CancellationToken);
 
-        result.Success.Should().BeTrue();
+        result.Success.Should().BeFalse();
     }
 
     [Fact]
-    public async Task SendAsync_WithCancellationToken_ReturnsSuccess()
+    public async Task SendAsync_WithCancellationToken_ReturnsSuppression()
     {
         PushMessage message = PushMessage.Create(
             TenantId.New(), new UserId(Guid.NewGuid()), "Test", "Body", TimeProvider.System);
@@ -58,12 +59,12 @@ public class LogPushProviderTests
 
         PushDeliveryResult result = await _provider.SendAsync(message, "device-token", cts.Token);
 
-        result.Success.Should().BeTrue();
-        result.ErrorMessage.Should().BeNull();
+        result.Success.Should().BeFalse();
+        result.ErrorMessage.Should().Be("push-suppressed");
     }
 
     [Fact]
-    public async Task SendAsync_WithLongTitle_ReturnsSuccess()
+    public async Task SendAsync_WithLongTitle_ReturnsSuppression()
     {
         string longTitle = new string('A', 500);
         PushMessage message = PushMessage.Create(
@@ -71,7 +72,7 @@ public class LogPushProviderTests
 
         PushDeliveryResult result = await _provider.SendAsync(message, "device-token", TestContext.Current.CancellationToken);
 
-        result.Success.Should().BeTrue();
+        result.Success.Should().BeFalse();
     }
 
     [Fact]
@@ -93,19 +94,19 @@ public class LogPushProviderTests
     }
 
     [Fact]
-    public async Task SendAsync_WithEmptyDeviceToken_StillReturnsSuccess()
+    public async Task SendAsync_WithEmptyDeviceToken_StillReturnsSuppression()
     {
         PushMessage message = PushMessage.Create(
             TenantId.New(), new UserId(Guid.NewGuid()), "Title", "Body", TimeProvider.System);
 
         PushDeliveryResult result = await _provider.SendAsync(message, string.Empty, TestContext.Current.CancellationToken);
 
-        result.Success.Should().BeTrue();
-        result.ErrorMessage.Should().BeNull();
+        result.Success.Should().BeFalse();
+        result.ErrorMessage.Should().Be("push-suppressed");
     }
 
     [Fact]
-    public async Task SendAsync_WithLongBody_ReturnsSuccess()
+    public async Task SendAsync_WithLongBody_ReturnsSuppression()
     {
         string longBody = new string('B', 2000);
         PushMessage message = PushMessage.Create(
@@ -113,12 +114,12 @@ public class LogPushProviderTests
 
         PushDeliveryResult result = await _provider.SendAsync(message, "device-token", TestContext.Current.CancellationToken);
 
-        result.Success.Should().BeTrue();
-        result.ErrorMessage.Should().BeNull();
+        result.Success.Should().BeFalse();
+        result.ErrorMessage.Should().Be("push-suppressed");
     }
 
     [Fact]
-    public async Task SendAsync_MultipleCalls_EachReturnsIndependentSuccess()
+    public async Task SendAsync_MultipleCalls_EachReturnsIndependentSuppression()
     {
         PushMessage message1 = PushMessage.Create(
             TenantId.New(), new UserId(Guid.NewGuid()), "First", "Body1", TimeProvider.System);
@@ -128,14 +129,14 @@ public class LogPushProviderTests
         PushDeliveryResult result1 = await _provider.SendAsync(message1, "token-1", TestContext.Current.CancellationToken);
         PushDeliveryResult result2 = await _provider.SendAsync(message2, "token-2", TestContext.Current.CancellationToken);
 
-        result1.Success.Should().BeTrue();
-        result2.Success.Should().BeTrue();
-        result1.ErrorMessage.Should().BeNull();
-        result2.ErrorMessage.Should().BeNull();
+        result1.Success.Should().BeFalse();
+        result2.Success.Should().BeFalse();
+        result1.ErrorMessage.Should().Be("push-suppressed");
+        result2.ErrorMessage.Should().Be("push-suppressed");
     }
 
     [Fact]
-    public async Task SendAsync_ConcurrentCalls_AllReturnSuccess()
+    public async Task SendAsync_ConcurrentCalls_AllReturnSuppression()
     {
         Task<PushDeliveryResult>[] tasks = Enumerable.Range(0, 10)
             .Select(i =>
@@ -150,8 +151,8 @@ public class LogPushProviderTests
 
         results.Should().AllSatisfy(r =>
         {
-            r.Success.Should().BeTrue();
-            r.ErrorMessage.Should().BeNull();
+            r.Success.Should().BeFalse();
+            r.ErrorMessage.Should().Be("push-suppressed");
         });
     }
 
@@ -181,12 +182,12 @@ public class LogPushProviderTests
 
         task.IsCompletedSuccessfully.Should().BeTrue();
         PushDeliveryResult result = await task;
-        result.Success.Should().BeTrue();
+        result.Success.Should().BeFalse();
     }
 
 #pragma warning disable CA2000 // Test logger factory is not disposed.
     [Fact]
-    public async Task SendAsync_WithLoggingDisabled_StillReturnsSuccess()
+    public async Task SendAsync_WithLoggingDisabled_StillReturnsSuppression()
     {
         LogPushProvider provider = new(
             LoggerFactory.Create(b => b.AddSimpleConsole().SetMinimumLevel(LogLevel.None))
@@ -196,8 +197,8 @@ public class LogPushProviderTests
 
         PushDeliveryResult result = await provider.SendAsync(message, "device-token", TestContext.Current.CancellationToken);
 
-        result.Success.Should().BeTrue();
-        result.ErrorMessage.Should().BeNull();
+        result.Success.Should().BeFalse();
+        result.ErrorMessage.Should().Be("push-suppressed");
     }
 #pragma warning restore CA2000
 

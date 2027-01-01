@@ -65,38 +65,6 @@ public class EmailMessageTests
     }
 
     [Fact]
-    public void CanRetry_WhenBelowMaxRetries_ReturnsTrue()
-    {
-        EmailMessage email = CreateEmail();
-        email.MarkAsFailed("Error", TimeProvider.System);
-
-        email.CanRetry().Should().BeTrue();
-    }
-
-    [Fact]
-    public void CanRetry_WhenAtMaxRetries_ReturnsFalse()
-    {
-        EmailMessage email = CreateEmail();
-        email.MarkAsFailed("e1", TimeProvider.System);
-        email.MarkAsFailed("e2", TimeProvider.System);
-        email.MarkAsFailed("e3", TimeProvider.System);
-
-        email.CanRetry().Should().BeFalse();
-    }
-
-    [Fact]
-    public void ResetForRetry_SetsPendingAndClearsFailureReason()
-    {
-        EmailMessage email = CreateEmail();
-        email.MarkAsFailed("Error", TimeProvider.System);
-
-        email.ResetForRetry(TimeProvider.System);
-
-        email.Status.Should().Be(EmailStatus.Pending);
-        email.FailureReason.Should().BeNull();
-    }
-
-    [Fact]
     public void Create_WithFromAddress_SetsFromAddress()
     {
         EmailAddress to = EmailAddress.Create("to@test.com");

@@ -26,11 +26,6 @@ public static class NotificationDeployment
         !configuration.GetValue<bool>("Notifications:SendPaused") &&
         !configuration.GetValue<bool>("Notifications:RecoveryRequired");
 
-    // Preserve resolution of historical jobs. No production mode can safely infer
-    // that a failed legacy SMTP call was never accepted.
-    public static bool CanRetryLegacy(IConfiguration configuration) =>
-        configuration["Notifications:Mode"] is null && CanSendDirect(configuration);
-
     public static bool Configure(ConfigurationManager configuration, IHostEnvironment environment)
     {
         try

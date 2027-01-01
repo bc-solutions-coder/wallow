@@ -49,7 +49,12 @@ public sealed class SendPushHandler(
                 eligibleDevices.Add(device);
             }
         }
-        if (devices.Count > 0 && eligibleDevices.Count == 0)
+        if (devices.Count == 0)
+        {
+            // No delivery command would ever complete a pending message.
+            return Result.Success();
+        }
+        if (eligibleDevices.Count == 0)
         {
             return Result.Failure(Domain.Errors.NotificationsErrors.WebPushUnavailable);
         }

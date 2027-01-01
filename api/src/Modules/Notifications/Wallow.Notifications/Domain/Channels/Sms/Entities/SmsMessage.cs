@@ -66,7 +66,7 @@ public sealed class SmsMessage : AggregateRoot<SmsMessageId>, ITenantScoped
         To = PhoneNumber.Redacted();
         From = null;
         Body = "[redacted]";
-        if (FailureReason is not null and not "restore-quarantine")
+        if (FailureReason is not null and not "restore-quarantine" and not "provider-suppressed")
         {
             FailureReason = "SMS submission failed.";
         }

@@ -85,8 +85,7 @@ public sealed class DisabledModuleHttpSurfaceTests(WallowApiFactory factory)
         using IStorageConnection connection = scope.ServiceProvider.GetRequiredService<JobStorage>().GetConnection();
         string[] jobs = connection.GetRecurringJobs().Select(job => job.Id).ToArray();
         jobs.Should().Contain(["system-heartbeat", "openiddict-token-pruning", "expired-invitation-pruning", "session-pruning"]);
-        jobs.Contains("retry-failed-emails", StringComparer.Ordinal).Should()
-            .Be(disabled is not ("Notifications" or "AllOptional"));
+        jobs.Should().NotContain("retry-failed-emails");
         jobs.Contains("storage-orphaned-object-sweep", StringComparer.Ordinal).Should()
             .Be(disabled is not ("Storage" or "AllOptional"));
 

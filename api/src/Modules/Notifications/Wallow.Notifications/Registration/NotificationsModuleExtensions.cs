@@ -109,7 +109,7 @@ public static class NotificationsModuleExtensions
                 .AddInMemoryCollection(configuration.GetSection("Notifications").AsEnumerable())
                 .AddInMemoryCollection(configuration.GetSection("Smtp").AsEnumerable())
                 .AddInMemoryCollection(configuration.GetSection("TwilioSettings").AsEnumerable())
-                .AddInMemoryCollection(configuration.GetSection("PushSettings").AsEnumerable()).Build();
+                .Build();
         }
         services.AddResiliencePipeline("smtp", builder =>
         {
@@ -123,7 +123,7 @@ public static class NotificationsModuleExtensions
 
         services.Configure<SmtpSettings>(configuration.GetSection("Smtp"));
         RegisterEmailProvider(services, configuration);
-        // Previously recorded retry jobs must keep their original transport.
+        // Direct email delivery stays on SMTP even when shared email uses Apprise.
         services.AddKeyedScoped<IEmailService, EmailProviderAdapter>("legacy-smtp");
         if (configuration.GetValue<bool>("Notifications:ManagedEmail:SharedEnabled"))
         {
@@ -214,7 +214,6 @@ public static class NotificationsModuleExtensions
 
 
         services.AddDataProtection();
-        services.Configure<PushSettings>(configuration.GetSection("PushSettings"));
         services.Configure<ManagedPushOptions>(configuration.GetSection("Notifications:ManagedPush"));
         services.AddScoped<IManagedPushQueue, ManagedPushQueue>();
         services.AddScoped<IPushProfileCatalog, PushProfileCatalog>();

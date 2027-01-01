@@ -103,7 +103,7 @@ public class SendPushHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenUserHasNoDevices_CreatesMessageButPublishesNothing()
+    public async Task Handle_WhenUserHasNoDevices_DoesNotLeaveAnOrphanedPendingMessage()
     {
         UserId recipientId = new(Guid.NewGuid());
 
@@ -120,7 +120,7 @@ public class SendPushHandlerTests
         Result result = await _handler.Handle(command, CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        _pushMessageRepository.Received(1).Add(Arg.Any<PushMessage>());
+        _pushMessageRepository.DidNotReceive().Add(Arg.Any<PushMessage>());
         await _messageBus.DidNotReceive().PublishAsync(Arg.Any<object>());
     }
 }

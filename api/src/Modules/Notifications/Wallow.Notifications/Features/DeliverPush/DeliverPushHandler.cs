@@ -48,6 +48,10 @@ public sealed partial class DeliverPushHandler(
                 pushMessage.MarkAccepted(timeProvider);
                 LogPushDelivered(logger, command.PushMessageId.Value);
             }
+            else if (result.Suppressed)
+            {
+                pushMessage.MarkFailed("provider-suppressed", timeProvider);
+            }
             else
             {
                 if (result.SubscriptionExpired)
