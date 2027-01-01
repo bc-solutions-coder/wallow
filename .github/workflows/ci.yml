@@ -209,6 +209,9 @@ jobs:
       - name: Verify managed SMS routing against an isolated Twilio capture
         timeout-minutes: 10
         run: ./scripts/test-apprise-sms.sh --no-build
+      - name: Test managed push through PostgreSQL, Apprise and isolated native captures
+        timeout-minutes: 10
+        run: ./scripts/test-apprise-push.sh --no-build
       - name: Verify inquiry status from HTTP through SSE and Apprise
         timeout-minutes: 18
         run: ./scripts/test-notification-journey.sh --no-build
@@ -490,6 +493,9 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Install Playwright browser
         run: pnpm --filter ./apps/wallow-auth exec playwright install --with-deps chromium
+      - name: Test the browser push consumer lifecycle
+        timeout-minutes: 5
+        run: node --test packages/testing/scripts/browser-push/journey.mjs
       - name: Package deployment files
         run: ./scripts/deployment-bundle.sh wallow-deploy.tar.gz --with-image-lock
       - name: Upload deployment bundle

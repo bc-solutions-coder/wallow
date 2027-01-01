@@ -231,6 +231,31 @@ The worker must keep one uncertain receipt across restart. No real SMS is sent.
 This fixture cannot establish carrier charges, SID availability or handset delivery.
 Repeat it when changing the gateway image, SMS template or plugin.
 
+## Managed push tests
+
+Run the server contract and browser journey independently from the repository root.
+Use the .NET SDK and Docker Compose for the server. Install the workspace packages
+and Chromium for the browser.
+
+```sh
+./scripts/test-apprise-push.sh
+pnpm --filter ./packages/testing exec playwright install --with-deps chromium
+node --test packages/testing/scripts/browser-push/journey.mjs
+```
+
+The [server runner](https://github.com/bc-solutions-coder/wallow/blob/main/scripts/test-apprise-push.sh) starts disposable PostgreSQL
+and the pinned Apprise image on an internal network. One test exercises the database
+migration, concurrent requests and workers, transfer, reactivation and late responses
+with an HTTP probe. A second test uses the real Apprise adapters against isolated OAuth,
+Firebase and Gorush captures. It checks the expanded requests and uncertain provider
+failures. Neither test contacts a real provider. Pass `--no-build` only after a Release
+build of `Wallow.Notifications.Tests`.
+
+The [browser journey](browser-push.md) uses the SDK, a local BFF, a service worker and
+Chromium with synthetic subscriptions. Allow more than 61 seconds for the closed-tab
+offline test. Verify real device delivery and revocation separately before enabling
+[managed push](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Notifications/README.md#managed-push-rollout).
+
 ## Inquiry status notification journey
 
 Use Docker Compose v2.24 or newer with Bash, OpenSSL and the pinned .NET SDK.

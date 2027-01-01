@@ -1,0 +1,33 @@
+# Overlay for scripts/test-apprise-push.sh. Pinned images, internal network
+# and no published ports inherited from docker-compose.apprise.yml.
+services:
+  apprise-mailpit:
+    profiles: [unused]
+
+  apprise:
+    depends_on: !reset {}
+    working_dir: /opt/apprise/webapp
+    command: ["python3", "-m", "apprise_push"]
+    volumes:
+      - ../scripts/ci/apprise_push.py:/opt/apprise/webapp/apprise_push.py:ro
+      - ../scripts/ci/apprise_smoke.py:/opt/apprise/webapp/apprise_smoke.py:ro
+      - ../scripts/provision_apprise_push.py:/opt/apprise/webapp/provision_apprise_push.py:ro
+    environment:
+      APPRISE_ALLOW_PATHS: /tmp/push-keys
+      ALLOWED_HOSTS: "apprise,127.0.0.1"
+    stop_grace_period: 1s
+
+  managed-test:
+    environment:
+      WALLOW_MANAGED_EMAIL_FIXTURE: "0"
+      WALLOW_MANAGED_PUSH_FIXTURE: "1"
+      WALLOW_PUSH_POSTGRES: "Host=apprise-postgres;Port=5432;Username=postgres;Password=${APPRISE_TEST_DB_PASSWORD:?Use scripts/test-apprise-push.sh};Database=postgres"
+    command:
+      [
+        "dotnet",
+        "vstest",
+        "/tests/Wallow.Notifications.Tests.dll",
+        "--TestCaseFilter:Fixture=ManagedPush",
+        "--",
+        "RunConfiguration.TreatNoTestsAsError=true",
+      ]

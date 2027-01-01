@@ -116,7 +116,7 @@ redirects and DNS rebinding; arbitrary vendor-specific endpoint formats are not 
 Bind local state to the authenticated organization and subject from `/bff/user`. Capture
 that identity once per action and pass the same expected subject and organization headers
 on **every** push SDK call, including reads and self-tests. If another tab switches sessions,
-the [BFF proxy](../../packages/sdk/src/server/proxy.ts) rejects mismatched requests with
+the [BFF proxy](https://github.com/bc-solutions-coder/wallow/blob/main/packages/sdk/src/server/proxy.ts) rejects mismatched requests with
 HTTP 403. Keep pending removal and ownership intact on failure. Pass the original session's
 `csrfToken` to `logout({ csrfToken })` so a late cookie change cannot log out another user.
 
@@ -194,7 +194,7 @@ falls back to the consumer home page.
 
 Use `pushDevicesSendPush` with `title`, `body`, `notificationType` and optional `clickPath`
 for an ordinary user's self-test. Use `Alert` for `notificationType` unless the operator has
-allowed another type in the [managed push settings](../../api/src/Modules/Notifications/Wallow.Notifications/Delivery/ManagedPushOptions.cs).
+allowed another type in the [managed push settings](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Notifications/Wallow.Notifications/Delivery/ManagedPushOptions.cs).
 It targets only that user and respects push preferences. Keep JSON payloads within 3993
 UTF-8 bytes, including field names and escaping. Encryption overhead raises this to the
 interoperable 4096-byte wire limit.
@@ -234,11 +234,11 @@ audience can still reach eligible devices. A provider result of `Accepted` confi
 to the push service. Browser receipt and display need separate verification.
 
 404 and 410 delivery responses deactivate only the matching registration version.
-Authentication errors preserve subscriptions. The [direct sender](../../api/src/Modules/Notifications/Wallow.Notifications/Services/WebPushProtocol.cs)
+Authentication errors preserve subscriptions. The [direct sender](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Notifications/Wallow.Notifications/Services/WebPushProtocol.cs)
 allows retries for explicit 429 and 5xx responses. A lost connection or timeout can hide a
 successful send, so managed delivery records an unknown outcome and avoids an automatic
-replay. [Managed retries](../../api/src/Modules/Notifications/Wallow.Notifications/Domain/Delivery/DeliveryProgress.cs)
-allow up to two retries. [Web Push dispatch](../../api/src/Modules/Notifications/Wallow.Notifications/Delivery/PushDispatchWorker.cs)
+replay. [Managed retries](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Notifications/Wallow.Notifications/Domain/Delivery/DeliveryProgress.cs)
+allow up to two retries. [Web Push dispatch](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Notifications/Wallow.Notifications/Delivery/PushDispatchWorker.cs)
 honors `Retry-After` delays up to 24 hours when the next attempt fits within the operation's
 remaining lifetime. Each attempt rechecks the current registration and signing-key state. The Web Push
 provider excludes endpoints, encryption secrets and raw vendor error bodies from its errors.
@@ -246,16 +246,16 @@ provider excludes endpoints, encryption secrets and raw vendor error bodies from
 ## Run the disposable consumer
 
 From the repository root with workspace dependencies installed, run the
-[Chromium journey](../../packages/testing/scripts/browser-push/journey.mjs).
+[Chromium journey](https://github.com/bc-solutions-coder/wallow/blob/main/packages/testing/scripts/browser-push/journey.mjs).
 
 ```bash
 pnpm --filter ./packages/testing exec playwright install --with-deps chromium
 node --test packages/testing/scripts/browser-push/journey.mjs
 ```
 
-The [local host](../../packages/testing/scripts/browser-push/host.mjs) serves an isolated
-[consumer](../../packages/testing/scripts/browser-push/consumer.mjs) and
-[service worker](../../packages/testing/scripts/browser-push/worker.mjs) on loopback.
+The [local host](https://github.com/bc-solutions-coder/wallow/blob/main/packages/testing/scripts/browser-push/host.mjs) serves an isolated
+[consumer](https://github.com/bc-solutions-coder/wallow/blob/main/packages/testing/scripts/browser-push/consumer.mjs) and
+[service worker](https://github.com/bc-solutions-coder/wallow/blob/main/packages/testing/scripts/browser-push/worker.mjs) on loopback.
 The tests use the workspace SDK, BFF session cookies, CSRF checks and logout handler.
 They run full headless Chromium because Headless Shell denies notification permission.
 No Wallow deployment, provider account or signing secret is needed.

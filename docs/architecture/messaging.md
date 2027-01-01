@@ -116,7 +116,7 @@ as an entry point. This rule covers both static and instance handlers.
 | Start a request from a controller | `InvokeAsync` with the command or query |
 | Reuse work from a handler | A module application service with an ordinary method |
 | Notify other modules of a fact | `PublishAsync` with an integration event |
-| Queue independent work with its own retries | An asynchronous message, such as per-device push delivery |
+| Queue independent work with its own retries | An asynchronous message, such as legacy per-device push delivery. Managed push stores the audience and per-device attempts together in Notifications |
 
 Do not inject or construct another handler, call its `Handle` or `HandleAsync` method, or use
 Wolverine's `InvokeAsync` inside a handler. Routing the call through a helper still creates

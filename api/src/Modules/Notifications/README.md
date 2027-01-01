@@ -26,8 +26,8 @@ uses the linked submitter’s ID and the `InquiryComment` setting in the inquiry
 Muting email globally (`*`) or for that type suppresses delivery. The operation receipt remains. Guests
 receive email without an account lookup. Internal comments create no email or in-app
 notification. In-app delivery saves before sending the realtime update to the specified
-user in the resolved tenant. Push queues one `DeliverPushCommand` per eligible
-device and schedules retries independently.
+user in the resolved tenant. Managed push freezes a per-device audience for each self-test.
+The legacy path queues a separate `DeliverPushCommand` per eligible device.
 
 ## Notification Channels
 
@@ -230,10 +230,70 @@ either legacy provider or falls back on a managed failure.
 
 ### Push
 
-- **PushMessage** (Aggregate Root): Tracks push notification delivery with status and retry support.
-- **DeviceRegistration** (Entity): Maps a user's device token to a platform (FCM, APNS, WebPush).
-- **TenantPushConfiguration** (Aggregate Root): Per-tenant push credentials with encryption, per-platform enable/disable.
-- **Providers**: `FcmPushProvider`, `ApnsPushProvider`, `WebPushPushProvider`, `LogPushProvider` (fallback). Selected via `PushProviderFactory`.
+#### Managed push rollout
+
+Only the authenticated self-test enters the [managed queue](Wallow.Notifications/Delivery/ManagedPushQueue.cs).
+A new HTTP call requests a new test. Replaying the same internal operation ID preserves the
+first audience and result. `Alert` is the default type. Allow additional self-test types
+explicitly in `Notifications:ManagedPush:AdditionalSelfTestTypes`. Treat values as case-sensitive.
+Keep test content non-sensitive. Product events need separate authorization and acceptance tests.
+
+1. Stop registrations and configuration writes across all old API instances. Drain legacy `DeliverPushCommand` jobs before upgrading. Resume writes only after all old producers and workers have stopped, including during rollback. Old envelopes without a
+   generation are skipped. Apply the [push migration](Wallow.Notifications/Migrations/20261231234601_ManagedPushDelivery.cs)
+   and share the ASP.NET Data Protection key ring across all API and worker instances.
+   Reconcile duplicate case variants of Apple tokens per organization before upgrading.
+   Confirm ownership or remove the associations and require fresh registration.
+   An Apple refresh keeps the registration ID and changes its generation and timestamp.
+2. For each native tenant and platform, follow the [operator procedure](../../../../scripts/provision_apprise_push.md).
+   Verify the private gateway and replica mounts first. Allow only the selected
+   project or bundle and Apple environment. Use an immutable revision and the corresponding
+   tenant admin PUT. A tenant supplies a reference such as `apprise:mobile:v1`. Keep
+   operator credentials, URLs and service accounts outside the API request. The existing
+   admin GET shows one redacted configuration. Track active revisions per platform in the
+   deployment inventory. A disabled configuration stays disabled on replacement.
+3. For browsers, keep direct Web Push and follow the [browser guide](../../../../docs/development/browser-push.md).
+   Store signing keys encrypted and retain old signers while subscriptions migrate.
+   Retirement removes private material and preserves the public identity to prevent reuse.
+   Disable Web Push to stop delivery. Deleting its key history is prohibited.
+4. Both `Notifications:ManagedPush:EnqueueEnabled` and `DispatchEnabled` default to
+   false. Use isolated test credentials first. Coordinate all producers when switching
+   the self-test to managed enqueue. This changes the path for **all platforms**.
+   Provide verified profiles for each intended native route. Missing routes are blocked.
+   Managed sends never use the log provider or fall through to legacy credentials.
+   Keep dispatch off until ready to process the frozen audiences. Enable each live route
+   only after confirming the real-device and revocation checks in the
+   [redesign plan](../../../../docs/plans/2026-12-31/1559-apprise-notification-migration.md#phase-6--implement-push-by-platform).
+5. Pause dispatch across workers to investigate. Disable the tenant platform, remove or
+   replace native references and revoke old credentials on **every** replica. Check
+   revoked access and retire upstream credentials. An in-flight request can still complete.
+   Re-enabling cannot revive queued work for the previous tenant configuration. To roll
+   back, stop producers and dispatchers together, reconcile pending work and restore the
+   previous verified route explicitly. Keep the schema. Downgrade refuses to drop receipts
+   or profile references. Disabling managed enqueue alone selects the legacy producer.
+
+The [worker](Wallow.Notifications/Delivery/PushDispatchWorker.cs) keeps one result per
+registration. It checks active organization, membership, user and lockout through Identity, both
+preference vetoes, generation, owner, platform, expiry and current route before sending.
+When Identity is unavailable the worker cannot authorize a send. A protected payload remains
+while work is pending and is cleared at completion. A mixed result is `Partial`. Inspect
+`notifications.push_deliveries` by tenant and source ID for the individual reasons.
+`Accepted` records a transport acknowledgement. `Unknown` requires reconciliation.
+A generic Apprise 424, an interrupted attempt or a lost reply never authorizes replay or
+device removal. Direct Web Push 404/410 can deactivate the matching generation.
+Confirmed transient failures allow at most three attempts within 24 hours. The worker
+honors a longer Retry-After within that deadline. Direct browser requests retain an
+86,400-second TTL and a 3,993-byte serialized payload limit.
+
+#### Legacy push and direct Apple credentials
+
+The original `PushMessage` and `DeliverPushCommand` path remains available when managed
+enqueue is off. Direct APNs uses an encrypted JSON credential with `teamId`, `keyId`,
+`bundleId`, `environment` (`sandbox` or `production`) and a `privateKey` containing
+a P-256 PKCS#8 PEM. Replace old static bearer credentials before sending. Verify the
+bundle, key and real handset in that environment. A generic rejection cannot deactivate
+a registration. Legacy FCM remains unverified. The legacy log fallback never proves
+delivery. Managed native profiles carry title and body. Browser clicks also carry the
+validated local path.
 
 ## User Preferences
 
@@ -308,7 +368,7 @@ reclaim the new owner's registration. Token uniqueness is organization-scoped.
 The server always uses the signed-in user as recipient. There is no recipient selector;
 regenerate SDK clients that used the former `recipientId` field. Push preferences still
 apply. A `204` response means processing was accepted; it does not confirm browser receipt.
-Internal application-triggered notifications can still specify their intended recipient.
+A managed test with only unavailable Web Push signers returns `409`. Empty and muted audiences return `204`.
 
 ### Push Configuration - Admin (`/v1/admin/push/config`)
 
@@ -368,7 +428,7 @@ which credentials can serve a registration and when an old key can retire.
 [WebPushConfiguration](Wallow.Notifications/Services/WebPushConfiguration.cs) owns configuration,
 key generation and persistence. Keep provider calls and private material there.
 
-`DeliverPush` is queued by `SendPushHandler`. The message-only `ArchiveNotification`,
+Only legacy `DeliverPush` is queued by `SendPushHandler`. The message-only `ArchiveNotification`,
 `GetChannelPreferences`, `GetEmailPreferences`, `SetChannelPreference` and
 `UpdateEmailPreferences` handlers have no matching HTTP action. Preserve their identities for
 existing senders and stored envelopes. Check the public catalog, handler compilation and

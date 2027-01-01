@@ -33,7 +33,9 @@ read-only and expose mutations explicitly. Check the specific interface for
 return types, cancellation and error behavior.
 
 - [Identity](Identity/) provides user queries, user operations, client lookup and
-  scope checks. [Setup](Setup/) exposes the initial setup state.
+  scope checks. [IsActiveMemberAsync](Identity/IUserQueryService.cs) checks the resolved
+  organization, membership and account lockout before managed push delivery.
+  [Setup](Setup/) exposes the initial setup state.
 - [Branding](Branding/) exposes client branding. [Storage](Storage/) owns file
   operations and [Notifications](Notifications/Email/) provides email delivery.
 - [Realtime](Realtime/) holds host dispatch, presence and access revocation
