@@ -281,14 +281,17 @@ A release still requires the actual host, key recovery and provider checks.
 Run `python3 scripts/test-zeptomail.py offline` from the repository root with
 Python 3.11+, OpenSSL, the pinned .NET SDK, BuildKit and Docker Compose
 2.24.4 or later. No provider secrets are required. A disposable guest status
-change passes through the private gateway and relay to Mailpit. CI uses
+change passes through the private gateway and relay to Mailpit. The pilot
+requires one matching receipt and an empty login mail server. CI uses
 `offline --no-build` with its Release test output.
 
 For the [isolated ZeptoMail pilot](https://github.com/bc-solutions-coder/wallow/blob/main/scripts/zeptomail.md),
 use `init` to create an ignored local secrets file and `check` to validate
 it. Provider tests require explicit confirmation and matching Agent settings.
 Verify the credential belongs to the intended Agent in Zoho. A live Agent
-can deliver real mail even if the local label says sandbox.
+can deliver real mail even if the local label says sandbox. If a run fails,
+check the reported inquiry ID in the Agent log before trying again. A new
+run creates a new inquiry and can send another message.
 
 ## Inquiry status notification journey
 

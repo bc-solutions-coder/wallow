@@ -4,8 +4,9 @@ Use an isolated Docker project from the repository root. You need Python
 3.11+, OpenSSL, the SDK pinned in `api/global.json`, and local Docker with
 Linux containers, BuildKit and Compose 2.24.4 or later. On Windows use WSL
 with a Linux filesystem. The checkout and temporary directory must be
-available for local Docker bind mounts. No production database, account
-sign-in or existing Wallow stack is required.
+available for local Docker bind mounts. Keep the temporary directory outside
+the checkout. Set `TMPDIR` to a private directory there if needed. No
+production database, account sign-in or existing Wallow stack is required.
 
 ## 1. Prove delivery locally
 
@@ -16,12 +17,14 @@ python3 scripts/test-zeptomail.py offline
 This is also the default when no action is supplied. It ignores the private
 file, builds the API tests in Release mode and sends one synthetic guest
 inquiry status change through the worker, the packaged Apprise TLS gateway
-and an authenticated one-shot relay to an internal Mailpit sink. Expect
+and a one-shot relay to an internal Mailpit sink. The sink requires a
+disposable SMTP login over TLS. Expect
 `Exactly one matching Mailpit receipt` and a zero exit status. Wallow verifies
-one committed transition, one queued operation and one accepted message.
-The relay checks the SMTP envelope, subject, recipient, absence of copies
-and content against the inquiry ID. The offline run also reads Mailpit's
-raw receipt independently.
+one committed transition, one queued operation, one accepted message and
+an empty login mail server. The relay checks the envelope, subject, sender,
+recipient and both the plain text and HTML against the inquiry ID. It
+rejects copies, attachments and additional body parts. The offline run
+also reads Mailpit's raw receipt independently.
 
 No host ports are published. Runtime networks are internal. Initial builds
 may need Internet access for NuGet, Docker images and hash-pinned Python
@@ -41,8 +44,10 @@ creates an owner-only copy of [the sample](../docker/zeptomail.secrets.example.j
 and refuses to overwrite it. The private directory is excluded from Git
 and the root Docker build context. Never put a credential in the tracked
 sample. You can instead use `--secrets /absolute/private/path.json` on
-init, check and provider commands. Keep that file outside the checkout and
-restrict it to your user (`chmod 600` on Linux and macOS).
+init, check and provider commands. The runner rejects files in the checkout
+outside `docker/notification-secrets/`, including paths that resolve into
+the mounted API source or build output. Use a regular file without links
+and restrict it to your user (`chmod 600` on Linux and macOS).
 
 | Field | What to enter |
 | --- | --- |
@@ -94,13 +99,13 @@ bounces separately using Zoho's sandbox instructions.
 ## 4. Optional controlled live delivery
 
 Use a separate private file for the approved live Agent. Create it with
-`python3 scripts/test-zeptomail.py init --secrets /private/path/live.json`.
+`python3 scripts/test-zeptomail.py init --secrets "$HOME/.config/wallow/zeptomail-live.json"`.
 Set `agent` to `live`, supply its own credentials, and confirm the sender
 and single recipient before authorizing the send.
 
 ```sh
-python3 scripts/test-zeptomail.py check --secrets /private/path/live.json
-python3 scripts/test-zeptomail.py live --secrets /private/path/live.json --confirm-send
+python3 scripts/test-zeptomail.py check --secrets "$HOME/.config/wallow/zeptomail-live.json"
+python3 scripts/test-zeptomail.py live --secrets "$HOME/.config/wallow/zeptomail-live.json" --confirm-send
 ```
 
 Check one independent inbox receipt and zero receipts at a separate control
@@ -111,13 +116,20 @@ before considering activation. This fixture never changes production routes.
 ## Failures and cleanup
 
 A test may have reached the provider even if the worker times out. The relay
-consumes its single attempt before contacting upstream. **Each new invocation
-creates a new inquiry and can send again.** Check the Agent log and mailbox
-before repeating. A rejected login calls for checking the SMTP password,
-region and IP policy. Never share the file or raw Docker inspection output.
+claims its single attempt before contacting upstream. That claim survives
+a relay restart within the same run. **Each new invocation creates a new
+inquiry and can send again.** If a test fails, save the printed inquiry ID
+and outcome. `SMTP accepted` means the server acknowledged the message even
+if later checks failed. `SMTP outcome unknown` can also mean it arrived.
+Check the Agent log and mailbox before repeating. If the ID is unavailable,
+use the run time and recipient. A rejected login calls for checking the
+SMTP password, region and IP policy. Never share the file or raw Docker
+inspection output.
 
 The runner removes its own project, volumes, image tag and temporary files
 on normal exit. It retains your private input file. After a hard interruption
-check for the printed `wallow-zepto-…` project and private temporary
-directory. Remove only that run's resources. Revoke exposed or unused
-credentials in Zoho.
+or a cleanup warning, look for the printed `wallow-zepto-…` name. It
+identifies both the Compose project and its private directory under the
+system temporary directory. Remove only that run's resources. A cleanup
+failure after verified acceptance does not require another send. Revoke
+exposed or unused credentials in Zoho.

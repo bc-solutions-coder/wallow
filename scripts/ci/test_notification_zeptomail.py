@@ -2,11 +2,17 @@
 import argparse
 import asyncio
 import importlib.util
+import io
 import json
+import os
+import shutil
+import smtplib
+import ssl
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from email.message import EmailMessage
 from pathlib import Path
 from types import SimpleNamespace
@@ -33,7 +39,7 @@ class PilotTests(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
-        self.folder = Path(directory.name)
+        self.folder = Path(directory.name).resolve()
         self.path = self.folder / "private.json"
         pilot.initialize(self.path)
 
@@ -50,6 +56,14 @@ class PilotTests(unittest.TestCase):
         self.path.chmod(0o644)
         with self.assertRaises(ValueError):
             pilot.read_config(self.path)
+
+    def test_missing_private_file_points_to_init_without_disclosing_the_path(self):
+        missing = self.folder / "absent-private.json"
+        result = subprocess.run([sys.executable, pilot.__file__, "check", "--secrets", missing], capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b"init", result.stderr)
+        self.assertNotIn(b"Docker", result.stderr)
+        self.assertNotIn(missing.name.encode(), result.stderr)
 
     def test_explicit_consent_and_agent_match(self):
         self.path.write_text(json.dumps(CONFIG))
@@ -75,36 +89,149 @@ class PilotTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             pilot.read_config(self.path)
 
-    def test_only_the_online_relay_has_egress(self):
-        model = {
-            "networks": {key: {"internal": key != "provider"}
-                         for key in ("wallow-test", "provider", "delivery", "sender")},
-            "services": {
-                "postgres": {"networks": ["wallow-test"]},
-                "valkey": {"networks": ["wallow-test"]},
-                "mailpit": {"networks": ["wallow-test"]},
-                "journey": {"networks": ["wallow-test", "sender"]},
-                "notification-gateway": {"networks": ["sender", "delivery"]},
-                "relay": {"networks": ["delivery", "provider"]},
-            },
-        }
-        pilot.check_isolation(model, False)
-        with self.assertRaises(ValueError):
-            pilot.check_isolation(model, True)
-        with patch.dict(model["services"]["journey"], ports=[{"published": "80"}]), self.assertRaises(ValueError):
-            pilot.check_isolation(model, False)
-        model["services"]["notification-gateway"]["networks"].append("provider")
-        with self.assertRaises(ValueError):
-            pilot.check_isolation(model, False)
+    def test_keep_secrets_and_staging_out_of_mounted_paths(self):
+        checkout = self.folder / "checkout"
+        mounted = checkout / "api/src/Wallow.Api"
+        mounted.mkdir(parents=True)
+        alias = self.folder / "alias"
+        alias.symlink_to(mounted)
+        with patch.object(pilot, "ROOT", checkout):
+            for folder in (mounted, alias, checkout / "api/tests/bin/Release"):
+                with self.assertRaises(ValueError):
+                    pilot.initialize(folder / "private.json")
+            self.assertFalse((mounted / "private.json").exists())
+            with self.assertRaises(ValueError):
+                pilot.stage(mounted, CONFIG)
+            unsafe = mounted / "private.json"
+            unsafe.write_text(json.dumps(CONFIG))
+            unsafe.chmod(0o600)
+            with self.assertRaises(ValueError):
+                pilot.read_config(alias / unsafe.name)
+            for folder in (self.folder, checkout / "docker/notification-secrets"):
+                path = folder / "other.json"
+                pilot.initialize(path)
+                path.write_text(json.dumps(CONFIG))
+                self.assertEqual(pilot.read_config(path), CONFIG)
+            unsafe.unlink()
+            unsafe.hardlink_to(self.path)
+            self.path.write_text(json.dumps(CONFIG))
+            with self.assertRaises(ValueError):
+                pilot.read_config(self.path)
+
+    def test_resolved_external_build_volume_cannot_contain_secrets(self):
+        project = self.folder / "tests"
+        output = project / "bin/Release/net11.0"
+        output.parent.mkdir(parents=True)
+        storage = self.folder / "storage"
+        storage.mkdir()
+        output.symlink_to(storage)
+        with patch.object(pilot, "OUTPUT", output):
+            with self.assertRaises(ValueError):
+                pilot.initialize(storage / "private.json")
+            with self.assertRaises(ValueError):
+                pilot.stage(storage, CONFIG)
+
+    def test_build_uses_pinned_sdk_directory(self):
+        with patch.object(sys, "argv", ["pilot", "offline"]), patch.object(
+                subprocess, "run", side_effect=subprocess.CalledProcessError(1, "dotnet")) as build:
+            with self.assertRaises(subprocess.CalledProcessError):
+                pilot.main()
+            self.assertEqual(build.call_args.kwargs["cwd"], ROOT / "api")
+
+    @unittest.skipUnless(shutil.which("docker") and shutil.which("openssl"), "requires Docker Compose and OpenSSL")
+    def test_rendered_isolation_for_both_profiles(self):
+        with patch.dict(os.environ, COMPOSE_PROFILES="offline", COMPOSE_PROJECT_NAME="other"):
+            for offline in (True, False):
+                work = self.folder / ("wallow-zepto-_offline_" if offline else "wallow-zepto-_render_")
+                work.mkdir(mode=0o700)
+                pilot.stage(work, CONFIG | {"agent": "offline"} if offline else CONFIG)
+                self.assertEqual((work / "sink.auth").exists(), offline)
+                compose = pilot.compose_for(work, offline)
+                rendered = compose("config", "--format", "json").stdout
+                self.assertNotIn(CONFIG["smtp_password"].encode(), rendered)
+                model = json.loads(rendered)
+                pilot.check_isolation(model, offline, work)
+                self.assertEqual(model["services"]["relay"]["image"], "wallow-zepto-relay:" + work.name)
+                with self.assertRaises(ValueError):
+                    pilot.check_isolation(model, not offline, work)
+                journey = model["services"]["journey"]
+                for section, change in [
+                    (journey, dict(ports=[{"published": "80"}])),
+                    (journey, dict(networks=["sender", "wallow-test", "provider"])),
+                    (journey, dict(volumes=journey["volumes"] + [dict(type="bind", read_only=True,
+                                                                       source=str(work / "relay.json"))])),
+                    (model["networks"]["provider"], dict(external=True)),
+                    (model["volumes"]["test_postgres_data"], dict(name="shared")),
+                ]:
+                    with patch.dict(section, change), self.assertRaises(ValueError):
+                        pilot.check_isolation(model, offline, work)
+
+    def test_report_only_known_status_and_valid_id(self):
+        (self.folder / "proof").mkdir()
+        (self.folder / "state").mkdir()
+        for inquiry, status, expected in [(ID, "attempted", "unknown"), (ID, "accepted", "SMTP accepted"),
+                                          ("invalid", "unknown data", "ID unavailable")]:
+            (self.folder / "proof/inquiry").write_text(inquiry)
+            (self.folder / "state/result").write_text(status)
+            with redirect_stderr(io.StringIO()) as output:
+                pilot.report_incomplete(self.folder, False)
+            self.assertIn(expected, output.getvalue())
+            self.assertNotIn("invalid", output.getvalue())
+            self.assertNotIn("unknown data", output.getvalue())
+            if inquiry == ID:
+                self.assertIn(ID, output.getvalue())
+
+    def test_incomplete_provider_run_preserves_evidence_despite_failed_cleanup(self):
+        (self.folder / "proof").mkdir()
+        (self.folder / "state").mkdir()
+        (self.folder / "proof/inquiry").write_text(ID)
+        (self.folder / "state/result").write_text("accepted")
+        for failure in (ValueError, KeyboardInterrupt, subprocess.TimeoutExpired):
+            def compose(command, *args, **kwargs):
+                if command == "run" and failure == KeyboardInterrupt:
+                    raise KeyboardInterrupt()
+                if command == "run" and failure == subprocess.TimeoutExpired:
+                    raise subprocess.TimeoutExpired("run", 300)
+                if command == "down":
+                    raise subprocess.CalledProcessError(1, "down")
+                return subprocess.CompletedProcess(command, int(command == "run"), b"{}", CONFIG["smtp_password"])
+
+            with (
+                patch.object(pilot, "compose_for", return_value=compose),
+                patch.object(pilot, "check_isolation"),
+                patch.object(subprocess, "run") as docker,
+                redirect_stdout(io.StringIO()) as stdout,
+                redirect_stderr(io.StringIO()) as stderr,
+                self.assertRaises(failure),
+            ):
+                pilot.run(self.folder, CONFIG)
+            self.assertIn(ID, stderr.getvalue())
+            self.assertIn("SMTP accepted", stderr.getvalue())
+            self.assertIn("Check remaining Docker resources", stderr.getvalue())
+            self.assertNotIn(CONFIG["smtp_password"], stdout.getvalue() + stderr.getvalue())
+            self.assertEqual(docker.call_args.args[0][:3], ["docker", "image", "rm"])
+            if failure != ValueError:
+                self.assertEqual(docker.call_args_list[1].args[0][:3], ["docker", "rm", "-f"])
 
     def test_wrong_recipient_copies_or_subject_never_reach_smtp(self):
-        for change in ("envelope", "copy", "subject"):
+        for change in ("envelope", "copy", "subject", "resent", "plain", "html", "extra", "attachment"):
             with self.subTest(change=change):
                 message, envelope = self.prepare()
                 if change == "envelope":
                     envelope.rcpt_tos.append("extra@example.org")
                 if change == "copy":
                     message["Cc"] = "extra@example.org"
+                if change == "resent":
+                    message["Resent-Bcc"] = "extra@example.org"
+                if change == "plain":
+                    message.get_payload(0).set_content("Staff only")
+                if change == "html":
+                    html = message.get_payload(1)
+                    html.set_content(html.get_content() + "<p>Staff only</p>", subtype="html")
+                if change == "extra":
+                    message.add_alternative("Staff only")
+                if change == "attachment":
+                    message.add_attachment(b"Staff only", maintype="application", subtype="octet-stream")
                 if change == "subject":
                     message.replace_header("Subject", "Unrelated")
                 envelope.original_content = message.as_bytes()
@@ -120,13 +247,50 @@ class PilotTests(unittest.TestCase):
             with patch.object(relay, "forward", side_effect=failure) as send:
                 self.assertTrue(self.submit(handler, envelope).startswith("451" if failure else "250"))
                 self.assertTrue(self.submit(handler, envelope).startswith("550"))
+                self.assertTrue(self.submit(relay.Relay(CONFIG), envelope).startswith("550"))
                 send.assert_called_once()
 
+    def test_smtp_login_refusal_stops_before_data(self):
+        message, envelope = self.prepare()
+        envelope.original_content = message.as_bytes()
+        with patch.object(smtplib, "SMTP_SSL") as connect:
+            smtp = connect.return_value
+            smtp.login.side_effect = smtplib.SMTPAuthenticationError(535, b"refused")
+            self.assertTrue(self.submit(relay.Relay(CONFIG), envelope).startswith("451"))
+            self.assertEqual((self.folder / "result").read_text(), "authentication")
+            smtp.sendmail.assert_not_called()
+
+    def test_smtp_data_outcomes_survive_quit_failure(self):
+        for error, outcome in [(None, "accepted"), (TimeoutError(), "attempted"),
+                               (smtplib.SMTPDataError(-1, b"invalid"), "attempted"),
+                               (smtplib.SMTPDataError(451, b"later"), "rejected"),
+                               (smtplib.SMTPDataError(550, b"refused"), "rejected")]:
+            with self.subTest(error=error), patch.object(smtplib, "SMTP_SSL") as connect:
+                smtp = connect.return_value
+                smtp.sendmail.return_value = {}
+                smtp.sendmail.side_effect = error
+                smtp.quit.side_effect = smtplib.SMTPResponseException(500, b"quit")
+                message, envelope = self.prepare()
+                envelope.original_content = message.as_bytes()
+                reply = self.submit(relay.Relay(CONFIG), envelope)
+                self.assertTrue(reply.startswith("451" if error else "250"))
+                self.assertEqual((self.folder / "result").read_text(), outcome)
+                self.assertEqual(connect.call_args.args, (CONFIG["smtp_host"], 465))
+                context = connect.call_args.kwargs["context"]
+                self.assertTrue(context.check_hostname)
+                self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
+                smtp.login.assert_called_once_with("emailapikey", CONFIG["smtp_password"])
+                smtp.sendmail.assert_called_once_with(CONFIG["sender"], [CONFIG["recipient"]], envelope.original_content)
+                smtp.close.assert_called_once()
+
     def prepare(self):
+        (self.folder / "result").unlink(missing_ok=True)
         message = EmailMessage()
         message["Subject"] = f"Inquiry {ID} Status Changed"
         message["From"], message["To"] = CONFIG["sender"], CONFIG["recipient"]
-        message.set_content(f"Inquiry {ID} from New to Reviewed", subtype="html")
+        text = f"Your inquiry {ID} status has changed from New to Reviewed."
+        message.set_content(text)
+        message.add_alternative(f"<p>{text}</p>", subtype="html")
         return message, SimpleNamespace(mail_from=CONFIG["sender"], rcpt_tos=[CONFIG["recipient"]])
 
     def submit(self, handler, envelope):

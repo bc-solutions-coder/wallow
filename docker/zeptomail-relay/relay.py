@@ -3,48 +3,68 @@ import asyncio
 import hmac
 import json
 import logging
-import re
 import smtplib
 import ssl
 import sys
+from contextlib import suppress
 from email import policy
 from email.parser import BytesParser
 from http.client import HTTPConnection
 from pathlib import Path
+from uuid import UUID
 
 PROOF = Path("/proof/inquiry")
-RESULT = Path("/tmp/result")
+RESULT = Path("/state/result")
 
 
 def valid_message(data, sender, recipient, inquiry):
+    try:
+        if str(UUID(inquiry)) != inquiry:
+            return False
+    except ValueError:
+        return False
     message = BytesParser(policy=policy.default).parsebytes(data)
-    if (message.defects or "Cc" in message or "Bcc" in message or "Resent-To" in message
-            or len(message.get_all("Subject", [])) != 1 or message["Subject"] != f"Inquiry {inquiry} Status Changed"
-            or not re.fullmatch(r"[a-f0-9-]{36}", inquiry)):
+    if (any(key.lower().startswith("resent-") for key in message)
+            or any(key in message for key in ("Cc", "Bcc", "Reply-To", "Sender"))
+            or message.get_all("Subject") != [f"Inquiry {inquiry} Status Changed"]):
         return False
     for header, value in (("From", sender), ("To", recipient)):
         if len(message.get_all(header, [])) != 1 or [a.addr_spec for a in message[header].addresses] != [value]:
             return False
-    body = message.get_body(preferencelist=("html",))
-    return (body is not None and "from New to Reviewed" in body.get_content()
-            and inquiry in body.get_content() and not any(message.iter_attachments()))
+
+    # The pinned gateway emits exactly one plain and one HTML alternative.
+    parts = list(message.walk())
+    if ([part.get_content_type() for part in parts] != ["multipart/alternative", "text/plain", "text/html"]
+            or (message.preamble or "").strip() or (message.epilogue or "").strip()):
+        return False
+    text = f"Your inquiry {inquiry} status has changed from New to Reviewed."
+    return (parts[1].get_content().strip() == text and parts[2].get_content().strip() == f"<p>{text}</p>"
+            and not any(part.defects or part.get_filename() or "Content-Disposition" in part
+                        or any(header.defects for header in part.values()) for part in parts))
 
 
 def forward(config, data):
     # Use the same verified TLS client for Mailpit and Zoho. No redirects, MX lookups or retries.
     context = ssl.create_default_context(cafile="/run/sink.crt" if config["agent"] == "offline" else None)
-    with smtplib.SMTP_SSL(config["smtp_host"], 465, local_hostname="pilot.example.test",
-                          timeout=7, context=context) as smtp:
+    smtp = smtplib.SMTP_SSL(config["smtp_host"], 465, local_hostname="pilot.example.test",
+                            timeout=7, context=context)
+    try:
         smtp.login("emailapikey", config["smtp_password"])
         RESULT.write_text("attempted")
         if smtp.sendmail(config["sender"], [config["recipient"]], data):
-            raise ValueError("Recipient refused")
+            raise smtplib.SMTPRecipientsRefused({})
+        # DATA succeeded. Persist this even if the client disconnects or QUIT fails.
+        RESULT.write_text("accepted")
+    finally:
+        with suppress(OSError):
+            smtp.quit()
+        with suppress(OSError):
+            smtp.close()
 
 
 class Relay:
     def __init__(self, config):
         self.config = config
-        self.attempted = False
 
     def authenticate(self, server, session, envelope, mechanism, credentials):
         from aiosmtpd.smtp import AuthResult, LoginPassword
@@ -54,10 +74,11 @@ class Relay:
         return AuthResult(success=ok, handled=False)
 
     async def handle_DATA(self, server, session, envelope):
-        # Claim before any I/O. Even a lost upstream acknowledgement consumes the one attempt.
-        if self.attempted:
+        # An exclusive claim survives a relay restart within this one Compose project.
+        try:
+            RESULT.touch(exist_ok=False)
+        except FileExistsError:
             return "550 Already attempted"
-        self.attempted = True
         config = self.config
         try:
             inquiry = PROOF.read_text(encoding="ascii")
@@ -67,12 +88,14 @@ class Relay:
                 return "550 Unexpected envelope or message"
             RESULT.write_text("connecting")
             await asyncio.to_thread(forward, config, envelope.original_content)
-            RESULT.write_text("accepted")
             return "250 Accepted"
         except smtplib.SMTPAuthenticationError:
             RESULT.write_text("authentication")
-        except (smtplib.SMTPRecipientsRefused, smtplib.SMTPSenderRefused, smtplib.SMTPDataError):
+        except smtplib.SMTPRecipientsRefused:
             RESULT.write_text("rejected")
+        except (smtplib.SMTPSenderRefused, smtplib.SMTPDataError) as error:
+            if 400 <= error.smtp_code < 600:
+                RESULT.write_text("rejected")
         except OSError as error:
             # A connection loss during or after DATA can mask a successful submission.
             if RESULT.is_file() and RESULT.read_text() == "connecting":

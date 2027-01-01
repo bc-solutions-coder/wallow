@@ -8,6 +8,7 @@ import re
 import secrets
 import shutil
 import signal
+import stat
 import subprocess
 import sys
 import tempfile
@@ -16,6 +17,8 @@ import uuid
 ROOT = Path(__file__).resolve().parents[1]
 DOCKER = ROOT / "docker"
 PROJECT = ROOT / "api/tests/Wallow.Api.Tests"
+OUTPUT = PROJECT / "bin/Release/net11.0"
+API = ROOT / "api/src/Wallow.Api"
 DEFAULT = DOCKER / "notification-secrets/zeptomail.json"
 EXAMPLE = DOCKER / "zeptomail.secrets.example.json"
 HOST = "gateway.example.test"
@@ -34,18 +37,40 @@ def unique(pairs):
     return result
 
 
+def outside_api_mounts(path):
+    require(not any(path.is_relative_to(root.resolve()) for root in (OUTPUT, API)),
+            "Keep private files outside API source and build output.")
+
+
+def private_path(path):
+    # Resolve directory aliases before checking both the checkout and its ignored exception.
+    path = path.parent.resolve() / path.name
+    require(not path.is_relative_to(ROOT) or path.parent.is_relative_to(ROOT / "docker/notification-secrets"),
+            "Keep secrets outside the checkout or under docker/notification-secrets.")
+    outside_api_mounts(path)
+    return path
+
+
 def initialize(path):
+    path = private_path(path)
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     with os.fdopen(os.open(path, os.O_CREAT | os.O_WRONLY | os.O_EXCL, 0o600), "wb") as output:
         output.write(EXAMPLE.read_bytes())
 
 
 def read_config(path):
-    require(not path.is_symlink() and path.is_file() and path.stat().st_size <= 16384,
-            "Use init to create a regular, private JSON file.")
-    if os.name == "posix":
-        require(not path.stat().st_mode & 0o077, "Restrict the secrets file to its owner (chmod 600).")
-    data = json.loads(path.read_bytes(), object_pairs_hook=unique)
+    path = private_path(path)
+    require(not path.is_symlink(), "Use a private file, never a symlink.")
+    try:
+        handle = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except OSError:
+        raise ValueError("Cannot open private settings. Check the path and permissions or run init.") from None
+    with os.fdopen(handle, "rb") as source:
+        info = os.fstat(source.fileno())
+        require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and info.st_size <= 16384,
+                "Use init to create a regular, private JSON file.")
+        require(not info.st_mode & 0o077, "Restrict the secrets file to its owner (chmod 600).")
+        data = json.loads(source.read(16385), object_pairs_hook=unique)
     require(isinstance(data, dict) and set(data) == FIELDS and all(isinstance(v, str) for v in data.values()),
             "Use exactly the five text fields from the example.")
     require(data["agent"] in ("sandbox", "live"), "Select sandbox or live.")
@@ -64,7 +89,7 @@ def selection(args):
     if args.action == "offline":
         require(not args.confirm_send and args.secrets == DEFAULT, "Offline mode does not use credentials.")
         return dict(agent="offline", smtp_host="sink.example.test", smtp_password=secrets.token_hex(32),
-                    sender="notifications@example.org", recipient="guest+pilot@example.org")
+                    sender="notifications@example.org", recipient="guest+pilot@example.net")
     config = read_config(args.secrets)
     if args.action != "check":
         require(args.action == config["agent"] and args.confirm_send,
@@ -89,7 +114,11 @@ def certificate(work, name):
 
 def stage(work, config):
     # No directory containing provider credentials enters a build context or Wallow.
+    require(not work.resolve().is_relative_to(ROOT), "Use a temporary directory outside the checkout (set TMPDIR).")
+    outside_api_mounts(work.resolve())
     (work / "docker").mkdir()
+    (work / "state").mkdir()
+    (work / "state").chmod(0o733)  # relay-only mount inside the private parent, writable by mapped UIDs
     (work / "scripts/gateway").mkdir(parents=True)
     (work / "fixture").mkdir()
     (work / "proof").mkdir()
@@ -106,6 +135,8 @@ def stage(work, config):
     relay_secret = secrets.token_hex(32)
     write(work / "fixture/sender", gateway_secret)
     write(work / "fixture/recipient", config["recipient"])
+    if config["agent"] == "offline":
+        write(work / "sink.auth", "emailapikey:" + config["smtp_password"] + "\n")
     write(work / "relay.json", json.dumps(dict(config, relay_password=relay_secret)))
     write(work / "routes.json", json.dumps([dict(
         ConfigurationKey="wallowtest", Username="wallow", Password=gateway_secret, Tag="email",
@@ -113,7 +144,12 @@ def stage(work, config):
         ProviderUser="pilot", ProviderPassword=relay_secret, AllowAttachment=False)]))
 
 
-def check_isolation(model, offline):
+def check_isolation(model, offline, work):
+    require(model.get("name") == work.name, "Unexpected Compose project.")
+    for group in ("networks", "volumes"):
+        for name, resource in model[group].items():
+            require(not resource.get("external") and resource.get("name") == f"{work.name}_{name}"
+                    and not resource.get("driver_opts"), "Expected disposable project resources.")
     networks = dict.fromkeys(("sender", "delivery", "wallow-test"), True)
     networks["provider"] = offline
     require({k: bool(v.get("internal")) for k, v in model["networks"].items()} == networks,
@@ -124,20 +160,73 @@ def check_isolation(model, offline):
     if offline:
         peers["sink"] = {"provider"}
     require(set(model["services"]) == set(peers), "Unexpected service.")
+    require(model["services"]["relay"]["image"] == "wallow-zepto-relay:" + work.name, "Unexpected relay image.")
+    # The API source and binaries are mounted separately by the test command.
+    permitted = {
+        "journey": {"fixture", "proof"},
+        "relay": {"relay.json", "relay.crt", "relay.key", "sink.crt", "state", "proof"},
+        "notification-gateway": {"scripts/gateway/gateway.py", "scripts/gateway/gunicorn.conf.py",
+                                 "scripts/provision_apprise_push.py", "gateway.key", "gateway.crt",
+                                 "routes.json", "relay.crt"},
+        "sink": {"sink.key", "sink.crt", "sink.auth"},
+    }
     for name, service in model["services"].items():
+        mounts = [v for v in service.get("volumes", []) if v["type"] == "bind"]
+        require({Path(v["source"]).resolve() for v in mounts} == {work / p for p in permitted.get(name, ())}
+                and all(v.get("read_only") or (name, v["target"], v["source"]) in {
+                    ("journey", "/proof", str(work / "proof")), ("relay", "/state", str(work / "state"))}
+                        for v in mounts) and not service.get("volumes_from"), "Unexpected pilot mount.")
         require(set(service["networks"]) == peers[name] and not service.get("ports")
                 and not service.get("privileged") and not service.get("network_mode"),
                 "Unexpected network membership or exposed port.")
 
 
-def run(work, config):
-    offline = config["agent"] == "offline"
-    project = "wallow-zepto-" + secrets.token_hex(10)
-    image = project + "-relay:local"
-    env = dict(os.environ, GATEWAY_HOST=HOST, GATEWAY_CERT_FILE=str(work / "gateway.crt"),
+def marker(path):
+    # Container output is untrusted. Never echo arbitrary file contents.
+    try:
+        with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as source:
+            if stat.S_ISREG(os.fstat(source.fileno()).st_mode):
+                return source.read(37).decode("ascii")
+    except (OSError, UnicodeError):
+        pass
+    return ""
+
+
+def inquiry_id(work):
+    value = marker(work / "proof/inquiry")
+    try:
+        if str(uuid.UUID(value)) == value:
+            return value
+    except ValueError:
+        pass
+    return None
+
+
+FAILURES = {
+    "mismatch": "The relay refused the envelope or content.",
+    "authentication": "SMTP login refused. Check the Agent, region, SMTP password and IP restrictions.",
+    "tls": "TLS failed. Check the server hostname, trusted CAs and port 465.",
+    "connection": "Connection failed. Check DNS, regional hostname and outbound TCP 465.",
+    "rejected": "SMTP rejected the message. Check the verified sender, recipient and Agent logs.",
+}
+
+
+def report_incomplete(work, offline):
+    result = marker(work / "state/result")
+    outcome = "SMTP accepted" if result == "accepted" else FAILURES.get(result, "SMTP outcome unknown")
+    print(f"Incomplete journey. Inquiry {inquiry_id(work) or 'ID unavailable'}. {outcome}", file=sys.stderr)
+    if offline:
+        print("Only the offline sink was used.", file=sys.stderr)
+    else:
+        print("Check the Agent log and mailbox before any new external submission.", file=sys.stderr)
+
+
+def compose_for(work, offline):
+    env = {k: v for k, v in os.environ.items() if not k.startswith("COMPOSE_")}
+    env.update(GATEWAY_HOST=HOST, GATEWAY_CERT_FILE=str(work / "gateway.crt"),
                GATEWAY_KEY_FILE=str(work / "gateway.key"), GATEWAY_ROUTES_FILE=str(work / "routes.json"),
                APPRISE_TEST_ADMIN_PASSWORD=secrets.token_hex(32), APPRISE_TEST_DB_PASSWORD=secrets.token_hex(32))
-    base = ["docker", "compose", "--env-file", os.devnull, "-p", project, "--profile", "journey",
+    base = ["docker", "compose", "--env-file", os.devnull, "-p", work.name, "--profile", "journey",
             "-f", "docker/docker-compose.zeptomail.yml"]
     base += ["--profile", "offline"] if offline else ["-f", "docker/compose.zeptomail-online.yml"]
 
@@ -145,13 +234,50 @@ def run(work, config):
         return subprocess.run([*base, *args], cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                               check=check, timeout=300)
 
-    check_isolation(json.loads(compose("config", "--format", "json").stdout), offline)
+    return compose
+
+
+def run_journey(work, compose, offline):
+    runner = work.name + "-journey-run"
+    test = None
+    try:
+        print("Running one synthetic guest status change.", flush=True)
+        test = compose("run", "--rm", "--name", runner, "--no-deps", "-T", "-v", f"{OUTPUT}:/tests:ro",
+                       "-v", f"{API}:{API}:ro", "journey", "dotnet", "vstest", "/tests/Wallow.Api.Tests.dll",
+                       "--TestCaseFilter:Fixture=ZeptoMail", "--", "RunConfiguration.TreatNoTestsAsError=true",
+                       check=False)
+        inquiry = inquiry_id(work)
+        if test.returncode or not inquiry or marker(work / "proof/verified") != inquiry:
+            if offline:
+                sys.stderr.buffer.write((test.stdout + test.stderr)[-6800:])
+            raise ValueError("Wallow delivery checks failed.")
+        compose("exec", "-T", "relay", "python", "-B", "/relay.py", "verify")
+    except (Exception, KeyboardInterrupt):
+        report_incomplete(work, offline)
+        if test is None:
+            # A timed-out Compose client can leave the one-off container running.
+            try:
+                subprocess.run(["docker", "rm", "-f", runner], capture_output=True, timeout=30)
+            except (OSError, subprocess.SubprocessError):
+                print(f"Check for remaining container {runner}.", file=sys.stderr)
+        raise
+    return inquiry
+
+
+def run(work, config):
+    offline = config["agent"] == "offline"
+    project = work.name
+    image = "wallow-zepto-relay:" + project
+    compose = compose_for(work, offline)
+    check_isolation(json.loads(compose("config", "--format", "json").stdout), offline, work)
     print(f"Checked networks for {project}. Building the one-shot relay.", flush=True)
     build = ["docker", "build", "-t", image]
     if os.environ.get("PIP_CERT"):
         build += ["--secret", "id=pip_ca,src=" + os.environ["PIP_CERT"]]
-    subprocess.run([*build, DOCKER / "zeptomail-relay"], check=True, stdout=subprocess.DEVNULL)
+    verified = built = False
     try:
+        subprocess.run([*build, DOCKER / "zeptomail-relay"], check=True, stdout=subprocess.DEVNULL)
+        built = True
         services = ["postgres", "valkey", "mailpit", "notification-gateway", "relay"]
         print("Starting private Wallow dependencies and TLS gateway.", flush=True)
         startup = compose("up", "-d", "--wait", "--wait-timeout", "120", *services,
@@ -160,41 +286,30 @@ def run(work, config):
             if offline:
                 sys.stderr.buffer.write(startup.stderr[-1600:])
             raise ValueError("One or more disposable services failed to start.")
-        output = PROJECT / "bin/Release/net11.0"
-        api = ROOT / "api/src/Wallow.Api"
-        print("Running one synthetic guest status change.", flush=True)
-        test = compose("run", "--rm", "--no-deps", "-T", "-v", f"{output}:/tests:ro",
-                       "-v", f"{api}:{api}:ro", "journey", "dotnet", "vstest", "/tests/Wallow.Api.Tests.dll",
-                       "--TestCaseFilter:Fixture=ZeptoMail", "--", "RunConfiguration.TreatNoTestsAsError=true",
-                       check=False)
-        result = compose("exec", "-T", "relay", "cat", "/tmp/result", check=False).stdout.strip()
-        if test.returncode or result != b"accepted" or not (work / "proof/verified").is_file():
-            if offline:
-                sys.stderr.buffer.write((test.stdout + test.stderr)[-6800:])
-            if result == b"mismatch":
-                raise ValueError("The relay refused the envelope or content.")
-            if result == b"authentication":
-                raise ValueError("SMTP login refused. Check the Agent, region, SMTP password and IP restrictions.")
-            if result == b"tls":
-                raise ValueError("TLS failed. Check the server hostname, trusted CAs and port 465.")
-            if result == b"connection":
-                raise ValueError("Connection failed. Check DNS, regional hostname and outbound TCP 465.")
-            if result == b"rejected":
-                raise ValueError("SMTP rejected the message. Check the verified sender, recipient and Agent logs.")
-            raise ValueError("Journey incomplete. Check provider logs for possible acceptance before retrying.")
-        inquiry = str(uuid.UUID((work / "proof/verified").read_text(encoding="ascii")))
-        require(inquiry == (work / "proof/inquiry").read_text(encoding="ascii"), "Unmatched transition.")
-        compose("exec", "-T", "relay", "python", "-B", "/relay.py", "verify")
+        inquiry = run_journey(work, compose, offline)
+        verified = True
         print(f"Verified one queued operation and SMTP acceptance for inquiry {inquiry}.")
         if offline:
             print("Exactly one matching Mailpit receipt. No ZeptoMail credentials or external SMTP used.")
         else:
             print("Check the Agent log and, for live delivery, the independent inbox. Do not resend on uncertainty.")
     finally:
+        # Always attempt both cleanup steps without replacing the original failure.
+        cleanup_failed = False
         try:
-            compose("down", "--volumes", "--timeout", "5", "--remove-orphans")
-        finally:
-            subprocess.run(["docker", "image", "rm", image], check=True, stdout=subprocess.DEVNULL)
+            if built:
+                compose("down", "--volumes", "--timeout", "5", "--remove-orphans")
+        except (OSError, subprocess.SubprocessError):
+            cleanup_failed = True
+        try:
+            removed = subprocess.run(["docker", "image", "rm", image], capture_output=True, timeout=30)
+            cleanup_failed |= built and removed.returncode != 0
+        except (OSError, subprocess.SubprocessError):
+            cleanup_failed = True
+        if cleanup_failed:
+            print(f"Check remaining Docker resources for {project}. Do not resend for cleanup.", file=sys.stderr)
+            if verified:
+                raise ValueError("Delivery verified but cleanup incomplete.")
 
 
 def main():
@@ -215,11 +330,12 @@ def main():
         print("Local settings validated. Agent type, credentials and provider access still require verification.")
         return
     if not args.no_build:
-        subprocess.run(["dotnet", "build", str(PROJECT), "--configuration", "Release"], cwd=ROOT, check=True)
-    require((PROJECT / "bin/Release/net11.0/Wallow.Api.Tests.dll").is_file(), "Build the API tests first.")
+        subprocess.run(["dotnet", "build", str(PROJECT), "--configuration", "Release"], cwd=ROOT / "api", check=True)
+    require((OUTPUT / "Wallow.Api.Tests.dll").is_file(), "Build the API tests first.")
     print(f"Selected {config['agent']} trial.", flush=True)
-    with tempfile.TemporaryDirectory(prefix="wallow-zepto-") as directory:
+    with tempfile.TemporaryDirectory(prefix=f"wallow-zepto-{secrets.token_hex(6)}-") as directory:
         work = Path(directory).resolve()
+        print(f"Private directory and Docker project: {work.name}", flush=True)
         stage(work, config)
         run(work, config)
 

@@ -14,12 +14,16 @@ internal static class StatusWrites
         // or a separate transaction cannot satisfy this deferred database assertion.
         db.Database.ExecuteSqlRawAsync("""
             CREATE FUNCTION inquiries.verify_status_outbox() RETURNS trigger LANGUAGE plpgsql AS $$
+            DECLARE
+                recipient_domain bytea;
             BEGIN
+                SELECT convert_to('@' || split_part(email, '@', 2), 'UTF8') INTO STRICT recipient_domain
+                FROM inquiries.inquiries WHERE id = NEW.inquiry_id;
                 IF (SELECT count(*) = 2 AND count(DISTINCT received_at) = 2
                     FROM wolverine.wolverine_incoming_envelopes
                     WHERE message_type = 'Wallow.Shared.Contracts.Inquiries.Events.InquiryStatusChangedEvent'
                       AND position(convert_to('application/vnd.wallow.protected-json', 'UTF8') in body) > 0
-                      AND position(convert_to('@example.org', 'UTF8') in body) = 0
+                      AND position(recipient_domain in body) = 0
                       AND xmin::text::bigint = txid_current()) IS NOT TRUE THEN
                     RAISE EXCEPTION 'Expected both status consumers in the producer transaction';
                 END IF;

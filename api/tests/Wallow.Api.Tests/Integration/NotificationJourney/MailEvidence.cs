@@ -55,10 +55,15 @@ internal sealed class MailEvidence : IDisposable
         await CountAsync(8, ct);
     }
 
-    public async Task<JsonElement> CountAsync(int expected, CancellationToken ct)
+    public async Task RequireEmptyLoginSinkAsync(CancellationToken ct)
     {
         JsonElement login = await _client.GetFromJsonAsync<JsonElement>("http://mailpit:8025/api/v1/messages", ct);
         login.GetProperty("total").GetInt32().Should().Be(0, "the login SMTP sink must never receive a status email");
+    }
+
+    public async Task<JsonElement> CountAsync(int expected, CancellationToken ct)
+    {
+        await RequireEmptyLoginSinkAsync(ct);
         JsonElement inbox = await _client.GetFromJsonAsync<JsonElement>("https://probe/api/v1/messages", ct);
         inbox.GetProperty("total").GetInt32().Should().Be(expected);
         return inbox.GetProperty("messages");

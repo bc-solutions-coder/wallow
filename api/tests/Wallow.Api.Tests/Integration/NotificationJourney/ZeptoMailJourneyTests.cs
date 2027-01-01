@@ -40,6 +40,8 @@ public sealed class ZeptoMailJourneyTests
         Guid transition = (await db.StatusTransitions.SingleAsync(ct)).Id;
         await NotificationJourneyTests.ExpectDeliveryAsync(mail, transition, EmailStatus.Accepted, ct);
         await NotificationJourneyTests.AssertTotalsAsync(db, mail, 1, ct);
+        using MailEvidence evidence = new();
+        await evidence.RequireEmptyLoginSinkAsync(ct);
         await File.WriteAllTextAsync("/proof/verified", id.Value.ToString(), ct);
     }
 }

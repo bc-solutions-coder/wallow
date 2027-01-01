@@ -37,7 +37,7 @@ services:
       interval: 2s
       retries: 30
   relay:
-    image: ${COMPOSE_PROJECT_NAME}-relay:local
+    image: wallow-zepto-relay:${COMPOSE_PROJECT_NAME}
     pull_policy: never
     read_only: true
     cap_drop: [ALL]
@@ -50,6 +50,7 @@ services:
       - ../relay.key:/run/relay.key:ro
       - ../sink.crt:/run/sink.crt:ro
       - ../proof:/proof:ro
+      - ../state:/state
     networks:
       delivery:
         aliases: [relay.example.test]
@@ -66,11 +67,12 @@ services:
       MP_SMTP_TLS_CERT: /run/sink.crt
       MP_SMTP_TLS_KEY: /run/sink.key
       MP_SMTP_REQUIRE_TLS: "true"
-      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_FILE: /run/sink.auth
       MP_SMTP_MAX_RECIPIENTS: "1"
     volumes:
       - ../sink.crt:/run/sink.crt:ro
       - ../sink.key:/run/sink.key:ro
+      - ../sink.auth:/run/sink.auth:ro
     networks:
       provider:
         aliases: [sink.example.test]
