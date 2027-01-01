@@ -141,6 +141,10 @@ In a private rehearsal force a rejected credential, an ambiguous response, a ret
 
 ## Verify each real provider
 
+From a source checkout, follow the [isolated ZeptoMail pilot](https://github.com/bc-solutions-coder/wallow/blob/main/scripts/zeptomail.md)
+to exercise one guest status change. Keep the offline sink, sandbox provider
+acceptance and a verified live receipt separate in the release record.
+
 Keep the candidate blocked until a controlled account owner confirms a single independent receipt and a different destination confirms absence. Use a dedicated test recipient and the deployed allowlist. Evaluate authentication and bounces for email, explicit consent and billed segments for SMS, the correct device plus project, environment or signer for push. Exercise revocation, expiration, rate limits, failures, previous traffic continuity and recovery. A successful HTTP response alone cannot satisfy this step.
 
 Use the checker for external channels only. For inbox and SSE, follow the
@@ -208,6 +212,7 @@ python3 scripts/test-notification-deployment.py --assembly api/src/Wallow.Api/bi
 ./scripts/test-apprise.sh --managed-no-build
 ./scripts/test-apprise-sms.sh --no-build
 ./scripts/test-apprise-push.sh --no-build
+python3 scripts/test-zeptomail.py offline --no-build
 ./scripts/test-notification-journey.sh --no-build
 ./scripts/test-notification-journey.sh --identity-no-build
 ./scripts/run-tests.sh all

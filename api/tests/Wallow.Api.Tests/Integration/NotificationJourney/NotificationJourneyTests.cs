@@ -233,7 +233,7 @@ public sealed partial class NotificationJourneyTests
             new DeliveryOptions().WithHeader("X-Tenant-Id", tenant.ToString()));
     }
 
-    private static async Task<InquiryId> SeedInquiryAsync(InquiriesDbContext db, Guid? user, CancellationToken ct, string address = "Guest+Case@example.org")
+    internal static async Task<InquiryId> SeedInquiryAsync(InquiriesDbContext db, Guid? user, CancellationToken ct, string address = "Guest+Case@example.org")
     {
         Inquiry inquiry = Inquiry.Create("Guest", address, "12345", null, user?.ToString().ToUpperInvariant(),
             "Demo", "TBD", "TBD", "Status test", "127.0.0.1", TimeProvider.System);
@@ -243,14 +243,14 @@ public sealed partial class NotificationJourneyTests
         return inquiry.Id;
     }
 
-    private static async Task AssertTotalsAsync(InquiriesDbContext db, NotificationsDbContext mail, int count, CancellationToken ct, int additional = 0)
+    internal static async Task AssertTotalsAsync(InquiriesDbContext db, NotificationsDbContext mail, int count, CancellationToken ct, int additional = 0)
     {
         (await db.StatusTransitions.IgnoreQueryFilters().CountAsync(ct)).Should().Be(count);
         (await mail.EmailOperations.IgnoreQueryFilters().CountAsync(ct)).Should().Be(count + additional);
         (await mail.EmailMessages.IgnoreQueryFilters().CountAsync(ct)).Should().Be(count + additional);
     }
 
-    private static async Task ExpectDeliveryAsync(NotificationsDbContext mail, Guid transition, EmailStatus status, CancellationToken ct, string purpose = "InquiryStatusChanged")
+    internal static async Task ExpectDeliveryAsync(NotificationsDbContext mail, Guid transition, EmailStatus status, CancellationToken ct, string purpose = "InquiryStatusChanged")
     {
         IQueryable<EmailOperation> receipt = mail.EmailOperations.Where(o => o.SourceId == transition);
         await UntilAsync(() => receipt.AnyAsync(ct), $"no email operation for {transition}", ct);

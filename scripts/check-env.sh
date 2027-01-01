@@ -34,6 +34,8 @@ pairs=(
   "docker-compose.apprise-push.yml:.env.example"
   "docker-compose.shared-email.yml:.env.example"
   "docker-compose.notification-journey.yml:.env.example"
+  "docker-compose.zeptomail.yml:.env.example"
+  "compose.zeptomail-online.yml:.env.example"
   "turbo-cache/docker-compose.yml:turbo-cache/.env.example"
   "observability/compose.yml:observability/.env.example"
   "observability/compose.operator.yml:observability/.env.operator.example"

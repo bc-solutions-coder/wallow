@@ -220,6 +220,9 @@ jobs:
       - name: Verify inquiry status from HTTP through SSE and Apprise
         timeout-minutes: 18
         run: ./scripts/test-notification-journey.sh --no-build
+      - name: Verify the offline ZeptoMail pilot with a private Mailpit sink
+        timeout-minutes: 12
+        run: python3 scripts/test-zeptomail.py offline --no-build
       - name: Verify Identity callbacks and passwordless sign-in from private test mail
         timeout-minutes: 12
         run: ./scripts/test-notification-journey.sh --identity-no-build

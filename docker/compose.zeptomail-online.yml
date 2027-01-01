@@ -1,0 +1,4 @@
+# Explicit provider trials only. Only the one-shot relay joins this network.
+networks:
+  provider:
+    internal: false

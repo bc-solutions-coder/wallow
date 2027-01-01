@@ -16,7 +16,7 @@ using Wallow.Tests.Common.Helpers;
 
 namespace Wallow.Api.Tests.Integration.NotificationJourney;
 
-internal sealed class JourneyHost(TenantId tenant, bool identity = false) : WebApplicationFactory<Program>
+internal sealed class JourneyHost(TenantId tenant, bool identity = false, bool pilot = false) : WebApplicationFactory<Program>
 {
     private static readonly string[] _tenantPurposes =
     [
@@ -99,6 +99,11 @@ internal sealed class JourneyHost(TenantId tenant, bool identity = false) : WebA
                 options.EnqueueEnabled = true;
                 options.DispatchEnabled = true;
                 AddRoute("InquiryStatusChanged", EmailPolicy.Guest, null);
+                if (pilot)
+                {
+                    return;
+                }
+
                 AddRoute("InquiryStatusChanged", EmailPolicy.Preference, "InquiryStatusChanged");
                 AddRoute("InquirySubmitted", EmailPolicy.Required, null);
                 AddRoute("InquiryCommentAdded", EmailPolicy.Guest, null);
@@ -115,11 +120,13 @@ internal sealed class JourneyHost(TenantId tenant, bool identity = false) : WebA
                         NotificationType = type,
                         Enabled = true,
                         Revision = "journey",
-                        Origin = "https://probe",
+                        Origin = pilot ? "https://gateway.example.test:8443" : "https://probe",
                         ConfigurationKey = "wallowtest",
                         Tag = "email",
                         Username = "wallow",
-                        Password = Environment.GetEnvironmentVariable("APPRISE_TEST_SENDER_PASSWORD")!
+                        Password = pilot
+                            ? File.ReadAllText("/fixture/sender")
+                            : Environment.GetEnvironmentVariable("APPRISE_TEST_SENDER_PASSWORD")!
                     });
                 }
             });

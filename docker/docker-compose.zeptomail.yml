@@ -1,0 +1,88 @@
+# Staged in a private directory by scripts/test-zeptomail.py. No host ports.
+services:
+  postgres:
+    extends: { file: docker-compose.test.yml, service: postgres }
+    ports: !override []
+  valkey:
+    extends: { file: docker-compose.test.yml, service: valkey }
+    ports: !override []
+  mailpit:
+    extends: { file: docker-compose.test.yml, service: mailpit }
+    ports: !override []
+  journey:
+    extends: { file: docker-compose.notification-journey.yml, service: journey }
+    networks: [wallow-test, sender]
+    environment:
+      WALLOW_NOTIFICATION_JOURNEY: "0"
+      WALLOW_ZEPTOMAIL_JOURNEY: "1"
+      SSL_CERT_FILE: /fixture/gateway.crt
+      NO_PROXY: &private "localhost,127.0.0.1,::1,postgres,valkey,mailpit,gateway.example.test"
+      no_proxy: *private
+      HTTP_PROXY: ""
+      HTTPS_PROXY: ""
+      ALL_PROXY: ""
+      http_proxy: ""
+      https_proxy: ""
+      all_proxy: ""
+    volumes:
+      - ../fixture:/fixture:ro
+      - ../proof:/proof
+  notification-gateway:
+    extends: { file: docker-compose.notification-gateway.yml, service: notification-gateway }
+    environment:
+      SSL_CERT_FILE: /run/relay.crt
+    volumes:
+      - ../relay.crt:/run/relay.crt:ro
+    healthcheck:
+      interval: 2s
+      retries: 30
+  relay:
+    image: ${COMPOSE_PROJECT_NAME}-relay:local
+    pull_policy: never
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=1m,mode=0700,uid=65532,gid=65532
+    volumes:
+      - ../relay.json:/run/relay.json:ro
+      - ../relay.crt:/run/relay.crt:ro
+      - ../relay.key:/run/relay.key:ro
+      - ../sink.crt:/run/sink.crt:ro
+      - ../proof:/proof:ro
+    networks:
+      delivery:
+        aliases: [relay.example.test]
+      provider: {}
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/ready"]
+      interval: 2s
+      retries: 20
+  sink:
+    profiles: [offline]
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    environment:
+      MP_SMTP_BIND_ADDR: 0.0.0.0:465
+      MP_SMTP_TLS_CERT: /run/sink.crt
+      MP_SMTP_TLS_KEY: /run/sink.key
+      MP_SMTP_REQUIRE_TLS: "true"
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_MAX_RECIPIENTS: "1"
+    volumes:
+      - ../sink.crt:/run/sink.crt:ro
+      - ../sink.key:/run/sink.key:ro
+    networks:
+      provider:
+        aliases: [sink.example.test]
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 2s
+      retries: 20
+networks:
+  wallow-test: { internal: true }
+  sender: { internal: true }
+  delivery: { internal: true }
+  provider: { internal: true }
+volumes:
+  test_postgres_data:
+  test_valkey_data:
