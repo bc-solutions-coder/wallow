@@ -95,6 +95,13 @@ SQL
   expect_failure "${controls[@]}" < "$guard"
   pg "${sql[@]}" -c "UPDATE notifications.email_messages SET status='Unknown' WHERE operation_id IS NULL"
   pg "${sql[@]}" "${controls[@]}" < "$guard"
+  # A partial queue schema must fail the same way as the inventory.
+  local table
+  for table in hangfire.job hangfire.jobqueue hangfire.hash hangfire.set wolverine.wolverine_dead_letters; do
+    pg "${sql[@]}" -c "ALTER TABLE $table RENAME TO missing_table"
+    expect_failure "${controls[@]}" < "$guard"
+    pg "${sql[@]}" -c "ALTER TABLE ${table%.*}.missing_table RENAME TO ${table#*.}"
+  done
   pg "${sql[@]}" -c "INSERT INTO wolverine.wolverine_outgoing_envelopes VALUES (1)"
   expect_failure "${controls[@]}" < "$guard"
   pg "${sql[@]}" -c "TRUNCATE wolverine.wolverine_outgoing_envelopes"

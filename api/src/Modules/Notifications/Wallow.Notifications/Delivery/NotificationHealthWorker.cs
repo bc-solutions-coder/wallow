@@ -16,12 +16,16 @@ internal static class NotificationMetrics
 {
     private static readonly Meter _meter = new("Wallow.Notifications");
     private static readonly Counter<long> _attempts = _meter.CreateCounter<long>("wallow.notifications.submissions");
+    private static readonly Counter<long> _reviews = _meter.CreateCounter<long>("wallow.notifications.alerts");
     private static readonly Histogram<double> _latency = _meter.CreateHistogram<double>("wallow.notifications.duration", "s");
     private static readonly SemaphoreSlim _sharedUploads = new(4);
 
     internal static string Route(string? revision) => revision is null
         ? "unrouted"
         : Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(revision)).AsSpan(0, 8));
+
+    internal static void Review(string channel, string route, string outcome) =>
+        _reviews.Add(1, new("channel", channel), new("route", route), new("outcome", outcome));
 
     internal static async Task<TransportResult> SubmitAsync(string channel, string? revision, Func<Task<TransportResult>> send)
     {
@@ -65,12 +69,20 @@ internal sealed partial class NotificationHealthWorker(IDbContextFactory<Notific
 {
     private readonly Meter _meter = new("Wallow.Notifications");
     private volatile Sample[] _samples = [];
+    private long _lastSuccess;
+
+    internal long QueueReady()
+    {
+        long ticks = Volatile.Read(ref _lastSuccess);
+        return ticks > 0 && clock.GetUtcNow().UtcTicks - ticks < TimeSpan.FromMinutes(3).Ticks ? 1 : 0;
+    }
     private Dictionary<(string Channel, string Route, string Outcome), long> _alerts = [];
     internal sealed record Sample(string Channel, string? Revision, string Outcome, long Total,
         long Retries, DateTimeOffset? Oldest);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        _meter.CreateObservableGauge("wallow.notifications.queue_ready", QueueReady);
         _meter.CreateObservableGauge("wallow.notifications.deliveries", () => Observe(s => s.Total));
         _meter.CreateObservableGauge("wallow.notifications.retries", () => Observe(s => s.Retries));
         _meter.CreateObservableGauge("wallow.notifications.oldest_pending", () => Observe(Age), "s");
@@ -83,7 +95,8 @@ internal sealed partial class NotificationHealthWorker(IDbContextFactory<Notific
             }
             catch (Exception) when (!stoppingToken.IsCancellationRequested)
             {
-                _samples = [];
+                // Preserve the last snapshot. Its age and readiness indicate a blind spot.
+                Volatile.Write(ref _lastSuccess, 0);
                 LogUnavailable(logger);
             }
         }
@@ -104,8 +117,8 @@ internal sealed partial class NotificationHealthWorker(IDbContextFactory<Notific
         new Measurement<long>(select(s), new("channel", s.Channel), new("route", NotificationMetrics.Route(s.Revision)),
             new("outcome", s.Outcome)));
 
-    // Only the grouped projection crosses tenant boundaries. Track the last day plus every
-    // open lease, including work that has never reached a transport or is paused for retry.
+    // Keep open leases and all Unknown receipts in view, including an attempt
+    // discovered after the 24-hour admission window by the retention sweep.
     internal async Task<Sample[]> RefreshAsync(CancellationToken ct)
     {
         await using NotificationsDbContext db = await factory.CreateDbContextAsync(ct);
@@ -131,15 +144,22 @@ internal sealed partial class NotificationHealthWorker(IDbContextFactory<Notific
                      ELSE 'unknown' END AS "Outcome",
                 count(*) AS "Total", sum(greatest(retry_count - 1, 0)) AS "Retries",
                 min(queued) FILTER (WHERE due_at IS NOT NULL) AS "Oldest"
-            FROM attempts WHERE due_at IS NOT NULL OR queued > now() - interval '24 hours'
+            FROM attempts WHERE due_at IS NOT NULL OR status = 'Unknown' OR queued > now() - interval '24 hours'
             GROUP BY 1, 2, 3
             """).ToArrayAsync(ct);
+        Publish(samples);
+        return samples;
+    }
+
+    internal void Publish(Sample[] samples)
+    {
         foreach ((string Channel, string Route, string Outcome) alert in CheckAlerts(samples))
         {
+            NotificationMetrics.Review(alert.Channel, alert.Route, alert.Outcome);
             LogAttention(logger, alert.Channel, alert.Route, alert.Outcome);
         }
         _samples = samples;
-        return samples;
+        Volatile.Write(ref _lastSuccess, clock.GetUtcNow().UtcTicks);
     }
 
     // Emit on a rising count or a newly overdue queue. A persistent incident

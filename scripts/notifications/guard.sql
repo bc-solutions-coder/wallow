@@ -49,21 +49,20 @@ BEGIN
     END IF;
     -- A fresh install can precede the first creation of the job and envelope schemas.
     -- Do not try to interpret encrypted bodies or discard unrelated work automatically.
-    IF to_regclass('wolverine.wolverine_incoming_envelopes') IS NOT NULL
-        OR to_regclass('wolverine.wolverine_outgoing_envelopes') IS NOT NULL
-        OR to_regclass('wolverine.wolverine_dead_letters') IS NOT NULL THEN
+    IF to_regnamespace('wolverine') IS NOT NULL THEN
         IF EXISTS (SELECT FROM wolverine.wolverine_incoming_envelopes WHERE status IS DISTINCT FROM 'Handled')
             OR EXISTS (SELECT FROM wolverine.wolverine_outgoing_envelopes)
             OR EXISTS (SELECT FROM wolverine.wolverine_dead_letters) THEN
             RAISE EXCEPTION 'Review queued commands and dead letters before cutover';
         END IF;
     END IF;
-    IF to_regclass('hangfire.jobqueue') IS NOT NULL THEN
+    IF to_regnamespace('hangfire') IS NOT NULL THEN
+        -- A partial installation cannot prove that the old scheduler is idle.
+        PERFORM key FROM hangfire.hash LIMIT 0;
+        PERFORM key, value FROM hangfire.set LIMIT 0;
         IF EXISTS (SELECT FROM hangfire.jobqueue) THEN
             RAISE EXCEPTION 'Review pending and orphaned job queue entries';
         END IF;
-    END IF;
-    IF to_regclass('hangfire.job') IS NOT NULL THEN
         IF EXISTS (SELECT FROM hangfire.job WHERE statename IS NULL OR statename NOT IN ('Deleted','Succeeded')) THEN
             RAISE EXCEPTION 'Reconcile outstanding scheduled, failed and active jobs before cutover';
         END IF;

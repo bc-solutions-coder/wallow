@@ -40,7 +40,7 @@ public sealed partial class ApnsPushProvider(
     public async Task<PushDeliveryResult> SendAsync(PushMessage message, string deviceToken, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (deviceToken is not { Length: 64 } || !deviceToken.All(char.IsAsciiHexDigit)
+        if (!NativePushToken.IsApple(deviceToken)
             || !PushContent.IsLocalClickPath(message.ClickPath)
             || !PushContent.IsValidText(message.Title) || !PushContent.IsValidText(message.Body))
         {
@@ -85,12 +85,24 @@ public sealed partial class ApnsPushProvider(
                 return new(false, "APNs acceptance was not confirmed.", Uncertain: true);
             }
 
+            Rejection? rejection = confirmed ? await ReadRejectionAsync(response.Content, cancellationToken) : null;
+            if (string.IsNullOrWhiteSpace(rejection?.Reason))
+            {
+                return new(false, "APNs acceptance was not confirmed.", Uncertain: true);
+            }
+
             if (response.StatusCode == HttpStatusCode.Forbidden) { _tokens.Remove(key); }
             int status = (int)response.StatusCode;
+            bool retry = (status, rejection.Reason) is (429, "TooManyRequests") or (500, "InternalServerError")
+                or (503, "ServiceUnavailable" or "Shutdown");
+            if ((status == 429 || status >= 500) && !retry)
+            {
+                return new(false, "APNs rejection was not confirmed.", Uncertain: true);
+            }
             LogRejected(logger, status);
-            bool retry = status == 429 || status is >= 500 and <= 599;
-            bool expired = response.StatusCode == HttpStatusCode.Gone && confirmed && registeredAt is { } registration
-                && await IsUnregisteredAsync(response.Content, registration, cancellationToken);
+            bool expired = status == 410 && registeredAt is { } registration
+                && rejection is { Reason: "Unregistered", Timestamp: long timestamp }
+                && timestamp >= registration.ToUnixTimeMilliseconds() && timestamp <= DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             return new(false, $"APNs returned HTTP {status}.", expired, retry, retry ? PushRetryAfter.Read(response.Headers.RetryAfter) : null);
         }
         catch (Exception exception) when (exception is OperationCanceledException or HttpRequestException or IOException)
@@ -99,17 +111,15 @@ public sealed partial class ApnsPushProvider(
         }
     }
 
-    private static async Task<bool> IsUnregisteredAsync(HttpContent content, DateTimeOffset registration, CancellationToken cancellationToken)
+    private static async Task<Rejection?> ReadRejectionAsync(HttpContent content, CancellationToken cancellationToken)
     {
         try
         {
-            Rejection? rejection = JsonSerializer.Deserialize<Rejection>(await content.ReadAsByteArrayAsync(cancellationToken), _json);
-            return rejection is { Reason: "Unregistered", Timestamp: long timestamp }
-                && timestamp >= registration.ToUnixTimeMilliseconds() && timestamp <= DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            return JsonSerializer.Deserialize<Rejection>(await content.ReadAsByteArrayAsync(cancellationToken), _json);
         }
         catch (JsonException)
         {
-            return false;
+            return null;
         }
     }
 

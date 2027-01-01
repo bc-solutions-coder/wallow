@@ -1,10 +1,13 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using Wallow.Notifications.Application.Channels.Push.Interfaces;
+using Wallow.Notifications.Domain.Channels.Push;
 using Wallow.Notifications.Domain.Channels.Push.Entities;
+using Wallow.Notifications.Domain.Channels.Push.Enums;
 
 namespace Wallow.Notifications.Infrastructure.Services;
 
@@ -15,11 +18,7 @@ public sealed partial class FcmPushProvider(
 {
     public async Task<PushDeliveryResult> SendAsync(PushMessage message, string deviceToken, CancellationToken cancellationToken = default)
     {
-        // Preserve legacy single-part FCM registrations. A 32-byte Apple
-        // token, topic, URL or list must never be forwarded as a Firebase token.
-        if (deviceToken is not { Length: > 0 and <= 2048 }
-            || (deviceToken.Length == 64 && deviceToken.All(char.IsAsciiHexDigit))
-            || !RegistrationToken().IsMatch(deviceToken))
+        if (!NativePushToken.IsValid(PushPlatform.Fcm, deviceToken))
         {
             return new PushDeliveryResult(false, "FCM requires a single Firebase registration token.");
         }
@@ -50,6 +49,11 @@ public sealed partial class FcmPushProvider(
 
             if (response.IsSuccessStatusCode)
             {
+                if (response.StatusCode != HttpStatusCode.OK ||
+                    !Confirmed(await response.Content.ReadAsByteArrayAsync(cancellationToken)))
+                {
+                    return new(false, "FCM acceptance was not confirmed.", Uncertain: true);
+                }
                 LogPushSent(logger);
                 return new PushDeliveryResult(true, null);
             }
@@ -69,8 +73,17 @@ public sealed partial class FcmPushProvider(
         }
     }
 
-    [GeneratedRegex(@"\A[A-Za-z0-9_-]+(?::[A-Za-z0-9_-]+)?\z", RegexOptions.None, 1000)]
-    private static partial Regex RegistrationToken();
+    private static bool Confirmed(byte[] content)
+    {
+        using JsonDocument receipt = JsonDocument.Parse(content, new JsonDocumentOptions { AllowDuplicateProperties = false });
+        JsonElement root = receipt.RootElement;
+        return root.ValueKind == JsonValueKind.Object && root.GetPropertyCount() == 1 &&
+            root.TryGetProperty("name", out JsonElement name) && name.ValueKind == JsonValueKind.String &&
+            name.GetString() is { Length: <= 512 } resource && MessageName().IsMatch(resource);
+    }
+
+    [GeneratedRegex(@"\Aprojects/[a-z0-9][a-z0-9-]*/messages/[A-Za-z0-9_.%:-]+\z", RegexOptions.None, 1000)]
+    private static partial Regex MessageName();
 
     [LoggerMessage(Level = LogLevel.Information, Message = "FCM accepted a push request.")]
     private static partial void LogPushSent(ILogger logger);

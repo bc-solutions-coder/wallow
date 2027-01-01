@@ -61,11 +61,28 @@ public class FcmPushProviderTests
     }
 
     [Theory]
+    [InlineData(200, "")]
+    [InlineData(200, "<html>response</html>")]
+    [InlineData(200, "{}")]
+    [InlineData(200, "{\"name\":\"projects/-/messages/1\"}")]
+    [InlineData(200, "{\"name\":\"projects/project/messages/1\",\"name\":\"projects/other/messages/1\"}")]
+    [InlineData(204, "{\"name\":\"projects/project/messages/1\"}")]
+    public async Task IncompleteReceiptIsUncertain(int status, string response)
+    {
+        using MockHttpMessageHandler handler = new((HttpStatusCode)status, response);
+        PushDeliveryResult result = await CreateProvider(handler).SendAsync(_message, DeviceToken, TestContext.Current.CancellationToken);
+        result.Success.Should().BeFalse();
+        result.Uncertain.Should().BeTrue();
+        result.SubscriptionExpired.Should().BeFalse();
+        result.Retryable.Should().BeFalse();
+    }
+
+    [Theory]
     [InlineData(DeviceToken)]
     [InlineData("testRegistration:valid_suffix-123")]
     public async Task SendAsync_WhenSuccessful_ReturnsSuccessResult(string token)
     {
-        using MockHttpMessageHandler handler = new(HttpStatusCode.OK);
+        using MockHttpMessageHandler handler = new(HttpStatusCode.OK, """{"name":"projects/example/messages/0:1234%abcd"}""");
         FcmPushProvider provider = CreateProvider(handler);
 
         PushDeliveryResult result = await provider.SendAsync(_message, token, TestContext.Current.CancellationToken);

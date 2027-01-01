@@ -76,7 +76,7 @@ public sealed class PushMessage : AggregateRoot<PushMessageId>, ITenantScoped
         _title = "[redacted]";
         _body = "[redacted]";
         _clickPath = null;
-        if (FailureReason is not null and not "restore-quarantine" and not "provider-suppressed")
+        if (FailureReason is not null and not "restore-quarantine" and not "provider-suppressed" and not "delivery-unknown")
         {
             FailureReason = "delivery-failed";
         }

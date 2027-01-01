@@ -43,7 +43,12 @@ public sealed partial class DeliverPushHandler(
             PushDeliveryResult result = await provider.SendAsync(
                 pushMessage, device.Token, cancellationToken);
 
-            if (result.Success)
+            if (result.Uncertain)
+            {
+                pushMessage.MarkFailed("delivery-unknown", timeProvider);
+                LogPushFailed(logger, command.PushMessageId.Value);
+            }
+            else if (result.Success)
             {
                 pushMessage.MarkAccepted(timeProvider);
                 LogPushDelivered(logger, command.PushMessageId.Value);

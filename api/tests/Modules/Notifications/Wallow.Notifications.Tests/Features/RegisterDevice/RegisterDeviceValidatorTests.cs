@@ -17,6 +17,18 @@ public class RegisterDeviceValidatorTests
         result.ShouldNotHaveAnyValidationErrors();
     }
 
+    [Theory]
+    [InlineData(PushPlatform.Fcm, "/topics/staff")]
+    [InlineData(PushPlatform.Fcm, "#staff")]
+    [InlineData(PushPlatform.Fcm, "a:b,c:d")]
+    [InlineData(PushPlatform.Fcm, "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789")]
+    [InlineData(PushPlatform.Apns, "one:two")]
+    public void InvalidNativeTargetIsRejected(PushPlatform platform, string token)
+    {
+        RegisterDeviceCommand command = new(UserId.New(), TenantId.New(), platform, token);
+        _validator.TestValidate(command).ShouldHaveValidationErrorFor(x => x.Token);
+    }
+
     [Fact]
     public void Should_Have_Error_When_TokenIsEmpty()
     {

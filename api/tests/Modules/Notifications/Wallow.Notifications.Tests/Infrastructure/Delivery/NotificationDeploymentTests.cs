@@ -196,6 +196,51 @@ public sealed class NotificationDeploymentTests
     }
 
     [Fact]
+    public void AlertStreamTracksIncidentOnsetAndQueueFreshness()
+    {
+        const string marker = "private@example.org";
+        TimeProvider clock = Substitute.For<TimeProvider>();
+        DateTimeOffset start = DateTimeOffset.UtcNow;
+        clock.GetUtcNow().Returns(start);
+        using NotificationHealthWorker health = new(Substitute.For<IDbContextFactory<NotificationsDbContext>>(),
+            clock, NullLogger<NotificationHealthWorker>.Instance);
+        List<string> alerts = [];
+        using MeterListener listener = new();
+        listener.InstrumentPublished = (instrument, target) =>
+        {
+            if (instrument.Name == "wallow.notifications.alerts")
+            {
+                target.EnableMeasurementEvents(instrument);
+            }
+        };
+        listener.SetMeasurementEventCallback<long>((_, count, tags, _) =>
+        {
+            count.Should().Be(1);
+            Dictionary<string, object?> fields = tags.ToArray().ToDictionary(t => t.Key, t => t.Value);
+            fields.Keys.Should().BeEquivalentTo(["channel", "route", "outcome"]);
+            fields["route"].Should().Be(NotificationMetrics.Route(marker));
+            alerts.Add((string)fields["outcome"]!);
+        });
+        listener.Start();
+        NotificationHealthWorker.Sample[] snapshot =
+        [
+            new("email", marker, "pending", 1, 0, start.AddSeconds(-120)),
+            new("sms", marker, "rejected", 1, 0, null),
+            new("push", marker, "unknown", 1, 0, null)
+        ];
+        health.QueueReady().Should().Be(0);
+        health.Publish(snapshot);
+        health.Publish(snapshot);
+        health.QueueReady().Should().Be(1);
+        clock.GetUtcNow().Returns(start.AddMinutes(3));
+        health.QueueReady().Should().Be(0);
+        health.Publish([]);
+        health.QueueReady().Should().Be(1);
+        health.Publish(snapshot);
+        alerts.Should().Equal("overdue", "rejected", "unknown", "overdue", "rejected", "unknown");
+    }
+
+    [Fact]
     public async Task SubmissionEmitsOnlySafeLabels()
     {
         const string marker = "sample@example.org";

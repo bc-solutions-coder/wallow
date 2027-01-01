@@ -194,16 +194,18 @@ public sealed class TelemetryExportTests
         }
         TagList dimensions = new()
         {
-            { "channel", "email" }, { "route", "0011223344556677" }, { "outcome", "accepted" },
+            { "channel", "email" }, { "route", "0011223344556677" }, { "outcome", "unknown" },
             { "recipient", "PRIVATE-RECIPIENT@example.org" }, { "body", "PRIVATE-CONTENT" }
         };
-        notificationMeter.CreateCounter<long>("wallow.notifications.test").Add(1, dimensions);
+        notificationMeter.CreateCounter<long>("wallow.notifications.alerts").Add(1, dimensions);
+        notificationMeter.CreateObservableGauge("wallow.notifications.queue_ready", () => 1L);
         await delivery.FlushAsync(token);
         (long Count, long Failed) actual = Totals(receiver);
         (actual.Count - baseline.Count).Should().Be(100);
         (actual.Failed - baseline.Failed).Should().Be(10);
         Metrics(receiver).Last(m => m.Name == "fork.jobs").Sum.DataPoints.Single().AsInt.Should().Be(25);
-        Metrics(receiver).Last(m => m.Name == "wallow.notifications.test").Sum.DataPoints.Single()
+        Metrics(receiver).Last(m => m.Name == "wallow.notifications.queue_ready").Gauge.DataPoints.Single().AsInt.Should().Be(1);
+        Metrics(receiver).Last(m => m.Name == "wallow.notifications.alerts").Sum.DataPoints.Single()
             .Attributes.Select(a => a.Key).Should().BeEquivalentTo(["channel", "route", "outcome"]);
         OtlpTestReceiver.Receipt[] posts = receiver.Posts;
         posts.Should().OnlyContain(post => post.HasTestCredential && post.ContentType == "application/x-protobuf"

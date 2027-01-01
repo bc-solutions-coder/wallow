@@ -44,12 +44,7 @@ internal sealed partial class ApprisePushAdapter(AppriseClient client)
     // Apprise parses lists and treats a leading '#' as a Firebase topic.
     // Enroll only the verified token forms. Never try the other platform.
     internal static bool IsValidToken(PushPlatform platform, string token) =>
-        token is { Length: > 0 and <= 1024 } && platform switch
-        {
-            PushPlatform.Fcm => FirebaseToken().IsMatch(token),
-            PushPlatform.Apns => token.Length == 64 && token.All(char.IsAsciiHexDigit),
-            _ => false
-        };
+        NativePushToken.IsValid(platform, token, managed: true);
 
     internal Task<TransportResult> SendAsync(PushRoute route, DeviceRegistration device,
         PushMessage message, CancellationToken ct)
@@ -101,7 +96,4 @@ internal sealed partial class ApprisePushAdapter(AppriseClient client)
 
     [GeneratedRegex(@"\A[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+\z", RegexOptions.None, 1000)]
     private static partial Regex Bundle();
-
-    [GeneratedRegex(@"\A[A-Za-z0-9_-]+:[A-Za-z0-9_-]+\z", RegexOptions.None, 1000)]
-    private static partial Regex FirebaseToken();
 }

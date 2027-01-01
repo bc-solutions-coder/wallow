@@ -33,17 +33,18 @@ public class DeliverPushHandlerTests
 #pragma warning restore CA2000
 
     [Theory]
-    [InlineData(true, false, 0, true, false)]
-    [InlineData(false, true, 0, false, true)]
-    [InlineData(false, true, 2, false, false)]
-    public async Task Failure_DeactivatesOnlyExpiredSubscriptionsAndBoundsRetries(bool expired, bool retryable, int attempt, bool deactivated, bool scheduled)
+    [InlineData(true, true, 0, false, false, true)]
+    [InlineData(true, false, 0, true, false, false)]
+    [InlineData(false, true, 0, false, true, false)]
+    [InlineData(false, true, 2, false, false, false)]
+    public async Task Failure_DeactivatesOnlyExpiredSubscriptionsAndBoundsRetries(bool expired, bool retryable, int attempt, bool deactivated, bool scheduled, bool uncertain)
     {
         PushMessage message = PushMessage.Create(TenantId.New(), UserId.New(), "Title", "Body", _timeProvider);
         _pushMessageRepository.GetByIdAsync(message.Id, Arg.Any<CancellationToken>()).Returns(message);
         DeviceRegistration device = RegisterDevice(message, PushPlatform.WebPush);
         IPushProvider provider = Substitute.For<IPushProvider>();
         provider.SendAsync(message, device.Token, Arg.Any<CancellationToken>())
-            .Returns(new PushDeliveryResult(false, "Failure", expired, retryable, TimeSpan.FromSeconds(120)));
+            .Returns(new PushDeliveryResult(false, "Failure", expired, retryable, TimeSpan.FromSeconds(120), Uncertain: uncertain));
         _pushProviderFactory.GetProviderAsync(device).Returns(provider);
 
         await _handler.Handle(new DeliverPushCommand(message.Id, device.Id, message.TenantId.Value, attempt, device.Generation), CancellationToken.None);

@@ -71,6 +71,7 @@ public sealed class ApnsPushProviderTests
         }
 
         string initial = await TokenAsync(first);
+        handler.Response = """{"reason":"ExpiredProviderToken"}""";
         handler.Status = HttpStatusCode.Forbidden;
         (await TokenAsync(first)).Should().Be(initial);
         handler.Status = HttpStatusCode.OK;
@@ -113,22 +114,49 @@ public sealed class ApnsPushProviderTests
     }
 
     [Theory]
-    [InlineData(400, false)]
-    [InlineData(403, false)]
-    [InlineData(404, false)]
-    [InlineData(410, false)]
-    [InlineData(429, true)]
-    [InlineData(503, true)]
-    public async Task RejectionsDoNotExposeProviderResponseOrToken(int status, bool retry)
+    [InlineData(429, "TooManyRequests")]
+    [InlineData(500, "InternalServerError")]
+    [InlineData(503, "ServiceUnavailable")]
+    [InlineData(503, "Shutdown")]
+    public async Task RetriesOnlyCorrelatedTransientRejections(int status, string reason)
     {
         using ECDsa key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        using CaptureHandler handler = new() { Status = (HttpStatusCode)status, Response = "private: " + DeviceToken };
+        using CaptureHandler handler = new() { Status = (HttpStatusCode)status, Response = JsonSerializer.Serialize(new { reason }) };
         using HttpClient http = new(handler);
         PushDeliveryResult result = await CreateProvider(http, key).SendAsync(_message, DeviceToken, TestContext.Current.CancellationToken);
         result.Success.Should().BeFalse();
-        result.Retryable.Should().Be(retry);
+        result.Uncertain.Should().BeFalse();
+        result.Retryable.Should().BeTrue();
+        result.RetryAfter.Should().Be(TimeSpan.FromSeconds(50));
         result.SubscriptionExpired.Should().BeFalse();
-        result.RetryAfter.Should().Be(retry ? TimeSpan.FromSeconds(50) : null);
+    }
+
+    [Theory]
+    [InlineData(429, "TooManyRequests", false, false)]
+    [InlineData(503, "ServiceUnavailable", false, true)]
+    [InlineData(503, "ServiceUnavailable", true, true)]
+    [InlineData(410, "Unregistered", false, false)]
+    [InlineData(503, "TooManyRequests", true, false)]
+    [InlineData(502, null, true, false)]
+    [InlineData(429, null, true, false)]
+    public async Task UnverifiedRejectionNeverSchedulesOrDeactivates(int status, string? reason, bool echo, bool extraId)
+    {
+        using ECDsa key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        long timestamp = DateTimeOffset.UtcNow.AddMinutes(-1).ToUnixTimeMilliseconds();
+        using CaptureHandler handler = new()
+        {
+            Status = (HttpStatusCode)status,
+            Response = reason is null ? "<html>private: " + DeviceToken : JsonSerializer.Serialize(new { reason, timestamp }),
+            EchoId = echo,
+            ExtraId = extraId
+        };
+        using HttpClient http = new(handler);
+        PushDeliveryResult result = await CreateProvider(http, key).SendAsync(_message, DeviceToken, TestContext.Current.CancellationToken);
+        result.Success.Should().BeFalse();
+        result.Uncertain.Should().BeTrue();
+        result.Retryable.Should().BeFalse();
+        result.SubscriptionExpired.Should().BeFalse();
+        result.RetryAfter.Should().BeNull();
         result.ErrorMessage.Should().NotContain(DeviceToken);
         handler.Calls.Should().Be(1);
     }
@@ -176,8 +204,9 @@ public sealed class ApnsPushProviderTests
     private sealed class CaptureHandler : HttpMessageHandler
     {
         public HttpStatusCode Status { get; set; } = HttpStatusCode.OK;
-        public string Response { get; init; } = string.Empty;
+        public string Response { get; set; } = string.Empty;
         public string? Error { get; init; }
+        public bool ExtraId { get; init; }
         public bool EchoId { get; init; } = true;
         public HttpRequestMessage? Request { get; private set; }
         public string? Body { get; private set; }
@@ -192,6 +221,7 @@ public sealed class ApnsPushProviderTests
             if (Error == "transport") { throw new HttpRequestException(DeviceToken); }
             HttpResponseMessage response = new(Status) { Content = new StringContent(Response) };
             if (EchoId) { response.Headers.Add("apns-id", request.Headers.GetValues("apns-id")); }
+            if (ExtraId) { response.Headers.Add("apns-id", Guid.NewGuid().ToString("D")); }
             response.Headers.RetryAfter = new RetryConditionHeaderValue(TimeSpan.FromSeconds(50));
             return response;
         }

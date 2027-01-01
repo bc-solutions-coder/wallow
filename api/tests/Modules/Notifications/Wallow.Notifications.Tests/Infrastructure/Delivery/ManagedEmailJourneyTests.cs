@@ -211,6 +211,11 @@ public sealed partial class ManagedEmailJourneyTests
         (await db.EmailMessages.Select(m => m.Status).ToArrayAsync(ct)).Should()
             .BeEquivalentTo([EmailStatus.Suppressed, EmailStatus.Unknown]);
 
+        // Simulate discovering a lost acknowledgement after payload expiry.
+        await db.EmailMessages.Where(m => m.Status == EmailStatus.Unknown).ExecuteUpdateAsync(
+            setters => setters.SetProperty(m => m.CreatedAt, DateTime.UtcNow.AddDays(-2)), ct);
+        (await health.RefreshAsync(ct)).Single(s => s.Outcome == "unknown").Total.Should().Be(1);
+
         route.Enabled = true;
         UserId user = UserId.New();
         EmailRoute member = Route(tenant);
