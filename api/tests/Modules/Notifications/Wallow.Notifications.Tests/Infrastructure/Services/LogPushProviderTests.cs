@@ -3,6 +3,7 @@ using Wallow.Notifications.Application.Channels.Push.Interfaces;
 using Wallow.Notifications.Domain.Channels.Push.Entities;
 using Wallow.Notifications.Infrastructure.Services;
 using Wallow.Shared.Kernel.Identity;
+using Wallow.Tests.Common;
 
 namespace Wallow.Notifications.Tests.Infrastructure.Services;
 
@@ -78,19 +79,19 @@ public class LogPushProviderTests
     [Fact]
     public async Task SendAsync_LogsSuppressionWithoutDeviceTokenOrMessageDetails()
     {
-        FakeLogger<LogPushProvider> fakeLogger = new();
-        LogPushProvider provider = new(fakeLogger);
+        RecordingLogger<LogPushProvider> logger = new();
+        LogPushProvider provider = new(logger);
         PushMessage message = PushMessage.Create(
             TenantId.New(), new UserId(Guid.NewGuid()), "Alert Title", "Alert Body", TimeProvider.System);
 
         await provider.SendAsync(message, "device-abc-123", TestContext.Current.CancellationToken);
 
-        fakeLogger.LogEntries.Should().ContainSingle();
-        FakeLogEntry entry = fakeLogger.LogEntries[0];
-        entry.LogLevel.Should().Be(LogLevel.Information);
-        entry.FormattedMessage.Should().Contain("suppressed").And.NotContain("device-abc-123");
-        entry.FormattedMessage.Should().NotContain("Alert Title");
-        entry.FormattedMessage.Should().NotContain("Alert Body");
+        logger.Entries.Should().ContainSingle();
+        LogEntry entry = logger.Entries[0];
+        entry.Level.Should().Be(LogLevel.Information);
+        entry.Message.Should().Contain("suppressed").And.NotContain("device-abc-123");
+        entry.Message.Should().NotContain("Alert Title");
+        entry.Message.Should().NotContain("Alert Body");
     }
 
     [Fact]
@@ -159,8 +160,8 @@ public class LogPushProviderTests
     [Fact]
     public async Task SendAsync_LogsOncePerCall()
     {
-        FakeLogger<LogPushProvider> fakeLogger = new();
-        LogPushProvider provider = new(fakeLogger);
+        RecordingLogger<LogPushProvider> logger = new();
+        LogPushProvider provider = new(logger);
         PushMessage message1 = PushMessage.Create(
             TenantId.New(), new UserId(Guid.NewGuid()), "T1", "B1", TimeProvider.System);
         PushMessage message2 = PushMessage.Create(
@@ -169,7 +170,7 @@ public class LogPushProviderTests
         await provider.SendAsync(message1, "tok-1", TestContext.Current.CancellationToken);
         await provider.SendAsync(message2, "tok-2", TestContext.Current.CancellationToken);
 
-        fakeLogger.LogEntries.Should().HaveCount(2);
+        logger.Entries.Should().HaveCount(2);
     }
 
     [Fact]
@@ -201,32 +202,4 @@ public class LogPushProviderTests
         result.ErrorMessage.Should().Be("push-suppressed");
     }
 #pragma warning restore CA2000
-
-    private sealed class FakeLogEntry
-    {
-        public LogLevel LogLevel { get; init; }
-        public string FormattedMessage { get; init; } = string.Empty;
-    }
-
-    private sealed class FakeLogger<T> : ILogger<T>
-    {
-        public List<FakeLogEntry> LogEntries { get; } = [];
-
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-        public bool IsEnabled(LogLevel logLevel) => true;
-
-        public void Log<TState>(
-            LogLevel logLevel,
-            EventId eventId,
-            TState state,
-            Exception? exception,
-            Func<TState, Exception?, string> formatter)
-        {
-            LogEntries.Add(new FakeLogEntry
-            {
-                LogLevel = logLevel,
-                FormattedMessage = formatter(state, exception)
-            });
-        }
-    }
 }

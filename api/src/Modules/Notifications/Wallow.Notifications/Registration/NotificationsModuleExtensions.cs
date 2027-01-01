@@ -184,12 +184,13 @@ public static class NotificationsModuleExtensions
 
         services.Configure<TwilioSettings>(configuration.GetSection("TwilioSettings"));
 
-        string? twilioAccountSid = configuration["TwilioSettings:AccountSid"];
         if (!NotificationDeployment.CanSendDirect(configuration))
         {
             services.AddScoped<ISmsProvider, DisabledTransport>();
         }
-        else if (!string.IsNullOrEmpty(twilioAccountSid))
+        else if (!string.IsNullOrWhiteSpace(configuration["TwilioSettings:AccountSid"]) &&
+                 !string.IsNullOrWhiteSpace(configuration["TwilioSettings:AuthToken"]) &&
+                 !string.IsNullOrWhiteSpace(configuration["TwilioSettings:FromNumber"]))
         {
             services.AddHttpClient<TwilioSmsProvider>()
                 .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler

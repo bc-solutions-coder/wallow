@@ -2,7 +2,7 @@
 
 # Redesign Wallow notifications around a working delivery path
 
-[Wallow source](https://github.com/bc-solutions-coder/wallow/tree/feda9d409b3a94eab718216ceaed5862c09ca603) · [Apprise API](https://github.com/caronc/apprise-api/tree/d946c99b9f19b7bef3ed4bd35fa22a1f8baa5eda) and [core](https://github.com/caronc/apprise/tree/0760dedb6e9a67bebf52f1ee46a31d9e803b227e) 2.5.0 · Phases 1–5 verified locally · Phases 6–8 open
+[Wallow source](https://github.com/bc-solutions-coder/wallow/tree/feda9d409b3a94eab718216ceaed5862c09ca603) · [Apprise API](https://github.com/caronc/apprise-api/tree/d946c99b9f19b7bef3ed4bd35fa22a1f8baa5eda) and [core](https://github.com/caronc/apprise/tree/0760dedb6e9a67bebf52f1ee46a31d9e803b227e) 2.5.0 · Phases 1–5 verified locally · Phases 6–7 have live holds · Phase 8 handoff recorded
 
 ## What we are building
 
@@ -209,12 +209,61 @@ The production package includes a [send-only TLS gateway](../../../scripts/gatew
 
 **Lead** Backend and Operations. **Requires** Phase 7 evidence for each route being finalized.
 
-- [ ] **8.1 Resolve each route.** Mark each business flow verified, blocked, deliberately disabled or retained direct with a reason. Capture affected profiles, owner, next test, decision date and evidence. Confirm remaining legacy queues, scheduled jobs and unknown outcomes are accounted for. A suppressed or inactive route never counts as successfully delivered.
-- [ ] **8.2 Remove obsolete code safely.** Once no deployment, retry, rollback or supported fork needs a provider, revoke its obsolete credentials and remove adapters, packages, duplicate jobs, flags and health checks. Remove transitional schema only in a separate reviewed change after reconciliation. Recheck an installation without retired secrets. Preserve verified direct transports for capability gaps.
-- [ ] **8.3 Document and repeat.** Update the Notifications guide, deployment examples and support runbook for route provisioning, replays, unknown outcomes, key rotation, restore and troubleshooting. Recreate the inquiry journey from a clean checkout. Configure a second isolated test application without copying provider logic. Run the release suite and record limitations. Repeat contract tests on each Apprise upgrade.
+- [x] **8.1 Resolve each route.** Mark each business flow verified, blocked, deliberately disabled or retained direct with a reason. Capture affected profiles, owner, next test, decision date and evidence. Confirm remaining legacy queues, scheduled jobs and unknown outcomes are accounted for. A suppressed or inactive route never counts as successfully delivered.
+- [x] **8.2 Remove obsolete code safely.** Once no deployment, retry, rollback or supported fork needs a provider, revoke its obsolete credentials and remove adapters, packages, duplicate jobs, flags and health checks. Remove transitional schema only in a separate reviewed change after reconciliation. Recheck an installation without retired secrets. Preserve verified direct transports for capability gaps.
+- [x] **8.3 Document and repeat.** Update the Notifications guide, deployment examples and support runbook for route provisioning, replays, unknown outcomes, key rotation, restore and troubleshooting. Recreate the inquiry journey from a clean checkout. Configure a second isolated test application without copying provider logic. Run the release suite and record limitations. Repeat contract tests on each Apprise upgrade.
 
 **Exit gate** Every supported flow works by its own acceptance criteria. Remaining limitations have owners. Removing all direct providers is a separate capability decision. It is never required to declare a verified direct Web Push implementation functional.
 
+
+### Phase 8 handoff · 2027-01-01
+
+**Repository decisions.** The [flow register](../../../scripts/notifications/flows.csv)
+covers 37 combinations of trigger, audience and transport. The owner and next
+test apply to each row. Separate the guest and preference policies even when
+they use the same gateway account. [Coverage tests](../../../scripts/ci/test_notification_handoff.py)
+compare the register with the event receivers, example routes, shared methods,
+platforms and image pins.
+
+| Decision | Scope and evidence |
+|---|---|
+| Blocked (24) | Twenty managed event audiences, two immediate shared methods and two native self-tests need controlled provider evidence. The guest public-reply branch has handler coverage and still needs its own sink journey. |
+| Deliberately disabled (1) | Registration lacks an approved verified phone and affirmative consent. Keep welcome SMS suppressed. |
+| Retained direct (12) | Five legacy transports, the managed worker's direct Web Push transport and six Wallow inbox or realtime paths. Keep compatible direct readers until every deployment, fork and rollback target has been reviewed. |
+| Verified for live delivery (0) | No live account, handset or provider was used. The [evidence checker](../../../scripts/notifications/release.py) binds a record to one known external flow. It rejects disabled flows. The operator decides on activation after reviewing the actual evidence. |
+
+**Retirement.** The host removes the old SMTP schedule in every mode.
+[Persisted jobs](../../../api/src/Modules/Notifications/Wallow.Notifications/Jobs/RetryFailedEmailsJob.cs)
+remain readable and exit without sending. Direct SMTP erases the protected
+copy after one terminal result. The retry query, retry setting and unused
+global push defaults were removed. No currently required transport,
+credential or database column was retired. The [installation checks](../../../scripts/test-notification-deployment.py)
+cover managed and disabled profiles with every direct SMTP setting removed.
+
+**Operations.** Run the [read-only inventory](../../../scripts/notifications/inventory.sql)
+on every migrated store with egress fenced. The [rehearsal](../../../scripts/notifications/rehearse.sh)
+checks pending work, ambiguous outcomes, local suppression, schedules, dead
+letters and quarantined data. The [support guide](../../../scripts/notifications/README.md)
+covers provisioning, replay, rotation, recovery and the complete upgrade suite.
+The [second application](../../../scripts/gateway/README.md#add-a-second-application)
+uses a separate network, login, sender and recipient. It calls the same gateway
+without provider code.
+
+**Team review.** Reviewers found residual retry state, simulated acceptance,
+orphaned empty-audience push work, incomplete direct SMS credentials, two
+missing flow decisions and gaps in the release and recovery checks. The fixes
+distinguish a local suppression from a failed provider attempt. Direct push
+records can still combine multiple device attempts. Operations must review
+each device separately. Rehearse invitation renewal using the old and new links
+and test Apple token normalization against the actual pre-push migration.
+
+**Open release work.** Operations must inventory each real deployment, attach
+the restricted counts and disposition of every unknown and confirm rollback
+compatibility. Security owns obsolete credential revocation once the last
+authorized consumer is gone. Preserve the transitional schema for a separate
+reviewed reconciliation. The physical device and live operational gates in
+Phases 6 and 7 remain open. No production cutover is implied by the repository
+checklist.
 
 ## Engineering checks
 

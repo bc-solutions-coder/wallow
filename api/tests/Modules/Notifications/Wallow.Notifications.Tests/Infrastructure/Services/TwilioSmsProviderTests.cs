@@ -40,13 +40,42 @@ public sealed class TwilioSmsProviderTests : IDisposable
         return new TwilioSmsProvider(_httpClient, _settings, CreateLogger());
     }
 
+    [Theory]
+    [InlineData("AccountSid")]
+    [InlineData("AuthToken")]
+    [InlineData("FromNumber")]
+    public async Task RemovingAnyRequiredSettingDisablesDirectTwilio(string setting)
+    {
+        using ConfigurationManager config = new()
+        {
+            ["ConnectionStrings:DefaultConnection"] = "Host=unused",
+            ["Notifications:Mode"] = "direct",
+            ["TwilioSettings:AccountSid"] = AccountSid,
+            ["TwilioSettings:AuthToken"] = AuthToken,
+            ["TwilioSettings:FromNumber"] = FromNumber
+        };
+        config[$"TwilioSettings:{setting}"] = " ";
+        ServiceCollection services = new();
+        services.AddNotificationsModule(config);
+        await using ServiceProvider provider = services.BuildServiceProvider();
+        await using AsyncServiceScope scope = provider.CreateAsyncScope();
+
+        scope.ServiceProvider.GetService<TwilioSmsProvider>().Should().BeNull();
+        ISmsProvider sms = scope.ServiceProvider.GetRequiredService<ISmsProvider>();
+        SmsDeliveryResult result = await sms.SendAsync("+15559876543", "synthetic-marker", TestContext.Current.CancellationToken);
+        result.Suppressed.Should().BeTrue();
+        result.Success.Should().BeFalse();
+    }
+
     [Fact]
     public async Task RegistrationUsesClientWithRequestLoggingAndRetriesRemoved()
     {
         using ConfigurationManager config = new()
         {
             ["ConnectionStrings:DefaultConnection"] = "Host=unused",
-            ["TwilioSettings:AccountSid"] = AccountSid
+            ["TwilioSettings:AccountSid"] = AccountSid,
+            ["TwilioSettings:AuthToken"] = AuthToken,
+            ["TwilioSettings:FromNumber"] = FromNumber
         };
         ServiceCollection services = new();
         services.AddNotificationsModule(config);

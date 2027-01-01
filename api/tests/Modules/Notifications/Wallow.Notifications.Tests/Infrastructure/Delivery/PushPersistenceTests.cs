@@ -1,7 +1,5 @@
 using System.Net;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Migrations;
 using Wallow.Notifications.Application.Channels.Push.Commands.SendPush;
 using Wallow.Notifications.Domain.Channels.Push;
 using Wallow.Notifications.Domain.Channels.Push.Entities;
@@ -27,8 +25,9 @@ public sealed class PushPersistenceTests
         await using NotificationsDbContext db = fixture.Open();
         await db.Database.MigrateAsync(ct);
         db.Database.HasPendingModelChanges().Should().BeFalse();
-        string[] migrations = db.Database.GetMigrations().ToArray();
-        await db.GetService<IMigrator>().MigrateAsync(migrations[^2], ct);
+        // Insert a legacy APNs token before ManagedPushDelivery adds the canonical constraint.
+        const string beforeManagedPush = "20261231225559_ManagedWelcomeSms";
+        await db.Database.MigrateAsync(beforeManagedPush, ct);
         string apple = new('A', 64);
         await db.Database.ExecuteSqlAsync($"""
             INSERT INTO notifications.device_registrations (id, tenant_id, user_id, platform, token, is_active, registered_at)

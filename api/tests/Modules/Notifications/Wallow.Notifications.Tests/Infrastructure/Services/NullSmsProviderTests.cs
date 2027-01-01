@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Wallow.Notifications.Application.Channels.Sms.Interfaces;
 using Wallow.Notifications.Infrastructure.Services;
+using Wallow.Tests.Common;
 
 namespace Wallow.Notifications.Tests.Infrastructure.Services;
 
@@ -79,28 +80,28 @@ public class NullSmsProviderTests
     [Fact]
     public async Task SendAsync_LogsSuppressionWithoutRecipientOrBody()
     {
-        FakeLogger<NullSmsProvider> fakeLogger = new();
-        NullSmsProvider provider = new(fakeLogger);
+        RecordingLogger<NullSmsProvider> logger = new();
+        NullSmsProvider provider = new(logger);
 
         await provider.SendAsync("+15551234567", "Hello there", TestContext.Current.CancellationToken);
 
-        fakeLogger.LogEntries.Should().ContainSingle();
-        FakeLogEntry entry = fakeLogger.LogEntries[0];
-        entry.LogLevel.Should().Be(LogLevel.Information);
-        entry.FormattedMessage.Should().NotContain("+15551234567");
-        entry.FormattedMessage.Should().NotContain("Hello there");
+        logger.Entries.Should().ContainSingle();
+        LogEntry entry = logger.Entries[0];
+        entry.Level.Should().Be(LogLevel.Information);
+        entry.Message.Should().NotContain("+15551234567");
+        entry.Message.Should().NotContain("Hello there");
     }
 
     [Fact]
     public async Task SendAsync_LogsOncePerCall()
     {
-        FakeLogger<NullSmsProvider> fakeLogger = new();
-        NullSmsProvider provider = new(fakeLogger);
+        RecordingLogger<NullSmsProvider> logger = new();
+        NullSmsProvider provider = new(logger);
 
         await provider.SendAsync("+11111111111", "First", TestContext.Current.CancellationToken);
         await provider.SendAsync("+22222222222", "Second", TestContext.Current.CancellationToken);
 
-        fakeLogger.LogEntries.Should().HaveCount(2);
+        logger.Entries.Should().HaveCount(2);
     }
 
     [Fact]
@@ -159,39 +160,11 @@ public class NullSmsProviderTests
     [Fact]
     public async Task SendAsync_LogMessageContainsSuppressedIndicator()
     {
-        FakeLogger<NullSmsProvider> fakeLogger = new();
-        NullSmsProvider provider = new(fakeLogger);
+        RecordingLogger<NullSmsProvider> logger = new();
+        NullSmsProvider provider = new(logger);
 
         await provider.SendAsync("+10000000000", "Test body", TestContext.Current.CancellationToken);
 
-        fakeLogger.LogEntries[0].FormattedMessage.Should().Contain("suppressed");
-    }
-
-    private sealed class FakeLogEntry
-    {
-        public LogLevel LogLevel { get; init; }
-        public string FormattedMessage { get; init; } = string.Empty;
-    }
-
-    private sealed class FakeLogger<T> : ILogger<T>
-    {
-        public List<FakeLogEntry> LogEntries { get; } = [];
-
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-        public bool IsEnabled(LogLevel logLevel) => true;
-
-        public void Log<TState>(
-            LogLevel logLevel,
-            EventId eventId,
-            TState state,
-            Exception? exception,
-            Func<TState, Exception?, string> formatter)
-        {
-            LogEntries.Add(new FakeLogEntry
-            {
-                LogLevel = logLevel,
-                FormattedMessage = formatter(state, exception)
-            });
-        }
+        logger.Entries[0].Message.Should().Contain("suppressed");
     }
 }

@@ -35,7 +35,7 @@ for transaction and delivery rules.
 
 ### Background Jobs
 
-Hangfire handles scheduled and recurring background jobs. The API provides a dashboard at `/hangfire` for monitoring. `Program.cs` registers up to five recurring jobs: system heartbeat, OpenIddict token pruning, expired invitation pruning, session pruning, and — only when the `Modules.Notifications` feature flag is enabled — failed email retry.
+Hangfire handles scheduled and recurring background jobs. The API provides a dashboard at `/hangfire` for monitoring. [`Program.cs`](Program.cs) registers the system heartbeat, OpenIddict token pruning, expired invitation pruning, session pruning and, with `Modules.Storage` enabled, the orphaned object sweep. Startup removes the old email retry schedule. Previously queued retries can be read safely and skip delivery.
 
 ## Middleware Pipeline
 

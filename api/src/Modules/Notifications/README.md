@@ -4,7 +4,7 @@
 
 The Notifications module handles multi-channel notification delivery (email, SMS, in-app, push) and user notification preferences. It is a consumer-only module: it listens to integration events from other modules through Wolverine local queues and dispatches notifications through the appropriate channels.
 
-Each notification channel has its own domain entities, delivery pipeline, and status tracking with retry support. Users can configure per-channel and per-notification-type preferences to control what they receive.
+Each channel tracks delivery separately. Only an eligible managed delivery or a confirmed retryable push failure can be retried automatically. Users can configure per-channel and per-notification-type preferences to control what they receive.
 
 ## Architecture
 
@@ -14,8 +14,9 @@ or delayed push delivery.
 [EventHandlers](Wallow.Notifications/EventHandlers) owns recipient selection. Follow
 [Channels](Wallow.Notifications/Channels) for delivery policies. Each of the eight Inquiries
 subscriptions uses a separate durable local queue. In-app delivery deduplicates by event,
-tenant, user and notification kind. External email delivery remains subject to provider retries.
-The host preserves the previous Hangfire type name for queued email retries.
+tenant, user and notification kind. Consult the [flow decisions](../../../../scripts/notifications/flows.csv)
+before changing a route. Each entry identifies the affected profile, owner, evidence and
+next test. A local sink, a suppressed send or a retained adapter cannot establish live delivery.
 
 **Database Schema**: `notifications` (PostgreSQL)
 
@@ -36,9 +37,9 @@ The legacy path queues a separate `DeliverPushCommand` per eligible device.
 - **EmailMessage** (Aggregate Root): Tracks email delivery with subject, body, recipient, status, and retry count.
 - **EmailPreference**: Per-user, per-notification-type opt-in/out for email delivery.
 - **Value Objects**: `EmailAddress` (validated format), `EmailContent` (subject + body).
-- **Legacy status**: `Pending -> Sent | Failed` (failed messages can be retried up to 3 times).
+- **Legacy status**: `Pending -> Sent | Failed` with one SMTP attempt. Terminal receipts discard the protected payload.
 - **Provider**: Configurable via `Notifications:Email:Provider` (defaults to SMTP). Polly limits the time spent on the SMTP submission.
-- **Background Job**: The [API host](../../Wallow.Api/Program.cs) schedules `RetryFailedEmailsJob` every five minutes when Notifications is enabled.
+- The [API host](../../Wallow.Api/Program.cs) removes the old `retry-failed-emails` schedule on startup. Already queued jobs deserialize, warn and exit without reading or sending email. Keep old readers fenced. A failed SMTP call can still have reached the relay.
 
 #### Managed email delivery
 
@@ -58,13 +59,12 @@ together when changing which implementation owns new requests.
 | `EnqueueEnabled` | Admit new inquiry operations and managed Identity operations. A disabled inquiry receiver needs an explicit replay. |
 | `DispatchEnabled` | Scan committed work every five seconds and permit immediate shared submissions. Pause this first to preserve queued work. A pause cannot cancel an in-flight POST. |
 | `IdentityEnabled` | Mark new Identity receipts for Apprise and permit their admission and dispatch. Keep enqueue and dispatch on while issuing managed credentials. |
-| `SharedEnabled` | Select the immediate Apprise implementation of `IEmailService` at startup. Legacy retry jobs retain their original provider. |
+| `SharedEnabled` | Select the immediate Apprise implementation of `IEmailService` at startup. Explicit direct email remains bound to SMTP where available. |
 
 For production use the [private gateway](../../../../scripts/gateway/README.md)
 and the [operations and recovery procedure](../../../../scripts/notifications/README.md).
 The launcher mounts a validated file and binds it to one approved TLS origin.
-Select `disabled`, `direct`, `mixed` or `managed` explicitly. Production
-modes disable automatic SMTP retries, including previously queued Hangfire jobs.
+Select `disabled`, `direct`, `mixed` or `managed` explicitly. All modes disable automatic SMTP retries.
 Review uncertain submissions against provider receipts before any manual action.
 A global pause stops dispatch and still allows managed admission and expiry.
 
@@ -234,8 +234,8 @@ gateway drift controls and provider opt-outs, and run a sandbox and authorized
 handset check. See the [isolated test](../../../../docs/development/testing.md#apprise-sms-test).
 
 Legacy `SmsMessage` and direct `TwilioSettings` remain available separately.
-The legacy `NullSmsProvider` reports simulated success and logs suppression without
-a destination or message. Direct SMS keeps a redacted receipt. Registration never calls
+The development `NullSmsProvider` records a failed direct result with reason
+`provider-suppressed` and logs no address or content. Direct SMS keeps a redacted receipt. Registration never calls
 either legacy provider or falls back on a managed failure.
 
 ### In-App
@@ -302,7 +302,12 @@ honors a longer Retry-After within that deadline. Direct browser requests retain
 #### Legacy push and direct Apple credentials
 
 The original `PushMessage` and `DeliverPushCommand` path remains available when managed
-enqueue is off. Direct APNs uses an encrypted JSON credential with `teamId`, `keyId`,
+enqueue is off and direct delivery is allowed. Empty audiences leave no pending message.
+The log-only provider records a failed result with reason `provider-suppressed`.
+Several device commands can update a single legacy message. Its last result cannot prove
+the disposition of every device. Reconcile each attempt before cutover.
+
+Direct APNs uses an encrypted JSON credential with `teamId`, `keyId`,
 `bundleId`, `environment` (`sandbox` or `production`) and a `privateKey` containing
 a P-256 PKCS#8 PEM. Replace old static bearer credentials before sending. Verify the
 bundle, key and real handset in that environment. A generic rejection cannot deactivate
@@ -402,8 +407,14 @@ A managed test with only unavailable Web Push signers returns `409`. Empty and m
 | `Smtp` | SMTP email provider settings |
 | `Notifications:Email:Provider` | Email provider selection (default: `Smtp`) |
 | `Notifications:ManagedSms` | Welcome policy, worker control and per-tenant Apprise routes |
-| `TwilioSettings` | Legacy Twilio SMS credentials (optional; `NullSmsProvider` used when absent) |
-| `PushSettings` | Push notification settings |
+| `Notifications:ManagedEmail` | Tenant and platform routes, immediate shared delivery and retiring senders |
+| `Notifications:ManagedPush` | Managed dispatch, native profiles and delivery controls |
+| `TwilioSettings` | Direct Twilio credentials where allowed. Missing credentials suppress delivery. |
+
+Remove stale `Smtp:MaxRetries` and `PushSettings` entries from local overrides. Configure
+direct push credentials per tenant. A managed gateway login never replaces the browser
+subscription, VAPID signer or Wallow's permission checks. For key rotation, recovery
+and evidence review, use the [support procedure](../../../../scripts/notifications/README.md#account-for-existing-work).
 
 ## Dependencies
 

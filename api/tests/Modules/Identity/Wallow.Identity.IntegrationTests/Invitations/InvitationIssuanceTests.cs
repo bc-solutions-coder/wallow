@@ -33,7 +33,13 @@ public class InvitationIssuanceTests(WallowApiFactory factory) : IdentityIntegra
         string firstToken = await InviteAsync(email, HttpStatusCode.Created);
         string secondToken = await InviteAsync(email.ToUpperInvariant(), HttpStatusCode.Created);
 
-        secondToken.Should().Be(firstToken);
+        // A renewal must revoke the old mailed link, even for a case-only address change.
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using HttpClient anonymous = Factory.CreateClient();
+        using HttpResponseMessage previous = await anonymous.GetAsync($"/identity/invitations/verify/{firstToken}", ct);
+        using HttpResponseMessage current = await anonymous.GetAsync($"/identity/invitations/verify/{secondToken}", ct);
+        previous.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        current.StatusCode.Should().Be(HttpStatusCode.OK);
 
         List<Invitation> issued = await DbContext.Invitations
             .IgnoreQueryFilters()
@@ -51,11 +57,18 @@ public class InvitationIssuanceTests(WallowApiFactory factory) : IdentityIntegra
         AuthenticateAsAdminOf(organizationId);
 
         string token = await InviteAsync(email, HttpStatusCode.Created);
-        DateTimeOffset first = await ExpiryOfAsync(token);
+        IInvitationRepository invitations = ScopedServices.GetRequiredService<IInvitationRepository>();
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        Invitation? first = await invitations.GetByTokenAsync(token, ct);
+        first.Should().NotBeNull();
+        DbContext.ChangeTracker.Clear();
 
-        await InviteAsync(email, HttpStatusCode.Created);
+        string renewedToken = await InviteAsync(email, HttpStatusCode.Created);
 
-        (await ExpiryOfAsync(token)).Should().BeOnOrAfter(first);
+        Invitation? renewed = await invitations.GetByTokenAsync(renewedToken, ct);
+        renewed.Should().NotBeNull();
+        renewed!.Id.Should().Be(first!.Id);
+        renewed.ExpiresAt.Should().BeOnOrAfter(first.ExpiresAt);
     }
 
     [Fact]
@@ -103,15 +116,6 @@ public class InvitationIssuanceTests(WallowApiFactory factory) : IdentityIntegra
 
         string location = response.Headers.Location!.ToString();
         return location[(location.LastIndexOf('/') + 1)..];
-    }
-
-    private async Task<DateTimeOffset> ExpiryOfAsync(string token)
-    {
-        Invitation invitation = await DbContext.Invitations
-            .IgnoreQueryFilters()
-            .SingleAsync(i => i.Token == token);
-
-        return invitation.ExpiresAt;
     }
 
     private async Task EnrollAsync(string email, Guid organizationId)
