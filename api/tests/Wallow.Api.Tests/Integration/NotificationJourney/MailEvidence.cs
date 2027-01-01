@@ -36,7 +36,7 @@ internal sealed class MailEvidence : IDisposable
         message.To.Mailboxes.Single().Address.Should().Be(recipient);
         message.Cc.Count.Should().Be(0);
         message.Bcc.Count.Should().Be(0);
-        message.HtmlBody.Should().Contain(content).And.NotContain("<script>");
+        message.HtmlBody.Should().Contain(content).And.NotContain("<script>").And.NotContain("Staff only");
         if (inquiryId is { } id)
         {
             message.HtmlBody.Should().Contain(id.ToString());
@@ -49,9 +49,10 @@ internal sealed class MailEvidence : IDisposable
     public async Task VerifyOutageAsync(Guid id, CancellationToken ct)
     {
         Attempt[] attempts = await AttemptsAsync(ct);
-        attempts.Select(a => a.Outcome).Should().Equal("accepted", "accepted", "accepted", "accepted", "accepted", "accepted", "dropped", "unavailable");
+        attempts.Select(a => a.Outcome).Should().Equal(
+            Enumerable.Repeat("accepted", 7).Append("dropped").Append("unavailable"));
         attempts[^1].Title.Should().Contain(id.ToString());
-        await CountAsync(7, ct);
+        await CountAsync(8, ct);
     }
 
     public async Task<JsonElement> CountAsync(int expected, CancellationToken ct)

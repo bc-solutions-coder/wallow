@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Serilog;
 using Testcontainers.PostgreSql;
@@ -19,6 +20,8 @@ using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Data;
 using Wallow.Identity.Infrastructure.Persistence;
+using Wallow.Notifications.Application.Channels.Email.Interfaces;
+using Wallow.Notifications.Infrastructure.Delivery;
 using Wallow.Shared.Contracts.Identity;
 using Wallow.Shared.Kernel.Identity;
 using Wallow.Shared.Kernel.MultiTenancy;
@@ -191,6 +194,10 @@ public class WallowApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 ["OpenIddict:SigningCertPassword"] = "test",
                 ["OpenIddict:EncryptionCertPath"] = _encryptionCertPath,
                 ["OpenIddict:EncryptionCertPassword"] = "test",
+                // Mail renderers validate links before resolving the disabled transport.
+                ["AuthUrl"] = "https://auth.example.org",
+                ["ServiceUrls:AuthUrl"] = "https://auth.example.org",
+                ["ServiceUrls:WebUrl"] = "https://web.example.org",
                 // Bootstrap an admin user so SetupMiddleware does not block test requests with 503
                 ["AdminBootstrap:Email"] = "admin@wallow.test",
                 ["AdminBootstrap:Password"] = "Admin1234!",
@@ -203,6 +210,14 @@ public class WallowApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
         builder.ConfigureTestServices(services =>
         {
+            // Exercise rendering without contacting any configured SMTP host. The
+            // isolated notification journey uses its own factory and mail sink.
+            if (services.Any(d => d.ServiceType == typeof(IEmailProvider)))
+            {
+                services.RemoveAll<IEmailProvider>();
+                services.AddScoped<IEmailProvider, DisabledTransport>();
+            }
+
             services.AddAuthentication(options =>
                 {
                     options.DefaultScheme = "Test";

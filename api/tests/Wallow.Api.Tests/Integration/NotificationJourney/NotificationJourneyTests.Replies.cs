@@ -67,6 +67,27 @@ public sealed partial class NotificationJourneyTests
         await VerifyInboxAsync(host, tenant, owner, restricted, notification, ct);
     }
 
+    private static async Task VerifyGuestReplyAsync(
+        InquiriesDbContext db, NotificationsDbContext mail, HttpClient staff,
+        StatusObservers streams, MailEvidence sink, CancellationToken ct)
+    {
+        const string address = "Anonymous+Reply@example.org";
+        InquiryId guest = await SeedInquiryAsync(db, null, ct, address);
+        string path = $"/v1/inquiries/{guest.Value}/comments";
+        using HttpResponseMessage note = await staff.PostAsJsonAsync(path, new AddInquiryCommentRequest("Staff only", true), ct);
+        note.StatusCode.Should().Be(HttpStatusCode.Created);
+        await streams.ExpectInquiryAsync(guest.Value, "InquiryCommentAdded", ct);
+        InquiryNotice internalNote = await db.Notices.SingleAsync(n => n.InquiryId == guest && n.CommentId != null, ct);
+
+        using HttpResponseMessage reply = await staff.PostAsJsonAsync(path, new AddInquiryCommentRequest("Guest <reply>", false), ct);
+        reply.StatusCode.Should().Be(HttpStatusCode.Created);
+        InquiryNotice comment = await db.Notices.SingleAsync(n => n.InquiryId == guest && n.CommentId != null && n.Id != internalNote.Id, ct);
+        await ExpectDeliveryAsync(mail, comment.Id, EmailStatus.Accepted, ct, "InquiryCommentAdded");
+        await sink.ExpectMessageAsync(7, "New Comment on Your Inquiry", address, "Guest &lt;reply&gt;", ct);
+        (await mail.EmailOperations.AnyAsync(o => o.SourceId == internalNote.Id, ct)).Should().BeFalse();
+        await streams.VerifyIsolationAsync(ct);
+    }
+
     private static async Task VerifyInboxAsync(
         JourneyHost host, TenantId tenant, HttpClient owner, HttpClient restricted, Notification notification, CancellationToken ct)
     {

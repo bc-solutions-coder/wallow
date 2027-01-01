@@ -163,13 +163,14 @@ public sealed partial class NotificationJourneyTests
         await AssertTotalsAsync(db, mail, 7, ct);
 
         await VerifySubmissionAndRepliesAsync(host, tenant, db, mail, writer, streams, sink, ct);
+        await VerifyGuestReplyAsync(db, mail, writer, streams, sink, ct);
 
         InquiryId ambiguous = await SeedInquiryAsync(db, null, ct);
         await File.WriteAllTextAsync("/fixture/drop", "once", ct);
         await PatchAsync(writer, ambiguous, "Reviewed", HttpStatusCode.OK, ct);
         InquiryTransition lost = await db.StatusTransitions.SingleAsync(t => t.InquiryId == ambiguous, ct);
         await ExpectDeliveryAsync(mail, lost.Id, EmailStatus.Unknown, ct);
-        await sink.ExpectAsync(7, ambiguous.Value, "New", "Reviewed", ct, "dropped");
+        await sink.ExpectAsync(8, ambiguous.Value, "New", "Reviewed", ct, "dropped");
         await streams.ExpectAsync(ambiguous.Value, "Reviewed", ct);
         await ReplayAsync(services, restart.Tenant, lost.Id, ct);
         await streams.ExpectAsync(ambiguous.Value, "Reviewed", ct);
@@ -182,7 +183,7 @@ public sealed partial class NotificationJourneyTests
         await ExpectDeliveryAsync(mail, offline.Id, EmailStatus.Unknown, ct);
         await streams.ExpectAsync(outage.Value, "Reviewed", ct);
         await ExpectDeliveryAsync(mail, lost.Id, EmailStatus.Unknown, ct);
-        await AssertTotalsAsync(db, mail, 9, ct, additional: 2);
+        await AssertTotalsAsync(db, mail, 9, ct, additional: 3);
         await sink.VerifyOutageAsync(outage.Value, ct);
 
         // An intentional route shutdown freezes a zero-send decision, even if
@@ -199,7 +200,7 @@ public sealed partial class NotificationJourneyTests
         await ReplayAsync(services, restart.Tenant, skipped.Id, ct);
         await streams.ExpectAsync(disabled.Value, "Reviewed", ct);
         await ExpectDeliveryAsync(mail, skipped.Id, EmailStatus.Suppressed, ct);
-        await AssertTotalsAsync(db, mail, 10, ct, additional: 2);
+        await AssertTotalsAsync(db, mail, 10, ct, additional: 3);
 
         // A rejection in the email consumer must leave the separate SSE consumer live.
         options.Routes.Clear();
@@ -215,7 +216,7 @@ public sealed partial class NotificationJourneyTests
               AND expires IS NOT NULL
             """).SingleAsync(ct) == 1, "expected a quarantined email after route removal", ct);
         await streams.VerifyIsolationAsync(ct);
-        (await mail.EmailOperations.IgnoreQueryFilters().CountAsync(ct)).Should().Be(12);
+        (await mail.EmailOperations.IgnoreQueryFilters().CountAsync(ct)).Should().Be(13);
         await sink.VerifyOutageAsync(outage.Value, ct);
     }
 
@@ -232,9 +233,9 @@ public sealed partial class NotificationJourneyTests
             new DeliveryOptions().WithHeader("X-Tenant-Id", tenant.ToString()));
     }
 
-    private static async Task<InquiryId> SeedInquiryAsync(InquiriesDbContext db, Guid? user, CancellationToken ct)
+    private static async Task<InquiryId> SeedInquiryAsync(InquiriesDbContext db, Guid? user, CancellationToken ct, string address = "Guest+Case@example.org")
     {
-        Inquiry inquiry = Inquiry.Create("Guest", "Guest+Case@example.org", "12345", null, user?.ToString().ToUpperInvariant(),
+        Inquiry inquiry = Inquiry.Create("Guest", address, "12345", null, user?.ToString().ToUpperInvariant(),
             "Demo", "TBD", "TBD", "Status test", "127.0.0.1", TimeProvider.System);
         db.Add(inquiry);
         await db.SaveChangesAsync(ct);
