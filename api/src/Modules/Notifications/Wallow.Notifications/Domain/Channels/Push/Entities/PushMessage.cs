@@ -97,7 +97,12 @@ public sealed class PushMessage : AggregateRoot<PushMessageId>, ITenantScoped
     public void MarkFailed(string reason, TimeProvider timeProvider)
     {
         Status = PushStatus.Failed;
-        FailureReason = reason;
+        // A legacy receipt can span several devices. A later failure or
+        // suppression cannot resolve an earlier ambiguous submission.
+        if (FailureReason != "delivery-unknown")
+        {
+            FailureReason = reason;
+        }
         RetryCount++;
         SetUpdated(timeProvider.GetUtcNow());
 

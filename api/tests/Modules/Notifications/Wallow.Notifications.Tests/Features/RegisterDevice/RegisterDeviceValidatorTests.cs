@@ -1,4 +1,5 @@
 using FluentValidation.TestHelper;
+using Wallow.Notifications.Application.Channels.Push.Interfaces;
 using Wallow.Notifications.Application.Channels.Push.Commands.RegisterDevice;
 using Wallow.Notifications.Domain.Channels.Push.Enums;
 using Wallow.Shared.Kernel.Identity;
@@ -7,7 +8,19 @@ namespace Wallow.Notifications.Tests.Application.Commands.Push;
 
 public class RegisterDeviceValidatorTests
 {
-    private readonly RegisterDeviceValidator _validator = new();
+    private readonly RegisterDeviceValidator _validator = new(Substitute.For<IManagedPushQueue>());
+
+    [Fact]
+    public void ManagedRegistrationRequiresTheGatewayTokenForm()
+    {
+        IManagedPushQueue queue = Substitute.For<IManagedPushQueue>();
+        queue.Enabled.Returns(true);
+        RegisterDeviceValidator validator = new(queue);
+        RegisterDeviceCommand command = new(UserId.New(), TenantId.New(), PushPlatform.Fcm, "device-token");
+        validator.TestValidate(command).ShouldHaveValidationErrorFor(x => x.Token);
+        validator.TestValidate(command with { Token = "fcm:" + new string('x', 1021) }).ShouldHaveValidationErrorFor(x => x.Token);
+        validator.TestValidate(command with { Token = "fcm:" + new string('x', 1020) }).ShouldNotHaveAnyValidationErrors();
+    }
 
     [Fact]
     public void Should_Not_Have_Error_When_ValidCommand()

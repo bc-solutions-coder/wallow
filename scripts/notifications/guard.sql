@@ -37,7 +37,8 @@ BEGIN
        OR EXISTS (SELECT FROM notifications.sms_messages WHERE status = 'Pending'
             OR (status = 'Failed' AND failure_reason IS DISTINCT FROM 'restore-quarantine'
                 AND failure_reason IS DISTINCT FROM 'provider-suppressed'))
-       OR EXISTS (SELECT FROM notifications.push_messages WHERE status IN ('Pending','Failed') AND failure_reason IS DISTINCT FROM 'restore-quarantine') THEN
+       OR EXISTS (SELECT FROM notifications.push_messages WHERE failure_reason = 'delivery-unknown'
+           OR (status IN ('Pending','Failed') AND failure_reason IS DISTINCT FROM 'restore-quarantine')) THEN
         RAISE EXCEPTION 'Reconcile outstanding and orphaned legacy deliveries before cutover';
     END IF;
     IF c.mode = 'direct' AND c.paused = 'false' AND (

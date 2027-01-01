@@ -22,7 +22,7 @@ WITH work (source, state, due, attempts, revision) AS (
         WHEN status = 'Sent' THEN 'RecordedOnly' ELSE status END, NULL, retry_count, NULL FROM notifications.sms_messages
     -- Multiple devices can overwrite one direct push row. Even a final suppression needs review.
     UNION ALL SELECT 'direct-push', CASE
-        WHEN status = 'Failed' AND failure_reason = 'delivery-unknown' THEN 'Unknown'
+        WHEN failure_reason = 'delivery-unknown' THEN 'Unknown'
         WHEN status = 'Failed' AND failure_reason = 'provider-suppressed' THEN 'ReviewAggregate'
         WHEN status = 'Failed' AND failure_reason = 'restore-quarantine' THEN 'Quarantined'
         WHEN status IN ('Sent','Accepted') THEN 'RecordedOnly' ELSE status END, NULL, retry_count, NULL FROM notifications.push_messages

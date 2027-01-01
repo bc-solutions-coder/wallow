@@ -40,7 +40,7 @@ BEGIN
             THEN 'provider-suppressed' ELSE 'restore-quarantine' END
         WHERE status IN ('Pending','Failed');
     UPDATE notifications.push_messages SET title = '[redacted]', body = '[redacted]', click_path = NULL, status = 'Failed', failure_reason = 'restore-quarantine'
-        WHERE status IN ('Pending','Failed');
+        WHERE status IN ('Pending','Failed') OR failure_reason = 'delivery-unknown';
     -- Device ownership, subscription keys and enabled profiles can all have changed after backup.
     UPDATE notifications.tenant_push_configurations SET is_enabled = false, routing_version = gen_random_uuid();
     UPDATE notifications.device_registrations SET is_active = false, generation = gen_random_uuid() WHERE is_active;

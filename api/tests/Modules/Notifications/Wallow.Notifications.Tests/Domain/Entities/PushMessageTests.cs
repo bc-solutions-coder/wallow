@@ -51,6 +51,18 @@ public class PushMessageTests
     }
 
     [Fact]
+    public void UncertainDeviceNeedsReviewEvenAfterAnotherOutcome()
+    {
+        PushMessage message = CreatePushMessage();
+        message.MarkFailed("delivery-unknown", TimeProvider.System);
+        message.MarkAccepted(TimeProvider.System);
+        message.FailureReason.Should().Be("delivery-unknown");
+        message.MarkFailed("provider-suppressed", TimeProvider.System);
+        message.EraseContent();
+        message.FailureReason.Should().Be("delivery-unknown");
+    }
+
+    [Fact]
     public void MarkFailed_SetsStatusAndIncrementsRetry()
     {
         PushMessage message = CreatePushMessage();

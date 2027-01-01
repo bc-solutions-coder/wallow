@@ -53,6 +53,10 @@ SQL
   expect_failure "${controls[@]}" < "$guard"
   report=$(pg "${sql[@]}" < "$inventory")
   grep -Fxq 'direct-push|ReviewAggregate|1|0|0|0|total' <<< "$report"
+  pg "${sql[@]}" -c "UPDATE notifications.push_messages SET status='Accepted',failure_reason='delivery-unknown'"
+  expect_failure "${controls[@]}" < "$guard"
+  report=$(pg "${sql[@]}" < "$inventory")
+  grep -Fxq 'direct-push|Unknown|1|0|0|0|total' <<< "$report"
   # Fences must work even if someone clears both launcher flags.
   pg sh -ec 'printf "%064d\n" 1 > "$PGDATA/.wallow-restore"'
   expect_failure "${controls[@]}" < "$guard"
