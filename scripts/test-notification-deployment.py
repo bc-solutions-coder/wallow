@@ -135,7 +135,12 @@ def matrix(root, version, assembly):
                 if routes:
                     assert values["Notifications__ConfigFile"] == "/run/secrets/notifications.json"
         if not smtp:
-            settings(**selected, SMTP_HOST="", SMTP_PASSWORD="", SMTP_USERNAME="", SMTP_PORT="")
+            # The bundle must also work with every direct SMTP setting removed.
+            env.write_text(re.sub(r"^SMTP_.*\n", "", env.read_text(), flags=re.M))
+            without_smtp = json.loads(run(docker, *cli))
+            clean = without_smtp["services"]["wallow-notification-check"]
+            assert not any(k.startswith(("Smtp__", "PushSettings__")) for k in clean["environment"])
+            validate_build(assembly, clean, config)
         if version or not routes:
             run(root, "./wallow", "check")
         if routes and (version or assembly):
@@ -176,7 +181,8 @@ if __name__ == "__main__":
         run(ROOT, "scripts/deployment-bundle.sh", str(root / "bundle.tgz"))
         run(root, "tar", "xzf", "bundle.tgz")
         assert (root / "scripts/gateway/gateway.py").is_file()
-        assert (root / "scripts/notifications/quarantine.sql").is_file()
+        for name in ("inventory.sql", "quarantine.sql", "flows.csv", "release.py"):
+            assert (root / "scripts/notifications" / name).is_file()
         assert not list(root.rglob("*.key")) and not list(root.rglob(".env.production"))
         archive(root)
         run(root, "./wallow", "init", "demo.example.org")

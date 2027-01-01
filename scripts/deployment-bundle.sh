@@ -23,7 +23,7 @@ tar -czf "${1:-wallow-deploy.tar.gz}" wallow scripts/prod-secrets.sh scripts/imp
   docker/docker-compose.notification-gateway.yml docker/.env.notification-gateway.example \
   scripts/gateway/{gateway.py,gunicorn.conf.py,README.md} \
   scripts/provision_apprise_push.py scripts/provision_apprise_push.md \
-  scripts/notifications/{archive.sh,guard.sql,quarantine.sql,README.md,privacy.md,routes.example.json} \
+  scripts/notifications/{archive.sh,inventory.sql,flows.csv,guard.sql,quarantine.sql,README.md,privacy.md,routes.example.json} \
   scripts/notifications/{release.py,release.example.json} \
   docker/compose.disabled.yml docker/compose.centralized.yml docker/compose.bundled.yml \
   docker/alloy/no-headers.json docker/grafana/provisioning/dashboards/dashboards.yml \

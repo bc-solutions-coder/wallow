@@ -22,19 +22,39 @@ rehearse_restore() {
   local -a sql=(psql -XqAt -v ON_ERROR_STOP=1 -U postgres restored)
   local guard=scripts/notifications/guard.sql quarantine=scripts/notifications/quarantine.sql
   local -a controls=(-v mode=managed -v paused=false -v recovery=false)
+  local inventory=scripts/notifications/inventory.sql report
   local count='SELECT count(*) FROM notifications.email_messages WHERE due_at IS NOT NULL'
   [[ $(pg "${sql[@]}" -c "$count") == 3 ]]
+  report=$(pg "${sql[@]}" < "$inventory")
+  grep -Fxq 'tenant-email|Pending|3|3|0|0|total' <<< "$report"
+  grep -Eq '^tenant-email[|]Pending[|].*[|][0-9a-f]{16}$' <<< "$report"
+  grep -q 'Wolverine schema absent' <<< "$report"
+  pg "${sql[@]}" <<'SQL'
+INSERT INTO notifications.sms_messages(id,tenant_id,to_phone_number,body,status,retry_count,failure_reason,created_at)
+SELECT gen_random_uuid(),gen_random_uuid(),'[redacted]','[redacted]',state,1,reason,now()
+FROM (VALUES ('Sent',NULL), ('Failed','provider-suppressed')) AS sample(state,reason);
+SQL
   pg "${sql[@]}" "${controls[@]}" < "$guard"
   [[ $(pg "${sql[@]}" -c "SELECT public.notification_ready('managed',false)") == t ]]
   [[ $(pg "${sql[@]}" -c "SELECT public.notification_ready('managed',true)") == f ]]
-  # Fences must work even if someone clears both launcher flags.
-  pg sh -ec 'printf "%064d\n" 1 > "$PGDATA/.wallow-restore"'
   expect_failure() {
     if pg "${sql[@]}" "$@" 2>/dev/null; then
       echo 'Notification fence unexpectedly allowed the operation' >&2
       return 1
     fi
   }
+  pg "${sql[@]}" -c "UPDATE notifications.sms_messages SET status='Failed' WHERE status='Sent'"
+  expect_failure "${controls[@]}" < "$guard"
+  pg "${sql[@]}" -c "UPDATE notifications.sms_messages SET status='Sent' WHERE failure_reason IS NULL"
+  pg "${sql[@]}" <<'SQL'
+INSERT INTO notifications.push_messages(id,tenant_id,recipient_id,title,body,status,retry_count,failure_reason,created_at)
+VALUES (gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),'[redacted]','[redacted]','Failed',1,'provider-suppressed',now());
+SQL
+  expect_failure "${controls[@]}" < "$guard"
+  report=$(pg "${sql[@]}" < "$inventory")
+  grep -Fxq 'direct-push|ReviewAggregate|1|0|0|0|total' <<< "$report"
+  # Fences must work even if someone clears both launcher flags.
+  pg sh -ec 'printf "%064d\n" 1 > "$PGDATA/.wallow-restore"'
   expect_failure "${controls[@]}" < "$guard"
   [[ $(pg "${sql[@]}" -c "SELECT public.notification_ready('managed',false)") == f ]]
   expect_failure -v reconciled=yes -v revocations=no < "$quarantine"
@@ -50,7 +70,24 @@ CREATE TABLE wolverine.wolverine_dead_letters(id integer);
 INSERT INTO wolverine.wolverine_incoming_envelopes VALUES ('Incoming');
 CREATE SCHEMA hangfire;
 CREATE TABLE hangfire.job(statename text);
+CREATE TABLE hangfire.jobqueue(id integer);
+CREATE TABLE hangfire.hash(key text);
+CREATE TABLE hangfire.set(key text, value text);
+INSERT INTO hangfire.job VALUES ('Scheduled');
+INSERT INTO hangfire.jobqueue VALUES (1);
+INSERT INTO hangfire.hash VALUES ('recurring-job:retry-failed-emails');
+INSERT INTO hangfire.set VALUES ('recurring-jobs','retry-failed-emails');
+INSERT INTO wolverine.wolverine_dead_letters VALUES (1);
 SQL
+  report=$(pg "${sql[@]}" < "$inventory")
+  local row
+  for row in 'direct-push|Quarantined|1|0|0|0|total' 'direct-sms|RecordedOnly|1|0|0|0|total' 'direct-sms|Suppressed|1|0|0|0|total' \
+    'tenant-email|Unknown|3|0|0|0|total' 'scheduled|1' 'dead-letters|1' 'queued-including-orphans|1' \
+    'incoming-outstanding|1' 'legacy-email-schedule-fields|1' 'legacy-email-schedule-entries|1'; do
+    grep -Fxq "$row" <<< "$report"
+  done
+  echo 'Verified read-only delivery, unknown, retry schedule, job and envelope inventory'
+  pg "${sql[@]}" -c "TRUNCATE hangfire.jobqueue, hangfire.job, wolverine.wolverine_dead_letters"
   expect_failure "${controls[@]}" < "$guard"
   pg "${sql[@]}" -c "UPDATE wolverine.wolverine_incoming_envelopes SET status='Handled'; INSERT INTO hangfire.job VALUES ('Enqueued')"
   expect_failure "${controls[@]}" < "$guard"

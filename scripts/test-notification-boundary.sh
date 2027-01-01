@@ -35,6 +35,9 @@ chmod 0444 "$temp"/*.{crt,key,json}
 cat >"$temp/docker/fixture.yml" <<'YML'
 services:
   notification-gateway:
+    networks:
+      reports:
+        aliases: [gateway.example.test]
     environment:
       SSL_CERT_FILE: /run/smtp.crt
     volumes:
@@ -71,12 +74,24 @@ services:
       - ../gateway.crt:/run/gateway.crt:ro
       - ../callers.json:/run/callers.json:ro
     networks: [sender]
+  reports:
+    image: python:3.11-alpine
+    command: ["sleep", "600"]
+    volumes:
+      - ../gateway.crt:/run/gateway.crt:ro
+      - ../reports.json:/run/callers.json:ro
+    networks: [reports]
+networks:
+  reports:
+    internal: true
 YML
 sed -i "s/FCM_KEY/$(cat "$temp/fcm-id")/" "$temp/docker/fixture.yml"
 "${compose[@]}" up --wait --wait-timeout 120
 "${compose[@]}" exec -T notification-gateway python3 - settings < scripts/gateway/test_boundary.py
 for phase in reject accept; do
-  "${compose[@]}" exec -T caller python3 - "$phase" < scripts/gateway/test_boundary.py
+  for app in caller reports; do
+    "${compose[@]}" exec -T "$app" python3 - "$phase" "$app" < scripts/gateway/test_boundary.py
+  done
   "${compose[@]}" logs --no-color --no-log-prefix notification-gateway > "$temp/log"
   expected=0
   if [[ $phase == accept ]]; then expected=4; fi

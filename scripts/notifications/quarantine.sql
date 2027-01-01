@@ -35,7 +35,9 @@ BEGIN
         WHERE due_at IS NOT NULL;
     UPDATE notifications.push_operations
         SET outcome = 'Unknown', protected_payload = NULL, version = gen_random_uuid() WHERE outcome = 'Pending';
-    UPDATE notifications.sms_messages SET to_phone_number = '[redacted]', from_phone_number = NULL, body = '[redacted]', status = 'Failed', failure_reason = 'restore-quarantine'
+    UPDATE notifications.sms_messages SET to_phone_number = '[redacted]', from_phone_number = NULL, body = '[redacted]', status = 'Failed',
+        failure_reason = CASE WHEN status = 'Failed' AND failure_reason = 'provider-suppressed'
+            THEN 'provider-suppressed' ELSE 'restore-quarantine' END
         WHERE status IN ('Pending','Failed');
     UPDATE notifications.push_messages SET title = '[redacted]', body = '[redacted]', click_path = NULL, status = 'Failed', failure_reason = 'restore-quarantine'
         WHERE status IN ('Pending','Failed');

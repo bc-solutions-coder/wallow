@@ -2,6 +2,7 @@
   "build": "",
   "rollback_build": "",
   "channel": "email",
+  "flow": "InquiryStatusChanged.Guest",
   "revision": "",
   "route": "",
   "recovery_owner": "",
@@ -16,6 +17,7 @@
   "capacity_approved": false,
   "exceptions": ["Awaiting controlled provider verification and operator approval"],
   "evidence": {
+    "inventory": "",
     "receipt": "",
     "revocation": "",
     "failure": "",

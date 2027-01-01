@@ -40,14 +40,17 @@ Recurring jobs are registered at startup in `Program.cs` using `IRecurringJobMan
 | Job | Schedule | Location |
 |-----|----------|----------|
 | `SystemHeartbeatJob` | Every 5 minutes | `api/src/Wallow.Api/Jobs/SystemHeartbeatJob.cs` |
-| `RetryFailedEmailsJob` | Every 5 minutes (feature-flagged) | `api/src/Modules/Notifications/Wallow.Notifications/Jobs/RetryFailedEmailsJob.cs` |
 | `OpenIddictTokenPruningJob` | Every 4 hours | `api/src/Modules/Identity/Wallow.Identity/Jobs/OpenIddictTokenPruningJob.cs` |
 | `ExpiredInvitationPruningJob` | Every hour | `api/src/Modules/Identity/Wallow.Identity/Jobs/ExpiredInvitationPruningJob.cs` |
 | `SessionPruningJob` | Daily (`Cron.Daily()`) | `api/src/Modules/Identity/Wallow.Identity/Jobs/SessionPruningJob.cs` |
 | `OrphanedObjectSweepJob` | Daily (`Cron.Daily()`, feature-flagged) | `api/src/Modules/Storage/Wallow.Storage/Jobs/OrphanedObjectSweepJob.cs` |
 
-The `RetryFailedEmailsJob` and `OrphanedObjectSweepJob` are conditionally registered behind their
-modules' feature flags (`Modules.Notifications` and `Modules.Storage`). The orphan sweep deletes
+Startup removes the old `retry-failed-emails` schedule in every module configuration.
+The compatibility job logs a warning and exits without reading mail or contacting SMTP.
+Keep older hosts fenced and [review existing work](../operations/deployment.md#choose-a-notification-mode)
+before any manual replay. A failed submission can have reached the relay.
+
+`Modules.Storage` controls the orphan sweep. The job deletes
 storage-backend objects under the `tenant-` key prefix that no `StoredFile` row references and
 that are older than 24 hours — the residue of an upload whose backend write succeeded but whose
 database commit failed. The age threshold keeps it clear of in-flight uploads (presigned upload

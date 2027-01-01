@@ -61,3 +61,36 @@ For native routes use `python3 scripts/provision_apprise_push.py plan <profile-f
 Pause the affected sends and fence egress first. Reconcile in-flight attempts, then remove the retired enrollment and key mounts, revoke external credentials and recreate every replica with `up -d --wait --force-recreate`. Stopping the project is appropriate when no approved routes remain. Never restore a revoked manifest. Confirm the old login cannot submit before reopening egress. Keep old routes only while they are still authorized to drain pinned work.
 
 From a source checkout run `./scripts/test-notification-boundary.sh` with Docker Compose, Python 3.11+ and OpenSSL. The disposable project checks TLS, settings, two service accounts, zero upstream submissions on rejected requests, SMTP receipts, temporary files and sanitized diagnostics. Native and SMS requests use synthetic provider replies on the isolated network. Repeat after each image change. Record approved live evidence separately.
+
+## Add a second application
+
+Run `./scripts/test-notification-boundary.sh` from a checkout to reproduce the
+[reports fixture](test_boundary.py). Wallow and the Python reports client have
+separate internal networks. Only the gateway joins both. Each client mounts
+its own sender credentials and the public TLS certificate. The reports client
+uses the standard library and the same JSON contract. It has no provider SDK,
+SMTP secret or access to Wallow's accounts.
+
+Within one approved trust boundary, enroll a new immutable key, dedicated login,
+provider account and sender. Start with a single test recipient and no uploads.
+Attach the gateway to the new internal sender network with the same TLS hostname.
+Give the second application only that network, the trusted origin and its own login.
+For separate trust boundaries deploy a separate gateway project. Independently
+check both directions of account isolation and the actual relay envelope.
+
+For example, the fixture sends this body over authenticated HTTPS to
+`/notify/second`. Keep authentication in the client's secret store.
+
+```json
+{
+  "tag": "email",
+  "template": { "recipient": "Reports+Fixture@example.org" },
+  "title": "Daily report",
+  "body": "<p>Ready for review</p>",
+  "format": "html"
+}
+```
+
+A swapped login, another destination or an upload must produce zero submissions.
+The client owns its audience policy, idempotency and reconciliation of ambiguous
+results. Route credentials, uploads and delivery plugins stay on the gateway.

@@ -113,7 +113,7 @@ using ASP.NET Core Data Protection. New tenant work expires within 24 hours of
 the original event or earlier if the issuer requires it. Identity rows carry
 references. The worker reads the protected issuance record immediately before
 sending. A terminal outcome discards the destination and content. Legacy SMTP
-retries exclude managed rows and use their own protected payload.
+receipts have a separate protected payload and no automatic replay.
 
 Share and retain the Data Protection key ring across worker instances and restarts.
 Review the [privacy and retention procedure](../../../../scripts/notifications/privacy.md)

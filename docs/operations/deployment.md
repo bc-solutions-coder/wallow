@@ -92,7 +92,7 @@ NOTIFICATIONS_RECOVERY_REQUIRED=false
 
 1. Deploy the gateway separately using `scripts/gateway/README.md` in the
    bundle. Set `NOTIFICATIONS_NETWORK` to its private `<project>_sender`
-   network. Only the API joins this network. Keep the provider network and
+   network. Only the Wallow API joins this sender network as a client. Keep the provider network and
    management credentials separate. Require a trusted certificate matching
    the private HTTPS hostname. Apply egress controls outside Docker too.
 2. Use `scripts/notifications/routes.example.json` and the accompanying
@@ -118,9 +118,27 @@ NOTIFICATIONS_RECOVERY_REQUIRED=false
    settings also requires the internal sender network to exist. Before enabling
    delivery verify the intended sender, recipient, opt-outs, failures and
    latency with controlled test accounts for each provider. Record the release
-   evidence using `scripts/notifications/release.example.json` and
-   `scripts/notifications/release.py`. Set `DispatchEnabled` for the approved
-   channels and clear the global pause only after reviewing the evidence.
+   evidence separately for each external flow in `scripts/notifications/flows.csv`.
+   Use the registered local acceptance tests for inbox and SSE. Direct
+   transports use an operator enrollment ID and revision for the hash.
+   Use the [support procedure](https://github.com/bc-solutions-coder/wallow/blob/main/scripts/notifications/README.md)
+   in the deployment bundle. Pass the exact `--flow`, channel, hashed route,
+   revision and both builds to `scripts/notifications/release.py`. Include
+   `inventory.txt` in the evidence. Refresh older records before using them.
+   Set `DispatchEnabled` and clear the global pause only after approval.
+
+Before changing deployments, fence old hosts and provider egress. Run
+`psql -X -f scripts/notifications/inventory.sql` against each migrated database
+using a restricted connection. Repeat after startup while paused. A fresh
+installation may lack the job schemas. On an upgrade, investigate missing
+stores and any remaining email retry schedule. Review unknown outcomes with
+the provider. Never resubmit based on the queue count alone.
+
+For a managed installation, remove all seven `SMTP_*` values from the API
+environment. The gateway still needs an enrolled relay account. Remove obsolete
+`Smtp:MaxRetries` and `PushSettings` overrides. Keep tenant credentials, VAPID
+keys and earlier authorized readers until the previous work has been reconciled.
+Use another isolated sender network and credentials for a second application.
 
 #### Pause or change routes at the current version
 
@@ -302,7 +320,7 @@ and memberships before creating anything.
   Fence workers outside this project and revoke their database access.
   Then run `./wallow update VERSION`. Keep managed sends paused
   until all readers understand the new schema, old queued work is reconciled
-  across tenants and legacy retries cannot pick up managed messages.
+  across tenants and the retired email schedule is absent.
   Adoption of a manual installation requires
   `VERSION` in the environment file pinned to the running API image.
 - **Interrupted deployment.** Keep traffic drained. Check `./wallow status`,

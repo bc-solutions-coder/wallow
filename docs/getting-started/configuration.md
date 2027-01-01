@@ -437,7 +437,6 @@ OIDC redirect URIs are registered separately for each client.
     "Password": "",
     "DefaultFromAddress": "noreply@wallow.local",
     "DefaultFromName": "Wallow",
-    "MaxRetries": 3,
     "TimeoutSeconds": 30
   }
 }
@@ -452,10 +451,12 @@ OIDC redirect URIs are registered separately for each client.
 | `Password` | `null` | SMTP authentication password (optional) |
 | `DefaultFromAddress` | `noreply@wallow.local` | Default sender email address |
 | `DefaultFromName` | `Wallow` | Default sender display name |
-| `MaxRetries` | `3` | Number of retry attempts on failure |
 | `TimeoutSeconds` | `30` | SMTP operation timeout |
 
-**Local development**: Use Mailpit at `localhost:1025` (no auth, no SSL). View emails at `http://localhost:8025`.
+For local development use Mailpit at `localhost:1025` without authentication or TLS.
+View messages at `http://localhost:8025`. Direct SMTP attempts submission once.
+Remove the obsolete `Smtp:MaxRetries` override. For production, [choose a notification mode](../operations/deployment.md#choose-a-notification-mode)
+and supply SMTP credentials only for direct or mixed delivery.
 
 ### OpenTelemetry (Observability)
 

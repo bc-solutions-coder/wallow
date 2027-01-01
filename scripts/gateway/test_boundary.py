@@ -15,6 +15,9 @@ from pathlib import Path
 
 HOST = "gateway.example.test"
 RECIPIENT = "Private+Fixture@example.org"
+SECOND_RECIPIENT = "Reports+Fixture@example.org"
+REPORT_TITLE = "Daily report"
+REPORT_BODY = "<p>Ready for review</p>"
 TITLE = "private-gateway-marker"
 ATTACH_TITLE = "É" + "x" * 499
 BODY = "<p>Control 🐳</p>"
@@ -39,7 +42,7 @@ def prepare(folder):
               SmtpHost="smtp.example.test", AllowAttachment=key == "first")
         for key in ("first", "second")
     ]
-    profiles[1]["Destinations"] = [RECIPIENT]
+    profiles[1]["Destinations"] = [SECOND_RECIPIENT]
     profiles.append(route("welcome", "sms", From="+12025550100", ProviderUser="AC" + "1" * 32,
                           ProviderPassword=secrets.token_hex(16)))
     for tag in ("apns", "fcm"):
@@ -62,7 +65,9 @@ def prepare(folder):
                 type="service_account", project_id=profile["ProjectId"], private_key_id="test",
                 client_email="fixture@example.org", private_key=(folder / "firebase.key").read_text())))
     (folder / "routes.json").write_text(json.dumps(profiles))
-    (folder / "callers.json").write_text(json.dumps({p["ConfigurationKey"]: p["Password"] for p in profiles}))
+    credentials = {p["ConfigurationKey"]: p["Password"] for p in profiles}
+    (folder / "reports.json").write_text(json.dumps({"second": credentials.pop("second")}))
+    (folder / "callers.json").write_text(json.dumps(credentials))
 
 
 def controls():
@@ -137,10 +142,10 @@ def settings():
     print("Verified effective policy and single-target Twilio, Gorush and Firebase requests with synthetic replies")
 
 
-def form():
+def form(recipient=RECIPIENT):
     boundary = "f00d-1234"
     data = bytearray()
-    for field, value in (("tag", "email"), ('"template[recipient]"', RECIPIENT), ("body", BODY), ("format", "html")):
+    for field, value in (("tag", "email"), ('"template[recipient]"', recipient), ("body", BODY), ("format", "html")):
         data.extend(f"--{boundary}\r\nContent-Type: text/plain; charset=utf-8\r\n"
                     f"Content-Disposition: form-data; name={field}\r\n\r\n{value}\r\n".encode())
     name = base64.b64encode("Résumé.bin".encode()).decode()
@@ -153,10 +158,15 @@ def form():
             ("X-Apprise-Title", ATTACH_TITLE.encode())], bytes(data)
 
 
-def sender(accept):
+def sender(accept, reports):
     context = ssl.create_default_context(cafile="/run/gateway.crt")
     credentials = json.loads(Path("/run/callers.json").read_text())
-    first, second, welcome, apple, firebase = credentials
+    first, second = "first", "second"
+    if reports:
+        check(list(credentials) == [second], "Reports app can see another account")
+    else:
+        check(second not in credentials, "Wallow can see the reports account")
+        _, welcome, apple, firebase = credentials
     email, sms, apns, fcm = controls()
     for host, port in ((HOST, 8000), ("smtp.example.test", 465)):
         try:
@@ -197,10 +207,21 @@ def sender(accept):
         finally:
             client.close()
 
+    if reports:
+        report = dict(email, title=REPORT_TITLE, body=REPORT_BODY, template=dict(recipient=SECOND_RECIPIENT))
+        if accept:
+            send(200, report, route=second)
+            print("Reports app submitted through its dedicated sender")
+        else:
+            send(403, report, route=first, user=second)
+            send(422, email, route=second)
+            headers, data = form(SECOND_RECIPIENT)
+            send(415, upload=(headers, data.replace(DATA, b"private")), route=second)
+        return
+
     if accept:
         headers, data = form()
         send(200)
-        send(200, route=second)
         send(200, upload=(headers, data))
         send(424, dict(email, template=dict(recipient="rejected@example.net")))
         print("TLS outcomes sanitized, including downstream SMTP rejection")
@@ -209,7 +230,7 @@ def sender(accept):
     for path in ("/notify", "/notify/first?tag=all", "/notify/first?", "/notify/%66irst", "/notify/first/",
                  "/get/first", "/auth/first", "/add/first", "/status", "/json/urls/first", "/notify/absent"):
         send(404, path=path)
-    for route, login in ((first, second), (second, first), (first, "unknown"), (apple, firebase), (welcome, first)):
+    for route, login in ((second, first), (first, "unknown"), (apple, firebase), (welcome, first)):
         send(403, route=route, user=login)
     for header in (("X-Apprise-Tag", "all"), ("X-Apprise-URL", "mailto://other"),
                    ("X-Forwarded-Host", "elsewhere"), ("Accept", "text/event-stream"),
@@ -225,7 +246,6 @@ def sender(accept):
                    dict(tag=["email"]), dict(stream=True), dict(webhook="https://example.test/"),
                    dict(title="hello\r\nBcc: second@example.org"), dict(format="text")):
         send(422, dict(email, **change))
-    send(422, dict(email, template=dict(recipient="unapproved@example.org")), route=second)
     for number in ("+12025550100", "+1234", "+123456789012345", PHONE + "," + PHONE, "+١٢٠٢٥٥٥٠١٠١"):
         send(422, dict(sms, template=dict(phone=number)), route=welcome)
     send(422, dict(sms, title=TITLE), route=welcome)
@@ -235,7 +255,6 @@ def sender(accept):
     send(422, dict(fcm, project="other"), route=firebase)
     headers, data = form()
     small = data.replace(DATA, b"private")
-    send(415, upload=(headers, small), route=second)
     send(422, upload=(headers, small.replace(b"name=body", b"name=tag")))
     send(422, upload=(headers, small.replace(b"name=attach", b"name=attach_url")))
     send(422, upload=(headers, small.replace(b"name=attach", b"name=attach; name=other")))
@@ -258,10 +277,12 @@ def receipts():
     for entry in page["messages"]:
         item = BytesParser(policy=policy.default).parsebytes(get("message/" + entry["ID"] + "/raw"))
         sender = item["From"].addresses[0].addr_spec
-        check(item["Return-Path"] == f"<{sender}>" and f"for <{RECIPIENT}>;" in item["Received"]
-              and [a.addr_spec for a in item["To"].addresses] == [RECIPIENT] and len(item["From"].addresses) == 1
+        recipient = SECOND_RECIPIENT if sender == "second@example.org" else RECIPIENT
+        check(item["Return-Path"] == f"<{sender}>" and f"for <{recipient}>;" in item["Received"]
+              and [a.addr_spec for a in item["To"].addresses] == [recipient] and len(item["From"].addresses) == 1
               and "Bcc" not in item and "Cc" not in item, "Invalid envelope or address")
-        check(item.get_body(("html",)).get_content().strip() == BODY, "Incorrect HTML")
+        body = REPORT_BODY if sender == "second@example.org" else BODY
+        check(item.get_body(("html",)).get_content().strip() == body, "Incorrect HTML")
         actual.append((sender, str(item["Subject"])))
         files = list(item.iter_attachments())
         if item["Subject"] == ATTACH_TITLE:
@@ -270,7 +291,7 @@ def receipts():
                   and files[0].get_payload(decode=True) == DATA, "Attachment changed")
         else:
             check(not files, "Unexpected attachment")
-    check(sorted(actual) == sorted([("first@example.org", TITLE), ("second@example.org", TITLE),
+    check(sorted(actual) == sorted([("first@example.org", TITLE), ("second@example.org", REPORT_TITLE),
                                     ("first@example.org", ATTACH_TITLE)]), "Unexpected sender or subject")
     # The pinned /status leaves its empty health-check sentinel behind.
     for path in Path("/attach").rglob("*"):
@@ -285,7 +306,8 @@ def logs(folder):
     check(count == int(sys.argv[3]), "Unexpected upstream submission count")
     print(f"Observed {count} upstream submissions")
     routes = json.loads((folder / "routes.json").read_text())
-    markers = [RECIPIENT, TITLE, BODY, PHONE, APPLE, FIREBASE, "example.org", "example.net", "Basic "]
+    markers = [RECIPIENT, SECOND_RECIPIENT, TITLE, BODY, REPORT_TITLE, REPORT_BODY, PHONE, APPLE, FIREBASE,
+               "example.org", "example.net", "Basic "]
     for route in routes:
         markers.extend([route["Password"], route.get("ProviderPassword", "absent-password")])
     check(not any(marker in data for marker in markers), "Gateway diagnostics leaked private data")
@@ -298,6 +320,6 @@ if __name__ == "__main__":
         {"prepare": prepare, "logs": logs}[action](Path(sys.argv[2]))
     else:
         if action in ("accept", "reject"):
-            sender(action == "accept")
+            sender(action == "accept", sys.argv[2] == "reports")
         else:
             {"receipts": receipts, "settings": settings}[action]()

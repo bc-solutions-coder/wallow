@@ -207,8 +207,11 @@ above the limit. Uploads are enabled only for this test.
 The full CI `integration-tests` job uses `--managed-no-build` with its verified Release
 output. The normal fast suite covers worker and client decisions without a provider.
 
-When upgrading, update the pinned image digests in the Compose file and the expected Apprise
-versions in `scripts/ci/apprise_smoke.py` together, then rerun the command.
+When upgrading Apprise, follow the [complete contract checklist](https://github.com/bc-solutions-coder/wallow/blob/main/scripts/notifications/README.md#repeat-from-a-clean-checkout).
+The private gateway, disposable stack and boundary test must use the same image
+digest. Update the API and core checks together. Run the boundary test with its
+isolated reports client, the PostgreSQL restore drill, all three channel contracts
+and both application journeys. Keep real provider approval separate.
 
 ## Apprise SMS test
 
