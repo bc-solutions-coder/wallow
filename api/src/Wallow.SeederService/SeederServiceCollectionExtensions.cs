@@ -84,6 +84,7 @@ internal static class SeederServiceCollectionExtensions
         services.AddSingleton(TimeProvider.System);
 
         // Seed service messages are discarded; outbox saves still persist the enrolled context.
+        services.AddSingleton<IIdentityMailIssuer, SeedMailIssuer>();
         NullMessageBus nullBus = new();
         services.AddSingleton<IMessageBus>(nullBus);
         services.AddSingleton<Wolverine.EntityFrameworkCore.IDbContextOutbox>(nullBus);

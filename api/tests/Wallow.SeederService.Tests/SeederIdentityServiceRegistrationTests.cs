@@ -6,6 +6,7 @@ using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Application.Queries.IsSetupRequired;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Infrastructure.Services;
+using Wallow.Shared.Contracts.Identity.Events;
 
 namespace Wallow.SeederService.Tests;
 
@@ -54,6 +55,45 @@ public class SeederIdentityServiceRegistrationTests
         typeof(OrganizationSeedSyncService),
         typeof(PreRegisteredClientSyncService),
     };
+
+    [Fact]
+    public async Task SeedOrganizationAndMembership_DoNotCreateMailReceipts()
+    {
+        using ServiceProvider provider = BuildProvider();
+        using IServiceScope scope = provider.CreateScope();
+        IIdentityMailIssuer mail = scope.ServiceProvider.GetRequiredService<IIdentityMailIssuer>();
+        Guid org = Guid.NewGuid();
+        OrganizationCreatedEvent created = await mail.PrepareAsync(new OrganizationCreatedEvent
+        {
+            OrganizationId = org,
+            TenantId = org,
+            Name = "Seeded",
+            CreatorEmail = "owner@example.test"
+        });
+        OrganizationMemberAddedEvent joined = await mail.PrepareAsync(new OrganizationMemberAddedEvent
+        {
+            OrganizationId = org,
+            TenantId = org,
+            UserId = Guid.NewGuid(),
+            Email = "member@example.test"
+        });
+
+        (await mail.FindAsync(created.EventId, TestContext.Current.CancellationToken)).Should().BeNull();
+        (await mail.FindAsync(joined.EventId, TestContext.Current.CancellationToken)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task SeedHost_RejectsCredentialOperations()
+    {
+        using ServiceProvider provider = BuildProvider();
+        using IServiceScope scope = provider.CreateScope();
+        IIdentityMailIssuer mail = scope.ServiceProvider.GetRequiredService<IIdentityMailIssuer>();
+        MagicLinkRequestedEvent request = new() { UserId = Guid.NewGuid(), Email = "member@example.test", Token = "test" };
+
+        await Assert.ThrowsAsync<NotSupportedException>(() => mail.PrepareAsync(request));
+        await Assert.ThrowsAsync<NotSupportedException>(() => mail.TryClaimAsync(request.UserId, "MagicLink", request.Token));
+        await Assert.ThrowsAsync<NotSupportedException>(() => mail.ReleaseClaimAsync(request.UserId, "MagicLink", request.EventId));
+    }
 
     private static ServiceProvider BuildProvider()
     {

@@ -375,7 +375,11 @@ uses OpenIddict development certificates in Development and Testing. Other envir
 load signing and encryption certificates from configured files. See [key rotation](../../../../docs/operations/key-rotation.md).
 [ApiScopeSeeder](Wallow.Identity/Data/ApiScopeSeeder.cs) adds missing
 scope codes. The [seeder worker](../../Wallow.SeederService/SeederWorker.cs) uses
-`PreRegisteredClientSyncService` to synchronize configured clients.
+`PreRegisteredClientSyncService` to synchronize configured clients. The
+[seeder mail issuer](../../Wallow.SeederService/SeedMailIssuer.cs) skips
+organization and member welcome mail during bootstrap. The seeder discards
+these events without storing delivery receipts. It cannot issue or redeem
+credentials. API requests continue to use the Identity mail vault.
 
 ## Dependencies
 
