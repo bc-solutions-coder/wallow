@@ -13,6 +13,7 @@ namespace Wallow.Notifications.Tests.Infrastructure.Delivery;
 public sealed class ApprisePushAdapterTests
 {
     private const string Firebase = "aaA-1:C_C-c";
+    private static readonly string[] _payloadFields = ["tag", "template", "title", "body", "format"];
 
     internal static PushRoute Route(PushPlatform platform, bool second = false)
     {
@@ -133,7 +134,7 @@ public sealed class ApprisePushAdapterTests
         device.IsActive.Should().BeTrue();
         using JsonDocument json = JsonDocument.Parse(handler.Requests.Single());
         JsonElement payload = json.RootElement;
-        payload.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo(new[] { "tag", "template", "title", "body", "format" });
+        payload.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo(_payloadFields);
         payload.GetProperty("tag").GetString().Should().Be("fcm");
         payload.GetProperty("format").GetString().Should().Be("text");
         JsonProperty token = payload.GetProperty("template").EnumerateObject().Single();

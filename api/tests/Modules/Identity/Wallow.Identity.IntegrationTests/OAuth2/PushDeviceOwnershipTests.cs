@@ -15,6 +15,7 @@ using Wallow.Notifications.Infrastructure.Persistence.Repositories;
 using Wallow.Shared.Kernel.Identity;
 using Wallow.Shared.Kernel.MultiTenancy;
 using Wallow.Tests.Common.Factories;
+using Wolverine;
 using Wolverine.Tracking;
 
 namespace Wallow.Identity.IntegrationTests.OAuth2;
@@ -175,7 +176,8 @@ public sealed class PushDeviceOwnershipTests(WallowApiFactory factory) : Identit
         await RegisterAsync(sender, "handover-token");
         Device device = (await DevicesAsync(sender)).Single();
         _deliveryGate.Paused = true;
-        await _apiFactory.Services.ExecuteAndWaitAsync(async () =>
+        // Tracking must outlive the ten-second gate and both HTTP requests during the handover.
+        await _apiFactory.Services.TrackActivity().Timeout(TimeSpan.FromSeconds(60)).ExecuteAndWaitAsync(async Task (IMessageContext _) =>
         {
             try
             {

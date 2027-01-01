@@ -35,20 +35,20 @@ public sealed class WebPushSubscriptionTests(WallowApiFactory factory) : Identit
         CancellationToken ct = TestContext.Current.CancellationToken;
         (Guid organization, string application) = await OrganizationAsync();
         using HttpClient owner = await MemberAsync(organization, application);
-        Task<HttpResponseMessage> Test(string type) => owner.PostAsJsonAsync("/v1/push/send",
+        async Task<HttpResponseMessage> TestAsync(string type) => await owner.PostAsJsonAsync("/v1/push/send",
             new { title = "Test", body = "self-test", notificationType = type, recipientId = Guid.NewGuid() }, ct);
 
-        using HttpResponseMessage empty = await Test("Alert");
+        using HttpResponseMessage empty = await TestAsync("Alert");
         empty.StatusCode.Should().Be(HttpStatusCode.NoContent, await empty.Content.ReadAsStringAsync(ct));
-        using HttpResponseMessage denied = await Test("Billing");
+        using HttpResponseMessage denied = await TestAsync("Billing");
         denied.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         WebPushSigningKey original = SigningKey("v1");
         await ConfigureAsync(organization, "v1", original);
         await RegisterAsync(owner, Subscription());
-        using HttpResponseMessage queued = await Test("Alert");
+        using HttpResponseMessage queued = await TestAsync("Alert");
         queued.StatusCode.Should().Be(HttpStatusCode.NoContent);
         await ConfigureAsync(organization, "v2", original with { Retired = true, PrivateKey = null }, SigningKey("v2"));
-        using HttpResponseMessage unavailable = await Test("Alert");
+        using HttpResponseMessage unavailable = await TestAsync("Alert");
         unavailable.StatusCode.Should().Be(HttpStatusCode.Conflict, await unavailable.Content.ReadAsStringAsync(ct));
 
         using IServiceScope scope = ConfigurationScope(organization);
