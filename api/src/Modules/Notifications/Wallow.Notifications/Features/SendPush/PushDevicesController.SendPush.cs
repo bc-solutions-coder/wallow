@@ -41,7 +41,8 @@ public partial class PushDevicesController
                 new TenantId(tenantContext.TenantId.Value),
                 request.Title,
                 request.Body,
-                request.NotificationType, request.ClickPath),
+                request.NotificationType, request.ClickPath)
+            { Managed = managedQueue.Enabled },
             cancellationToken);
 
         if (result.IsFailure)

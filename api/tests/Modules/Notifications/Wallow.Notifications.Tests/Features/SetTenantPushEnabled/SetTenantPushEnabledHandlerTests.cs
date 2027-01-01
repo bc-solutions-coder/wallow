@@ -16,7 +16,7 @@ public class SetTenantPushEnabledHandlerTests
     public SetTenantPushEnabledHandlerTests()
     {
         _timeProvider.GetUtcNow().Returns(DateTimeOffset.UtcNow);
-        _handler = new SetTenantPushEnabledHandler(_configRepository, _timeProvider);
+        _handler = new SetTenantPushEnabledHandler(_configRepository, _timeProvider, Substitute.For<IPushProfileCatalog>());
     }
 
     [Fact]

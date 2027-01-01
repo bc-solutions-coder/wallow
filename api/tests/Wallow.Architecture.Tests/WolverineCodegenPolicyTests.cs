@@ -25,6 +25,8 @@ public class WolverineCodegenPolicyTests
         "IEmailDeliveryService",
         // Resolve the receipt before creating a platform or tenant delivery scope.
         "IIdentityMailDelivery",
+        // Bind the audience snapshot to the authenticated tenant in a private scope.
+        "IManagedPushQueue",
         "IOpenIddictApplicationManager",
         "IOrganizationService",
         "ISetupStatusChecker",

@@ -1,13 +1,15 @@
 using Wallow.Notifications.Application.Channels.Push.Interfaces;
 using Wallow.Notifications.Domain.Channels.Push.Entities;
 using Wallow.Notifications.Domain.Errors;
+using Wallow.Shared.Kernel.Errors;
 using Wallow.Shared.Kernel.Results;
 
 namespace Wallow.Notifications.Application.Channels.Push.Commands.SetTenantPushEnabled;
 
 public sealed class SetTenantPushEnabledHandler(
     ITenantPushConfigurationRepository configurationRepository,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IPushProfileCatalog profiles)
 {
     public async Task<Result> Handle(
         SetTenantPushEnabledCommand command,
@@ -24,6 +26,10 @@ public sealed class SetTenantPushEnabledHandler(
 
         if (command.IsEnabled)
         {
+            if (configuration.Profile is not null && !profiles.IsCurrent(configuration))
+            {
+                return Result.Failure(SharedErrors.ValidationFailed);
+            }
             configuration.Enable(timeProvider);
         }
         else

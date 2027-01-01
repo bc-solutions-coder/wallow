@@ -33,6 +33,8 @@ public sealed class NotificationsDbContext : TenantAwareDbContext<NotificationsD
 
     public DbSet<DeviceRegistration> DeviceRegistrations => Set<DeviceRegistration>();
     public DbSet<TenantPushConfiguration> TenantPushConfigurations => Set<TenantPushConfiguration>();
+    internal DbSet<PushOperation> PushOperations => Set<PushOperation>();
+    internal DbSet<PushDelivery> PushDeliveries => Set<PushDelivery>();
     public DbSet<PushMessage> PushMessages => Set<PushMessage>();
 
     public NotificationsDbContext(DbContextOptions<NotificationsDbContext> options)

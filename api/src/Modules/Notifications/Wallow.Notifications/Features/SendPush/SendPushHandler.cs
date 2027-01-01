@@ -15,12 +15,18 @@ public sealed class SendPushHandler(
     IDeviceRegistrationRepository deviceRegistrationRepository,
     IMessageBus messageBus,
     TimeProvider timeProvider,
-    IWebPushConfiguration webPushConfiguration)
+    IWebPushConfiguration webPushConfiguration,
+    IManagedPushQueue managedQueue)
 {
     public async Task<Result> Handle(
         SendPushCommand command,
         CancellationToken cancellationToken)
     {
+        if (command.Managed)
+        {
+            return await managedQueue.EnqueueAsync(command, cancellationToken);
+        }
+
         bool isEnabled = await preferenceChecker.IsChannelEnabledAsync(
             command.RecipientId,
             ChannelType.Push,
@@ -65,7 +71,7 @@ public sealed class SendPushHandler(
             DeliverPushCommand deliverCommand = new(
                 pushMessage.Id,
                 device.Id,
-                command.TenantId.Value);
+                command.TenantId.Value, Generation: device.Generation);
 
             await messageBus.PublishAsync(deliverCommand);
         }

@@ -17,6 +17,11 @@ public sealed class PushProviderFactory(
         Domain.Channels.Push.Entities.TenantPushConfiguration? config = await configurationRepository
             .GetByPlatformAsync(platform);
 
+        if (config is not null && (config.Profile is not null || config.TenantId != device.TenantId || config.Platform != platform))
+        {
+            // A legacy job cannot use or fall back from a managed revision.
+            return new UnavailableWebPushProvider();
+        }
         if (config is { IsEnabled: true })
         {
             string credentials = credentialEncryptor.Decrypt(config.EncryptedCredentials);
@@ -25,7 +30,7 @@ public sealed class PushProviderFactory(
             return platform switch
             {
                 PushPlatform.Fcm => new FcmPushProvider(httpClient, credentials, loggerFactory.CreateLogger<FcmPushProvider>()),
-                PushPlatform.Apns => new ApnsPushProvider(httpClient, loggerFactory.CreateLogger<ApnsPushProvider>()),
+                PushPlatform.Apns => new ApnsPushProvider(httpClient, credentials, loggerFactory.CreateLogger<ApnsPushProvider>(), device.RegisteredAt),
                 PushPlatform.WebPush => new WebPushPushProvider(httpClient, credentials, device),
                 _ => new LogPushProvider(loggerFactory.CreateLogger<LogPushProvider>())
             };

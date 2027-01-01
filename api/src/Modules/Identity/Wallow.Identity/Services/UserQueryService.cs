@@ -14,6 +14,22 @@ public sealed partial class UserQueryService(
     IdentityDbContext dbContext,
     ILogger<UserQueryService> logger) : IUserQueryService
 {
+    public Task<bool> IsActiveMemberAsync(Guid tenantId, Guid userId, CancellationToken ct = default)
+    {
+        if (tenantId == Guid.Empty || userId == Guid.Empty || dbContext.CurrentTenantId.Value != tenantId)
+        {
+            return Task.FromResult(false);
+        }
+
+        OrganizationId organization = OrganizationId.Create(tenantId);
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        return dbContext.Memberships.AnyAsync(m => m.OrganizationId == organization && m.UserId == userId &&
+            m.Status == MembershipStatus.Active && dbContext.Users.Any(u => u.Id == userId && u.IsActive &&
+                (!u.LockoutEnabled || u.LockoutEnd == null || u.LockoutEnd < now)) &&
+            dbContext.Organizations.Any(o => o.Id == organization && o.IsActive &&
+                o.ArchivedAt == null && o.PlatformSuspendedAt == null), ct);
+    }
+
     public async Task<string> GetUserEmailAsync(Guid userId, CancellationToken ct = default)
     {
         WallowUser? user = await userManager.FindByIdAsync(userId.ToString());

@@ -46,4 +46,24 @@ public class RegisterDeviceHandlerTests
         await _deviceRegistrationRepository.Received(1).RegisterAsync(
             Arg.Is<DeviceRegistration>(d => d.Platform == PushPlatform.Apns && d.Token == "ios-token"), Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task RepeatWebSubscriptionCannotUndoRemovalDuringKeyValidation()
+    {
+        UserId user = UserId.New();
+        TenantId tenant = TenantId.New();
+        WebPushSubscription subscription = new("https://push.example.com/test", new("p256dh", "auth"));
+        DeviceRegistration original = DeviceRegistration.RegisterWebPush(user, tenant, subscription, "retained", DateTimeOffset.UtcNow);
+        _deviceRegistrationRepository.GetActiveByUserAsync(user, Arg.Any<CancellationToken>()).Returns([original]);
+        IWebPushConfiguration configuration = Substitute.For<IWebPushConfiguration>();
+        configuration.CanRegisterAsync(subscription, "retained", true, Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            original.Deactivate();
+            return true;
+        });
+        RegisterDeviceHandler handler = new(_deviceRegistrationRepository, _timeProvider, configuration);
+        await handler.Handle(new(user, tenant, PushPlatform.WebPush, null, subscription, "retained"), TestContext.Current.CancellationToken);
+        original.IsActive.Should().BeFalse();
+        await _deviceRegistrationRepository.DidNotReceive().RegisterAsync(Arg.Any<DeviceRegistration>(), Arg.Any<CancellationToken>());
+    }
 }

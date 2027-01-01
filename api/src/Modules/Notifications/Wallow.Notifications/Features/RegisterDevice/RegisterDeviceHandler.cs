@@ -25,6 +25,11 @@ public sealed class RegisterDeviceHandler(
             {
                 return Result.Failure(NotificationsErrors.WebPushInvalidSubscription);
             }
+            // A retry on a retained signer must never undo a racing removal or key replacement.
+            if (existingSubscription)
+            {
+                return Result.Success();
+            }
             registration = DeviceRegistration.RegisterWebPush(command.UserId, command.TenantId,
                 command.Subscription, command.SigningKeyId, timeProvider.GetUtcNow());
         }

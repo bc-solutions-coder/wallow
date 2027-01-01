@@ -2,6 +2,7 @@ using System.Text.Json;
 using Wallow.Notifications.Application.Channels.Push.Interfaces;
 using Wallow.Notifications.Domain.Channels.Push;
 using Wallow.Notifications.Domain.Channels.Push.Entities;
+using Wallow.Notifications.Domain.Channels.Push.Enums;
 
 namespace Wallow.Notifications.Infrastructure.Services;
 
@@ -9,6 +10,14 @@ public sealed class WebPushPushProvider(HttpClient http, string credentialsJson,
 {
     public Task<PushDeliveryResult> SendAsync(PushMessage message, string deviceToken, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (device.Platform != PushPlatform.WebPush || !device.IsActive || device.TenantId != message.TenantId
+            || device.UserId != message.RecipientId || device.Token != deviceToken
+            || !PushContent.IsLocalClickPath(message.ClickPath)
+            || !PushContent.IsValidText(message.Title) || !PushContent.IsValidText(message.Body))
+        {
+            return Task.FromResult(new PushDeliveryResult(false, "Web Push registration or message is invalid."));
+        }
         WebPushCredentials? credentials = WebPushCredentials.Parse(credentialsJson);
         if (credentials is null || !credentials.IsValidReplacementFor(null))
         {

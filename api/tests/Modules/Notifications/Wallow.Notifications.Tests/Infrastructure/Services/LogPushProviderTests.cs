@@ -75,7 +75,7 @@ public class LogPushProviderTests
     }
 
     [Fact]
-    public async Task SendAsync_LogsInformationWithDeviceTokenAndMessageDetails()
+    public async Task SendAsync_LogsSuppressionWithoutDeviceTokenOrMessageDetails()
     {
         FakeLogger<LogPushProvider> fakeLogger = new();
         LogPushProvider provider = new(fakeLogger);
@@ -87,9 +87,9 @@ public class LogPushProviderTests
         fakeLogger.LogEntries.Should().ContainSingle();
         FakeLogEntry entry = fakeLogger.LogEntries[0];
         entry.LogLevel.Should().Be(LogLevel.Information);
-        entry.FormattedMessage.Should().Contain("device-abc-123");
-        entry.FormattedMessage.Should().Contain("Alert Title");
-        entry.FormattedMessage.Should().Contain("Alert Body");
+        entry.FormattedMessage.Should().Contain("suppressed").And.NotContain("device-abc-123");
+        entry.FormattedMessage.Should().NotContain("Alert Title");
+        entry.FormattedMessage.Should().NotContain("Alert Body");
     }
 
     [Fact]

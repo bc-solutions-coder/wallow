@@ -46,7 +46,7 @@ public class DeliverPushHandlerTests
             .Returns(new PushDeliveryResult(false, "Failure", expired, retryable, TimeSpan.FromSeconds(120)));
         _pushProviderFactory.GetProviderAsync(device).Returns(provider);
 
-        await _handler.Handle(new DeliverPushCommand(message.Id, device.Id, message.TenantId.Value, attempt), CancellationToken.None);
+        await _handler.Handle(new DeliverPushCommand(message.Id, device.Id, message.TenantId.Value, attempt, device.Generation), CancellationToken.None);
 
         device.IsActive.Should().Be(!deactivated);
         await _devices.Received(deactivated ? 1 : 0).SaveDeactivationAsync(device, Arg.Any<CancellationToken>());
@@ -90,7 +90,7 @@ public class DeliverPushHandlerTests
         _pushProviderFactory.GetProviderAsync(Arg.Any<Wallow.Notifications.Domain.Channels.Push.DeviceRegistration>()).Returns(provider);
 
         DeviceRegistration device = RegisterDevice(pushMessage, PushPlatform.Fcm);
-        DeliverPushCommand command = new(pushMessage.Id, device.Id, tenantId.Value);
+        DeliverPushCommand command = new(pushMessage.Id, device.Id, tenantId.Value, Generation: device.Generation);
 
         await _handler.Handle(command, CancellationToken.None);
 
@@ -117,7 +117,7 @@ public class DeliverPushHandlerTests
         _pushProviderFactory.GetProviderAsync(Arg.Any<Wallow.Notifications.Domain.Channels.Push.DeviceRegistration>()).Returns(provider);
 
         DeviceRegistration device = RegisterDevice(pushMessage, PushPlatform.Apns);
-        DeliverPushCommand command = new(pushMessage.Id, device.Id, tenantId.Value);
+        DeliverPushCommand command = new(pushMessage.Id, device.Id, tenantId.Value, Generation: device.Generation);
 
         await _handler.Handle(command, CancellationToken.None);
 
@@ -143,7 +143,7 @@ public class DeliverPushHandlerTests
         _pushProviderFactory.GetProviderAsync(Arg.Any<Wallow.Notifications.Domain.Channels.Push.DeviceRegistration>()).Returns(provider);
 
         DeviceRegistration device = RegisterDevice(pushMessage, PushPlatform.Fcm);
-        DeliverPushCommand command = new(pushMessage.Id, device.Id, tenantId.Value);
+        DeliverPushCommand command = new(pushMessage.Id, device.Id, tenantId.Value, Generation: device.Generation);
 
         Func<Task> act = () => _handler.Handle(command, CancellationToken.None);
 

@@ -29,7 +29,7 @@ public class SendPushHandlerTests
             _pushMessageRepository,
             _deviceRegistrationRepository,
             _messageBus,
-            _timeProvider, _webPush);
+            _timeProvider, _webPush, Substitute.For<IManagedPushQueue>());
     }
 
     [Theory]

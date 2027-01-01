@@ -21,7 +21,8 @@ public partial class PushDevicesController(
     IMessageBus bus,
     ICurrentUserService currentUserService,
     ITenantContext tenantContext,
-    Application.Channels.Push.Interfaces.IWebPushConfiguration webPushConfiguration) : ControllerBase
+    Application.Channels.Push.Interfaces.IWebPushConfiguration webPushConfiguration,
+    Application.Channels.Push.Interfaces.IManagedPushQueue managedQueue) : ControllerBase
 {
     private static DeviceRegistrationResponse ToResponse(DeviceRegistrationDto dto) => new(
         dto.Id,

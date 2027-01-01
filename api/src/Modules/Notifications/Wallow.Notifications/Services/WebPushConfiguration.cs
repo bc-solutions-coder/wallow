@@ -18,8 +18,8 @@ public sealed class WebPushConfiguration(
     public async Task<WebPushPublicKey?> RotateAsync(string subject, CancellationToken cancellationToken)
     {
         TenantPushConfiguration? configuration = await repository.GetByPlatformAsync(PushPlatform.WebPush, cancellationToken);
-        WebPushCredentials? previous = configuration is null ? null : WebPushCredentials.Parse(encryptor.Decrypt(configuration.EncryptedCredentials));
-        if (previous is not null && !previous.IsValidReplacementFor(null)) { return null; }
+        WebPushCredentials? previous = configuration is null ? null : ReadCredentials(configuration.EncryptedCredentials);
+        if (configuration is not null && previous is null) { return null; }
         using ECDsa signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         ECParameters parameters = signer.ExportParameters(true);
         WebPushSigningKey key = new(Guid.NewGuid().ToString("N"),
@@ -39,8 +39,8 @@ public sealed class WebPushConfiguration(
     public async Task<bool> RetireAsync(string keyId, CancellationToken cancellationToken)
     {
         TenantPushConfiguration? configuration = await repository.GetByPlatformAsync(PushPlatform.WebPush, cancellationToken);
-        WebPushCredentials? previous = configuration is null ? null : WebPushCredentials.Parse(encryptor.Decrypt(configuration.EncryptedCredentials));
-        if (configuration is null || previous is null || !previous.IsValidReplacementFor(null) ||
+        WebPushCredentials? previous = configuration is null ? null : ReadCredentials(configuration.EncryptedCredentials);
+        if (configuration is null || previous is null ||
             previous.Retire(keyId) is not { } next)
         {
             return false;
@@ -54,8 +54,7 @@ public sealed class WebPushConfiguration(
     public async Task<IReadOnlyList<WebPushKeyVersion>> GetVersionsAsync(CancellationToken cancellationToken)
     {
         TenantPushConfiguration? configuration = await repository.GetByPlatformAsync(PushPlatform.WebPush, cancellationToken);
-        WebPushCredentials? credentials = configuration is null ? null : WebPushCredentials.Parse(encryptor.Decrypt(configuration.EncryptedCredentials));
-        if (credentials is not null && !credentials.IsValidReplacementFor(null)) { return []; }
+        WebPushCredentials? credentials = configuration is null ? null : ReadCredentials(configuration.EncryptedCredentials);
         return credentials?.Keys.Select(key => new WebPushKeyVersion(key.Id, key.PublicKey, key.Retired, key.Id == credentials.CurrentKeyId)).ToArray() ?? [];
     }
 
@@ -74,25 +73,7 @@ public sealed class WebPushConfiguration(
 
     public async Task<bool> CanRegisterAsync(WebPushSubscription subscription, string keyId, bool existingSubscription, CancellationToken cancellationToken)
     {
-        if (!WebPushTransport.IsSafeEndpoint(subscription.Endpoint) || subscription.Endpoint.Length > 2048
-            || subscription.Endpoint.Any(character => character > 127)
-            || subscription.Keys is null
-            || (subscription.ExpirationTime is long expiration && expiration <= timeProvider.GetUtcNow().ToUnixTimeMilliseconds()))
-        {
-            return false;
-        }
-        try
-        {
-            byte[] publicKey = Base64Url.DecodeFromChars(subscription.Keys.P256dh);
-            byte[] auth = Base64Url.DecodeFromChars(subscription.Keys.Auth);
-            if (publicKey.Length != 65 || publicKey[0] != 4 || auth.Length != 16) { return false; }
-            using ECDiffieHellman key = ECDiffieHellman.Create(new ECParameters
-            {
-                Curve = ECCurve.NamedCurves.nistP256,
-                Q = new ECPoint { X = publicKey[1..33], Y = publicKey[33..65] },
-            });
-        }
-        catch (Exception exception) when (exception is ArgumentException or FormatException or CryptographicException)
+        if (!WebPushProtocol.IsValidSubscription(subscription, timeProvider.GetUtcNow()))
         {
             return false;
         }
@@ -104,20 +85,24 @@ public sealed class WebPushConfiguration(
     {
         cancellationToken.ThrowIfCancellationRequested();
         WebPushCredentials? next = WebPushCredentials.Parse(credentials);
-        WebPushCredentials? previous = previousCredentials is null ? null : WebPushCredentials.Parse(encryptor.Decrypt(previousCredentials));
-        return Task.FromResult(next is not null && next.IsValidReplacementFor(previous));
+        WebPushCredentials? previous = previousCredentials is null ? null : ReadCredentials(previousCredentials);
+        return Task.FromResult((previousCredentials is null || previous is not null) && next is not null && next.IsValidReplacementFor(previous));
     }
 
     public async Task<WebPushCredentials?> GetCredentialsAsync(CancellationToken cancellationToken)
     {
         TenantPushConfiguration? configuration = await repository.GetByPlatformAsync(PushPlatform.WebPush, cancellationToken);
-        if (configuration is not { IsEnabled: true }) { return null; }
+        return configuration is { IsEnabled: true } ? ReadCredentials(configuration.EncryptedCredentials) : null;
+    }
+
+    private WebPushCredentials? ReadCredentials(string encryptedCredentials)
+    {
         try
         {
-            WebPushCredentials? credentials = WebPushCredentials.Parse(encryptor.Decrypt(configuration.EncryptedCredentials));
+            WebPushCredentials? credentials = WebPushCredentials.Parse(encryptor.Decrypt(encryptedCredentials));
             return credentials is not null && credentials.IsValidReplacementFor(null) ? credentials : null;
         }
-        catch (CryptographicException)
+        catch (Exception exception) when (exception is CryptographicException or FormatException)
         {
             return null;
         }

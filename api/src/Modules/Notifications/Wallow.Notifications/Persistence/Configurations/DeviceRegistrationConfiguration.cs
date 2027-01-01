@@ -45,6 +45,8 @@ public sealed class DeviceRegistrationConfiguration : IEntityTypeConfiguration<D
                 value => System.Text.Json.JsonSerializer.Deserialize<Wallow.Notifications.Domain.Channels.Push.WebPushSubscription>(value, System.Text.Json.JsonSerializerOptions.Web));
         builder.Property(e => e.SigningKeyId).HasColumnName("signing_key_id").HasMaxLength(100);
 
+        builder.Property(e => e.Generation).HasColumnName("generation").HasDefaultValueSql("gen_random_uuid()").IsConcurrencyToken();
+
         builder.Property(e => e.IsActive)
             .HasColumnName("is_active")
             .IsRequired();

@@ -8,17 +8,25 @@ public static class WebPushTransport
     public static SocketsHttpHandler CreateHandler() => new()
     {
         AllowAutoRedirect = false,
-        ActivityHeadersPropagator = System.Diagnostics.DistributedContextPropagator.CreateNoOutputPropagator(),
+        ActivityHeadersPropagator = null,
         UseProxy = false,
+        UseCookies = false,
         ConnectCallback = ConnectAsync,
         PooledConnectionLifetime = TimeSpan.FromMinutes(5),
     };
 
     public static bool IsSafeEndpoint(string endpoint) =>
-        Uri.TryCreate(endpoint, UriKind.Absolute, out Uri? uri)
-        && uri.Scheme == Uri.UriSchemeHttps
-        && uri.Port == 443
-        && !uri.IdnHost.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+        endpoint is { Length: > 0 and <= 2048 }
+        && endpoint.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+        && !endpoint.StartsWith("https://@", StringComparison.OrdinalIgnoreCase)
+        && !endpoint.Any(c => c <= ' ' || c >= 127 || c is '\\' or '#')
+        && Uri.TryCreate(endpoint, UriKind.Absolute, out Uri? uri) && uri.IsWellFormedOriginalString()
+        // Registration ownership is indexed by the exact endpoint string.
+        // Do not allow another spelling of the URI that HttpClient will post to.
+        && uri.AbsoluteUri == endpoint && uri.Port == 443
+        && (uri.HostNameType is UriHostNameType.IPv4 or UriHostNameType.IPv6
+            || (uri.HostNameType == UriHostNameType.Dns && uri.IdnHost.Contains('.', StringComparison.Ordinal)))
+        && uri.IdnHost[^1] != '.'
         && !uri.IdnHost.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase)
         && !uri.IdnHost.EndsWith(".local", StringComparison.OrdinalIgnoreCase)
         && string.IsNullOrEmpty(uri.UserInfo)
@@ -54,11 +62,16 @@ public static class WebPushTransport
             && !(bytes[0] == 0x3f && bytes[1] == 0xff && (bytes[2] & 0xf0) == 0);
     }
 
+    internal static bool HasOnlyPublicAddresses(IPAddress[] addresses) =>
+        addresses.Length != 0 && addresses.All(IsPublicAddress);
+
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The returned NetworkStream owns the socket; failed connections dispose it in the catch block.")]
     private static async ValueTask<Stream> ConnectAsync(SocketsHttpConnectionContext context, CancellationToken cancellationToken)
     {
         IPAddress[] addresses = await Dns.GetHostAddressesAsync(context.DnsEndPoint.Host, cancellationToken);
-        if (addresses.Length == 0 || addresses.Any(address => !IsPublicAddress(address)))
+        // Validate all answers and pass those exact addresses to Socket. A
+        // second lookup by host name would allow DNS rebinding.
+        if (!HasOnlyPublicAddresses(addresses))
         {
             throw new HttpRequestException("Web Push endpoint must resolve exclusively to public addresses.");
         }

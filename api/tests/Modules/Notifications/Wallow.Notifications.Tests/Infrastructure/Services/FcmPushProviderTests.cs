@@ -35,13 +35,40 @@ public class FcmPushProviderTests
     }
 #pragma warning restore CA2000
 
-    [Fact]
-    public async Task SendAsync_WhenSuccessful_ReturnsSuccessResult()
+    [Theory]
+    [InlineData("1234567890ABCDEF1234567890abcdef1234567890ABCDEF1234567890abcdef")]
+    [InlineData("first,second")]
+    [InlineData("first second")]
+    [InlineData("first;second")]
+    [InlineData("first:second:third")]
+    [InlineData("/topics/broadcast")]
+    [InlineData("#all")]
+    [InlineData("https://push.example.com/sub")]
+    [InlineData("token\n")]
+    [InlineData("")]
+    public async Task InvalidTargetDoesNotReachFirebase(string token)
+    {
+        using MockHttpMessageHandler handler = new(HttpStatusCode.OK);
+        using HttpClient http = new(handler);
+        FcmPushProvider provider = new(http, Credential, new CaptureLogger());
+
+        PushDeliveryResult result = await provider.SendAsync(_message, token, TestContext.Current.CancellationToken);
+
+        result.Success.Should().BeFalse();
+        result.Retryable.Should().BeFalse();
+        result.Uncertain.Should().BeFalse();
+        handler.LastRequest.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(DeviceToken)]
+    [InlineData("testRegistration:valid_suffix-123")]
+    public async Task SendAsync_WhenSuccessful_ReturnsSuccessResult(string token)
     {
         using MockHttpMessageHandler handler = new(HttpStatusCode.OK);
         FcmPushProvider provider = CreateProvider(handler);
 
-        PushDeliveryResult result = await provider.SendAsync(_message, DeviceToken, TestContext.Current.CancellationToken);
+        PushDeliveryResult result = await provider.SendAsync(_message, token, TestContext.Current.CancellationToken);
 
         result.Success.Should().BeTrue();
         result.ErrorMessage.Should().BeNull();
@@ -98,12 +125,12 @@ public class FcmPushProviderTests
         PushDeliveryResult result = await provider.SendAsync(_message, DeviceToken, TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
-        result.ErrorMessage.Should().Contain($"FCM returned {(int)statusCode}");
-        result.ErrorMessage.Should().Contain(responseBody);
+        result.ErrorMessage.Should().Be($"FCM returned HTTP {(int)statusCode}.");
+        result.ErrorMessage.Should().NotContain(responseBody);
     }
 
     [Fact]
-    public async Task SendAsync_WhenHttpClientThrows_ReturnsFailureWithExceptionMessage()
+    public async Task SendAsync_WhenHttpClientThrows_RedactsExceptionMessage()
     {
         using ThrowingHttpMessageHandler handler = new(new HttpRequestException("Network error"));
         FcmPushProvider provider = CreateProvider(handler);
@@ -111,7 +138,8 @@ public class FcmPushProviderTests
         PushDeliveryResult result = await provider.SendAsync(_message, DeviceToken, TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
-        result.ErrorMessage.Should().Be("Network error");
+        result.ErrorMessage.Should().NotContain("Network error");
+        result.Uncertain.Should().BeTrue();
     }
 
     [Fact]
@@ -123,7 +151,8 @@ public class FcmPushProviderTests
         PushDeliveryResult result = await provider.SendAsync(_message, DeviceToken, TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
-        result.ErrorMessage.Should().Contain("Timeout");
+        result.ErrorMessage.Should().NotContain("Timeout");
+        result.Uncertain.Should().BeTrue();
     }
 
     [Fact]
@@ -150,15 +179,31 @@ public class FcmPushProviderTests
     }
 
     [Fact]
-    public async Task SendAsync_WhenNonSuccessStatusCode_ErrorMessageContainsStatusCodeAndResponseBody()
+    public async Task SendAsync_WhenNonSuccessStatusCode_RedactsProviderResponseAndLogs()
     {
-        using MockHttpMessageHandler handler = new(HttpStatusCode.NotFound, "{\"error\":\"NOT_FOUND\"}");
-        FcmPushProvider provider = CreateProvider(handler);
+        using MockHttpMessageHandler handler = new(HttpStatusCode.NotFound, "NOT_FOUND " + DeviceToken);
+        using HttpClient http = new(handler);
+        CaptureLogger logger = new();
+        FcmPushProvider provider = new(http, Credential, logger);
 
         PushDeliveryResult result = await provider.SendAsync(_message, DeviceToken, TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().Contain("404");
-        result.ErrorMessage.Should().Contain("NOT_FOUND");
+        result.ErrorMessage.Should().NotContain("NOT_FOUND").And.NotContain(DeviceToken);
+        logger.Entries.Should().ContainSingle().Which.Should().Contain("404").And.NotContain("NOT_FOUND").And.NotContain(DeviceToken)
+            .And.NotContain(Credential).And.NotContain(_message.Title).And.NotContain(_message.Body);
+    }
+
+    private sealed class CaptureLogger : ILogger<FcmPushProvider>
+    {
+        public List<string> Entries { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter) => Entries.Add(formatter(state, exception) + exception?.Message);
     }
 }

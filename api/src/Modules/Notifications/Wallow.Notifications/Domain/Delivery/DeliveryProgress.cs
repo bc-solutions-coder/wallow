@@ -41,7 +41,8 @@ internal readonly record struct DeliveryProgress(DeliveryStatus Status, DateTime
         return Transition(DeliveryStatus.Pending, "dispatch-paused", now) with { RetryCount = RetryCount - 1 };
     }
 
-    public DeliveryProgress Complete(DeliveryStatus outcome, DateTimeOffset now, string? reason, TimeSpan? retryAfter = null)
+    public DeliveryProgress Complete(DeliveryStatus outcome, DateTimeOffset now, string? reason, TimeSpan? retryAfter = null,
+        TimeSpan? maxDelay = null)
     {
         if (Status is not (DeliveryStatus.Claimed or DeliveryStatus.Dispatching) ||
             (Status == DeliveryStatus.Claimed && outcome is not (DeliveryStatus.Suppressed or DeliveryStatus.Blocked or DeliveryStatus.Failed)) ||
@@ -58,7 +59,7 @@ internal readonly record struct DeliveryProgress(DeliveryStatus Status, DateTime
                 delay = retryAfter.Value;
             }
 
-            if (RetryCount < 3 && delay <= TimeSpan.FromHours(1) && (ExpiresAt is null || now + delay < ExpiresAt))
+            if (RetryCount < 3 && delay <= (maxDelay ?? TimeSpan.FromHours(1)) && (ExpiresAt is null || now + delay < ExpiresAt))
             {
                 return Transition(DeliveryStatus.Pending, reason, now + delay);
             }

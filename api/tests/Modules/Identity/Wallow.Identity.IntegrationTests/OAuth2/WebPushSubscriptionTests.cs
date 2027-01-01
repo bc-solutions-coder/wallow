@@ -7,11 +7,16 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Wallow.Identity.Infrastructure.Persistence;
+using Wallow.Identity.Infrastructure.Services;
 using Wallow.Notifications.Application.Channels.Push.Interfaces;
 using Wallow.Notifications.Domain.Channels.Push.Entities;
 using Wallow.Notifications.Domain.Channels.Push.Enums;
+using Wallow.Notifications.Infrastructure.Delivery;
 using Wallow.Notifications.Infrastructure.Persistence;
 using Wallow.Notifications.Infrastructure.Services;
+using Wallow.Shared.Contracts.Identity;
 using Wallow.Shared.Kernel.Identity;
 using Wallow.Shared.Kernel.MultiTenancy;
 using Wallow.Tests.Common.Factories;
@@ -24,11 +29,50 @@ public sealed class WebPushSubscriptionTests(WallowApiFactory factory) : Identit
     private const string ClientSecret = "push-client-secret";
     private WebApplicationFactory<Program> _apiFactory = null!;
 
+    [Fact]
+    public async Task ManagedSelfTest_AuthenticatesTheAudienceAndPreservesWebConflict()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        (Guid organization, string application) = await OrganizationAsync();
+        using HttpClient owner = await MemberAsync(organization, application);
+        Task<HttpResponseMessage> Test(string type) => owner.PostAsJsonAsync("/v1/push/send",
+            new { title = "Test", body = "self-test", notificationType = type, recipientId = Guid.NewGuid() }, ct);
+
+        using HttpResponseMessage empty = await Test("Alert");
+        empty.StatusCode.Should().Be(HttpStatusCode.NoContent, await empty.Content.ReadAsStringAsync(ct));
+        using HttpResponseMessage denied = await Test("Billing");
+        denied.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        WebPushSigningKey original = SigningKey("v1");
+        await ConfigureAsync(organization, "v1", original);
+        await RegisterAsync(owner, Subscription());
+        using HttpResponseMessage queued = await Test("Alert");
+        queued.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await ConfigureAsync(organization, "v2", original with { Retired = true, PrivateKey = null }, SigningKey("v2"));
+        using HttpResponseMessage unavailable = await Test("Alert");
+        unavailable.StatusCode.Should().Be(HttpStatusCode.Conflict, await unavailable.Content.ReadAsStringAsync(ct));
+
+        using IServiceScope scope = ConfigurationScope(organization);
+        Guid userId = (await DevicesAsync(owner)).Single().UserId;
+        IUserQueryService directory = scope.ServiceProvider.GetRequiredService<IUserQueryService>();
+        (await directory.IsActiveMemberAsync(organization, userId, ct)).Should().BeTrue();
+        IdentityDbContext identity = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
+        await identity.Users.Where(u => u.Id == userId).ExecuteUpdateAsync(update => update
+            .SetProperty(u => u.LockoutEnabled, true)
+            .SetProperty(u => u.LockoutEnd, DateTimeOffset.MaxValue), ct);
+        (await directory.IsActiveMemberAsync(organization, userId, ct)).Should().BeFalse();
+    }
+
+
     public override async ValueTask InitializeAsync()
     {
         await base.InitializeAsync();
         _apiFactory = Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
-            services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<TenantContext>())));
+        {
+            services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<TenantContext>());
+            services.RemoveAll<IUserQueryService>();
+            services.AddScoped<IUserQueryService, UserQueryService>();
+            services.Configure<ManagedPushOptions>(settings => settings.EnqueueEnabled = true);
+        }));
     }
 
     public override async ValueTask DisposeAsync()
@@ -318,7 +362,7 @@ public sealed class WebPushSubscriptionTests(WallowApiFactory factory) : Identit
     private sealed record Registration(int Platform, string? Token, BrowserSubscription Subscription, string SigningKeyId);
     private sealed record BrowserSubscription(string Endpoint, SubscriptionKeys Keys, long? ExpirationTime);
     private sealed record SubscriptionKeys(string P256dh, string Auth);
-    private sealed record Device(Guid Id);
+    private sealed record Device(Guid Id, Guid UserId);
 
     private async Task<(Guid Organization, string Application)> OrganizationAsync()
     {

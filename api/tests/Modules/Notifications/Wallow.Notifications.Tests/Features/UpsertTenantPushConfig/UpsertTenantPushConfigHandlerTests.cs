@@ -18,7 +18,7 @@ public class UpsertTenantPushConfigHandlerTests
     {
         _timeProvider.GetUtcNow().Returns(DateTimeOffset.UtcNow);
         _credentialEncryptor.Encrypt(Arg.Any<string>()).Returns("encrypted-creds");
-        _handler = new UpsertTenantPushConfigHandler(_configRepository, _credentialEncryptor, _timeProvider, Substitute.For<IWebPushConfiguration>());
+        _handler = new UpsertTenantPushConfigHandler(_configRepository, _credentialEncryptor, _timeProvider, Substitute.For<IWebPushConfiguration>(), Substitute.For<IPushProfileCatalog>());
     }
 
     [Fact]
@@ -43,12 +43,12 @@ public class UpsertTenantPushConfigHandlerTests
     {
         TenantId tenantId = TenantId.New();
         TenantPushConfiguration existing = TenantPushConfiguration.Create(
-            tenantId, PushPlatform.Apns, "old-encrypted", _timeProvider);
+            tenantId, PushPlatform.Fcm, "old-encrypted", _timeProvider);
 
-        UpsertTenantPushConfigCommand command = new(tenantId, PushPlatform.Apns, "new-credentials");
+        UpsertTenantPushConfigCommand command = new(tenantId, PushPlatform.Fcm, "new-credentials");
 
         _configRepository
-            .GetByPlatformAsync(PushPlatform.Apns, Arg.Any<CancellationToken>())
+            .GetByPlatformAsync(PushPlatform.Fcm, Arg.Any<CancellationToken>())
             .Returns(existing);
 
         Result result = await _handler.Handle(command, CancellationToken.None);

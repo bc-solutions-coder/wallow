@@ -14,6 +14,8 @@ namespace Wallow.Notifications.Tests.Infrastructure.Services;
 
 public class WebPushPushProviderTests
 {
+    private static readonly TenantId _tenant = TenantId.New();
+    private static readonly UserId _user = UserId.New();
     private const string Endpoint = "https://push.example.com/subscription";
 
     [Theory]
@@ -93,7 +95,7 @@ public class WebPushPushProviderTests
         WebPushSigningKey key = SigningKey("current");
         WebPushCredentials credentials = new("mailto:push@example.com", "current", [key]);
         DeviceRegistration device = missing
-            ? DeviceRegistration.Register(UserId.New(), TenantId.New(), PushPlatform.WebPush, Endpoint, DateTimeOffset.UtcNow)
+            ? DeviceRegistration.Register(_user, _tenant, PushPlatform.WebPush, Endpoint, DateTimeOffset.UtcNow)
             : Device("current");
         using CaptureHandler handler = new();
         using HttpClient http = new(handler);
@@ -111,7 +113,48 @@ public class WebPushPushProviderTests
         result.ErrorMessage.Should().Contain("not configured");
     }
 
-    private static PushMessage Message() => PushMessage.Create(TenantId.New(), UserId.New(), "Test Title", "Test Body", TimeProvider.System);
+    [Theory]
+    [InlineData("https://somewhere.example/path")]
+    [InlineData("//other.example/path")]
+    [InlineData("/\\outside.example")]
+    [InlineData("/path\n")]
+    [InlineData("relative/path")]
+    public async Task SendAsync_RejectsNonLocalClickPath(string path)
+    {
+        WebPushCredentials credentials = new("mailto:push@example.com", "current", [SigningKey("current")]);
+        using CaptureHandler handler = new();
+        using HttpClient http = new(handler);
+        WebPushPushProvider provider = new(http, JsonSerializer.Serialize(credentials), Device("current"));
+        PushMessage message = Message();
+        message.SetClickPath(path);
+        PushDeliveryResult result = await provider.SendAsync(message, Endpoint, TestContext.Current.CancellationToken);
+        result.Success.Should().BeFalse();
+        handler.Calls.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task SendAsync_RejectsInvalidUnicodeWrongOwnershipAndInactiveDevices()
+    {
+        WebPushCredentials credentials = new("mailto:push@example.com", "current", [SigningKey("current")]);
+        DeviceRegistration device = Device("current");
+        using CaptureHandler handler = new();
+        using HttpClient http = new(handler);
+        WebPushPushProvider provider = new(http, JsonSerializer.Serialize(credentials), device);
+        CancellationToken cancellation = TestContext.Current.CancellationToken;
+
+        PushMessage invalid = PushMessage.Create(_tenant, _user, "ok", "body\ud800", TimeProvider.System);
+        PushMessage otherTenant = PushMessage.Create(TenantId.New(), _user, "ok", "body", TimeProvider.System);
+        PushMessage otherUser = PushMessage.Create(_tenant, UserId.New(), "ok", "body", TimeProvider.System);
+        (await provider.SendAsync(invalid, Endpoint, cancellation)).Success.Should().BeFalse();
+        (await provider.SendAsync(otherTenant, Endpoint, cancellation)).Success.Should().BeFalse();
+        (await provider.SendAsync(otherUser, Endpoint, cancellation)).Success.Should().BeFalse();
+
+        device.Deactivate();
+        (await provider.SendAsync(Message(), Endpoint, cancellation)).Success.Should().BeFalse();
+        handler.Calls.Should().Be(0);
+    }
+
+    private static PushMessage Message() => PushMessage.Create(_tenant, _user, "Test Title", "Test Body", TimeProvider.System);
 
     private static DeviceRegistration Device(string keyId)
     {
@@ -119,7 +162,7 @@ public class WebPushPushProviderTests
         ECParameters parameters = browser.ExportParameters(false);
         WebPushSubscription subscription = new(Endpoint, new(Base64Url.EncodeToString([4, .. parameters.Q.X!, .. parameters.Q.Y!]),
             Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(16))));
-        return DeviceRegistration.RegisterWebPush(UserId.New(), TenantId.New(), subscription, keyId, DateTimeOffset.UtcNow);
+        return DeviceRegistration.RegisterWebPush(_user, _tenant, subscription, keyId, DateTimeOffset.UtcNow);
     }
 
     private static WebPushSigningKey SigningKey(string id)

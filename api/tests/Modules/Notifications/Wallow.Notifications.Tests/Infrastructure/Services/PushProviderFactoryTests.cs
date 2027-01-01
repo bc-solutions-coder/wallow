@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Wallow.Notifications.Application.Channels.Push.Interfaces;
+using Wallow.Notifications.Domain.Channels.Push;
 using Wallow.Notifications.Domain.Channels.Push.Entities;
 using Wallow.Notifications.Domain.Channels.Push.Enums;
 using Wallow.Notifications.Infrastructure.Services;
@@ -40,9 +41,49 @@ public sealed class PushProviderFactoryTests : IDisposable
             .GetByPlatformAsync(PushPlatform.Fcm, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<TenantPushConfiguration?>(null));
 
-        IPushProvider result = await _sut.GetProviderAsync(Wallow.Notifications.Domain.Channels.Push.DeviceRegistration.Register(UserId.New(), TenantId.New(), PushPlatform.Fcm, "token", DateTimeOffset.UtcNow));
+        IPushProvider result = await _sut.GetProviderAsync(DeviceRegistration.Register(UserId.New(), TenantId.New(), PushPlatform.Fcm, "token", DateTimeOffset.UtcNow));
 
         result.Should().BeOfType<LogPushProvider>();
+    }
+
+    [Theory]
+    [InlineData(PushPlatform.Fcm)]
+    [InlineData(PushPlatform.Apns)]
+    public async Task LegacyRequestCannotFallBackFromManagedProfile(PushPlatform platform)
+    {
+        TenantId tenant = TenantId.New();
+        PushProfile profile = new(tenant, platform, "profile", "revision", "fingerprint");
+        TenantPushConfiguration managed = TenantPushConfiguration.CreateManaged(tenant, platform, profile, TimeProvider.System);
+        _configRepository.GetByPlatformAsync(platform, Arg.Any<CancellationToken>()).Returns(managed);
+        DeviceRegistration device = DeviceRegistration.Register(UserId.New(), tenant, platform, "token", DateTimeOffset.UtcNow);
+
+        IPushProvider provider = await _sut.GetProviderAsync(device);
+        PushMessage message = PushMessage.Create(tenant, device.UserId, "title", "body", TimeProvider.System);
+        PushDeliveryResult result = await provider.SendAsync(message, device.Token, TestContext.Current.CancellationToken);
+
+        result.Success.Should().BeFalse();
+        _encryptor.DidNotReceive().Decrypt(Arg.Any<string>());
+        _httpClientFactory.DidNotReceive().CreateClient(Arg.Any<string>());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LegacyRequestCannotUseAnotherTenantOrPlatformCredentials(bool wrongTenant)
+    {
+        TenantId tenant = TenantId.New();
+        TenantPushConfiguration config = TenantPushConfiguration.Create(
+            wrongTenant ? TenantId.New() : tenant, wrongTenant ? PushPlatform.Apns : PushPlatform.Fcm, "encrypted", TimeProvider.System);
+        _configRepository.GetByPlatformAsync(PushPlatform.Apns, Arg.Any<CancellationToken>()).Returns(config);
+        DeviceRegistration device = DeviceRegistration.Register(UserId.New(), tenant, PushPlatform.Apns, "token", DateTimeOffset.UtcNow);
+
+        IPushProvider provider = await _sut.GetProviderAsync(device);
+        PushMessage message = PushMessage.Create(tenant, device.UserId, "title", "body", TimeProvider.System);
+        PushDeliveryResult result = await provider.SendAsync(message, device.Token, TestContext.Current.CancellationToken);
+
+        result.Success.Should().BeFalse();
+        _encryptor.DidNotReceive().Decrypt(Arg.Any<string>());
+        _httpClientFactory.DidNotReceive().CreateClient(Arg.Any<string>());
     }
 
     [Fact]
@@ -56,7 +97,7 @@ public sealed class PushProviderFactoryTests : IDisposable
             .GetByPlatformAsync(PushPlatform.Fcm, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<TenantPushConfiguration?>(config));
 
-        IPushProvider result = await _sut.GetProviderAsync(Wallow.Notifications.Domain.Channels.Push.DeviceRegistration.Register(UserId.New(), TenantId.New(), PushPlatform.Fcm, "token", DateTimeOffset.UtcNow));
+        IPushProvider result = await _sut.GetProviderAsync(DeviceRegistration.Register(UserId.New(), config.TenantId, PushPlatform.Fcm, "token", DateTimeOffset.UtcNow));
 
         result.Should().BeOfType<LogPushProvider>();
     }
@@ -71,7 +112,7 @@ public sealed class PushProviderFactoryTests : IDisposable
             .GetByPlatformAsync(PushPlatform.Fcm, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<TenantPushConfiguration?>(config));
 
-        IPushProvider result = await _sut.GetProviderAsync(Wallow.Notifications.Domain.Channels.Push.DeviceRegistration.Register(UserId.New(), TenantId.New(), PushPlatform.Fcm, "token", DateTimeOffset.UtcNow));
+        IPushProvider result = await _sut.GetProviderAsync(DeviceRegistration.Register(UserId.New(), config.TenantId, PushPlatform.Fcm, "token", DateTimeOffset.UtcNow));
 
         result.Should().BeOfType<FcmPushProvider>();
     }
@@ -86,7 +127,7 @@ public sealed class PushProviderFactoryTests : IDisposable
             .GetByPlatformAsync(PushPlatform.Apns, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<TenantPushConfiguration?>(config));
 
-        IPushProvider result = await _sut.GetProviderAsync(Wallow.Notifications.Domain.Channels.Push.DeviceRegistration.Register(UserId.New(), TenantId.New(), PushPlatform.Apns, "token", DateTimeOffset.UtcNow));
+        IPushProvider result = await _sut.GetProviderAsync(DeviceRegistration.Register(UserId.New(), config.TenantId, PushPlatform.Apns, "token", DateTimeOffset.UtcNow));
 
         result.Should().BeOfType<ApnsPushProvider>();
     }
@@ -101,7 +142,7 @@ public sealed class PushProviderFactoryTests : IDisposable
             .GetByPlatformAsync(PushPlatform.WebPush, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<TenantPushConfiguration?>(config));
 
-        IPushProvider result = await _sut.GetProviderAsync(Wallow.Notifications.Domain.Channels.Push.DeviceRegistration.Register(UserId.New(), TenantId.New(), PushPlatform.WebPush, "token", DateTimeOffset.UtcNow));
+        IPushProvider result = await _sut.GetProviderAsync(DeviceRegistration.Register(UserId.New(), config.TenantId, PushPlatform.WebPush, "token", DateTimeOffset.UtcNow));
 
         result.Should().BeOfType<WebPushPushProvider>();
     }
@@ -116,7 +157,7 @@ public sealed class PushProviderFactoryTests : IDisposable
             .GetByPlatformAsync(PushPlatform.Fcm, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<TenantPushConfiguration?>(config));
 
-        await _sut.GetProviderAsync(Wallow.Notifications.Domain.Channels.Push.DeviceRegistration.Register(UserId.New(), TenantId.New(), PushPlatform.Fcm, "token", DateTimeOffset.UtcNow));
+        await _sut.GetProviderAsync(DeviceRegistration.Register(UserId.New(), config.TenantId, PushPlatform.Fcm, "token", DateTimeOffset.UtcNow));
 
         _encryptor.Received(1).Decrypt("encrypted-blob");
     }
@@ -132,7 +173,7 @@ public sealed class PushProviderFactoryTests : IDisposable
             .GetByPlatformAsync(unknownPlatform, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<TenantPushConfiguration?>(config));
 
-        IPushProvider result = await _sut.GetProviderAsync(Wallow.Notifications.Domain.Channels.Push.DeviceRegistration.Register(UserId.New(), TenantId.New(), unknownPlatform, "token", DateTimeOffset.UtcNow));
+        IPushProvider result = await _sut.GetProviderAsync(DeviceRegistration.Register(UserId.New(), config.TenantId, unknownPlatform, "token", DateTimeOffset.UtcNow));
 
         result.Should().BeOfType<LogPushProvider>();
     }
@@ -147,7 +188,7 @@ public sealed class PushProviderFactoryTests : IDisposable
             .GetByPlatformAsync(PushPlatform.Apns, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<TenantPushConfiguration?>(config));
 
-        await _sut.GetProviderAsync(Wallow.Notifications.Domain.Channels.Push.DeviceRegistration.Register(UserId.New(), TenantId.New(), PushPlatform.Apns, "token", DateTimeOffset.UtcNow));
+        await _sut.GetProviderAsync(DeviceRegistration.Register(UserId.New(), config.TenantId, PushPlatform.Apns, "token", DateTimeOffset.UtcNow));
 
         _httpClientFactory.Received(1).CreateClient("Push_Apns");
     }

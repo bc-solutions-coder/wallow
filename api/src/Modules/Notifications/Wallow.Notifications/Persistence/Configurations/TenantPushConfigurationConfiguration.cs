@@ -29,6 +29,11 @@ public sealed class TenantPushConfigurationConfiguration : IEntityTypeConfigurat
             .HasMaxLength(50)
             .IsRequired();
 
+        builder.Property(e => e.Profile).HasColumnName("profile").HasMaxLength(100);
+        builder.Property(e => e.ProfileRevision).HasColumnName("profile_revision").HasMaxLength(100);
+        builder.Property(e => e.ProfileFingerprint).HasColumnName("profile_fingerprint").HasMaxLength(64);
+        builder.Property(e => e.RoutingVersion).HasColumnName("routing_version").HasDefaultValueSql("gen_random_uuid()").IsConcurrencyToken();
+
         builder.Property(e => e.EncryptedCredentials)
             .HasColumnName("encrypted_credentials")
             .IsConcurrencyToken()

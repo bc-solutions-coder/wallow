@@ -42,25 +42,41 @@ import {
 } from "@bc-solutions-coder/sdk";
 
 export async function subscribeToPush() {
-  if (await Notification.requestPermission() !== "granted") return;
-  const sdk = createWallowSdk({ baseUrl: "/api" });
+  if ((await Notification.requestPermission()) !== "granted") return;
+  const session = await fetch("/bff/user", { cache: "no-store" });
+  if (!session.ok) throw new Error("Sign in before subscribing");
+  const { sub, organizationId } = await session.json();
+  if (!sub || !organizationId) throw new Error("Missing user or organization");
+  const { client } = createWallowSdk({ baseUrl: "/api" });
+  const push = {
+    client,
+    headers: {
+      "x-wallow-expected-subject": sub,
+      "x-wallow-expected-organization": organizationId,
+    },
+  };
   const registration = await navigator.serviceWorker.ready;
-  const current = await pushDevicesGetWebPushPublicKey({ client: sdk.client });
+  const current = await pushDevicesGetWebPushPublicKey(push);
   let subscription = await registration.pushManager.getSubscription();
-  const devices = await pushDevicesGetUserDevices({ client: sdk.client });
-  const device = devices.find(item => item.token === subscription?.endpoint);
+  const devices = await pushDevicesGetUserDevices(push);
+  const device = devices.find((item) => item.token === subscription?.endpoint);
 
   // A new applicationServerKey requires a new browser subscription.
   const browserKey = subscription?.options.applicationServerKey;
   const encodedKey = browserKey
     ? btoa(String.fromCharCode(...new Uint8Array(browserKey)))
-        .replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "")
+        .replaceAll("+", "-")
+        .replaceAll("/", "_")
+        .replace(/=+$/, "")
     : null;
   if (subscription && encodedKey !== current.publicKey) {
     if (device) {
-      await pushDevicesDeregisterDevice({ client: sdk.client, path: { id: device.id } });
+      await pushDevicesDeregisterDevice({ ...push, path: { id: device.id } });
     }
-    await subscription.unsubscribe();
+    const removed = await subscription.unsubscribe();
+    if (!removed && (await registration.pushManager.getSubscription())) {
+      throw new Error("Previous subscription is still active");
+    }
     subscription = null;
   }
   subscription ??= await registration.pushManager.subscribe({
@@ -72,7 +88,7 @@ export async function subscribeToPush() {
   const auth = serialized.keys?.auth;
   if (!p256dh || !auth) throw new Error("Browser did not provide subscription keys");
   await pushDevicesRegisterDevice({
-    client: sdk.client,
+    ...push,
     body: {
       platform: 2,
       subscription: {
@@ -95,13 +111,39 @@ new registration ID so queued work for the old registration cannot reach its rep
 Endpoints must use HTTPS on port 443. The sender blocks private/internal destinations,
 redirects and DNS rebinding; arbitrary vendor-specific endpoint formats are not assumed.
 
-For unsubscribe, get the current browser subscription, find its endpoint in
-`pushDevicesGetUserDevices`, deregister that ID, then call `subscription.unsubscribe()`.
-Remove the server association before logout/account switching while the user's session is
-still available; otherwise the old user's subscription can remain active. If any operation
-fails, surface it and let the user retry. Do not claim unsubscribe succeeded after an API failure.
-On a later visit, reconcile `getSubscription()` with server registration; do not rely solely
-on `pushsubscriptionchange`, since an inactive service worker may lack a usable BFF session.
+## Unsubscribe and switch accounts
+
+Bind local state to the authenticated organization and subject from `/bff/user`. Capture
+that identity once per action and pass the same expected subject and organization headers
+on **every** push SDK call, including reads and self-tests. If another tab switches sessions,
+the [BFF proxy](../../packages/sdk/src/server/proxy.ts) rejects mismatched requests with
+HTTP 403. Keep pending removal and ownership intact on failure. Pass the original session's
+`csrfToken` to `logout({ csrfToken })` so a late cookie change cannot log out another user.
+
+Before registering, save a SHA-256 fingerprint of the endpoint. The server may commit even
+if the response or the subsequent device lookup is lost. Replace the fingerprint with the
+registration ID after enrollment. Keep either value until confirmed removal, so cleanup
+can identify the device even after the browser drops its subscription. Avoid caching the
+subscription or sending keys to logs.
+
+Record a pending removal before calling the API.
+
+1. With the original session active, get the subscription and list active registrations via
+   `pushDevicesGetUserDevices`. Deregister the matching Web Push endpoint or remembered device
+   ID. For an unconfirmed registration, compare the saved fingerprint against the SHA-256
+   fingerprints of that user's Web Push tokens. Leave other applications' devices alone.
+2. After the server confirms removal, unsubscribe locally. A rejected promise or a `false`
+   result with a subscription still present needs a retry. Close old notifications and clear
+   local registration state only when both operations have succeeded.
+3. Finish logout or switch accounts only after this cleanup. On failure, show an error and
+   retry pending removal on the next authenticated visit **before** any automatic enrollment.
+   A device removed on the server can still have a local subscription. Re-registering it
+   would undo the user's opt-out. If the server registration has disappeared, require fresh
+   consent before registering again.
+
+Do not rely solely on `pushsubscriptionchange`. An inactive service worker may lack a usable
+BFF session. If the original session has expired, reauthenticate as the original account to
+finish cleanup. A different user cannot remove the old registration.
 
 ## Display and open a notification
 
@@ -112,28 +154,36 @@ not resolved against Wallow's API or the browser vendor's push-service origin.
 ```js
 import { resolveWebPushClickUrl } from "@bc-solutions-coder/sdk";
 
-self.addEventListener("push", event => {
+self.addEventListener("push", (event) => {
   let payload;
-  try { payload = event.data?.json(); } catch { payload = null; }
+  try {
+    payload = event.data?.json();
+  } catch {
+    payload = null;
+  }
   const title = typeof payload?.title === "string" ? payload.title : "Notification";
   const body = typeof payload?.body === "string" ? payload.body : "Open the app for details.";
   const url = resolveWebPushClickUrl(payload?.clickPath, self.location.origin);
   event.waitUntil(self.registration.showNotification(title, { body, data: { url } }));
 });
 
-self.addEventListener("notificationclick", event => {
+self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   // Revalidate notification data at the navigation boundary.
   const stored = event.notification.data?.url;
-  const path = typeof stored === "string" && stored.startsWith(self.location.origin + "/")
-    ? stored.slice(self.location.origin.length) : "/";
+  const path =
+    typeof stored === "string" && stored.startsWith(self.location.origin + "/")
+      ? stored.slice(self.location.origin.length)
+      : "/";
   const url = resolveWebPushClickUrl(path, self.location.origin);
-  event.waitUntil((async () => {
-    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    const existing = windows.find(window => window.url === url);
-    if (existing) await existing.focus();
-    else await self.clients.openWindow(url);
-  })());
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const existing = windows.find((window) => window.url === url);
+      if (existing) await existing.focus();
+      else await self.clients.openWindow(url);
+    })(),
+  );
 });
 ```
 
@@ -143,9 +193,11 @@ push receipt. Action-button UI and declarative push are outside this contract. T
 falls back to the consumer home page.
 
 Use `pushDevicesSendPush` with `title`, `body`, `notificationType` and optional `clickPath`
-for an ordinary user's self-test. It targets only that user, respects push preferences, and
-returns queue acceptance. Keep JSON payloads within 3993 UTF-8 bytes, including field names
-and escaping; encryption overhead raises this to the interoperable 4096-byte wire limit.
+for an ordinary user's self-test. Use `Alert` for `notificationType` unless the operator has
+allowed another type in the [managed push settings](../../api/src/Modules/Notifications/Wallow.Notifications/Delivery/ManagedPushOptions.cs).
+It targets only that user and respects push preferences. Keep JSON payloads within 3993
+UTF-8 bytes, including field names and escaping. Encryption overhead raises this to the
+interoperable 4096-byte wire limit.
 
 ## Rotate and retire keys
 
@@ -175,22 +227,69 @@ keys instead. Native-platform configuration deletion is unaffected. Organization
 
 ## Understand results and verify delivery
 
-A push-service success is `Accepted`, not proof of browser receipt or display. Missing or
-invalid configuration fails explicitly rather than succeeding through a log-only provider.
-Unavailable registrations are skipped when healthy targets exist; a self-test with registered
-targets but none eligible returns `409 WebPush.Unavailable`.
-404/410 delivery responses deactivate only the matching registration version. Authentication
-errors preserve subscriptions; 429 and transient server/network failures schedule at most two
-retries, with provider Retry-After delays bounded to one day. Each attempt rechecks the current
-registration and signing-key state. Endpoints, encryption secrets and raw vendor error bodies
-are not included in the Web Push provider's logs/errors.
+HTTP 204 means Wallow processed the request. The same response covers opt-outs and empty
+audiences, where no provider receives a request. A self-test returns `409 WebPush.Unavailable`
+only when all active targets are Web Push devices with unavailable signing keys. A mixed
+audience can still reach eligible devices. A provider result of `Accepted` confirms handoff
+to the push service. Browser receipt and display need separate verification.
 
-For acceptance, use a provisioned browser subscription and its actual push service. Close the
-consumer tab, send a self-test, observe the visible notification, and click it to verify the
-consumer destination. Also verify unsubscribe/re-registration and rotation. Record browser/OS
-and permission prerequisites. iOS/iPadOS Web Push requires a supported Home Screen web app.
-A mocked provider, DevTools-generated push event or successful HTTP request does not replace
-this browser check. One browser run does not certify all browsers.
+404 and 410 delivery responses deactivate only the matching registration version.
+Authentication errors preserve subscriptions. The [direct sender](../../api/src/Modules/Notifications/Wallow.Notifications/Services/WebPushProtocol.cs)
+allows retries for explicit 429 and 5xx responses. A lost connection or timeout can hide a
+successful send, so managed delivery records an unknown outcome and avoids an automatic
+replay. [Managed retries](../../api/src/Modules/Notifications/Wallow.Notifications/Domain/Delivery/DeliveryProgress.cs)
+allow up to two retries. [Web Push dispatch](../../api/src/Modules/Notifications/Wallow.Notifications/Delivery/PushDispatchWorker.cs)
+honors `Retry-After` delays up to 24 hours when the next attempt fits within the operation's
+remaining lifetime. Each attempt rechecks the current registration and signing-key state. The Web Push
+provider excludes endpoints, encryption secrets and raw vendor error bodies from its errors.
+
+## Run the disposable consumer
+
+From the repository root with workspace dependencies installed, run the
+[Chromium journey](../../packages/testing/scripts/browser-push/journey.mjs).
+
+```bash
+pnpm --filter ./packages/testing exec playwright install --with-deps chromium
+node --test packages/testing/scripts/browser-push/journey.mjs
+```
+
+The [local host](../../packages/testing/scripts/browser-push/host.mjs) serves an isolated
+[consumer](../../packages/testing/scripts/browser-push/consumer.mjs) and
+[service worker](../../packages/testing/scripts/browser-push/worker.mjs) on loopback.
+The tests use the workspace SDK, BFF session cookies, CSRF checks and logout handler.
+They run full headless Chromium because Headless Shell denies notification permission.
+No Wallow deployment, provider account or signing secret is needed.
+
+The test grants and denies permission, rotates the public key, retries failed removal,
+switches accounts and checks which devices the synthetic API selects. A second sign-in
+between identity lookup and device listing must leave pending cleanup intact. It closes all app
+tabs, keeps Chromium offline for 61 seconds and then injects a queued payload through
+DevTools. It checks the browser's displayed notifications and captures the URL requested by
+a simulated click. The issuer, API, subscription and push transport are test doubles.
+This run cannot verify server audience selection, vendor retention, OS display or OS clicks.
+
+## Verify on a provisioned browser
+
+Before enabling a route for production, record the browser, OS, permission prerequisites
+and observed results for each supported platform. iOS/iPadOS Web Push requires a supported
+Home Screen web app. Use isolated test accounts, the real API and an actual push service.
+
+1. Deny permission and check that no device appears. Grant permission and subscribe in two
+   applications belonging to the same organization. Register controls for another user and
+   another organization. Send a self-test and check that only the first user's devices in
+   the selected organization receive it.
+2. Close the receiving tab and take that browser offline. From another signed-in device
+   send a self-test, wait more than 60 seconds, then reconnect. Direct Web Push requests an
+   86,400-second TTL. Record the send and receipt times and check the visible title and
+   body. Click it and confirm that only the consumer's origin opens.
+3. Rotate the key, revisit and confirm a new registration replaces the old one. Unsubscribe,
+   try another send and verify absence on that device. Re-enroll and confirm receipt again.
+4. Interrupt removal, restore connectivity and revisit. Check the old registration is gone
+   before switching accounts. A send for the original account must no longer reach this
+   browser.
+
+Never include live endpoints, keys, cookies or tokens in the evidence. One browser run
+cannot certify other browsers.
 
 Protocol references: [RFC 8291](https://www.rfc-editor.org/rfc/rfc8291.html),
 [RFC 8292](https://www.rfc-editor.org/rfc/rfc8292.html),

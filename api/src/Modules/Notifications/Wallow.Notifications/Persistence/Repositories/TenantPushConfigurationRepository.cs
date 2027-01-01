@@ -23,14 +23,9 @@ public sealed class TenantPushConfigurationRepository(NotificationsDbContext con
 
     public async Task UpsertAsync(TenantPushConfiguration configuration, CancellationToken cancellationToken = default)
     {
-        bool exists = await context.TenantPushConfigurations
-            .AnyAsync(c => c.Id == configuration.Id, cancellationToken);
-
-        if (exists)
-        {
-            context.TenantPushConfigurations.Update(configuration);
-        }
-        else
+        // Admin reads are tracked. A concurrent delete must fail the version check,
+        // never reinsert an old configuration that has since been revoked.
+        if (context.Entry(configuration).State == EntityState.Detached)
         {
             context.TenantPushConfigurations.Add(configuration);
         }

@@ -14,6 +14,7 @@ public sealed class DeviceRegistration : Entity<DeviceRegistrationId>, ITenantSc
     public string Token { get; private set; } = null!;
     public WebPushSubscription? Subscription { get; private set; }
     public string? SigningKeyId { get; private set; }
+    public Guid Generation { get; private set; } = Guid.NewGuid();
     public bool IsActive { get; private set; }
     public DateTimeOffset RegisteredAt { get; private set; }
 
@@ -31,7 +32,10 @@ public sealed class DeviceRegistration : Entity<DeviceRegistrationId>, ITenantSc
         UserId = userId;
         TenantId = tenantId;
         Platform = platform;
-        Token = token;
+        // Apple identifies a byte string. Do not allow a case variant to acquire a second owner.
+        Token = platform == PushPlatform.Apns && token.Length == 64 && token.All(char.IsAsciiHexDigit)
+            ? token.ToLowerInvariant()
+            : token;
         IsActive = true;
         RegisteredAt = registeredAt;
     }

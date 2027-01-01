@@ -6,7 +6,9 @@ using System.Text;
 using System.Text.Json;
 using Wallow.Notifications.Application.Channels.Push.Interfaces;
 using Wallow.Notifications.Domain.Channels.Push;
+using Wallow.Notifications.Domain.Channels.Push.Entities;
 using Wallow.Notifications.Infrastructure.Services;
+using Wallow.Shared.Kernel.Identity;
 
 namespace Wallow.Notifications.Tests.Infrastructure.Services;
 
@@ -41,6 +43,37 @@ public class WebPushProtocolTests
         expiration.Should().BeInRange(DateTimeOffset.UtcNow.ToUnixTimeSeconds(), DateTimeOffset.UtcNow.AddHours(24).ToUnixTimeSeconds());
     }
 
+    [Fact]
+    public async Task BrowserReceivesExactContentWithOriginalSignerAfterRotation()
+    {
+        using ECDiffieHellman browser = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        using ECDsa original = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using ECDsa current = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        byte[] auth = RandomNumberGenerator.GetBytes(16);
+        WebPushSubscription subscription = new("https://push.example.com/subscription",
+            new(Encode(PublicKey(browser.ExportParameters(false))), Encode(auth)));
+        WebPushSigningKey oldKey = new("old", Encode(PublicKey(original.ExportParameters(false))), Encode(original.ExportParameters(true).D!), false);
+        WebPushSigningKey newKey = new("current", Encode(PublicKey(current.ExportParameters(false))), Encode(current.ExportParameters(true).D!), false);
+        WebPushCredentials credentials = new("mailto:push@example.com", "current", [oldKey, newKey]);
+        PushMessage message = PushMessage.Create(TenantId.New(), UserId.New(), "New alert 🔔", "Question & réponse", TimeProvider.System);
+        message.SetClickPath("/inbox?conversation=123&view=unread#latest");
+        DeviceRegistration registration = DeviceRegistration.RegisterWebPush(message.RecipientId, message.TenantId, subscription, "old", DateTimeOffset.UtcNow);
+        using CaptureHandler handler = new();
+        using HttpClient http = new(handler);
+        WebPushPushProvider provider = new(http, JsonSerializer.Serialize(credentials), registration);
+
+        PushDeliveryResult result = await provider.SendAsync(message, subscription.Endpoint, TestContext.Current.CancellationToken);
+
+        result.Success.Should().BeTrue();
+        handler.Authorization!.Parameter.Should().Contain("k=" + oldKey.PublicKey);
+        handler.Ttl.Should().Be("86400");
+        using JsonDocument payload = JsonDocument.Parse(Decrypt(handler.Body!, browser, auth));
+        payload.RootElement.EnumerateObject().Should().HaveCount(3);
+        payload.RootElement.GetProperty("title").GetString().Should().Be(message.Title);
+        payload.RootElement.GetProperty("body").GetString().Should().Be(message.Body);
+        payload.RootElement.GetProperty("clickPath").GetString().Should().Be(message.ClickPath);
+    }
+
     [Theory]
     [InlineData(201, true, false, false)]
     [InlineData(404, false, true, false)]
@@ -63,6 +96,51 @@ public class WebPushProtocolTests
         result.ErrorMessage.Should().NotContain("secret-service-body");
         result.RetryAfter.Should().Be(retryable ? TimeSpan.FromDays(1) : null);
         handler.Calls.Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData("timeout")]
+    [InlineData("connection")]
+    public async Task InterruptedPostIsUncertainAndNeverRetried(string error)
+    {
+        using ECDiffieHellman browser = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        using ECDsa signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using CaptureHandler handler = new() { Error = error };
+        using HttpClient http = new(handler);
+        PushDeliveryResult result = await SendAsync(http, browser, signer, RandomNumberGenerator.GetBytes(16), "hello");
+        result.Success.Should().BeFalse();
+        result.Uncertain.Should().BeTrue();
+        result.Retryable.Should().BeFalse();
+        result.SubscriptionExpired.Should().BeFalse();
+        result.ErrorMessage.Should().NotContain("secret");
+        handler.Calls.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task RetryAfterHttpDateIsRespectedWithoutInlineRetries()
+    {
+        using ECDiffieHellman browser = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        using ECDsa signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using CaptureHandler handler = new(HttpStatusCode.TooManyRequests) { RetryAfter = new(DateTimeOffset.UtcNow.AddMinutes(10)) };
+        using HttpClient http = new(handler);
+        PushDeliveryResult result = await SendAsync(http, browser, signer, RandomNumberGenerator.GetBytes(16), "hello");
+        result.Retryable.Should().BeTrue();
+        result.RetryAfter!.Value.TotalSeconds.Should().BeInRange(570, 600);
+        handler.Calls.Should().Be(1);
+    }
+
+    [Fact]
+    public void RegistrationAndDeliveryRejectExpiredOrMalformedSubscriptionKeys()
+    {
+        using ECDiffieHellman browser = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        WebPushSubscriptionKeys keys = new(Encode(PublicKey(browser.ExportParameters(false))), Encode(RandomNumberGenerator.GetBytes(16)));
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        WebPushSubscription valid = new("https://push.example.com/subscription", keys, now.AddMinutes(2).ToUnixTimeMilliseconds());
+        WebPushProtocol.IsValidSubscription(valid, now).Should().BeTrue();
+        WebPushProtocol.IsValidSubscription(valid, now.AddMinutes(2)).Should().BeFalse();
+        WebPushProtocol.IsValidSubscription(valid with { Keys = keys with { Auth = "not valid" } }, now).Should().BeFalse();
+        WebPushProtocol.IsValidSubscription(valid with { Keys = keys with { P256dh = Encode(new byte[65]) } }, now).Should().BeFalse();
+        WebPushProtocol.IsValidSubscription(valid with { Keys = keys with { P256dh = Encode([4, .. new byte[64]]) } }, now).Should().BeFalse();
     }
 
     [Fact]
@@ -116,9 +194,21 @@ public class WebPushProtocolTests
     [InlineData("https://push.example.com/sub#fragment")]
     [InlineData("https://127.0.0.1/sub")]
     [InlineData("https://[::1]/sub")]
+    [InlineData("https://@push.example.org/sub")]
+    [InlineData("https://push.example.org/sub#")]
+    [InlineData("https://push.example.org/sub\n")]
+    [InlineData("https://push.example.org/sub\\token")]
+    [InlineData("https://push.example.org/sub ☺")]
+    [InlineData("https://push.example.org./subscription")]
+    [InlineData("https://PUSH.example.org/subscription")]
+    [InlineData("https://push.example.org:443/subscription")]
+    [InlineData("https://push.example.org/other/../subscription")]
+    [InlineData("https://host/subscription")]
+    [InlineData("https://push.local/subscription")]
     [InlineData("https://[::ffff:127.0.0.1]/sub")]
     public async Task Delivery_RejectsUnsafeEndpointsBeforeHttp(string endpoint)
     {
+        WebPushTransport.IsSafeEndpoint(endpoint).Should().BeFalse();
         using CaptureHandler handler = new();
         using HttpClient http = new(handler);
         PushDeliveryResult result = await new WebPushProtocol(http).SendAsync(new(endpoint, new("", "")), new("test", "", "", false), "", "", CancellationToken.None);
@@ -146,11 +236,24 @@ public class WebPushProtocolTests
     public void Transport_BlocksNonPublicAddresses(string address) => WebPushTransport.IsPublicAddress(IPAddress.Parse(address)).Should().BeFalse();
 
     [Fact]
+    public void Transport_RejectsEmptyAndMixedDnsAnswers()
+    {
+        IPAddress first = IPAddress.Parse("8.8.8.8");
+        IPAddress second = IPAddress.Parse("2001:4860:4860::8888");
+        WebPushTransport.HasOnlyPublicAddresses([first, second]).Should().BeTrue();
+        WebPushTransport.HasOnlyPublicAddresses([]).Should().BeFalse();
+        WebPushTransport.HasOnlyPublicAddresses([first, IPAddress.Loopback]).Should().BeFalse();
+        WebPushTransport.HasOnlyPublicAddresses([IPAddress.IPv6Loopback, second]).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Transport_ResolvesAndBlocksLocalhostWithoutConnecting()
     {
         using SocketsHttpHandler handler = WebPushTransport.CreateHandler();
         handler.AllowAutoRedirect.Should().BeFalse();
         handler.UseProxy.Should().BeFalse();
+        handler.UseCookies.Should().BeFalse();
+        handler.ActivityHeadersPropagator.Should().BeNull();
         using HttpClient http = new(handler);
         Func<Task> send = () => http.GetAsync("https://localhost/secret");
         await send.Should().ThrowAsync<HttpRequestException>().WithMessage("*public addresses*");
@@ -243,6 +346,8 @@ public class WebPushProtocolTests
 
     private sealed class CaptureHandler(HttpStatusCode status = HttpStatusCode.Created) : HttpMessageHandler
     {
+        public string? Error { get; init; }
+        public RetryConditionHeaderValue RetryAfter { get; init; } = new(TimeSpan.FromDays(10));
         public string? Encoding { get; private set; }
         public string? Ttl { get; private set; }
         public AuthenticationHeaderValue? Authorization { get; private set; }
@@ -256,8 +361,10 @@ public class WebPushProtocolTests
             Ttl = request.Headers.GetValues("TTL").Single();
             Authorization = request.Headers.Authorization;
             Body = await request.Content!.ReadAsByteArrayAsync(cancellationToken);
+            if (Error == "timeout") { throw new TaskCanceledException("secret endpoint"); }
+            if (Error == "connection") { throw new HttpRequestException("secret endpoint"); }
             HttpResponseMessage response = new(status) { Content = new StringContent("secret-service-body") };
-            response.Headers.RetryAfter = new RetryConditionHeaderValue(TimeSpan.FromDays(10));
+            response.Headers.RetryAfter = RetryAfter;
             return response;
         }
     }

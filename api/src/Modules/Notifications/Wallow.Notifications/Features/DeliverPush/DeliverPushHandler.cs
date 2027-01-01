@@ -28,7 +28,8 @@ public sealed partial class DeliverPushHandler(
         }
 
         DeviceRegistration? device = await deviceRegistrationRepository.GetByIdAsync(command.DeviceRegistrationId, cancellationToken);
-        if (device is null || !device.IsActive || device.UserId != pushMessage.RecipientId)
+        if (device is null || !device.IsActive || device.UserId != pushMessage.RecipientId ||
+            device.Generation != command.Generation)
         {
             LogDeviceUnavailable(logger, command.DeviceRegistrationId.Value);
             return;
@@ -63,10 +64,10 @@ public sealed partial class DeliverPushHandler(
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
-        catch (Exception ex)
+        catch (Exception)
         {
-            pushMessage.MarkFailed(ex.Message, timeProvider);
-            LogPushException(logger, ex, command.PushMessageId.Value);
+            pushMessage.MarkFailed("Push transport unavailable", timeProvider);
+            LogPushException(logger, command.PushMessageId.Value);
             throw;
         }
         finally
@@ -93,5 +94,5 @@ public sealed partial class DeliverPushHandler(
     private static partial void LogPushFailed(ILogger logger, Guid pushMessageId, string reason);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Push message {PushMessageId} delivery threw exception")]
-    private static partial void LogPushException(ILogger logger, Exception ex, Guid pushMessageId);
+    private static partial void LogPushException(ILogger logger, Guid pushMessageId);
 }

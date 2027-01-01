@@ -1,4 +1,5 @@
 using FluentValidation;
+using Wallow.Notifications.Domain.Channels.Push;
 
 namespace Wallow.Notifications.Application.Channels.Push.Commands.SendPush;
 
@@ -6,9 +7,7 @@ public sealed class SendPushValidator : AbstractValidator<SendPushCommand>
 {
     public SendPushValidator()
     {
-        RuleFor(x => x.ClickPath).Must(path => path is null ||
-            (path.Length <= 2048 && path is ['/', ..] && !path.StartsWith("//", StringComparison.Ordinal)
-                && !path.Contains('\\', StringComparison.Ordinal) && !path.Any(char.IsControl)))
+        RuleFor(x => x.ClickPath).Must(PushContent.IsLocalClickPath)
             .WithMessage("Click destination must be a local absolute path");
         RuleFor(x => x.RecipientId.Value)
             .NotEmpty().WithMessage("Recipient is required");
@@ -25,6 +24,6 @@ public sealed class SendPushValidator : AbstractValidator<SendPushCommand>
             .MaximumLength(4000).WithMessage("Body cannot exceed 4000 characters");
 
         RuleFor(x => x.NotificationType)
-            .NotEmpty().WithMessage("Notification type is required");
+            .NotEmpty().WithMessage("Notification type is required").MaximumLength(100);
     }
 }

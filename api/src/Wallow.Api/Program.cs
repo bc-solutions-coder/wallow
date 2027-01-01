@@ -34,6 +34,7 @@ using Wallow.Identity.Infrastructure.Jobs;
 using Wallow.Identity.Infrastructure.Middleware;
 using Wallow.Identity.Infrastructure.MultiTenancy;
 using Wallow.Notifications.Application.Channels.Email.Delivery;
+using Wallow.Notifications.Application.Channels.Push.Interfaces;
 using Wallow.Notifications.Application.Channels.Sms.Delivery;
 using Wallow.Notifications.Infrastructure.Extensions;
 using Wallow.Notifications.Infrastructure.Jobs;
@@ -199,6 +200,7 @@ try
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IEmailDeliveryService>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IIdentityMailDelivery>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IWelcomeSmsQueue>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IManagedPushQueue>();
 
         // ASP.NET authorization handlers must not become Wolverine message handlers.
         opts.Discovery.CustomizeHandlerDiscovery(types => types.Excludes.Implements<IAuthorizationHandler>());

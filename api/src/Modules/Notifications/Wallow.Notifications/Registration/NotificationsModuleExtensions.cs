@@ -194,10 +194,40 @@ public static class NotificationsModuleExtensions
 
         services.AddDataProtection();
         services.Configure<PushSettings>(configuration.GetSection("PushSettings"));
+        services.Configure<ManagedPushOptions>(configuration.GetSection("Notifications:ManagedPush"));
+        services.AddScoped<IManagedPushQueue, ManagedPushQueue>();
+        services.AddScoped<IPushProfileCatalog, PushProfileCatalog>();
+        services.AddScoped<PushProfileCatalog>();
+        services.AddScoped<PushPolicy>();
+        services.AddScoped<ApprisePushAdapter>();
+        services.AddScoped<PushDispatcher>();
+        services.AddHostedService<PushDispatchWorker>();
         services.AddSingleton<IPushCredentialEncryptor, PushCredentialEncryptor>();
         services.AddScoped<IPushProviderFactory, PushProviderFactory>();
         services.AddScoped<IWebPushConfiguration, WebPushConfiguration>();
-        services.AddHttpClient("Push_WebPush").ConfigurePrimaryHttpMessageHandler(WebPushTransport.CreateHandler)
+        services.AddHttpClient("Push_Fcm", ConfigurePushClient)
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                AllowAutoRedirect = false,
+                UseCookies = false,
+                UseProxy = false,
+                ActivityHeadersPropagator = null
+            })
+            .ConfigureAdditionalHttpMessageHandlers((handlers, _) => handlers.Clear())
+            .RemoveAllLoggers();
+        services.AddHttpClient("Push_Apns", ConfigurePushClient)
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                AllowAutoRedirect = false,
+                UseCookies = false,
+                UseProxy = false,
+                ActivityHeadersPropagator = null,
+                PooledConnectionLifetime = TimeSpan.Zero
+            })
+            .ConfigureAdditionalHttpMessageHandlers((handlers, _) => handlers.Clear())
+            .RemoveAllLoggers();
+        services.AddHttpClient("Push_WebPush", ConfigurePushClient).ConfigurePrimaryHttpMessageHandler(WebPushTransport.CreateHandler)
+            .ConfigureAdditionalHttpMessageHandlers((handlers, _) => handlers.Clear())
             .RemoveAllLoggers();
 
         return services;
@@ -213,5 +243,10 @@ public static class NotificationsModuleExtensions
                 "Only SMTP is available through Notifications:Email:Provider. Configure Apprise through Notifications:ManagedEmail.");
         }
         services.AddScoped<IEmailProvider, SmtpEmailProvider>();
+    }
+    private static void ConfigurePushClient(HttpClient client)
+    {
+        client.Timeout = TimeSpan.FromSeconds(10);
+        client.MaxResponseContentBufferSize = 16 * 1024;
     }
 }

@@ -6,4 +6,5 @@ public sealed record DeliverPushCommand(
     PushMessageId PushMessageId,
     DeviceRegistrationId DeviceRegistrationId,
     Guid TenantId,
-    int Attempt = 0);
+    int Attempt = 0,
+    Guid Generation = default);

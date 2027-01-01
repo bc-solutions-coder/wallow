@@ -4,6 +4,9 @@ namespace Wallow.Tests.Common.Fakes;
 
 public sealed class FakeUserQueryService : IUserQueryService
 {
+    public Task<bool> IsActiveMemberAsync(Guid tenantId, Guid userId, CancellationToken ct = default)
+        => Task.FromResult(false);
+
     public Task<string> GetUserEmailAsync(Guid userId, CancellationToken ct = default)
         => Task.FromResult("test@example.com");
 

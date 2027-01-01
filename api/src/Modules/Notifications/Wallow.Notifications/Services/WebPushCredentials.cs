@@ -4,15 +4,20 @@ using System.Text.Json;
 
 namespace Wallow.Notifications.Infrastructure.Services;
 
-public sealed record WebPushSigningKey(string Id, string PublicKey, string? PrivateKey, bool Retired);
+public sealed record WebPushSigningKey(string Id, string PublicKey, string? PrivateKey, bool Retired)
+{
+    public override string ToString() => nameof(WebPushSigningKey);
+}
 
 public sealed record WebPushCredentials(string Subject, string? CurrentKeyId, IReadOnlyList<WebPushSigningKey> Keys)
 {
+    private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web) { AllowDuplicateProperties = false };
+
     public static WebPushCredentials? Parse(string json)
     {
         try
         {
-            return JsonSerializer.Deserialize<WebPushCredentials>(json, JsonSerializerOptions.Web);
+            return string.IsNullOrWhiteSpace(json) ? null : JsonSerializer.Deserialize<WebPushCredentials>(json, _json);
         }
         catch (JsonException)
         {
@@ -43,7 +48,9 @@ public sealed record WebPushCredentials(string Subject, string? CurrentKeyId, IR
 
     public bool IsValidReplacementFor(WebPushCredentials? previous)
     {
-        if (!Uri.TryCreate(Subject, UriKind.Absolute, out Uri? subject)
+        if (string.IsNullOrWhiteSpace(Subject) || Subject.Any(char.IsControl) || Subject != Subject.Trim()
+            || !Uri.TryCreate(Subject, UriKind.Absolute, out Uri? subject)
+            || (subject.Scheme == "https" && !string.IsNullOrEmpty(subject.UserInfo))
             || (subject.Scheme != "mailto" && subject.Scheme != "https")
             || (subject.Scheme == "mailto" && (string.IsNullOrWhiteSpace(subject.UserInfo) || string.IsNullOrWhiteSpace(subject.Host)))
             || Keys is null || Keys.Count == 0
@@ -57,16 +64,22 @@ public sealed record WebPushCredentials(string Subject, string? CurrentKeyId, IR
 
         foreach (WebPushSigningKey key in Keys)
         {
-            if (key.Retired && key.PrivateKey is not null) { return false; }
+            if (key.PublicKey is not { Length: 87 }
+                || (key.Retired ? key.PrivateKey is not null : key.PrivateKey is not { Length: 43 }))
+            {
+                return false;
+            }
             try
             {
                 byte[] publicKey = Base64Url.DecodeFromChars(key.PublicKey);
                 if (publicKey.Length != 65 || publicKey[0] != 4 || Base64Url.EncodeToString(publicKey) != key.PublicKey) { return false; }
+                byte[]? privateKey = key.Retired ? null : Base64Url.DecodeFromChars(key.PrivateKey);
+                if (privateKey is not null && (privateKey.Length != 32 || Base64Url.EncodeToString(privateKey) != key.PrivateKey)) { return false; }
                 using ECDsa signer = ECDsa.Create(new ECParameters
                 {
                     Curve = ECCurve.NamedCurves.nistP256,
                     Q = new ECPoint { X = publicKey[1..33], Y = publicKey[33..65] },
-                    D = key.Retired ? null : Base64Url.DecodeFromChars(key.PrivateKey!),
+                    D = privateKey,
                 });
                 if (!key.Retired)
                 {
