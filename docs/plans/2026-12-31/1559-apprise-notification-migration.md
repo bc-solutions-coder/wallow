@@ -227,7 +227,7 @@ platforms and image pins.
 
 | Decision | Scope and evidence |
 |---|---|
-| Blocked (24) | Twenty managed event audiences, two immediate shared methods and two native self-tests need controlled provider evidence. The guest public-reply branch has handler coverage and still needs its own sink journey. |
+| Blocked (24) | Twenty managed event audiences, two immediate shared methods and two native self-tests need controlled provider evidence. |
 | Deliberately disabled (1) | Registration lacks an approved verified phone and affirmative consent. Keep welcome SMS suppressed. |
 | Retained direct (12) | Five legacy transports, the managed worker's direct Web Push transport and six Wallow inbox or realtime paths. Keep compatible direct readers until every deployment, fork and rollback target has been reviewed. |
 | Verified for live delivery (0) | No live account, handset or provider was used. The [evidence checker](../../../scripts/notifications/release.py) binds a record to one known external flow. It rejects disabled flows. The operator decides on activation after reviewing the actual evidence. |
@@ -254,8 +254,33 @@ orphaned empty-audience push work, incomplete direct SMS credentials, two
 missing flow decisions and gaps in the release and recovery checks. The fixes
 distinguish a local suppression from a failed provider attempt. Direct push
 records can still combine multiple device attempts. Operations must review
-each device separately. Rehearse invitation renewal using the old and new links
-and test Apple token normalization against the actual pre-push migration.
+each device separately. The invitation test checks both the expired and
+renewed links. The Apple token fixture now starts before the canonical
+token constraint. The shared integration host disables direct SMTP, while
+the isolated journey uses its own mail sink.
+
+**Local evidence.** The [inquiry journey](../../../api/tests/Wallow.Api.Tests/Integration/NotificationJourney/NotificationJourneyTests.Replies.cs)
+passed across two processes from a clean checkout at `da167304`. The sink
+recorded eight messages, including separate member and guest replies and
+one submission whose acknowledgement was lost. Neither public reply
+contained the internal note. The separate Identity journey also passed.
+Managed mail, SMS, push, the isolated reports application, all four
+installation modes and the PostgreSQL restore rehearsal passed. The
+Release cross-tenant filter passed 217 tests. Chromium used injected
+events. Native push and SMS used synthetic provider responses.
+
+**Release suite follow-up.** The initial solution run reported 5,688
+passes, 13 failures and six opt-in skips in the individual test assemblies.
+All 13 failures passed on rerun. The four affected seeder cases exposed a
+missing Identity dependency. The [seeder](../../../api/src/Wallow.SeederService/SeedMailIssuer.cs)
+now discards organization and membership notices without issuing receipts.
+Two passes over a newly migrated PostgreSQL store left two organizations,
+one membership and zero email operations or messages. The other failures
+involved the old warning logger test, invitation renewal assertions and
+Docker port collisions. The rebuilt suites passed 799 notification tests,
+34 seeder tests, ten affected Identity cases and 34 targeted API checks.
+All six opt-in cases passed through the dedicated fixtures. The entire
+solution was not rerun as a single command after the corrections.
 
 **Open release work.** Operations must inventory each real deployment, attach
 the restricted counts and disposition of every unknown and confirm rollback
