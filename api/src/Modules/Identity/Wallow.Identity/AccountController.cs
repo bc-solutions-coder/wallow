@@ -124,11 +124,11 @@ public sealed partial class AccountController(
         public override string ToString() => UserId.ToString();
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Email verification requested for {Email}")]
-    private partial void LogEmailVerificationRequested(string email);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Email verification requested")]
+    private partial void LogEmailVerificationRequested();
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Password reset requested for {Email}")]
-    private partial void LogPasswordResetRequested(string email);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Password reset requested")]
+    private partial void LogPasswordResetRequested();
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "External login failed for provider {Provider}: {Reason}")]
     private partial void LogExternalLoginFailed(string provider, string reason);

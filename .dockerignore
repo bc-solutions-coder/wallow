@@ -48,3 +48,5 @@ README.md
 # Observability credentials and per-service header maps
 docker/observability/*.local
 docker/otlp-secrets/
+docker/notification-secrets/
+docker/notifications.json

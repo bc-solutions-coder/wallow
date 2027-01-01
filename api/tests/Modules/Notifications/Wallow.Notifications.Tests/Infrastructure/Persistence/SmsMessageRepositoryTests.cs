@@ -49,6 +49,9 @@ public sealed class SmsMessageRepositoryTests : RepositoryTestBase
         SmsMessage? result = await Context.SmsMessages.FindAsync(new object?[] { message.Id }, TestContext.Current.CancellationToken);
         result.Should().NotBeNull();
         result!.Status.Should().Be(SmsStatus.Pending);
+        result.Body.Should().NotContain("Test SMS body");
+        result.To.Value.Should().NotContain("15551234567");
+        result.From.Should().BeNull();
     }
 
     [Fact]

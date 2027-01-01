@@ -42,9 +42,9 @@ def api(path, login, payload=None, expected=200):
         return response.json()
 
 
-def provision(key="wallowtest", route_yaml=ROUTE):
+def provision(key="wallowtest", route_yaml=ROUTE, login=None):
     admin = (os.environ["APPRISE_USER"], os.environ["APPRISE_PASSWORD"])
-    sender = ("wallow", os.environ["APPRISE_TEST_SENDER_PASSWORD"])
+    sender = login or ("wallow", os.environ["APPRISE_TEST_SENDER_PASSWORD"])
     status = api("/status", admin)
     check(status["stateful_enabled"] and not status["stateless_enabled"],
           "Expected saved routes only")
@@ -94,6 +94,9 @@ def main():
     check(api_version == apprise.__version__ == "2.5.0", "Unexpected Apprise versions")
     sender = provision()
     if len(sys.argv) > 1 and sys.argv[1] == "managed":
+        if "APPRISE_ROTATION_PASSWORD" in os.environ:
+            provision("wallowv2", ROUTE.replace("notifications@example.org", "next@example.org"),
+                      ("next", os.environ["APPRISE_ROTATION_PASSWORD"]))
         provision("wallowreports", ROUTE.replace("notifications@example.org", "reports@example.org"))
     known = {}
     check(mailbox() == known, "Expected a fresh Mailpit instance")

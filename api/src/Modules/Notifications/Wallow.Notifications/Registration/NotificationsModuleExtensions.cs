@@ -4,7 +4,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Polly;
-using Polly.Retry;
 using Polly.Timeout;
 using Wallow.Notifications.Application.Channels.Email.Delivery;
 using Wallow.Notifications.Application.Channels.Email.Interfaces;
@@ -23,7 +22,6 @@ using Wallow.Notifications.Infrastructure.Persistence.Repositories;
 using Wallow.Notifications.Infrastructure.Services;
 using Wallow.Shared.Contracts.Notifications.Email;
 using Wallow.Shared.Infrastructure.Core.Extensions;
-using Wallow.Shared.Infrastructure.Core.Resilience;
 using Wallow.Shared.Kernel.Errors;
 using Wallow.Shared.Kernel.MultiTenancy;
 
@@ -104,19 +102,22 @@ public static class NotificationsModuleExtensions
         IConfiguration configuration)
     {
 
+        if (configuration["Notifications:Mode"] is not null)
+        {
+            // A settings-file reload cannot modify an enrolled sender or undo a send pause.
+            configuration = new ConfigurationBuilder()
+                .AddInMemoryCollection(configuration.GetSection("Notifications").AsEnumerable())
+                .AddInMemoryCollection(configuration.GetSection("Smtp").AsEnumerable())
+                .AddInMemoryCollection(configuration.GetSection("TwilioSettings").AsEnumerable())
+                .AddInMemoryCollection(configuration.GetSection("PushSettings").AsEnumerable()).Build();
+        }
         services.AddResiliencePipeline("smtp", builder =>
         {
-            builder
-                .AddRetry(new RetryStrategyOptions
-                {
-                    MaxRetryAttempts = 3,
-                    BackoffType = DelayBackoffType.Exponential,
-                    Delay = TimeSpan.FromSeconds(2)
-                })
-                .AddTimeout(new TimeoutStrategyOptions
-                {
-                    Timeout = TimeSpan.FromSeconds(30)
-                });
+            // SMTP cannot distinguish a lost final acknowledgement from non-delivery.
+            builder.AddTimeout(new TimeoutStrategyOptions
+            {
+                Timeout = TimeSpan.FromSeconds(30)
+            });
         });
 
 
@@ -153,6 +154,9 @@ public static class NotificationsModuleExtensions
         services.AddScoped<PlatformEmailDelivery>();
         services.AddScoped<AppriseEmailAdapter>();
         services.AddHostedService<EmailDispatchWorker>();
+        services.AddHostedService<NotificationRetentionWorker>();
+        services.AddHostedService<NotificationHealthWorker>();
+        services.AddSingleton<NotificationBacklog>();
         services.AddHttpClient<AppriseClient>(client =>
             {
                 client.Timeout = TimeSpan.FromSeconds(90);
@@ -161,6 +165,7 @@ public static class NotificationsModuleExtensions
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
             {
                 AllowAutoRedirect = false,
+                ActivityHeadersPropagator = null,
                 RequestHeaderEncodingSelector = static (name, _) => name.Equals("X-Apprise-Title", StringComparison.OrdinalIgnoreCase) ? System.Text.Encoding.UTF8 : null,
                 UseCookies = false,
                 UseProxy = false
@@ -180,11 +185,27 @@ public static class NotificationsModuleExtensions
         services.Configure<TwilioSettings>(configuration.GetSection("TwilioSettings"));
 
         string? twilioAccountSid = configuration["TwilioSettings:AccountSid"];
-        if (!string.IsNullOrEmpty(twilioAccountSid))
+        if (!NotificationDeployment.CanSendDirect(configuration))
+        {
+            services.AddScoped<ISmsProvider, DisabledTransport>();
+        }
+        else if (!string.IsNullOrEmpty(twilioAccountSid))
         {
             services.AddHttpClient<TwilioSmsProvider>()
-                .AddWallowResilienceHandler("external-api");
-            services.AddScoped<ISmsProvider, TwilioSmsProvider>();
+                .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+                {
+                    AllowAutoRedirect = false,
+                    UseCookies = false,
+                    UseProxy = false,
+                    ActivityHeadersPropagator = null
+                })
+                .ConfigureAdditionalHttpMessageHandlers((handlers, _) => handlers.Clear())
+                .RemoveAllLoggers();
+            services.AddScoped<ISmsProvider>(sp => sp.GetRequiredService<TwilioSmsProvider>());
+        }
+        else if (configuration["Notifications:Mode"] is not null)
+        {
+            services.AddScoped<ISmsProvider, DisabledTransport>();
         }
         else
         {
@@ -203,7 +224,14 @@ public static class NotificationsModuleExtensions
         services.AddScoped<PushDispatcher>();
         services.AddHostedService<PushDispatchWorker>();
         services.AddSingleton<IPushCredentialEncryptor, PushCredentialEncryptor>();
-        services.AddScoped<IPushProviderFactory, PushProviderFactory>();
+        if (NotificationDeployment.CanSendDirect(configuration))
+        {
+            services.AddScoped<IPushProviderFactory, PushProviderFactory>();
+        }
+        else
+        {
+            services.AddScoped<IPushProviderFactory, DisabledTransport>();
+        }
         services.AddScoped<IWebPushConfiguration, WebPushConfiguration>();
         services.AddHttpClient("Push_Fcm", ConfigurePushClient)
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
@@ -242,7 +270,14 @@ public static class NotificationsModuleExtensions
             throw new InvalidOperationException(
                 "Only SMTP is available through Notifications:Email:Provider. Configure Apprise through Notifications:ManagedEmail.");
         }
-        services.AddScoped<IEmailProvider, SmtpEmailProvider>();
+        if (NotificationDeployment.CanSendDirect(configuration))
+        {
+            services.AddScoped<IEmailProvider, SmtpEmailProvider>();
+        }
+        else
+        {
+            services.AddScoped<IEmailProvider, DisabledTransport>();
+        }
     }
     private static void ConfigurePushClient(HttpClient client)
     {

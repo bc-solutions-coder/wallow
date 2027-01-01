@@ -1,8 +1,11 @@
 using System.Net;
 using System.Text;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Wallow.Notifications.Application.Channels.Sms.Interfaces;
+using Wallow.Notifications.Infrastructure.Extensions;
 using Wallow.Notifications.Infrastructure.Services;
 
 namespace Wallow.Notifications.Tests.Infrastructure.Services;
@@ -35,6 +38,29 @@ public sealed class TwilioSmsProviderTests : IDisposable
     {
         _httpClient = new HttpClient(handler);
         return new TwilioSmsProvider(_httpClient, _settings, CreateLogger());
+    }
+
+    [Fact]
+    public async Task RegistrationUsesClientWithRequestLoggingAndRetriesRemoved()
+    {
+        using ConfigurationManager config = new()
+        {
+            ["ConnectionStrings:DefaultConnection"] = "Host=unused",
+            ["TwilioSettings:AccountSid"] = AccountSid
+        };
+        ServiceCollection services = new();
+        services.AddNotificationsModule(config);
+        _handler = new MockHttpMessageHandler(HttpStatusCode.BadRequest, """{"message":"synthetic-marker"}""");
+        _httpClient = new HttpClient(_handler);
+        IHttpClientFactory clients = Substitute.For<IHttpClientFactory>();
+        clients.CreateClient(Arg.Any<string>()).Returns(_httpClient);
+        services.AddSingleton(clients);
+        await using ServiceProvider provider = services.BuildServiceProvider();
+        await using AsyncServiceScope scope = provider.CreateAsyncScope();
+        ISmsProvider sms = scope.ServiceProvider.GetRequiredService<ISmsProvider>();
+        SmsDeliveryResult result = await sms.SendAsync("+15559876543", "synthetic-marker", TestContext.Current.CancellationToken);
+        result.ErrorMessage.Should().Be("SMS rejected.");
+        clients.Received(1).CreateClient(nameof(TwilioSmsProvider));
     }
 
     [Fact]
@@ -114,11 +140,11 @@ public sealed class TwilioSmsProviderTests : IDisposable
 
         result.Success.Should().BeFalse();
         result.MessageSid.Should().BeNull();
-        result.ErrorMessage.Should().Be("The 'To' number is not a valid phone number");
+        result.ErrorMessage.Should().Be("SMS rejected.");
     }
 
     [Fact]
-    public async Task SendAsync_ErrorResponseWithoutMessage_FallsBackToReasonPhrase()
+    public async Task SendAsync_ErrorResponseWithoutMessage_DiscardsReasonPhrase()
     {
         _handler = new MockHttpMessageHandler(HttpStatusCode.InternalServerError, """{}""");
         TwilioSmsProvider sut = CreateSut(_handler);
@@ -130,7 +156,7 @@ public sealed class TwilioSmsProviderTests : IDisposable
     }
 
     [Fact]
-    public async Task SendAsync_HttpException_ReturnsFailureWithExceptionMessage()
+    public async Task SendAsync_HttpException_DiscardsExceptionMessage()
     {
         using ThrowingHttpMessageHandler handler = new(new HttpRequestException("Network error"));
         TwilioSmsProvider sut = CreateSut(handler);
@@ -138,7 +164,7 @@ public sealed class TwilioSmsProviderTests : IDisposable
         SmsDeliveryResult result = await sut.SendAsync("+15559876543", "test", TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
-        result.ErrorMessage.Should().Contain("Network error");
+        result.ErrorMessage.Should().Be("SMS acceptance unconfirmed.");
     }
 
     [Fact]
@@ -151,7 +177,7 @@ public sealed class TwilioSmsProviderTests : IDisposable
         SmsDeliveryResult result = await sut.SendAsync("+15559876543", "test", TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
-        result.ErrorMessage.Should().Be("Authenticate");
+        result.ErrorMessage.Should().Be("SMS rejected.");
     }
 
     [Fact]
@@ -164,7 +190,7 @@ public sealed class TwilioSmsProviderTests : IDisposable
         SmsDeliveryResult result = await sut.SendAsync("+15559876543", "test", TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
-        result.ErrorMessage.Should().Be("Rate limit exceeded");
+        result.ErrorMessage.Should().Be("SMS rejected.");
     }
 
     [Fact]
@@ -181,7 +207,7 @@ public sealed class TwilioSmsProviderTests : IDisposable
     }
 
     [Fact]
-    public async Task SendAsync_ErrorResponseWithNullMessageValue_FallsBackToReasonPhrase()
+    public async Task SendAsync_ErrorResponseWithNullMessageValue_DiscardsReasonPhrase()
     {
         string responseJson = """{"message": null}""";
         _handler = new MockHttpMessageHandler(HttpStatusCode.BadRequest, responseJson);
@@ -190,7 +216,7 @@ public sealed class TwilioSmsProviderTests : IDisposable
         SmsDeliveryResult result = await sut.SendAsync("+15559876543", "test", TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
-        // This checks failure only; a present null message does not use ReasonPhrase.
+        result.ErrorMessage.Should().Be("SMS rejected.");
     }
 
     [Fact]
@@ -203,7 +229,7 @@ public sealed class TwilioSmsProviderTests : IDisposable
         SmsDeliveryResult result = await sut.SendAsync("+15559876543", "test", TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
-        result.ErrorMessage.Should().Be("Permission denied");
+        result.ErrorMessage.Should().Be("SMS rejected.");
     }
 
     [Fact]
@@ -215,7 +241,7 @@ public sealed class TwilioSmsProviderTests : IDisposable
         SmsDeliveryResult result = await sut.SendAsync("+15559876543", "test", TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
-        result.ErrorMessage.Should().Contain("timed out");
+        result.ErrorMessage.Should().Be("SMS acceptance unconfirmed.");
     }
 
     [Fact]
@@ -240,7 +266,7 @@ public sealed class TwilioSmsProviderTests : IDisposable
         SmsDeliveryResult result = await sut.SendAsync("+15559876543", "test", TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
-        result.ErrorMessage.Should().Be("Service temporarily unavailable");
+        result.ErrorMessage.Should().Be("SMS rejected.");
     }
 
     public void Dispose()

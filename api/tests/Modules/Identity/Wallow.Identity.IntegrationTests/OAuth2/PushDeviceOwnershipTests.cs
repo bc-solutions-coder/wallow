@@ -361,9 +361,10 @@ public sealed class PushDeliveryGate
     }
 }
 
-public sealed class GatedPushMessageRepository(NotificationsDbContext context, ITenantContext tenantContext, PushDeliveryGate gate) : IPushMessageRepository
+public sealed class GatedPushMessageRepository(NotificationsDbContext context, ITenantContext tenantContext, PushDeliveryGate gate,
+    Microsoft.AspNetCore.DataProtection.IDataProtectionProvider protection) : IPushMessageRepository
 {
-    private readonly PushMessageRepository _repository = new(context, tenantContext);
+    private readonly PushMessageRepository _repository = new(context, tenantContext, protection);
 
     public async Task<PushMessage?> GetByIdAsync(PushMessageId id, CancellationToken cancellationToken = default)
     {

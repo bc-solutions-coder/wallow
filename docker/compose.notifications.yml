@@ -1,0 +1,42 @@
+# Service fragments imported by docker-compose.production.yml. Compose
+# interpolates even unselected fragments. Require credentials in the launcher
+# and validate the selected settings in the isolated API preflight.
+x-smtp: &smtp
+  Smtp__Host: ${SMTP_HOST:-}
+  Smtp__Port: "${SMTP_PORT:-}"
+  Smtp__UseSsl: "${SMTP_USE_SSL:-true}"
+  Smtp__Username: ${SMTP_USERNAME:-}
+  Smtp__Password: ${SMTP_PASSWORD:-}
+  Smtp__DefaultFromAddress: ${SMTP_FROM_ADDRESS:-}
+  Smtp__DefaultFromName: ${SMTP_FROM_NAME:-}
+
+x-routes: &routes
+  secrets:
+    - source: notification-routes
+      target: notifications.json
+
+services:
+  disabled: &disabled {}
+  direct: &direct
+    environment: *smtp
+  managed: &managed
+    <<: *routes
+    environment:
+      Notifications__ConfigFile: /run/secrets/notifications.json
+      Notifications__GatewayOrigin: ${NOTIFICATIONS_GATEWAY_ORIGIN:-}
+  mixed: &mixed
+    <<: *routes
+    environment:
+      <<: *smtp
+      Notifications__ConfigFile: /run/secrets/notifications.json
+      Notifications__GatewayOrigin: ${NOTIFICATIONS_GATEWAY_ORIGIN:-}
+
+  # Only the running API joins the gateway's private sender network.
+  api-disabled: *disabled
+  api-direct: *direct
+  api-managed:
+    <<: *managed
+    networks: [notification-sender]
+  api-mixed:
+    <<: *mixed
+    networks: [notification-sender]

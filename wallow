@@ -27,10 +27,10 @@ case "$action" in
         -e "s|^SMTP_FROM_ADDRESS=.*|SMTP_FROM_ADDRESS=noreply@$domain|" \
         -e 's|^SEED_FILE_HOST_PATH=.*|SEED_FILE_HOST_PATH=./seed.local.json|' "$envfile" > "$envfile.new"
     mv "$envfile.new" "$envfile"
-    echo "Set SMTP details in docker/.env.production, then run ./wallow install VERSION."
+    echo "Choose notifications and routing in docker/.env.production, then run ./wallow check VERSION."
     exit 0 ;;
-  install|update|rollback|backup|check|status|logs) ;;
-  *) echo 'Usage: ./wallow import APP.tar.gz INFRA.tar.gz | init DOMAIN | check [VERSION] | install VERSION | update VERSION | backup | rollback --schema-compatible | status | logs'
+  install|update|rollback|backup|check|status|logs|fence|apply-notifications) ;;
+  *) echo 'Usage: ./wallow import APP.tar.gz INFRA.tar.gz | init DOMAIN | check [VERSION] | install VERSION | update VERSION | backup | rollback --schema-compatible | apply-notifications | fence | status | logs'
      [[ $action == help || $action == --help ]] || exit 2
      exit 0 ;;
 esac
@@ -42,12 +42,39 @@ while IFS= read -r name; do
   unset "$name"
 done < <(sed -n 's/^\([A-Z][A-Z_0-9]*\)=.*/\1/p' "$envfile")
 unset COMPOSE_PROFILES COMPOSE_FILE COMPOSE_PATH_SEPARATOR VERSION OBSERVABILITY_MODE WALLOW_OBSERVABILITY OTEL_EXPORTER_OTLP_ENDPOINT
+unset NOTIFICATIONS_MODE NOTIFICATIONS_GATEWAY_ORIGIN NOTIFICATIONS_NETWORK NOTIFICATIONS_CONFIG_FILE NOTIFICATIONS_SEND_PAUSED NOTIFICATIONS_RECOVERY_REQUIRED
+unset SMTP_HOST SMTP_PORT SMTP_USE_SSL SMTP_USERNAME SMTP_PASSWORD SMTP_FROM_ADDRESS SMTP_FROM_NAME
 mkdir -p "$state"
 case "$action" in
   status|logs|check) ;;
   *) mkdir "$state/lock" 2>/dev/null || die "Deployment locked. Check for active operations."
      trap 'rmdir "$state/lock"' EXIT ;;
 esac
+# Fence recovered configurations even when the snapshot was taken with sends on.
+# Remove all overrides before appending, including alternate dotenv spellings.
+fenced_settings() {
+  sed -E '/^[[:space:]]*(export[[:space:]]+)?NOTIFICATIONS_(SEND_PAUSED|RECOVERY_REQUIRED)[[:space:]]*=/d' "$envfile"
+  printf '\nNOTIFICATIONS_SEND_PAUSED=true\nNOTIFICATIONS_RECOVERY_REQUIRED=true\n'
+}
+if [[ $action == fence ]]; then
+  # Fencing must still work when an old or incomplete configuration cannot
+  # be rendered. Accept only one unambiguous literal Compose project name.
+  project=$(sed -nE 's/^[[:space:]]*(export[[:space:]]+)?COMPOSE_PROJECT_NAME[[:space:]]*=[[:space:]]*//p' "$envfile")
+  [[ $project =~ ^[a-z0-9][a-z0-9_-]*$ ]] || die "Use one literal COMPOSE_PROJECT_NAME in docker/.env.production"
+  fenced_settings > "$envfile.new"
+  mv "$envfile.new" "$envfile"
+  active=$(docker ps -q --filter "label=com.docker.compose.project=$project")
+  if [[ -n $active ]]; then
+    read -r -a ids <<< "${active//$'\n'/ }"
+    docker update --restart=no "${ids[@]}" >/dev/null
+    docker stop --timeout 90 "${ids[@]}" >/dev/null
+  fi
+  active=$(docker ps -q --filter "label=com.docker.compose.project=$project")
+  [[ -z $active ]] || die "Project still running. Maintain the external egress block."
+  echo "Project stopped and marked for recovery. Keep external egress and old credentials blocked."
+  exit
+fi
+
 version=${2:-}
 if [[ $action == rollback ]]; then
   [[ $version == --schema-compatible ]] || die "Verify database compatibility before using rollback --schema-compatible."
@@ -88,9 +115,50 @@ require() {
     [[ -n $value && $value != *CHANGE_ME* ]] || die "Set $name in docker/.env.production"
   done
 }
+
+notifications=$(setting NOTIFICATIONS_MODE)
+check_notifications() {
+  local path paused recovery port
+  path=$(setting NOTIFICATIONS_CONFIG_FILE)
+  paused=$(setting NOTIFICATIONS_SEND_PAUSED)
+  if [[ $action == rollback && $paused != true ]]; then die "Set NOTIFICATIONS_SEND_PAUSED=true and review delivery recovery before rollback."; fi
+  recovery=$(setting NOTIFICATIONS_RECOVERY_REQUIRED)
+  [[ $paused == true || $paused == false ]] || die "Set NOTIFICATIONS_SEND_PAUSED to true or false"
+  [[ $recovery == false ]] || die "Recovery gate closed. Keep egress blocked and follow the restore procedure."
+  case "$notifications" in
+    direct|disabled) [[ -z $path ]] || die "Clear NOTIFICATIONS_CONFIG_FILE without managed delivery" ;;
+    managed|mixed)
+      require NOTIFICATIONS_CONFIG_FILE NOTIFICATIONS_GATEWAY_ORIGIN
+      [[ -s $path && -f $path && -r $path ]] || die "Check NOTIFICATIONS_CONFIG_FILE and its permissions" ;;
+    *) die "Choose disabled, direct, managed or mixed for NOTIFICATIONS_MODE" ;;
+  esac
+  if [[ $notifications == direct || $notifications == mixed ]]; then
+    require SMTP_HOST SMTP_PORT SMTP_USE_SSL SMTP_USERNAME SMTP_PASSWORD SMTP_FROM_ADDRESS SMTP_FROM_NAME
+    port=$(setting SMTP_PORT)
+    [[ $port =~ ^[1-9][0-9]{0,4}$ && $port -le 65535 ]] || die "Invalid SMTP_PORT"
+    [[ $(setting SMTP_USE_SSL) == true ]] || die "Direct SMTP requires TLS"
+    [[ $(setting SMTP_HOST) =~ ^[A-Za-z0-9.-]+$ && $(setting SMTP_FROM_ADDRESS) =~ ^[^[:space:]@]+@[^[:space:]@]+$ ]] || die "Invalid SMTP host or sender"
+  fi
+}
+
+# The check has no network, DB credentials or initialized volumes. A disposable
+# project prevents interference with the currently running Compose project.
+verify_image() {
+  if [[ $action != check && ( $notifications == managed || $notifications == mixed ) ]]; then
+    local sender
+    sender=$(setting NOTIFICATIONS_NETWORK)
+    sender=${sender:-wallow-gateway_sender}
+    [[ $sender =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]*$ && $(docker network inspect -f '{{.Internal}}' "$sender") == true ]] \
+      || die "Use the gateway's private sender network for NOTIFICATIONS_NETWORK."
+  fi
+  compose -p "wallowcheck$$${RANDOM}" run --rm --no-deps -T --pull never wallow-notification-check \
+    || die "Notification check failed. Verify the API version, settings, enabled routes and file access."
+}
+
 preflight() {
   compose config -q
-  require COMPOSE_PROJECT_NAME SMTP_HOST SMTP_FROM_ADDRESS SMTP_PASSWORD WEB_PUBLIC_URL API_PUBLIC_URL AUTH_PUBLIC_URL COOKIE_DOMAIN
+  require COMPOSE_PROJECT_NAME WEB_PUBLIC_URL API_PUBLIC_URL AUTH_PUBLIC_URL COOKIE_DOMAIN
+  check_notifications
   if [[ $mode == bundled ]]; then require GF_ADMIN_PASSWORD; fi
   if [[ $mode == centralized ]]; then
     require OTEL_EXPORTER_OTLP_ENDPOINT
@@ -137,7 +205,8 @@ preflight() {
   [[ $(setting GARAGE_ACCESS_KEY) =~ ^GK[0-9a-f]{24}$ && $(setting GARAGE_SECRET_KEY) =~ ^[0-9a-f]{64}$ ]] || die "Invalid Garage key format"
   [[ $(setting VALKEY_PASSWORD) =~ ^[a-zA-Z0-9._~-]+$ ]] || die "Valkey password must be URL-safe"
   [[ $(setting BFF_COOKIE_PASSWORD) =~ ^.{32,}$ ]] || die "Cookie password must contain at least 32 characters"
-  if grep -Eq '^[A-Z][A-Z_0-9]*=.*CHANGE_ME' <(grep -v '^VERSION=' "$envfile"); then die "Replace the remaining CHANGE_ME settings"; fi
+  # Direct settings are checked above only for installations using SMTP.
+  if grep -Eq '^[A-Z][A-Z_0-9]*=.*CHANGE_ME' <(grep -Ev '^(VERSION=|SMTP_)' "$envfile"); then die "Replace the remaining CHANGE_ME settings"; fi
   docker info >/dev/null
 }
 
@@ -155,13 +224,13 @@ backup() (
   done
   target="$state/backups/$(date -u +%Y%m%dT%H%M%SZ)-$$"
   mkdir -p "$target"
-  cp "$envfile" "$target/"
+  fenced_settings > "$target/.env.production"
   local seed caddy
   seed=$(setting SEED_FILE_HOST_PATH)
   caddy=$(setting CADDYFILE_HOST_PATH)
   cp "${seed:-./seed.production.json}" "$target/seed.json"
   if [[ ${edge:-direct} == direct ]]; then cp "${caddy:-./caddy/Caddyfile.production}" "$target/Caddyfile"; fi
-  cp docker-compose.production.yml "compose.$mode.yml" "$target/"
+  cp docker-compose.production.yml compose.notifications.yml "compose.$mode.yml" "$target/"
   docker image inspect busybox:1.38.0 >/dev/null 2>&1 || docker pull busybox:1.38.0
   read -r -a ids <<< "${running//$'\n'/ }"
   restart() { docker start "${ids[@]}" >/dev/null || die "Restart failed after backup. Check ./wallow status"; }
@@ -169,7 +238,16 @@ backup() (
   docker stop --timeout 90 "${ids[@]}" >/dev/null
   while IFS= read -r volume; do
     [[ $volume == "${project}_"* ]] || die "Unexpected volume name"
-    docker run --rm --network none --read-only --mount "type=volume,src=$volume,dst=/data,readonly" busybox:1.38.0 tar czf - -C /data . > "$target/$volume.tar.gz"
+    if [[ $volume == "${project}_postgres_data" ]]; then
+      local marker
+      marker=$(openssl rand -hex 32)
+      docker run --rm -i --network none --read-only --tmpfs /tmp:mode=1777 -w /tmp \
+        --mount "type=volume,src=$volume,dst=/data,readonly" busybox:1.38.0 sh -s /data "$marker" \
+        < ../scripts/notifications/archive.sh > "$target/$volume.tar.gz"
+      [[ $(tar xOzf "$target/$volume.tar.gz" .wallow-restore) == "$marker" ]] || die "Unverified restore marker"
+    else
+      docker run --rm --network none --read-only --mount "type=volume,src=$volume,dst=/data,readonly" busybox:1.38.0 tar czf - -C /data . > "$target/$volume.tar.gz"
+    fi
     tar tzf "$target/$volume.tar.gz" >/dev/null
   done <<< "$volumes"
   touch "$target/COMPLETE"
@@ -177,13 +255,34 @@ backup() (
   if [[ $action != backup ]]; then trap - EXIT; fi
 )
 
-if [[ $action == backup ]]; then backup; exit; fi
+if [[ $action == backup ]]; then
+  [[ $(setting NOTIFICATIONS_RECOVERY_REQUIRED) == false ]] || die "Recovery gate closed. Do not restart a fenced deployment."
+  backup
+  exit
+fi
 version=$(setting VERSION)
 valid_version "$version"
 preflight
 if [[ $action == check ]]; then
+  if docker image inspect "ghcr.io/bc-solutions-coder/wallow:$version" >/dev/null 2>&1; then
+    verify_image
+  elif [[ $notifications == mixed || $notifications == managed ]]; then
+    die "Import or pull the exact API image before checking managed routes."
+  else
+    echo "API image unavailable locally. Install or update will check it before deployment."
+  fi
   compose config --images
   echo "Configuration valid. Install and update pull missing images before touching services."
+  exit
+fi
+if [[ $action == apply-notifications ]]; then
+  [[ $# == 1 && ! -f $state/pending && -f $state/current && $(cat "$state/current") == "$version" ]] || die "Use the active, stable installation."
+  active=$(compose ps -aq wallow-api)
+  [[ -n $active && $(docker inspect -f '{{.Config.Image}}' "$active") == "ghcr.io/bc-solutions-coder/wallow:$version" ]] || die "Check the active API version"
+  verify_image
+  compose stop -t 90 wallow-api
+  compose run --rm --no-deps -T --pull never wallow-notification-guard
+  compose up -d --wait --no-build --pull never --force-recreate --no-deps wallow-api
   exit
 fi
 [[ -n ${2:-} ]] || die "Specify an exact target version"
@@ -210,12 +309,14 @@ else
   if [[ $action == update && $old == "$version" ]]; then die "Already on this version"; fi
 fi
 compose pull --policy missing
+verify_image
 if [[ $action == update || $action == rollback ]]; then
   if [[ ! -f $state/pending ]]; then
     backup
     printf '%s\n' "$old" > "$state/previous"
   else
     [[ $action == rollback || $(cat "$state/pending") == "$version" ]] || die "Retry the pending target or roll back"
+    compose stop -t 90 wallow-api
   fi
 fi
 printf '%s\n' "$version" > "$state/pending"

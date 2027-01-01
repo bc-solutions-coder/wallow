@@ -20,6 +20,8 @@ internal sealed partial class PushDispatchWorker(
     IServiceScopeFactory scopes, IOptionsMonitor<ManagedPushOptions> options,
     TimeProvider clock, ILogger<PushDispatchWorker> logger) : BackgroundService
 {
+    private readonly TenantRotation _rotation = new();
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using PeriodicTimer timer = new(TimeSpan.FromSeconds(5), clock);
@@ -49,10 +51,10 @@ internal sealed partial class PushDispatchWorker(
             NotificationsDbContext db = scan.ServiceProvider.GetRequiredService<NotificationsDbContext>();
             DateTimeOffset now = clock.GetUtcNow();
             // Only due tenant IDs cross the filter. Resolve a fresh context for each tenant.
-            tenants = await db.PushDeliveries.IgnoreQueryFilters()
+            tenants = await _rotation.NextAsync(db.PushDeliveries.IgnoreQueryFilters()
                 .Where(m => m.DueAt <= now && m.TenantId != default && m.TenantId != TenantId.Platform)
                 .GroupBy(m => m.TenantId).OrderBy(g => g.Min(m => m.DueAt))
-                .Select(g => g.Key).Take(100).ToArrayAsync(ct);
+                .ThenBy(g => g.Key).Select(g => g.Key), ct);
         }
 
         foreach (TenantId tenant in tenants)
@@ -88,7 +90,7 @@ internal sealed partial class PushDispatcher(NotificationsDbContext db, IOptions
         {
             throw new InvalidOperationException("Incorrect push dispatch scope.");
         }
-        for (int i = 0; i < 20 && options.CurrentValue.DispatchEnabled; i++)
+        for (int i = 0; i < 4 && options.CurrentValue.DispatchEnabled; i++)
         {
             DateTimeOffset now = clock.GetUtcNow();
             PushDelivery? delivery = await db.PushDeliveries.AsTracking().Where(d => d.DueAt <= now)
@@ -174,7 +176,10 @@ internal sealed partial class PushDispatcher(NotificationsDbContext db, IOptions
         await db.SaveChangesAsync(ct);
 
         // The reservation is durable. Re-read policy, route and owner after this last write.
-        if (await CheckAsync(operation, delivery, ct) is not { } resolved || delivery.DueAt <= clock.GetUtcNow())
+        if (await CheckAsync(operation, delivery, ct) is not { } resolved ||
+            !await db.PushDeliveries.AnyAsync(d => d.SourceId == delivery.SourceId && d.RegistrationId == delivery.RegistrationId &&
+                d.Version == delivery.Version && d.Status == DeliveryStatus.Dispatching, ct) ||
+            delivery.DueAt <= clock.GetUtcNow())
         {
             return;
         }
@@ -186,7 +191,8 @@ internal sealed partial class PushDispatcher(NotificationsDbContext db, IOptions
 
         PushMessage message = PushMessage.Create(operation.TenantId, operation.RecipientId, payload.Title, payload.Body, clock);
         message.SetClickPath(payload.ClickPath);
-        TransportResult result = await SendAsync(resolved.Device, resolved.Target, message, ct);
+        TransportResult result = await NotificationMetrics.SubmitAsync("push", delivery.RouteRevision,
+            () => SendAsync(resolved.Device, resolved.Target, message, ct));
         if (result.Reason == "subscription-expired" && await CheckAsync(operation, delivery, ct, recordDenial: false) is { } latest)
         {
             latest.Device.Deactivate();

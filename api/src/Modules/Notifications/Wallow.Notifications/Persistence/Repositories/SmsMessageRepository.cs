@@ -10,6 +10,7 @@ public sealed class SmsMessageRepository(NotificationsDbContext context) : ISmsM
 
     public void Add(SmsMessage message)
     {
+        message.EraseContent();
         context.SmsMessages.Add(message);
     }
 

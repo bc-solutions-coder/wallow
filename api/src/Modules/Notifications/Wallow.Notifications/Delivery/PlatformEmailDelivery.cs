@@ -10,6 +10,7 @@ using Wallow.Notifications.Domain.Channels.Email.Enums;
 using Wallow.Notifications.Domain.Delivery;
 using Wallow.Notifications.Infrastructure.Persistence;
 using Wallow.Notifications.Infrastructure.Services;
+using Wallow.Shared.Contracts;
 using Wallow.Shared.Contracts.Identity;
 
 namespace Wallow.Notifications.Infrastructure.Delivery;
@@ -41,7 +42,9 @@ public sealed class PlatformEmailDelivery(NotificationsDbContext db, IDataProtec
             ?? throw new InvalidOperationException("No platform email route.");
         Destination destination = new(receipt.Purpose, receipt.Recipients.Single());
         string snapshot = Protector(receipt.OperationId).Protect(JsonSerializer.Serialize(destination));
-        db.PlatformEmails.Add(new PlatformEmail(receipt.OperationId, snapshot, route.Fingerprint(), receipt.ExpiresAt, now, route.Enabled));
+        DateTime latest = ((IntegrationEvent)receipt.Event).OccurredAt.AddDays(1);
+        DateTime expires = receipt.ExpiresAt < latest ? receipt.ExpiresAt : latest;
+        db.PlatformEmails.Add(new PlatformEmail(receipt.OperationId, snapshot, route.Fingerprint(), expires, now, route.Enabled));
         try
         {
             await db.SaveChangesAsync(ct);
@@ -55,7 +58,7 @@ public sealed class PlatformEmailDelivery(NotificationsDbContext db, IDataProtec
 
     internal async Task DispatchAsync(CancellationToken ct)
     {
-        for (int i = 0; i < 20 && Enabled; i++)
+        for (int i = 0; i < 4 && Enabled; i++)
         {
             DateTimeOffset now = clock.GetUtcNow();
             PlatformEmail? message = await db.PlatformEmails.AsTracking().Where(m => m.DueAt <= now)
@@ -135,7 +138,7 @@ public sealed class PlatformEmailDelivery(NotificationsDbContext db, IDataProtec
             await db.SaveChangesAsync(ct);
             return;
         }
-        EmailRoute? route = routes.ResolvePlatform(destination.Purpose);
+        EmailRoute? route = routes.ResolvePlatform(destination.Purpose, message.RouteRevision);
         now = clock.GetUtcNow();
         if (message.DueAt <= now)
         {
@@ -156,7 +159,8 @@ public sealed class PlatformEmailDelivery(NotificationsDbContext db, IDataProtec
         }
         else
         {
-            TransportResult result = await adapter.SendAsync(route, destination.Address, mail.Subject, mail.Body, ct);
+            TransportResult result = await NotificationMetrics.SubmitAsync("identity", message.RouteRevision,
+            () => adapter.SendAsync(route, destination.Address, mail.Subject, mail.Body, ct));
             message.Apply(message.Progress.Complete(result.Status, clock.GetUtcNow(), result.Reason, result.RetryAfter));
         }
         await db.SaveChangesAsync(ct);

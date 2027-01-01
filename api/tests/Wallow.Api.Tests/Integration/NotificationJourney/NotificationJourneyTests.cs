@@ -208,7 +208,11 @@ public sealed partial class NotificationJourneyTests
         await streams.ExpectAsync(blocked.Value, "Reviewed", ct);
         await UntilAsync(async () => await db.Database.SqlQueryRaw<long>("""
             SELECT count(*) AS "Value" FROM wolverine.wolverine_dead_letters
-            WHERE message_type LIKE '%InquiryStatusChangedEvent' AND exception_message LIKE '%(Blocked)%'
+            WHERE message_type LIKE '%InquiryStatusChangedEvent'
+              AND exception_message LIKE 'Message handling failed.%'
+              AND position(convert_to('application/vnd.wallow.protected-json', 'UTF8') in body) > 0
+              AND position(convert_to('@example.org', 'UTF8') in body) = 0
+              AND expires IS NOT NULL
             """).SingleAsync(ct) == 1, "expected a quarantined email after route removal", ct);
         await streams.VerifyIsolationAsync(ct);
         (await mail.EmailOperations.IgnoreQueryFilters().CountAsync(ct)).Should().Be(12);

@@ -21,6 +21,19 @@ internal readonly record struct DeliveryProgress(DeliveryStatus Status, DateTime
         return Transition(DeliveryStatus.Claimed, null, now.AddMinutes(1));
     }
 
+    // Retention also runs during a dispatch pause. Never invalidate a live lease or
+    // turn a lost acknowledgement into a provable non-send.
+    public DeliveryProgress Expire(DateTimeOffset now)
+    {
+        if (ExpiresAt > now || DueAt is null || Status != DeliveryStatus.Pending && DueAt > now)
+        {
+            throw new InvalidOperationException("Delivery is not expired or still has an active lease.");
+        }
+        return Status == DeliveryStatus.Dispatching
+            ? Transition(DeliveryStatus.Unknown, "attempt-interrupted")
+            : Transition(DeliveryStatus.Suppressed, "expired");
+    }
+
     public DeliveryProgress BeginAttempt(DateTimeOffset now)
     {
         if (Status != DeliveryStatus.Claimed || DueAt <= now)

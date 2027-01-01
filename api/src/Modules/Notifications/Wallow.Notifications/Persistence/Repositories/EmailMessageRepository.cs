@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Wallow.Notifications.Application.Channels.Email.Interfaces;
 using Wallow.Notifications.Domain.Channels.Email.Entities;
@@ -5,11 +6,12 @@ using Wallow.Notifications.Domain.Channels.Email.Enums;
 
 namespace Wallow.Notifications.Infrastructure.Persistence.Repositories;
 
-public sealed class EmailMessageRepository(NotificationsDbContext context) : IEmailMessageRepository
+public sealed class EmailMessageRepository(NotificationsDbContext context, IDataProtectionProvider protection) : IEmailMessageRepository
 {
 
     public void Add(EmailMessage emailMessage)
     {
+        LegacyMail.Protect(emailMessage, protection);
         context.EmailMessages.Add(emailMessage);
     }
 
@@ -27,7 +29,8 @@ public sealed class EmailMessageRepository(NotificationsDbContext context) : IEm
     {
         return await context.EmailMessages
             .AsTracking()
-            .Where(e => e.OperationId == null && e.Status == EmailStatus.Failed && e.RetryCount < maxRetries)
+            .Where(e => e.OperationId == null && e.Status == EmailStatus.Failed && e.RetryCount < maxRetries &&
+                (e.To != null || e.ProtectedRecipient != null))
             .OrderBy(e => e.RetryCount)
             .Take(limit)
             .ToListAsync(cancellationToken);

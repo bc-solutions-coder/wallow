@@ -86,10 +86,13 @@ public sealed partial class ManagedEmailJourneyTests
         IServiceProvider sp = scope.ServiceProvider;
         NotificationsDbContext store = sp.GetRequiredService<NotificationsDbContext>();
         await sp.GetRequiredService<PlatformEmailDelivery>().DispatchAsync(ct);
+        await sp.GetRequiredService<PlatformEmailDelivery>().DispatchAsync(ct);
         (await store.PlatformEmails.CountAsync(m => m.Status == EmailStatus.Accepted, ct)).Should().Be(6);
         (await store.EmailMessages.IgnoreQueryFilters().CountAsync(m => m.TenantId == tenant && m.Status == EmailStatus.Pending, ct)).Should().Be(13);
 
         EmailDispatchWorker worker = restarted.GetServices<IHostedService>().OfType<EmailDispatchWorker>().Single();
+        await worker.RunOnceAsync(ct);
+        await worker.RunOnceAsync(ct);
         await worker.RunOnceAsync(ct);
         IIdentityMailDelivery replay = sp.GetRequiredService<IIdentityMailDelivery>();
         foreach (IdentityMailCase example in cases)

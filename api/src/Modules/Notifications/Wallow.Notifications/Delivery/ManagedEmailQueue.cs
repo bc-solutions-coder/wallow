@@ -15,6 +15,7 @@ using Wallow.Notifications.Domain.Channels.Email.ValueObjects;
 using Wallow.Notifications.Domain.Preferences;
 using Wallow.Notifications.Infrastructure.Persistence;
 using Wallow.Notifications.Infrastructure.Persistence.Configurations;
+using Wallow.Notifications.Infrastructure.Services;
 using Wallow.Shared.Contracts.Inquiries;
 using Wallow.Shared.Contracts.Inquiries.Events;
 using Wallow.Shared.Kernel.Identity;
@@ -25,7 +26,10 @@ namespace Wallow.Notifications.Infrastructure.Delivery;
 internal sealed record RecipientSnapshot(EmailDestination Destination, string Purpose, string SenderProfile,
     EmailPolicy Policy, string? NotificationType, InquiryStatusEmail? InquiryStatus = null,
     InquiryCommentEmail? InquiryComment = null, Guid? IdentityOperationId = null,
-    InquirySubmittedEmail? InquirySubmitted = null);
+    InquirySubmittedEmail? InquirySubmitted = null, RenderedMail? Content = null)
+{
+    public override string ToString() => "[Protected email]";
+}
 
 public sealed class EmailEligibility(INotificationPreferenceChecker preferences, IDataProtectionProvider protection, TimeProvider clock,
     IEnumerable<IInquiryStatusReader> readers)
@@ -129,14 +133,27 @@ public sealed class EmailEligibility(INotificationPreferenceChecker preferences,
     }
 
     internal string Protect(RecipientSnapshot snapshot, EmailOperation operation, string key) =>
-        Protector(operation.TenantId, operation.Id, key).Protect(JsonSerializer.Serialize(snapshot));
+        "v2." + Protector(operation.TenantId, operation.Id, key, current: true).Protect(JsonSerializer.Serialize(snapshot));
 
-    internal RecipientSnapshot Unprotect(EmailMessage message) =>
-        JsonSerializer.Deserialize<RecipientSnapshot>(Protector(message.TenantId, message.OperationId!.Value,
-            message.DestinationKey!).Unprotect(message.ProtectedRecipient!))!;
+    internal RecipientSnapshot Unprotect(EmailMessage message)
+    {
+        string data = message.ProtectedRecipient ?? throw new CryptographicException();
+        bool current = data.StartsWith("v2.", StringComparison.Ordinal);
+        IDataProtector reader = Protector(message.TenantId, message.OperationId!.Value, message.DestinationKey!, current);
+        string json = reader.Unprotect(current ? data[3..] : data);
+        RecipientSnapshot snapshot = JsonSerializer.Deserialize<RecipientSnapshot>(json) ?? throw new CryptographicException();
+        if (current && snapshot is { Content: null, IdentityOperationId: null })
+        {
+            throw new CryptographicException();
+        }
+        return snapshot;
+    }
 
-    private IDataProtector Protector(TenantId tenant, Guid operation, string key) =>
-        protection.CreateProtector("Wallow.ManagedEmail.v1", tenant.Value.ToString("N"), operation.ToString("N"), key);
+    // v1 is read-only during drain. A v1 worker cannot authenticate a v2 snapshot
+    // and accidentally send the placeholders in the old subject and body columns.
+    private IDataProtector Protector(TenantId tenant, Guid operation, string key, bool current) =>
+        protection.CreateProtector(current ? "Wallow.ManagedEmail.v2" : "Wallow.ManagedEmail.v1",
+            tenant.Value.ToString("N"), operation.ToString("N"), key);
 }
 
 public sealed partial class ManagedEmailQueue(
@@ -243,18 +260,22 @@ public sealed partial class ManagedEmailQueue(
             }
         }
 
+        // A delayed or replayed event never refreshes the lifetime of the content.
+        DateTimeOffset latest = request.OccurredAt.AddDays(1);
+        DateTimeOffset expires = request.ExpiresAt is { } upstream && upstream < latest ? upstream : latest;
         db.EmailOperations.Add(operation);
         List<EmailStatus> statuses = [];
         foreach ((string address, EmailDestination destination) in recipients)
         {
             RecipientSnapshot snapshot = new(destination, request.Purpose, request.SenderProfile, request.Policy, request.NotificationType,
-                request.InquiryStatus, request.InquiryComment, request.IdentityOperationId, request.InquirySubmitted);
+                request.InquiryStatus, request.InquiryComment, request.IdentityOperationId, request.InquirySubmitted,
+                request.IdentityOperationId is null ? new RenderedMail(request.Subject.Trim(), request.Html.Trim()) : null);
             string? suppression = route.Enabled
-                ? await eligibility.SuppressionAsync(snapshot, request.ExpiresAt, cancellationToken)
+                ? await eligibility.SuppressionAsync(snapshot, expires, cancellationToken)
                 : "route-disabled";
             string key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{operation.Id:N}:{address}")));
             EmailMessage message = EmailMessage.Queue(operation, key, eligibility.Protect(snapshot, operation, key),
-                route.Fingerprint(), EmailContent.Create(request.Subject, request.Html), request.ExpiresAt, now, suppression);
+                route.Fingerprint(), EmailContent.Redacted(), expires, now, suppression);
             db.EmailMessages.Add(message);
             statuses.Add(message.Status);
         }

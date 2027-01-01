@@ -49,15 +49,28 @@ public sealed partial class EmailMessage : AggregateRoot<EmailMessageId>, ITenan
         return new EmailMessage(tenantId, to, from, content, timeProvider);
     }
 
+    internal void ProtectLegacy(string ciphertext)
+    {
+        if (OperationId is not null || To is null)
+        {
+            throw new InvalidOperationException("Expected an unsealed SMTP message.");
+        }
+        ProtectedRecipient = Status == EmailStatus.Sent || !CanRetry() ? null : ciphertext;
+        To = null;
+        From = null;
+        Content = EmailContent.Redacted();
+    }
+
     public void MarkAsSent(TimeProvider timeProvider)
     {
         Status = EmailStatus.Sent;
+        ProtectedRecipient = null;
         SentAt = timeProvider.GetUtcNow().UtcDateTime;
         SetUpdated(timeProvider.GetUtcNow());
 
         RaiseDomainEvent(new EmailSentDomainEvent(
             Id.Value,
-            To!.Value,
+            To?.Value ?? "[redacted]",
             Content.Subject));
     }
 
@@ -66,11 +79,15 @@ public sealed partial class EmailMessage : AggregateRoot<EmailMessageId>, ITenan
         Status = EmailStatus.Failed;
         FailureReason = reason;
         RetryCount++;
+        if (!CanRetry())
+        {
+            ProtectedRecipient = null;
+        }
         SetUpdated(timeProvider.GetUtcNow());
 
         RaiseDomainEvent(new EmailFailedDomainEvent(
             Id.Value,
-            To!.Value,
+            To?.Value ?? "[redacted]",
             reason,
             RetryCount));
     }

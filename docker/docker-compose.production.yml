@@ -2,7 +2,7 @@
 # Wallow Production Stack
 # =============================================================================
 # Run ./wallow init DOMAIN from the deployment root for a fresh install.
-# Set SMTP, WALLOW_EDGE and routing in docker/.env.production, then run
+# Set NOTIFICATIONS_MODE, WALLOW_EDGE and routing in docker/.env.production, then run
 # ./wallow check VERSION and ./wallow install VERSION with an exact tag.
 # For upgrades and backups see docs/operations/deployment.md.
 #
@@ -38,6 +38,22 @@
 # absolute OIDC URLs (authorize, end_session, discovery) from it.
 #
 # =============================================================================
+
+# Extend only the selected settings. SMTP credentials and the read-only route
+# secret are independent, and neither belongs on the database or seeders.
+x-notification-settings: &notification-settings
+  file: compose.notifications.yml
+  service: ${NOTIFICATIONS_MODE:?Set NOTIFICATIONS_MODE to disabled, direct, managed or mixed}
+x-notification-controls: &notification-controls
+  Notifications__RequireGuard: "true"
+  Notifications__Mode: ${NOTIFICATIONS_MODE}
+  Notifications__SendPaused: "${NOTIFICATIONS_SEND_PAUSED:?Set NOTIFICATIONS_SEND_PAUSED}"
+  Notifications__RecoveryRequired: "${NOTIFICATIONS_RECOVERY_REQUIRED:?Set NOTIFICATIONS_RECOVERY_REQUIRED}"
+
+secrets:
+  notification-routes:
+    # An empty file fails validation when a managed profile is selected.
+    file: ${NOTIFICATIONS_CONFIG_FILE:-/dev/null}
 
 configs:
   pg-hba:
@@ -301,10 +317,72 @@ services:
       - wallow
 
   # ============================================
+  # NOTIFICATION PREFLIGHT
+  # ============================================
+  # Verify the exact image without any database, key ring or network access.
+  # An older image cannot opt in by ignoring a new command-line argument.
+  wallow-notification-check:
+    image: ghcr.io/bc-solutions-coder/wallow:${VERSION}
+    extends: *notification-settings
+    environment:
+      <<: *notification-controls
+      ASPNETCORE_ENVIRONMENT: Production
+    network_mode: none
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:mode=1777
+    entrypoint:
+      - /bin/bash
+      - -ec
+      - |
+        result=$$(timeout 30s dotnet Wallow.Api.dll --check-notifications 2>/dev/null)
+        test "$$result" = 'notifications: valid'
+    restart: "no"
+
+  wallow-notification-guard:
+    image: postgres:18.7-alpine
+    depends_on:
+      wallow-migrations:
+        condition: service_completed_successfully
+    environment:
+      PGHOST: postgres
+      PGDATABASE: ${POSTGRES_DB}
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - type: bind
+        source: ../scripts/notifications/guard.sql
+        target: /guard.sql
+        read_only: true
+        bind:
+          create_host_path: false
+    entrypoint:
+      - psql
+      - -X
+      - -v
+      - ON_ERROR_STOP=1
+      - -v
+      - mode=${NOTIFICATIONS_MODE}
+      - -v
+      - paused=${NOTIFICATIONS_SEND_PAUSED}
+      - -v
+      - recovery=${NOTIFICATIONS_RECOVERY_REQUIRED}
+      - -f
+      - /guard.sql
+    restart: "no"
+    networks:
+      - wallow
+
+  # ============================================
   # WALLOW API
   # ============================================
   wallow-api:
     image: ghcr.io/bc-solutions-coder/wallow:${VERSION:?Set VERSION to an exact release or sha tag}
+    extends:
+      <<: *notification-settings
+      service: api-${NOTIFICATIONS_MODE}
     container_name: ${COMPOSE_PROJECT_NAME:-wallow}-api
     restart: unless-stopped
     # Pangolin blueprint labels (tunnel mode only — read by the newt service
@@ -358,14 +436,7 @@ services:
       ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
       ConnectionStrings__ReadReplicaConnection: "Host=postgres-replica;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
       ConnectionStrings__Redis: "valkey:6379,password=${VALKEY_PASSWORD},abortConnect=false"
-      # SMTP
-      Smtp__Host: ${SMTP_HOST}
-      Smtp__Port: "${SMTP_PORT}"
-      Smtp__UseSsl: "${SMTP_USE_SSL:-true}"
-      Smtp__Username: ${SMTP_USERNAME}
-      Smtp__Password: ${SMTP_PASSWORD:?SMTP_PASSWORD is required (the Notifications module cannot send mail without it)}
-      Smtp__DefaultFromAddress: ${SMTP_FROM_ADDRESS}
-      Smtp__DefaultFromName: ${SMTP_FROM_NAME}
+      <<: *notification-controls
       # S3 Storage (GarageHQ)
       Storage__Provider: S3
       # Constant, matching the garage service's fixed internal port above.
@@ -392,6 +463,10 @@ services:
       # that refuses to start, it is a working one issuing tokens anybody can forge.
       Identity__SigningKey: ${IDENTITY_SIGNING_KEY:?IDENTITY_SIGNING_KEY is required (generate with `openssl rand -hex 48`)}
     depends_on:
+      wallow-notification-check:
+        condition: service_completed_successfully
+      wallow-notification-guard:
+        condition: service_completed_successfully
       api-cert-init:
         condition: service_completed_successfully
       wallow-seeder:
@@ -789,3 +864,6 @@ volumes:
 networks:
   wallow:
     driver: bridge
+  notification-sender:
+    external: true
+    name: ${NOTIFICATIONS_NETWORK:-wallow-gateway_sender}

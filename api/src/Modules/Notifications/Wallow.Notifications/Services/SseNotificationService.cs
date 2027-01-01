@@ -41,9 +41,9 @@ public sealed partial class SseNotificationService(
         };
         await dispatcher.SendToTenantAsync(tenantContext.TenantId.Value, envelope, cancellationToken);
 
-        LogSentToUser(logger, userId, title);
+        LogSentToUser(logger);
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Sent SSE notification to user {UserId}: {Title}")]
-    private static partial void LogSentToUser(ILogger logger, Guid userId, string title);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Sent SSE notification")]
+    private static partial void LogSentToUser(ILogger logger);
 }

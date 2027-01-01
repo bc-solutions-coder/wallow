@@ -31,7 +31,7 @@ public sealed partial class AccountController
             string authUrl = GetRequiredAuthUrl();
             string resetUrl = $"{authUrl}/reset-password?token={Uri.EscapeDataString(token)}&email={Uri.EscapeDataString(user.Email!)}";
 
-            LogPasswordResetRequested(user.Email!);
+            LogPasswordResetRequested();
 
             await messageBus.PublishAsync(await mail.PrepareAsync(new PasswordResetRequestedEvent
             {

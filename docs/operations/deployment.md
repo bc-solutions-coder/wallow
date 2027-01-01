@@ -9,6 +9,10 @@ For local development see the [developer guide](../getting-started/developer-gui
 Use a dedicated Linux amd64 or arm64 Docker host with Compose v2.30+, Bash 4+,
 OpenSSL, tar, sha256sum, sed and grep. Reserve space for two sets of images
 and full volume snapshots. Verify the Docker context and host before proceeding.
+Use encrypted storage for the installation directory, Docker volumes and
+`docker/.wallow/backups`. Keep operator directories private (mode `0700`).
+The launcher compresses snapshots without encrypting them. Together the Valkey
+key ring and PostgreSQL data can reveal protected message content.
 Keep access restricted to operators until first-admin setup is complete.
 For direct HTTPS, configure DNS and allow certificate validation on ports 80 and 443.
 
@@ -34,8 +38,8 @@ Choose one image source.
 
 For a **new** deployment run `./wallow init app.example.org` with your own host.
 This generates private `docker/.env.production` and a domain-specific
-`docker/seed.local.json`. It refuses to overwrite existing files. Set the SMTP
-provider, credentials, TLS settings and sender. Choose a unique, stable
+`docker/seed.local.json`. It refuses to overwrite existing files. Choose a
+[notification mode](#choose-a-notification-mode) and a unique, stable
 `COMPOSE_PROJECT_NAME` and configure routing and the [observability mode](#choose-an-observability-mode) below. Compose accepts nonempty
 placeholder strings for required fields. The installer checks for remaining
 `CHANGE_ME` settings, with `VERSION` supplied on the command line.
@@ -48,11 +52,94 @@ Replace `VERSION` with the chosen tag. Review the image list before installing.
 ./wallow status
 ```
 
-`check` validates local configuration and engine access. DNS, SMTP, remote
+`check` validates local configuration and engine access. Managed routes require
+the exact API image locally. Import the archive or pull
+`ghcr.io/bc-solutions-coder/wallow:VERSION` before checking them. DNS, SMTP, remote
 image availability, credentials against existing volumes and public routes need
 separate verification. `install` requires an unused project, pulls missing
 images and waits for Compose health checks. For existing data see
 [updates and recovery](#updates-and-recovery).
+
+### Choose a notification mode
+
+For an upgrade copy the `NOTIFICATIONS_*` settings from
+`docker/.env.production.example`. The selector is independent of the edge and
+observability settings. Start with sends paused during a cutover.
+
+| `NOTIFICATIONS_MODE` | Installation |
+|---|---|
+| `direct` | The default uses authenticated SMTP with STARTTLS. Supply all seven `SMTP_*` values, including the sender name and `SMTP_USE_SSL=true`. |
+| `disabled` | No external notification transport. Mail-dependent features such as password reset cannot deliver. |
+| `mixed` | Keep direct SMTP for existing callers and enable selected managed channels. Supply SMTP settings and a route file. |
+| `managed` | Enable managed inquiry, Identity and shared mail together. Set `ManagedEmail` flags `EnqueueEnabled`, `IdentityEnabled` and `SharedEnabled` to true. Legacy direct callers fail closed. Verify every required tenant and purpose before cutover. |
+
+Only `mixed` and `managed` use the route file. In other modes clear
+`NOTIFICATIONS_CONFIG_FILE`. Remove unused SMTP credentials from the host file.
+The API and its isolated configuration check receive only the selected settings.
+The application still needs a healthy database, Valkey key ring and its other
+normal dependencies. A provider outage does not block startup.
+
+For example, use these settings while preparing managed email.
+
+```dotenv
+NOTIFICATIONS_MODE=managed
+NOTIFICATIONS_NETWORK=wallow-gateway_sender
+NOTIFICATIONS_GATEWAY_ORIGIN=https://gateway.example.org:8443
+NOTIFICATIONS_CONFIG_FILE=/etc/wallow/notifications.json
+NOTIFICATIONS_SEND_PAUSED=true
+NOTIFICATIONS_RECOVERY_REQUIRED=false
+```
+
+1. Deploy the gateway separately using `scripts/gateway/README.md` in the
+   bundle. Set `NOTIFICATIONS_NETWORK` to its private `<project>_sender`
+   network. Only the API joins this network. Keep the provider network and
+   management credentials separate. Require a trusted certificate matching
+   the private HTTPS hostname. Apply egress controls outside Docker too.
+2. Use `scripts/notifications/routes.example.json` and the accompanying
+   `README.md` to prepare a **private copy outside the checkout**. The JSON
+   root contains the selected `ManagedEmail`, `ManagedSms` and `ManagedPush`
+   sections. For each purpose specify the approved tenant or platform scope,
+   immutable revision, HTTPS origin, key, single tag and locked sender login.
+   Use independent credentials per gateway configuration. Keep provider keys
+   and gateway administration secrets out of this file. The example enables
+   the managed producers with dispatch off. For inquiry-only `mixed` mode,
+   set `IdentityEnabled` and `SharedEnabled` to false, remove `PlatformRoutes`
+   and keep only the `inquiries` sender routes. Supply direct SMTP settings.
+3. Point `NOTIFICATIONS_CONFIG_FILE` at the host file. A relative path starts
+   in `docker/`. Grant read access only to the operator and the mapped API user
+   (container UID 1654). Compose mounts the file read-only at
+   `/run/secrets/notifications.json`. Rotate the file atomically and recreate
+   the API to pick up changes. Back up current permissions and revocations
+   separately. Never restore a revoked revision.
+4. Run `./wallow check VERSION`. The API image validates the route file with
+   networking disabled. With no local image, `direct` and `disabled` checks
+   cover local settings only. Install, update and rollback always require a
+   successful image check before changing the deployment. Applying managed
+   settings also requires the internal sender network to exist. Before enabling
+   delivery verify the intended sender, recipient, opt-outs, failures and
+   latency with controlled test accounts for each provider. Record the release
+   evidence using `scripts/notifications/release.example.json` and
+   `scripts/notifications/release.py`. Set `DispatchEnabled` for the approved
+   channels and clear the global pause only after reviewing the evidence.
+
+#### Pause or change routes at the current version
+
+Block outbound delivery at the gateway or firewall first during an incident.
+Set `NOTIFICATIONS_SEND_PAUSED=true`, then run `./wallow check` and
+`./wallow apply-notifications` on a stable installation. This stops the API,
+runs the database guard and recreates only the API. Allow for downtime.
+A failed guard leaves the API stopped. Correct the fault and repeat the command.
+An in-flight provider request may already have succeeded. Preserve uncertain
+attempts and compare them with independent provider evidence before intervening.
+
+For a planned rotation, keep old, still-authorized email routes in
+`ManagedEmail.RetiringRoutes` while queued work drains. New operations use the
+current revision. Before changing mode or switches check pending operations
+for every channel and tenant. Verify the target still has an authorized reader
+and route for each one. Never repoint pending attempts to another destination.
+Keep sends paused when no safe route remains. After the checks in
+`scripts/notifications/README.md`, clear the pause and repeat the apply command.
+See `scripts/notifications/privacy.md` for storage and incident procedures.
 
 ## 2. Routing Topologies
 
@@ -120,7 +207,8 @@ Validate the next receiver with a synthetic request. Save the old environment, r
 # From docker/, only when switching into bundled
 docker compose --env-file .env.production up -d --wait --no-deps grafana-lgtm alloy
 # All modes
-docker compose --env-file .env.production up -d --wait --no-deps --no-build wallow-api wallow-auth wallow-web
+../wallow apply-notifications
+docker compose --env-file .env.production up -d --wait --no-deps --no-build wallow-auth wallow-web
 ```
 
 Query a new synthetic request at the selected destination. Confirm the previous receiver gets no new requests after queues drain. When leaving bundled, stop only the old pair in the same project using the previous override and its password.
@@ -134,7 +222,8 @@ Restore the previous settings and repeat the apply and probe to reverse the chan
 ## 3. First Boot Sequence
 
 PostgreSQL starts before `wallow-migrations`. Successful migrations unblock
-`wallow-seeder`. The API waits for the seeder, `api-cert-init` and healthy
+`wallow-seeder` and `wallow-notification-guard`. The API waits for the guard,
+the offline `wallow-notification-check`, the seeder, `api-cert-init` and healthy
 PostgreSQL, replica, Valkey and Garage services. It generates missing
 [OpenIddict certificates](key-rotation.md) in `api_certs`. Auth and web wait
 for the API. Expect successful one-shot containers to exit with code zero.
@@ -189,15 +278,19 @@ and memberships before creating anything.
    readiness again.
 3. Locate `docker/.wallow/backups/<UTC>-<pid>/`. Require `COMPLETE`, a readable
    archive for every expected volume and copies of `.env.production`,
-   `seed.json`, `docker-compose.production.yml` and, for direct mode, `Caddyfile`.
+   `seed.json`, `docker-compose.production.yml`, `compose.notifications.yml`,
+   the observability override and, for direct mode, `Caddyfile`.
+   The archived environment has both notification safety flags set to true.
+   The archived PostgreSQL data directory contains a fresh `.wallow-restore`
+   identifier. Preserve it with the volume. The running database is unchanged.
    Check especially `postgres_data`, `valkey_data`, `garage_meta`, `garage_data`
    and `api_certs`. Preserve replica and Caddy volumes when present.
 4. Encrypt and copy the snapshot off-host with restricted access and integrity
    checks. Retain the original trusted deployment bundle, image versions,
    installer state (`current` and `previous` when present), custom mounts and
    external configuration separately. The snapshot includes secrets and
-   private keys. It excludes external services and the installer's version
-   records. Rehearse recovery before depending on it.
+   private keys. It excludes external services, the separate managed route
+   file and the installer's version records. Rehearse recovery before depending on it.
 
 ### Updates and recovery
 
@@ -205,8 +298,12 @@ and memberships before creating anything.
   matching bundle separately, compare changes and carry forward the live
   configuration, seed, mounts and `docker/.wallow` state. Keep a single active
   deployment directory. Import matched archives if needed. Run
-  `./wallow check VERSION`, review [migration compatibility](../development/database-migrations.md)
-  and run `./wallow update VERSION`. Adoption of a manual installation requires
+  `./wallow check VERSION` and review [migration compatibility](../development/database-migrations.md).
+  Fence workers outside this project and revoke their database access.
+  Then run `./wallow update VERSION`. Keep managed sends paused
+  until all readers understand the new schema, old queued work is reconciled
+  across tenants and legacy retries cannot pick up managed messages.
+  Adoption of a manual installation requires
   `VERSION` in the environment file pinned to the running API image.
 - **Interrupted deployment.** Keep traffic drained. Check `./wallow status`,
   `./wallow logs` privately, the failed service's exit code and
@@ -215,11 +312,13 @@ and memberships before creating anything.
   takes an offline snapshot after pulling images. A pending retry skips this
   backup. Preserve the last good snapshot and retry the same install or update
   target only after correcting the fault. Keep state files intact.
-- **Compatible rollback.** Confirm the recorded `previous` image works with
+- **Compatible rollback.** Set `NOTIFICATIONS_SEND_PAUSED=true` and confirm the recorded `previous` image works with
   the **current** schema, data, seed and Compose configuration. Only then run
   `./wallow rollback --schema-compatible`. This selects the previous version.
   It does **not** reverse migrations or restore data, secrets or configuration.
-  Recheck readiness and the first-boot smoke checks above.
+  The launcher rejects an image without notification preflight support.
+  Preserve the current approved routes and all uncertain attempts. Recheck
+  readiness and the first-boot smoke checks above.
 - **Incompatible change.** Keep writes stopped. Prefer a reviewed forward fix
   when possible. A full restore discards changes since the snapshot. Establish
   the recovery point, reconcile downstream effects and obtain approval for
@@ -227,15 +326,22 @@ and memberships before creating anything.
 
 ### Rehearse a full restore
 
-There is no installer restore command. Use a separate isolated Docker host
-with no access to production, mail delivery, tunnels or webhook destinations.
-Retain the original host untouched. Verify integrity against the off-host
-record and use the matching bundle, images and PostgreSQL major version.
+Use a separate isolated Docker host with no access to production, mail
+delivery, tunnels or webhook destinations.
+For an actual cutover, block egress externally on **both** hosts, drain ingress,
+run `./wallow fence` on the former deployment and revoke old database, gateway
+and direct provider access **before restoring**. The fence stops the project,
+disables automatic restarts of running containers and persists both safety flags.
+Independently fence any other replicas and workers. Rehearse this sequence
+using two disposable hosts. Verify integrity against the off-host record and
+use the matching bundle, images and PostgreSQL major version.
 
 1. Reconstruct the installation files and stable version records. Restore the
    seed and Caddyfile at the paths in the recovered environment. Keep secrets
    private. Verify the project name and use an empty Docker engine so the
-   same volume names cannot refer to existing data.
+   same volume names cannot refer to existing data. Keep
+   `NOTIFICATIONS_SEND_PAUSED=true` and `NOTIFICATIONS_RECOVERY_REQUIRED=true`
+   in every mode. The API must stay stopped.
 2. Provision the expected Compose volumes with their original project labels
    before starting services. Map each trusted archive to exactly one **new,
    empty** volume. For an individual rehearsal copy, set `archive` to its
@@ -256,8 +362,17 @@ record and use the matching bundle, images and PostgreSQL major version.
    volumes and certificates from one snapshot. Start infrastructure in
    isolation, check migration histories and representative records, verify
    Garage object reads, replication and access to the expected keys. Review
-   pending jobs and outbox deliveries before starting workers.
-4. Validate the matching application privately with outbound effects blocked.
+   pending jobs and outbox deliveries before starting workers. Follow
+   `scripts/notifications/README.md` to quarantine the recovery interval with
+   `quarantine.sql` and reconcile attempts against independent evidence.
+   The SQL guard refuses a recovered marker without a matching acknowledgement,
+   even if someone clears the environment flags. Earlier snapshots without this
+   marker still require manual reconciliation. Reapply all revocations, including
+   access, destination and device changes. Use current credentials and route
+   approvals. Keep ambiguous results on hold.
+4. Once reconciled, clear only `NOTIFICATIONS_RECOVERY_REQUIRED`. Keep sends
+   paused and run the normal Compose startup with its dependencies and guards.
+   Validate the matching application privately with outbound effects blocked.
    Verify readiness, admin access, a tenant-scoped read, a file download and
    login/refresh/logout. Record the result and recovery time. Keep production
    cutover separate from the rehearsal. Ensure only one installation can

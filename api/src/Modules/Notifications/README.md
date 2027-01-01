@@ -60,6 +60,14 @@ together when changing which implementation owns new requests.
 | `IdentityEnabled` | Mark new Identity receipts for Apprise and permit their admission and dispatch. Keep enqueue and dispatch on while issuing managed credentials. |
 | `SharedEnabled` | Select the immediate Apprise implementation of `IEmailService` at startup. Legacy retry jobs retain their original provider. |
 
+For production use the [private gateway](../../../../scripts/gateway/README.md)
+and the [operations and recovery procedure](../../../../scripts/notifications/README.md).
+The launcher mounts a validated file and binds it to one approved TLS origin.
+Select `disabled`, `direct`, `mixed` or `managed` explicitly. Production
+modes disable automatic SMTP retries, including previously queued Hangfire jobs.
+Review uncertain submissions against provider receipts before any manual action.
+A global pause stops dispatch and still allows managed admission and expiry.
+
 The legacy provider setting `Notifications:Email:Provider` only selects SMTP.
 An unrecognized value fails startup. Configure Apprise through the switches above. A managed operation cannot switch to SMTP on failure.
 Before disabling Identity routing, drain its queue or pause dispatch. Disabling
@@ -100,11 +108,17 @@ original recipient set. Events older than 30 days or more than five minutes in t
 future require reconciliation. The migration refuses a downgrade with existing
 receipts. Pause both switches and retain the schema when rolling back application code.
 
-Managed messages store the exact mailbox and policy context using ASP.NET Core Data
-Protection. Share and retain the key ring across worker instances and restarts.
-Inquiry subjects and HTML remain in the existing columns and require content
-retention limits. Identity rows contain references and placeholders. The worker
-gets the protected payload from Identity when it is ready to send. The legacy retry job excludes all managed messages.
+Managed tenant mail protects the exact mailbox, policy, subject and HTML together
+using ASP.NET Core Data Protection. New tenant work expires within 24 hours of
+the original event or earlier if the issuer requires it. Identity rows carry
+references. The worker reads the protected issuance record immediately before
+sending. A terminal outcome discards the destination and content. Legacy SMTP
+retries exclude managed rows and use their own protected payload.
+
+Share and retain the Data Protection key ring across worker instances and restarts.
+Review the [privacy and retention procedure](../../../../scripts/notifications/privacy.md)
+before upgrading. It covers older plaintext work, expiry while paused, encrypted
+Wolverine bodies, private temporary storage and backup handling.
 
 The worker commits a one-minute claim, then a versioned attempt before network I/O.
 `Accepted` records gateway acceptance only. A lost acknowledgement or expired active
@@ -214,13 +228,14 @@ managing proof of ownership remain outside this module.
   `RejectsBeforeSendOn429` for a verified ingress rejection before forwarding.
   Then the worker honors Retry-After within expiry and the three-attempt cap.
 
-Before live use, obtain an approved consent source, protect phone-bearing envelopes
-and dead letters or use opaque references, secure the preference store, verify
+Before live use, obtain an approved consent source, reconcile old phone-bearing envelopes
+and dead letters, secure the preference store, verify
 gateway drift controls and provider opt-outs, and run a sandbox and authorized
 handset check. See the [isolated test](../../../../docs/development/testing.md#apprise-sms-test).
 
 Legacy `SmsMessage` and direct `TwilioSettings` remain available separately.
-The legacy `NullSmsProvider` reports simulated success. Registration never calls
+The legacy `NullSmsProvider` reports simulated success and logs suppression without
+a destination or message. Direct SMS keeps a redacted receipt. Registration never calls
 either legacy provider or falls back on a managed failure.
 
 ### In-App

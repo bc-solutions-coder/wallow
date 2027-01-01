@@ -53,12 +53,12 @@ public sealed class SmsDeliveryService(
             }
             else
             {
-                smsMessage.MarkAsFailed(deliveryResult.ErrorMessage ?? "Unknown error", timeProvider);
+                smsMessage.MarkAsFailed("SMS submission failed.", timeProvider);
             }
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            smsMessage.MarkAsFailed(ex.Message, timeProvider);
+            smsMessage.MarkAsFailed("SMS submission failed.", timeProvider);
         }
 
         await smsMessageRepository.SaveChangesAsync(cancellationToken);

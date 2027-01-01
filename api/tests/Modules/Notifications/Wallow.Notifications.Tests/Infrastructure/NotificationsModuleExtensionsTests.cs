@@ -138,7 +138,10 @@ public class NotificationsModuleExtensionsTests
         ServiceDescriptor? descriptor = services.FirstOrDefault(
             d => d.ServiceType == typeof(ISmsProvider));
         descriptor.Should().NotBeNull();
-        descriptor!.ImplementationType.Should().Be<TwilioSmsProvider>();
+        descriptor!.Lifetime.Should().Be(ServiceLifetime.Scoped);
+        using ServiceProvider provider = services.BuildServiceProvider(validateScopes: true);
+        using IServiceScope scope = provider.CreateScope();
+        scope.ServiceProvider.GetRequiredService<ISmsProvider>().Should().BeOfType<TwilioSmsProvider>();
     }
 
     [Fact]

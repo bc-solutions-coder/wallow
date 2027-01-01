@@ -7,7 +7,7 @@ namespace Wallow.Notifications.Domain.Channels.Email.Entities;
 public sealed class PlatformEmail
 {
     public Guid OperationId { get; private init; }
-    public string ProtectedDestination { get; private init; } = null!;
+    public string ProtectedDestination { get; private set; } = null!;
     public string RouteRevision { get; private init; } = null!;
     public DateTimeOffset ExpiresAt { get; private init; }
     public DateTimeOffset? DueAt { get; private set; }
@@ -23,7 +23,7 @@ public sealed class PlatformEmail
         DateTimeOffset now, bool enabled)
     {
         OperationId = operationId;
-        ProtectedDestination = protectedDestination;
+        ProtectedDestination = enabled ? protectedDestination : string.Empty;
         RouteRevision = revision;
         ExpiresAt = expiresAt;
         Version = Guid.NewGuid();
@@ -41,6 +41,10 @@ public sealed class PlatformEmail
         RetryCount = progress.RetryCount;
         AttemptedAt = progress.AttemptedAt;
         FailureReason = progress.FailureReason;
+        if (DueAt is null)
+        {
+            ProtectedDestination = string.Empty;
+        }
         Version = Guid.NewGuid();
     }
 }

@@ -21,7 +21,7 @@ public sealed partial class DeliverPushHandler(
         PushMessage? pushMessage = await pushMessageRepository.GetByIdAsync(
             command.PushMessageId, cancellationToken);
 
-        if (pushMessage is null)
+        if (pushMessage is null || pushMessage.CreatedAt <= timeProvider.GetUtcNow().AddDays(-1).UtcDateTime)
         {
             LogPushMessageNotFound(logger, command.PushMessageId.Value);
             return;
@@ -55,12 +55,12 @@ public sealed partial class DeliverPushHandler(
                     device.Deactivate();
                     await deviceRegistrationRepository.SaveDeactivationAsync(device, cancellationToken);
                 }
-                pushMessage.MarkFailed(result.ErrorMessage ?? "Unknown error", timeProvider);
+                pushMessage.MarkFailed(result.SubscriptionExpired ? "subscription-expired" : "delivery-failed", timeProvider);
                 if (result.Retryable && command.Attempt < 2)
                 {
                     retryDelay = result.RetryAfter ?? TimeSpan.FromSeconds(30 * (command.Attempt + 1));
                 }
-                LogPushFailed(logger, command.PushMessageId.Value, result.ErrorMessage ?? "Unknown error");
+                LogPushFailed(logger, command.PushMessageId.Value);
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
@@ -68,7 +68,9 @@ public sealed partial class DeliverPushHandler(
         {
             pushMessage.MarkFailed("Push transport unavailable", timeProvider);
             LogPushException(logger, command.PushMessageId.Value);
-            throw;
+#pragma warning disable MA0054 // Provider exceptions can echo device tokens and content.
+            throw new InvalidOperationException("Push transport unavailable");
+#pragma warning restore MA0054
         }
         finally
         {
@@ -90,8 +92,8 @@ public sealed partial class DeliverPushHandler(
     [LoggerMessage(Level = LogLevel.Information, Message = "Push message {PushMessageId} accepted by push provider")]
     private static partial void LogPushDelivered(ILogger logger, Guid pushMessageId);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Push message {PushMessageId} delivery failed: {Reason}")]
-    private static partial void LogPushFailed(ILogger logger, Guid pushMessageId, string reason);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Push message {PushMessageId} delivery failed")]
+    private static partial void LogPushFailed(ILogger logger, Guid pushMessageId);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Push message {PushMessageId} delivery threw exception")]
     private static partial void LogPushException(ILogger logger, Guid pushMessageId);

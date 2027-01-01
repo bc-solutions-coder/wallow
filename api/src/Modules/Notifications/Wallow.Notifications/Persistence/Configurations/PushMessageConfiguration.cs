@@ -29,13 +29,21 @@ public sealed class PushMessageConfiguration : IEntityTypeConfiguration<PushMess
             .IsRequired();
 
         builder.Property(e => e.Title)
+            .HasField("_title")
+            .UsePropertyAccessMode(PropertyAccessMode.Field)
             .HasColumnName("title")
             .HasMaxLength(500)
             .IsRequired();
 
-        builder.Property(e => e.ClickPath).HasColumnName("click_path").HasMaxLength(2048);
+        builder.Property(e => e.ClickPath)
+            .HasField("_clickPath")
+            .UsePropertyAccessMode(PropertyAccessMode.Field)
+            .HasColumnName("click_path")
+            .HasMaxLength(2048);
 
         builder.Property(e => e.Body)
+            .HasField("_body")
+            .UsePropertyAccessMode(PropertyAccessMode.Field)
             .HasColumnName("body")
             .IsRequired();
 

@@ -33,35 +33,31 @@ public sealed partial class TwilioSmsProvider(
         try
         {
             using HttpResponseMessage response = await http.SendAsync(request, cancellationToken);
-            string json = await response.Content.ReadAsStringAsync(cancellationToken);
-
-            using JsonDocument doc = JsonDocument.Parse(json);
-            JsonElement root = doc.RootElement;
-
-            if (response.IsSuccessStatusCode)
+            if (!response.IsSuccessStatusCode)
             {
-                string? sid = root.TryGetProperty("sid", out JsonElement sidElement) ? sidElement.GetString() : null;
-                LogSmsSent(logger, to, sid);
-                return new SmsDeliveryResult(true, sid, null);
+                // Error bodies and reason phrases can echo the destination or submitted text.
+                LogSmsFailed(logger, (int)response.StatusCode);
+                return new SmsDeliveryResult(false, null, "SMS rejected.");
             }
 
-            string? errorMessage = root.TryGetProperty("message", out JsonElement msgElement) ? msgElement.GetString() : response.ReasonPhrase;
-            LogSmsFailed(logger, to, errorMessage);
-            return new SmsDeliveryResult(false, null, errorMessage);
+            using JsonDocument doc = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(cancellationToken));
+            string? sid = doc.RootElement.TryGetProperty("sid", out JsonElement value) ? value.GetString() : null;
+            LogSmsSent(logger);
+            return new SmsDeliveryResult(true, sid, null);
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            LogSmsException(logger, ex, to);
-            return new SmsDeliveryResult(false, null, ex.Message);
+            LogSmsException(logger);
+            return new SmsDeliveryResult(false, null, "SMS acceptance unconfirmed.");
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "SMS sent successfully to {To}, SID: {Sid}")]
-    private static partial void LogSmsSent(ILogger logger, string to, string? sid);
+    [LoggerMessage(Level = LogLevel.Information, Message = "SMS submission accepted")]
+    private static partial void LogSmsSent(ILogger logger);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Failed to send SMS to {To}: {Error}")]
-    private static partial void LogSmsFailed(ILogger logger, string to, string? error);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "SMS submission rejected with HTTP {Status}")]
+    private static partial void LogSmsFailed(ILogger logger, int status);
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "Exception sending SMS to {To}")]
-    private static partial void LogSmsException(ILogger logger, Exception ex, string to);
+    [LoggerMessage(Level = LogLevel.Error, Message = "SMS acceptance unconfirmed")]
+    private static partial void LogSmsException(ILogger logger);
 }

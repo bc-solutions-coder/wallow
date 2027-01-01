@@ -24,7 +24,7 @@ public sealed partial class EmailAddress : ValueObject
 
         if (!EmailRegex().IsMatch(email))
         {
-            throw new InvalidEmailAddressException($"'{email}' is not a valid email address");
+            throw new InvalidEmailAddressException("Invalid email address");
         }
 
         return new EmailAddress(email);

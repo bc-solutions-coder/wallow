@@ -18,6 +18,8 @@ public sealed partial class EmailDispatchWorker(
     IServiceScopeFactory scopes, IOptionsMonitor<ManagedEmailOptions> options,
     TimeProvider clock, ILogger<EmailDispatchWorker> logger) : BackgroundService
 {
+    private readonly TenantRotation _rotation = new();
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using PeriodicTimer timer = new(TimeSpan.FromSeconds(5), clock);
@@ -60,11 +62,11 @@ public sealed partial class EmailDispatchWorker(
             NotificationsDbContext db = scan.ServiceProvider.GetRequiredService<NotificationsDbContext>();
             DateTimeOffset now = clock.GetUtcNow();
             // Only this projection crosses tenant boundaries. Never materialize a message here.
-            tenants = await db.EmailMessages.IgnoreQueryFilters()
+            tenants = await _rotation.NextAsync(db.EmailMessages.IgnoreQueryFilters()
                 .Where(m => m.OperationId != null && m.DueAt <= now &&
                     m.TenantId != default && m.TenantId != TenantId.Platform)
                 .GroupBy(m => m.TenantId).OrderBy(g => g.Min(m => m.DueAt))
-                .Select(g => g.Key).Take(100).ToArrayAsync(cancellationToken);
+                .ThenBy(g => g.Key).Select(g => g.Key), cancellationToken);
         }
 
         foreach (TenantId tenant in tenants)
@@ -102,7 +104,7 @@ public sealed partial class EmailDispatcher(
             throw new InvalidOperationException("Incorrect dispatch scope.");
         }
 
-        for (int i = 0; i < 20 && options.CurrentValue.DispatchEnabled; i++)
+        for (int i = 0; i < 4 && options.CurrentValue.DispatchEnabled; i++)
         {
             DateTimeOffset now = clock.GetUtcNow();
             EmailMessage? message = await db.EmailMessages.AsTracking()
@@ -181,7 +183,7 @@ public sealed partial class EmailDispatcher(
             content = snapshot.IdentityOperationId is { } id
                 ? await identity.ResolveAsync(id, message.TenantId.Value, snapshot.Purpose, snapshot.Destination,
                     snapshot.Policy, message.ExpiresAt, cancellationToken)
-                : new RenderedMail(message.Content.Subject, message.Content.Body);
+                : snapshot.Content ?? new RenderedMail(message.Content.Subject, message.Content.Body);
         }
         catch (Exception) when (!cancellationToken.IsCancellationRequested)
         {
@@ -209,8 +211,9 @@ public sealed partial class EmailDispatcher(
             }
             else
             {
-                TransportResult result = await adapter.SendAsync(route, snapshot.Destination.Mailbox,
-                    content.Subject, content.Body, cancellationToken);
+                TransportResult result = await NotificationMetrics.SubmitAsync("email", message.RouteRevision,
+                    () => adapter.SendAsync(route, snapshot.Destination.Mailbox,
+                        content.Subject, content.Body, cancellationToken));
                 message.Complete((EmailStatus)result.Status, clock.GetUtcNow(), result.Reason, result.RetryAfter);
             }
         }
@@ -220,9 +223,9 @@ public sealed partial class EmailDispatcher(
     private async Task<EmailRoute?> CheckEligibilityAsync(EmailMessage message, RecipientSnapshot snapshot,
         CancellationToken cancellationToken)
     {
-        string? reason = await eligibility.SuppressionAsync(snapshot, message.ExpiresAt, cancellationToken);
+        string? reason = await eligibility.SuppressionAsync(snapshot, message.ContentDeadline, cancellationToken);
         EmailRoute? route = routes.Resolve(message.TenantId, snapshot.Purpose, snapshot.SenderProfile,
-            snapshot.Policy, snapshot.NotificationType);
+            snapshot.Policy, snapshot.NotificationType, message.RouteRevision);
         if (snapshot.SenderProfile == IdentityMail.Sender &&
             (snapshot.IdentityOperationId is null || !options.CurrentValue.IdentityEnabled))
         {

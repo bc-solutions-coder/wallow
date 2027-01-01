@@ -7,10 +7,10 @@ public sealed partial class NullSmsProvider(ILogger<NullSmsProvider> logger) : I
 {
     public Task<SmsDeliveryResult> SendAsync(string to, string body, CancellationToken cancellationToken = default)
     {
-        LogSmsSuppressed(logger, to, body);
+        LogSmsSuppressed(logger);
         return Task.FromResult(new SmsDeliveryResult(true, "null-sid", null));
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "SMS suppressed (NullSmsProvider) to {To}: {Body}")]
-    private static partial void LogSmsSuppressed(ILogger logger, string to, string body);
+    [LoggerMessage(Level = LogLevel.Information, Message = "SMS suppressed (NullSmsProvider)")]
+    private static partial void LogSmsSuppressed(ILogger logger);
 }

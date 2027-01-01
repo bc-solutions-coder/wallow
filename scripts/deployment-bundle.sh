@@ -19,6 +19,12 @@ if [[ ${2:-} == --with-image-lock ]]; then
 fi
 tar -czf "${1:-wallow-deploy.tar.gz}" wallow scripts/prod-secrets.sh scripts/import-images.sh \
   docker/docker-compose.production.yml docker/docker-compose.pangolin.yml \
+  docker/compose.notifications.yml \
+  docker/docker-compose.notification-gateway.yml docker/.env.notification-gateway.example \
+  scripts/gateway/{gateway.py,gunicorn.conf.py,README.md} \
+  scripts/provision_apprise_push.py scripts/provision_apprise_push.md \
+  scripts/notifications/{archive.sh,guard.sql,quarantine.sql,README.md,privacy.md,routes.example.json} \
+  scripts/notifications/{release.py,release.example.json} \
   docker/compose.disabled.yml docker/compose.centralized.yml docker/compose.bundled.yml \
   docker/alloy/no-headers.json docker/grafana/provisioning/dashboards/dashboards.yml \
   docker/grafana/dashboards/{aspnetcore-otel,dotnet-runtime,module-overview,slo-monitoring}.json \

@@ -146,3 +146,8 @@ wallow-deploy.tar.gz
 
 # Local collector credentials
 /docker/otlp-secrets/
+
+# Host-specific notification settings and credentials
+/docker/.env.notification-gateway
+/docker/notification-secrets/
+/docker/notifications.json

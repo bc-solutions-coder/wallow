@@ -13,6 +13,8 @@ public sealed partial class PhoneNumber : ValueObject
         Value = value;
     }
 
+    internal static PhoneNumber Redacted() => new("[redacted]");
+
     public static PhoneNumber Create(string value)
     {
         if (string.IsNullOrWhiteSpace(value))
@@ -24,7 +26,7 @@ public sealed partial class PhoneNumber : ValueObject
 
         if (!E164Regex().IsMatch(value))
         {
-            throw new InvalidPhoneNumberException($"'{value}' is not a valid E.164 phone number");
+            throw new InvalidPhoneNumberException("Invalid E.164 phone number");
         }
 
         return new PhoneNumber(value);

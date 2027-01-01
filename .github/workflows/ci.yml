@@ -203,6 +203,11 @@ jobs:
           tar -xzf .ci-artifacts/dotnet/output.tar.gz
       - name: Restore dependencies
         run: dotnet restore api/Wallow.slnx
+      - name: Verify production notification modes and offline checks
+        run: python3 scripts/test-notification-deployment.py --assembly api/src/Wallow.Api/bin/Release/net11.0/Wallow.Api.dll
+      - name: Exercise the private notification gateway and reject unauthorized sends
+        timeout-minutes: 12
+        run: ./scripts/test-notification-boundary.sh
       - name: Test managed email through PostgreSQL, Apprise and Mailpit
         timeout-minutes: 10
         run: ./scripts/test-apprise.sh --managed-no-build

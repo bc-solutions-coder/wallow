@@ -15,8 +15,8 @@
 # WHAT IT DOES NOT FILL IN. Two kinds of value are left exactly as the example
 # file has them, because no amount of entropy is the right answer:
 #
-#   - Operator-supplied credentials. SMTP_PASSWORD is issued by your mail
-#     provider. It stays CHANGE_ME and is reported at the end.
+#   - Operator-supplied credentials. Supply SMTP_PASSWORD only for direct or
+#     mixed. Managed credentials live in a separate read-only file.
 #   - Deployment identity. API_PUBLIC_URL, COOKIE_DOMAIN,
 #     SEED_FILE_HOST_PATH and friends describe where this deployment lives.
 #     They ship with wallow.dev defaults that are wrong for your fork.
@@ -116,7 +116,9 @@ fi
 
 echo "STILL YOURS TO SET — the example file's values describe wallow.dev, not your deployment:"
 echo "  API_PUBLIC_URL / AUTH_PUBLIC_URL / WEB_PUBLIC_URL / COOKIE_DOMAIN"
-echo "  VERSION, SMTP_HOST / SMTP_FROM_ADDRESS, SEED_FILE_HOST_PATH"
+echo "  VERSION, SEED_FILE_HOST_PATH, NOTIFICATIONS_MODE"
+echo "  direct/mixed require SMTP settings including SMTP_PASSWORD."
+echo "  managed/mixed require NOTIFICATIONS_GATEWAY_ORIGIN and a private NOTIFICATIONS_CONFIG_FILE."
 echo
 echo "Choose WALLOW_EDGE=direct (Caddy), external (host proxy), or pangolin"
 echo "(Newt tunnel, requires PANGOLIN_* and NEWT_* settings)."

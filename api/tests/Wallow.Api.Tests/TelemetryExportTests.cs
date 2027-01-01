@@ -166,6 +166,7 @@ public sealed class TelemetryExportTests
         using HttpClient caller = new() { BaseAddress = new Uri(app.Urls.Single()) };
         using ActivitySource source = new("Fork.Jobs");
         using Meter meter = new("Fork.Jobs");
+        using Meter notificationMeter = new("Wallow.Notifications");
         Counter<long> jobs = meter.CreateCounter<long>("fork.jobs");
         using (SuppressInstrumentationScope.Begin())
         {
@@ -185,14 +186,25 @@ public sealed class TelemetryExportTests
         for (int index = 0; index < 25; index++)
         {
             using Activity? job = source.StartActivity("background.work");
+            job?.SetTag("url.full", "https://example.org/reset?code=PRIVATE-LINK");
+            job?.SetTag("http.request.header.authorization", "Bearer PRIVATE-CREDENTIAL");
+            job?.SetTag("messaging.message.body", "PRIVATE-CONTENT");
             job?.AddEvent(new ActivityEvent("job.started"));
             jobs.Add(1);
         }
+        TagList dimensions = new()
+        {
+            { "channel", "email" }, { "route", "0011223344556677" }, { "outcome", "accepted" },
+            { "recipient", "PRIVATE-RECIPIENT@example.org" }, { "body", "PRIVATE-CONTENT" }
+        };
+        notificationMeter.CreateCounter<long>("wallow.notifications.test").Add(1, dimensions);
         await delivery.FlushAsync(token);
         (long Count, long Failed) actual = Totals(receiver);
         (actual.Count - baseline.Count).Should().Be(100);
         (actual.Failed - baseline.Failed).Should().Be(10);
         Metrics(receiver).Last(m => m.Name == "fork.jobs").Sum.DataPoints.Single().AsInt.Should().Be(25);
+        Metrics(receiver).Last(m => m.Name == "wallow.notifications.test").Sum.DataPoints.Single()
+            .Attributes.Select(a => a.Key).Should().BeEquivalentTo(["channel", "route", "outcome"]);
         OtlpTestReceiver.Receipt[] posts = receiver.Posts;
         posts.Should().OnlyContain(post => post.HasTestCredential && post.ContentType == "application/x-protobuf"
             && post.Bytes <= 1048576 && post.Encoding == "");

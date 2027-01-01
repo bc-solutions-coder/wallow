@@ -12,9 +12,15 @@ public sealed class PushMessage : AggregateRoot<PushMessageId>, ITenantScoped
 {
     public TenantId TenantId { get; init; }
     public UserId RecipientId { get; private set; }
-    public string Title { get; private set; } = null!;
-    public string Body { get; private set; } = null!;
-    public string? ClickPath { get; private set; }
+    // EF reads and writes the three backing fields directly. The delivery view
+    // exists only in memory and cannot replace the ciphertext on a status update.
+    private string _title = null!;
+    private string _body = null!;
+    private string? _clickPath;
+    private (string Title, string Body, string? ClickPath)? _delivery;
+    public string Title => _delivery?.Title ?? _title;
+    public string Body => _delivery?.Body ?? _body;
+    public string? ClickPath => _delivery?.ClickPath ?? _clickPath;
     public PushStatus Status { get; private set; }
     public string? FailureReason { get; private set; }
     public int RetryCount { get; private set; }
@@ -32,8 +38,8 @@ public sealed class PushMessage : AggregateRoot<PushMessageId>, ITenantScoped
     {
         TenantId = tenantId;
         RecipientId = recipientId;
-        Title = title;
-        Body = body;
+        _title = title;
+        _body = body;
         Status = PushStatus.Pending;
         RetryCount = 0;
         SetCreated(timeProvider.GetUtcNow());
@@ -54,7 +60,31 @@ public sealed class PushMessage : AggregateRoot<PushMessageId>, ITenantScoped
 
     public void SetClickPath(string? clickPath)
     {
-        ClickPath = clickPath;
+        _clickPath = clickPath;
+    }
+
+    internal void ProtectContent(string ciphertext)
+    {
+        _title = "[protected]";
+        _body = ciphertext;
+        _clickPath = null;
+    }
+
+    internal void EraseContent()
+    {
+        _delivery = null;
+        _title = "[redacted]";
+        _body = "[redacted]";
+        _clickPath = null;
+        if (FailureReason is not null and not "restore-quarantine")
+        {
+            FailureReason = "delivery-failed";
+        }
+    }
+
+    internal void RevealContent(string title, string body, string? clickPath)
+    {
+        _delivery = (title, body, clickPath);
     }
 
     public void MarkAccepted(TimeProvider timeProvider)

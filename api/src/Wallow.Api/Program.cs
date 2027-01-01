@@ -36,6 +36,7 @@ using Wallow.Identity.Infrastructure.MultiTenancy;
 using Wallow.Notifications.Application.Channels.Email.Delivery;
 using Wallow.Notifications.Application.Channels.Push.Interfaces;
 using Wallow.Notifications.Application.Channels.Sms.Delivery;
+using Wallow.Notifications.Infrastructure.Delivery;
 using Wallow.Notifications.Infrastructure.Extensions;
 using Wallow.Notifications.Infrastructure.Jobs;
 using Wallow.Notifications.Infrastructure.Modules;
@@ -72,10 +73,23 @@ try
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
         ?? "unknown";
 
+
+    bool checkNotifications = args is ["--check-notifications"];
+    WebApplicationBuilder builder = WebApplication.CreateBuilder(checkNotifications ? [] : args);
+    if (!NotificationDeployment.Configure(builder.Configuration, builder.Environment) ||
+        builder.Configuration.GetValue<bool>("Notifications:RecoveryRequired"))
+    {
+        Log.Error("Invalid notification configuration");
+        Environment.ExitCode = 1;
+        return;
+    }
+    if (checkNotifications)
+    {
+        Console.WriteLine("notifications: valid");
+        return;
+    }
+
     Log.Information("Starting Wallow API v{Version}", appVersion);
-
-    WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
-
     // Serilog owns console output and forwards through the registered ILogger providers once.
     builder.Logging.ClearProviders();
     builder.AddServiceDefaults();
@@ -175,6 +189,7 @@ try
     ];
 
     // Manual extension discovery below requires explicit runtime-compiler registration.
+    builder.Services.AddProtectedMessageStorage();
     builder.Host.UseWolverine(opts =>
     {
         opts.EnableRelayOfUserName = false;
@@ -411,7 +426,20 @@ try
     }
 
 
+    if (app.Configuration.GetValue<bool>("Notifications:RequireGuard"))
+    {
+        await app.Services.GetRequiredService<NotificationBacklog>().VerifyFenceAsync(
+            app.Configuration["Notifications:Mode"]!, app.Configuration.GetValue<bool>("Notifications:SendPaused"),
+            app.Lifetime.ApplicationStopping);
+    }
     await Wallow.Api.WallowModules.InitializeWallowModulesAsync(app, enabledModules);
+    if (enabledModules.IsModuleEnabled<NotificationsModule>() &&
+        app.Configuration["Notifications:Mode"] is "managed" or "mixed" or "direct" &&
+        !app.Configuration.GetValue<bool>("Notifications:SendPaused") &&
+        !app.Configuration.GetValue<bool>("Notifications:RecoveryRequired"))
+    {
+        await app.Services.GetRequiredService<NotificationBacklog>().VerifyAsync(app.Lifetime.ApplicationStopping);
+    }
     await app.InitializeAuthAuditingAsync();
 
 
@@ -583,7 +611,7 @@ try
             job => job.ExecuteAsync(),
             "*/5 * * * *");
 
-        if (enabledModules.IsModuleEnabled<NotificationsModule>())
+        if (enabledModules.IsModuleEnabled<NotificationsModule>() && NotificationDeployment.CanRetryLegacy(app.Configuration))
         {
             jobManager.AddOrUpdate<RetryFailedEmailsJob>(
                 "retry-failed-emails",

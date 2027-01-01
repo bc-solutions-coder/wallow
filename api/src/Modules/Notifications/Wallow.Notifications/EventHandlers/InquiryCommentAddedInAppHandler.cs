@@ -42,7 +42,7 @@ public static partial class InquiryCommentAddedInAppHandler
             SourceModule: "Inquiries",
             SourceEventId: message.EventId);
 
-        LogSendingNotification(logger, message.InquiryId, message.SubmitterUserId.Value, request.ActionUrl!);
+        LogSendingNotification(logger, message.EventId);
 
         await delivery.SendAsync(request, cancellationToken);
     }
@@ -66,6 +66,6 @@ public static partial class InquiryCommentAddedInAppHandler
     [LoggerMessage(Level = LogLevel.Debug, Message = "Skipping inquiry comment notification: comment {CommentId} on inquiry {InquiryId} has no submitter user ID")]
     private static partial void LogSkippedNoUser(ILogger logger, Guid inquiryId, Guid commentId);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Sending inquiry comment in-app notification for inquiry {InquiryId} to user {UserId}, actionUrl={ActionUrl}")]
-    private static partial void LogSendingNotification(ILogger logger, Guid inquiryId, Guid userId, string actionUrl);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Sending inquiry comment in-app notification for event {EventId}")]
+    private static partial void LogSendingNotification(ILogger logger, Guid eventId);
 }

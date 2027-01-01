@@ -76,6 +76,9 @@ public sealed partial class ManagedEmailJourneyTests
         services.AddSingleton<TimeProvider>(clock);
         services.ConfigureHttpClientDefaults(builder => builder.AddStandardResilienceHandler());
         services.AddNotificationsModule(config);
+        services.AddSingleton<AfterAcceptance>();
+        services.AddHttpClient(nameof(AppriseClient)).AddHttpMessageHandler(sp =>
+            new LostAcknowledgement(sp.GetRequiredService<AfterAcceptance>()));
         return services.BuildServiceProvider(validateScopes: true);
     }
 
@@ -140,14 +143,50 @@ public sealed partial class ManagedEmailJourneyTests
         {
             message.Status.Should().Be(EmailStatus.Pending);
             message.To.Should().BeNull();
-            message.ProtectedRecipient.Should().NotBeNullOrEmpty().And.NotContain("@");
+            message.ProtectedRecipient.Should().NotBeNullOrEmpty().And.NotContain("@").And.NotContain(marker);
+            message.Content.Subject.Should().NotContain(marker);
+            message.Content.Body.Should().NotContain(marker);
         }
 
+        NotificationHealthWorker health = services.GetServices<IHostedService>().OfType<NotificationHealthWorker>().Single();
+        (await health.RefreshAsync(ct)).Where(s => s.Outcome == "pending" && s.Oldest != null).Sum(s => s.Total).Should().Be(3);
+        await File.WriteAllTextAsync("/rehearsal/pending", "ready", ct);
+        using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(TimeSpan.FromMinutes(2));
+        while (!File.Exists("/rehearsal/resume"))
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(250), timeout.Token);
+        }
+
+        // Switch new work to v2. Only an explicitly retained v1 may drain this backlog.
+        EmailRoute next = Route(tenant);
+        next.Revision = "v2";
+        next.ConfigurationKey = "wallowv2";
+        next.Username = "next";
+        next.Password = Environment.GetEnvironmentVariable("APPRISE_ROTATION_PASSWORD")!;
+        settings.Routes.Remove(route);
+        settings.Routes.Add(next);
         settings.DispatchEnabled = true;
+        NotificationBacklog guard = new(services.GetRequiredService<IDbContextFactory<NotificationsDbContext>>(),
+            Options.Create(settings), Options.Create(new ManagedSmsOptions()), Options.Create(new ManagedPushOptions()));
+        settings.DispatchEnabled = false;
+        await guard.VerifyAsync(ct);
+        settings.DispatchEnabled = true;
+        Func<Task> resume = () => guard.VerifyAsync(ct);
+        await resume.Should().ThrowAsync<InvalidOperationException>().WithMessage("Pending notifications require*");
+        settings.RetiringRoutes.Add(route);
+        await guard.VerifyAsync(ct);
+        ManagedEmail rotated = first with { SourceId = Guid.NewGuid(), Destinations = [new("rotated@example.org")] };
+        (await SubmitAsync(services, rotated, ct)).Status.Should().Be(SubmissionStatus.Recorded);
         await Task.WhenAll(worker.RunOnceAsync(ct), worker.RunOnceAsync(ct));
         (await db.EmailMessages.Select(m => m.Status).ToArrayAsync(ct)).Should()
-            .BeEquivalentTo([EmailStatus.Accepted, EmailStatus.Accepted]);
-        (await db.EmailMessages.CountAsync(m => m.RetryCount == 1, ct)).Should().Be(2);
+            .BeEquivalentTo([EmailStatus.Accepted, EmailStatus.Accepted, EmailStatus.Accepted]);
+        (await db.EmailMessages.CountAsync(m => m.RetryCount == 1, ct)).Should().Be(3);
+        (await db.EmailMessages.AnyAsync(m => m.ProtectedRecipient != null, ct)).Should().BeFalse();
+        (await health.RefreshAsync(ct)).Where(s => s.Outcome == "accepted").Sum(s => s.Total).Should().Be(4);
+        settings.RetiringRoutes.Clear();
+        settings.Routes.Remove(next);
+        settings.Routes.Add(route);
         db.SetTenant(secondTenant);
         (await db.EmailMessages.SingleAsync(ct)).Status.Should().Be(EmailStatus.Accepted);
         db.SetTenant(tenant);
@@ -200,6 +239,8 @@ public sealed partial class ManagedEmailJourneyTests
         await db.Database.MigrateAsync(ct);
         (await db.EmailOperations.AnyAsync(o => o.SourceId == empty.SourceId, ct)).Should().BeTrue();
         await VerifyMailAsync(first, ct);
+        route.Revision = "v1";
+        await VerifyUncertainSendsAsync(services, db, first, clock, ct);
         await VerifySharedEmailAsync(ct);
         await VerifyIdentityMailAsync(ct);
         await downgrade.Should().ThrowAsync<PostgresException>().WithMessage("*Keep platform delivery receipts*");
@@ -233,7 +274,7 @@ public sealed partial class ManagedEmailJourneyTests
         using HttpClient http = new(handler, disposeHandler: false) { BaseAddress = new Uri("http://apprise-mailpit:8025/api/v1/") };
         using JsonDocument data = JsonDocument.Parse(await http.GetStringAsync("messages", ct));
         // Two fixture messages were delivered by the transport smoke test before the C# test.
-        data.RootElement.GetProperty("total").GetInt32().Should().Be(5);
+        data.RootElement.GetProperty("total").GetInt32().Should().Be(6);
         List<string> recipients = [];
         foreach (JsonElement summary in data.RootElement.GetProperty("messages").EnumerateArray())
         {
@@ -246,10 +287,12 @@ public sealed partial class ManagedEmailJourneyTests
             using MimeMessage mail = await MimeMessage.LoadAsync(raw, ct);
             string recipient = mail.To.Mailboxes.Single().Address;
             mail.Headers["Received"].Should().Contain($"for <{recipient}>;");
-            mail.From.Mailboxes.Single().Address.Should().Be("notifications@example.org");
+            string expected = recipient == "rotated@example.org" ? "next@example.org" : "notifications@example.org";
+            mail.From.Mailboxes.Single().Address.Should().Be(expected);
+            mail.Headers["Return-Path"].Should().Be($"<{expected}>");
             mail.HtmlBody!.Trim().Should().Be(first.Html);
             recipients.Add(recipient);
         }
-        recipients.Should().BeEquivalentTo(["Guest+Case@example.org", "Person@example.net", "tenant2@example.org"]);
+        recipients.Should().BeEquivalentTo(["Guest+Case@example.org", "Person@example.net", "tenant2@example.org", "rotated@example.org"]);
     }
 }

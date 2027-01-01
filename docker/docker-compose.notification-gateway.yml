@@ -1,0 +1,61 @@
+# Operator stack. Attach only the authorized API and approved provider relay
+# to their respective internal networks. See scripts/gateway/README.md.
+services:
+  notification-gateway:
+    image: caronc/apprise:2.5.0@sha256:de8e106786d77012dd8369b4647a4863ce6a0c28ebba2d8663425f7004898e33
+    working_dir: /opt/apprise/webapp
+    command: ["gunicorn", "--config", "/gateway/gunicorn.conf.py", "gateway:create_gateway()"]
+    user: "65532:65532"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      PYTHONPATH: /gateway
+      GATEWAY_HOST: ${GATEWAY_HOST:?Set the private TLS hostname}
+      ALLOWED_HOSTS: "localhost"
+      APPRISE_AUTH_REQUIRED: "yes"
+      APPRISE_CONFIG_LOCK: "yes"
+      APPRISE_ALLOW_TEMPLATES: "yes"
+      APPRISE_STATELESS_MODE: disabled
+      APPRISE_API_ONLY: "yes"
+      APPRISE_REMINDER_ENABLED: "no"
+      APPRISE_STORAGE_MODE: memory
+      APPRISE_ALLOW_URLS: ""
+      APPRISE_REJECT_URLS: "*"
+      APPRISE_ALLOW_PATHS: /run/firebase
+      APPRISE_WEBHOOK_URL: ""
+      APPRISE_MAX_ATTACHMENTS: "1"
+      APPRISE_ATTACH_SIZE: "10"
+      APPRISE_UPLOAD_MAX_MEMORY_SIZE: "11"
+      NO_PROXY: "*"
+      no_proxy: "*"
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=0700,uid=65532,gid=65532
+      - /attach:rw,noexec,nosuid,nodev,size=64m,mode=0700,uid=65532,gid=65532
+      - /config:rw,noexec,nosuid,nodev,size=16m,mode=0700,uid=65532,gid=65532
+      - /plugin:ro,noexec,nosuid,nodev,size=1m
+    volumes:
+      - ../scripts/gateway/gateway.py:/gateway/gateway.py:ro
+      - ../scripts/gateway/gunicorn.conf.py:/gateway/gunicorn.conf.py:ro
+      - ../scripts/provision_apprise_push.py:/gateway/provision_apprise_push.py:ro
+      - ${GATEWAY_ROUTES_FILE:?Set the operator route manifest}:/run/routes.json:ro
+      - ${GATEWAY_CERT_FILE:?Set the TLS certificate}:/run/tls.crt:ro
+      - ${GATEWAY_KEY_FILE:?Set the TLS private key}:/run/tls.key:ro
+    networks:
+      sender:
+        aliases: ["${GATEWAY_HOST:?Set the private TLS hostname}"]
+      delivery: {}
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'curl --noproxy "*" --cacert /run/tls.crt --resolve "$$GATEWAY_HOST:8443:127.0.0.1" -fsS --max-time 5 "https://$$GATEWAY_HOST:8443/healthz" >/dev/null'
+      interval: 10s
+      timeout: 6s
+      retries: 5
+      start_period: 10s
+
+networks:
+  sender:
+    internal: true
+  delivery:
+    internal: true

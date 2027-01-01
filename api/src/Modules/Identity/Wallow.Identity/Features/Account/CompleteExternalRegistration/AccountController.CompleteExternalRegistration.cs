@@ -167,7 +167,7 @@ public sealed partial class AccountController
                 verifyUrl += $"&returnUrl={Uri.EscapeDataString(validatedReturnUrl)}";
             }
 
-            LogEmailVerificationRequested(user.Email!);
+            LogEmailVerificationRequested();
 
             await messageBus.PublishAsync(await mail.PrepareAsync(new EmailVerificationRequestedEvent
             {

@@ -1,0 +1,30 @@
+{
+  "build": "",
+  "rollback_build": "",
+  "channel": "email",
+  "revision": "",
+  "route": "",
+  "recovery_owner": "",
+  "approved_account": false,
+  "correct_destination": false,
+  "receipts": 0,
+  "unauthorized_sends": 0,
+  "leaks": 0,
+  "expired": 0,
+  "latency_ms": 0,
+  "budget_ms": 0,
+  "capacity_approved": false,
+  "exceptions": ["Awaiting controlled provider verification and operator approval"],
+  "evidence": {
+    "receipt": "",
+    "revocation": "",
+    "failure": "",
+    "restore": "",
+    "compatibility": "",
+    "alert": "",
+    "privacy": "",
+    "continuity": "",
+    "authentication": "",
+    "bounce": ""
+  }
+}

@@ -9,6 +9,7 @@ public sealed class PlatformEmailConfiguration : IEntityTypeConfiguration<Platfo
     public void Configure(EntityTypeBuilder<PlatformEmail> builder)
     {
         builder.ToTable("platform_email_messages");
+        builder.Property<DateTimeOffset>("QueuedAt").HasColumnName("queued_at").HasDefaultValueSql("CURRENT_TIMESTAMP");
         builder.HasKey(e => e.OperationId).HasName("pk_platform_email_messages");
         builder.Property(e => e.OperationId).HasColumnName("operation_id").ValueGeneratedNever();
         builder.Property(e => e.ProtectedDestination).HasColumnName("protected_destination");

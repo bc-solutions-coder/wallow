@@ -143,8 +143,8 @@ public class SseNotificationServiceTests
         fakeLogger.LogEntries.Should().ContainSingle();
         FakeLogEntry entry = fakeLogger.LogEntries[0];
         entry.LogLevel.Should().Be(LogLevel.Information);
-        entry.FormattedMessage.Should().Contain(userId.ToString());
-        entry.FormattedMessage.Should().Contain("Log Title");
+        entry.FormattedMessage.Should().NotContain(userId.ToString());
+        entry.FormattedMessage.Should().NotContain("Log Title");
     }
 
     [Fact]

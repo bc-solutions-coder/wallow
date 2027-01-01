@@ -13,6 +13,9 @@ public sealed class EmailContent : ValueObject
         Body = body;
     }
 
+    // Owned columns are required, even when the protected snapshot is the only source of content.
+    internal static EmailContent Redacted() => new("[redacted]", "[redacted]");
+
     public static EmailContent Create(string subject, string body)
     {
         if (string.IsNullOrWhiteSpace(subject))

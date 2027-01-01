@@ -60,10 +60,11 @@ internal sealed class AppriseSmsAdapter(AppriseClient client, IOptionsMonitor<Ma
             return null;
         }
         SmsRoute route = matches[0];
-        bool valid = route.IsValidEndpoint(environment) && route.Tag == "sms" && !route.RequireProviderReceipt &&
-            IsNumber(route.From) && route.From.Length >= 12 && route.MaxSegments > 0 && route.DailySegmentLimit > 0;
-        return valid ? route : null;
+        return route.IsValidEndpoint(environment) && Valid(route) ? route : null;
     }
+
+    internal static bool Valid(SmsRoute route) => route.Tag == "sms" && !route.RequireProviderReceipt &&
+            IsNumber(route.From) && route.From.Length >= 12 && route.MaxSegments > 0 && route.DailySegmentLimit > 0;
 
     internal Task<TransportResult> SendAsync(TenantId tenant, string revision, string phone, string body, CancellationToken ct)
     {

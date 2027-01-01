@@ -54,7 +54,7 @@ public sealed partial class PasswordlessService : IPasswordlessService
         if (user is not { IsActive: true, Email: not null } || await _userManager.IsLockedOutAsync(user))
         {
             // Return success to avoid email enumeration
-            LogUserNotFound(email);
+            LogUserNotFound();
             return Result.Success();
         }
 
@@ -70,7 +70,7 @@ public sealed partial class PasswordlessService : IPasswordlessService
             ClientId = clientId
         }, user, token));
 
-        LogMagicLinkSent(email);
+        LogMagicLinkSent();
         return Result.Success();
     }
 
@@ -89,7 +89,7 @@ public sealed partial class PasswordlessService : IPasswordlessService
             return Result.Failure<IdentityMailClaim>(IdentityErrors.AuthTokenExpired);
         }
 
-        LogMagicLinkValidated(issued.Email);
+        LogMagicLinkValidated();
         return claim;
     }
 
@@ -105,7 +105,7 @@ public sealed partial class PasswordlessService : IPasswordlessService
         if (user is not { IsActive: true, Email: not null } || await _userManager.IsLockedOutAsync(user))
         {
             // Return success to avoid email enumeration
-            LogUserNotFound(email);
+            LogUserNotFound();
             return Result.Success();
         }
 
@@ -118,7 +118,7 @@ public sealed partial class PasswordlessService : IPasswordlessService
             Code = code
         }, user, code));
 
-        LogOtpSent(email);
+        LogOtpSent();
         return Result.Success();
     }
 
@@ -129,11 +129,11 @@ public sealed partial class PasswordlessService : IPasswordlessService
         if (user is not { IsActive: true, Email: not null } ||
             await _mail.TryClaimAsync(user.Id, "OtpCodeRequested", code) is not { } claim)
         {
-            LogInvalidOtp(email);
+            LogInvalidOtp();
             return Result.Failure<IdentityMailClaim>(IdentityErrors.AuthOtpInvalid);
         }
 
-        LogOtpValidated(user.Email);
+        LogOtpValidated();
         return claim;
     }
 
@@ -151,29 +151,29 @@ public sealed partial class PasswordlessService : IPasswordlessService
             return Result.Success();
         }
 
-        LogRateLimited(email);
+        LogRateLimited();
         TimeSpan retryAfter = await _counter.GetRetryAfterAsync(rateLimitKey, _options.RateLimitWindow);
         return Result.Failure(new Error(SharedErrors.RateLimitExceeded, retryAfter: retryAfter));
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Magic link sent to {Email}")]
-    private partial void LogMagicLinkSent(string email);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Magic link requested")]
+    private partial void LogMagicLinkSent();
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Magic link validated for {Email}")]
-    private partial void LogMagicLinkValidated(string email);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Magic link validated")]
+    private partial void LogMagicLinkValidated();
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "OTP sent to {Email}")]
-    private partial void LogOtpSent(string email);
+    [LoggerMessage(Level = LogLevel.Information, Message = "OTP requested")]
+    private partial void LogOtpSent();
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "OTP validated for {Email}")]
-    private partial void LogOtpValidated(string email);
+    [LoggerMessage(Level = LogLevel.Information, Message = "OTP validated")]
+    private partial void LogOtpValidated();
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Rate limit exceeded for {Email}")]
-    private partial void LogRateLimited(string email);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Rate limit exceeded")]
+    private partial void LogRateLimited();
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Invalid OTP code for {Email}")]
-    private partial void LogInvalidOtp(string email);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Invalid OTP code")]
+    private partial void LogInvalidOtp();
 
-    [LoggerMessage(Level = LogLevel.Debug, Message = "Passwordless request for non-existent user {Email}, returning success to prevent enumeration")]
-    private partial void LogUserNotFound(string email);
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Passwordless request suppressed")]
+    private partial void LogUserNotFound();
 }

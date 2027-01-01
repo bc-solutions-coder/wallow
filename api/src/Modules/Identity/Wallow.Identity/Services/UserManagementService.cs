@@ -34,7 +34,7 @@ public sealed partial class UserManagementService(
         string? password = null,
         CancellationToken ct = default)
     {
-        LogCreatingUser(email);
+        LogCreatingUser();
 
         WallowUser user = WallowUser.Create(
             firstName,
@@ -77,7 +77,7 @@ public sealed partial class UserManagementService(
             LastName = lastName
         }, options);
 
-        LogUserCreated(email, user.Id);
+        LogUserCreated();
 
         return user.Id;
     }
@@ -386,11 +386,11 @@ public sealed partial class UserManagementService(
 
 public sealed partial class UserManagementService
 {
-    [LoggerMessage(Level = LogLevel.Information, Message = "Creating user {Email}")]
-    private partial void LogCreatingUser(string email);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Creating user")]
+    private partial void LogCreatingUser();
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "User {Email} created with ID {UserId}")]
-    private partial void LogUserCreated(string email, Guid userId);
+    [LoggerMessage(Level = LogLevel.Information, Message = "User created")]
+    private partial void LogUserCreated();
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Deactivating user {UserId}")]
     private partial void LogDeactivatingUser(Guid userId);

@@ -33,6 +33,7 @@ if [[ ${1:-} == --config-only ]]; then exit 0; fi
 [[ ${GITHUB_ACTIONS:-} == true ]] || { echo 'Use --config-only outside a disposable CI runner.' >&2; exit 1; }
 sed -i 's/^WALLOW_EDGE=.*/WALLOW_EDGE=external/' docker/.env.production
 ./wallow import "$repo/.ci-artifacts/images-app/images.tar.gz" "$repo/.ci-artifacts/images-infra/images.tar.gz"
+python3 "$repo/scripts/test-notification-deployment.py" --version "sha-$GITHUB_SHA"
 # Alias the same candidate for the update transition.
 while read -r target _; do
   docker tag "$target:sha-$GITHUB_SHA" "$target:0.0.2"
@@ -55,6 +56,8 @@ dc exec -T valkey sh -c 'valkey-cli -a "$1" set deploy-test preserved' sh "$(sed
 grep -qx 'VERSION=0.0.2' docker/.env.production
 test -f docker/.wallow/backups/*/COMPLETE
 test -s docker/.wallow/backups/*/"${project}_postgres_data.tar.gz"
+if ./wallow rollback --schema-compatible; then echo "Unpaused rollback was allowed" >&2; exit 1; fi
+sed -i "s/^NOTIFICATIONS_SEND_PAUSED=.*/NOTIFICATIONS_SEND_PAUSED=true/" docker/.env.production
 ./wallow rollback --schema-compatible
 grep -qx "VERSION=sha-$GITHUB_SHA" docker/.env.production
 dc exec -T valkey sh -c 'valkey-cli -a "$1" get deploy-test' sh "$(sed -n 's/^VALKEY_PASSWORD=//p' docker/.env.production)" | grep -qx preserved

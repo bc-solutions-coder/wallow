@@ -20,6 +20,8 @@ internal sealed partial class SmsDispatchWorker(
     IServiceScopeFactory scopes, IOptionsMonitor<ManagedSmsOptions> options,
     TimeProvider clock, ILogger<SmsDispatchWorker> logger) : BackgroundService
 {
+    private readonly TenantRotation _rotation = new();
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using PeriodicTimer timer = new(TimeSpan.FromSeconds(5), clock);
@@ -49,10 +51,10 @@ internal sealed partial class SmsDispatchWorker(
             NotificationsDbContext db = scan.ServiceProvider.GetRequiredService<NotificationsDbContext>();
             DateTimeOffset now = clock.GetUtcNow();
             // Only due tenant IDs cross the filter. Resolve a fresh context for each tenant.
-            tenants = await db.WelcomeSms.IgnoreQueryFilters()
+            tenants = await _rotation.NextAsync(db.WelcomeSms.IgnoreQueryFilters()
                 .Where(m => m.DueAt <= now && m.TenantId != default && m.TenantId != TenantId.Platform)
                 .GroupBy(m => m.TenantId).OrderBy(g => g.Min(m => m.DueAt))
-                .Select(g => g.Key).Take(100).ToArrayAsync(ct);
+                .ThenBy(g => g.Key).Select(g => g.Key), ct);
         }
 
         foreach (TenantId tenant in tenants)
@@ -89,7 +91,7 @@ internal sealed partial class SmsDispatcher(
             throw new InvalidOperationException("Incorrect SMS dispatch scope.");
         }
 
-        for (int i = 0; i < 20 && options.CurrentValue.DispatchEnabled; i++)
+        for (int i = 0; i < 4 && options.CurrentValue.DispatchEnabled; i++)
         {
             DateTimeOffset now = clock.GetUtcNow();
             WelcomeSms? message = await db.WelcomeSms.AsTracking().Where(m => m.DueAt <= now)
@@ -197,7 +199,8 @@ internal sealed partial class SmsDispatcher(
             }
             else
             {
-                TransportResult result = await adapter.SendAsync(message.TenantId, message.RouteRevision!, payload.Phone, payload.Body, ct);
+                TransportResult result = await NotificationMetrics.SubmitAsync("sms", message.RouteRevision,
+                    () => adapter.SendAsync(message.TenantId, message.RouteRevision!, payload.Phone, payload.Body, ct));
                 message.Apply(message.Progress.Complete(result.Status, clock.GetUtcNow(), result.Reason, result.RetryAfter));
                 if (result.Status is DeliveryStatus.Accepted or DeliveryStatus.Unknown)
                 {

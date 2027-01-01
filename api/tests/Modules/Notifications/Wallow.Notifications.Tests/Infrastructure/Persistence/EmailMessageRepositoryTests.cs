@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.EntityFrameworkCore;
 using Wallow.Notifications.Domain.Channels.Email.Entities;
 using Wallow.Notifications.Domain.Channels.Email.Enums;
 using Wallow.Notifications.Domain.Channels.Email.ValueObjects;
@@ -8,10 +10,30 @@ namespace Wallow.Notifications.Tests.Infrastructure.Persistence;
 public sealed class EmailMessageRepositoryTests : RepositoryTestBase
 {
     private readonly EmailMessageRepository _repository;
+    private readonly IDataProtectionProvider _keys = new EphemeralDataProtectionProvider();
 
     public EmailMessageRepositoryTests()
     {
-        _repository = new EmailMessageRepository(Context);
+        _repository = new EmailMessageRepository(Context, _keys);
+    }
+
+    [Fact]
+    public async Task DirectMessageProtectsEveryFieldAndRemovesTheSnapshotAfterRetry()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        _repository.Add(CreateEmailMessage(EmailStatus.Failed));
+        await _repository.SaveChangesAsync(ct);
+        Context.ChangeTracker.Clear();
+        EmailMessage stored = await Context.EmailMessages.AsTracking().SingleAsync(ct);
+        stored.To.Should().BeNull();
+        stored.From.Should().BeNull();
+        stored.Content.Subject.Should().NotContain("Subject");
+        stored.Content.Body.Should().NotContain("Body");
+        stored.ProtectedRecipient.Should().NotBeNullOrEmpty().And.NotContain("@");
+        LegacyMail.Read(stored, _keys).Should().Be(new LegacyMail("to@example.com", "from@example.com", "Subject", "Body"));
+        stored.MarkAsSent(TimeProvider.System);
+        await _repository.SaveChangesAsync(ct);
+        (await Context.EmailMessages.SingleAsync(ct)).ProtectedRecipient.Should().BeNull();
     }
 
     private EmailMessage CreateEmailMessage(EmailStatus? status = null)

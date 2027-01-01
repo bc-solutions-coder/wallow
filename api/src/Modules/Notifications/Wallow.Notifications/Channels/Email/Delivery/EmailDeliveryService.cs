@@ -60,9 +60,9 @@ public sealed class EmailDeliveryService(
 
             emailMessage.MarkAsSent(timeProvider);
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            emailMessage.MarkAsFailed(ex.Message, timeProvider);
+            emailMessage.MarkAsFailed("SMTP submission failed.", timeProvider);
         }
 
         await emailMessageRepository.SaveChangesAsync(cancellationToken);

@@ -87,7 +87,7 @@ public static class Extensions
                     .AddHttpClientInstrumentation()
                     .AddProcessInstrumentation()
                     .AddRuntimeInstrumentation()
-                    .AddMeter(prefix, $"{prefix}.*", "Wolverine:*", "Microsoft.AspNetCore.Hosting",
+                    .AddMeter("Wallow.Notifications", prefix, $"{prefix}.*", "Wolverine:*", "Microsoft.AspNetCore.Hosting",
                         "Microsoft.AspNetCore.Server.Kestrel", "Microsoft.Extensions.Caching.Memory.MemoryCache")
                     .AddView(instrument => View(instrument, prefix));
                 if (settings.Enabled) { metrics.AddReader(delivery.Metrics(settings)); }
@@ -122,6 +122,10 @@ public static class Extensions
                 TagKeys = _httpTags,
                 CardinalityLimit = 512,
             };
+        }
+        if (instrument.Meter.Name == "Wallow.Notifications")
+        {
+            return new MetricStreamConfiguration { TagKeys = ["channel", "route", "outcome"], CardinalityLimit = 1024 };
         }
         if (instrument.Meter.Name == prefix || instrument.Meter.Name.StartsWith(prefix + ".", StringComparison.Ordinal)
             || instrument.Meter.Name.StartsWith("Wolverine:", StringComparison.Ordinal))

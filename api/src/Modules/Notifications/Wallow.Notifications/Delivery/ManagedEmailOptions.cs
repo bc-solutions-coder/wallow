@@ -13,6 +13,7 @@ public sealed class ManagedEmailOptions
 {
     public bool SharedEnabled { get; set; }
     public bool IdentityEnabled { get; set; }
+    public Collection<EmailRoute> RetiringRoutes { get; set; } = [];
     public Collection<EmailRoute> PlatformRoutes { get; set; } = [];
     public bool EnqueueEnabled { get; set; }
     public bool DispatchEnabled { get; set; }
@@ -45,9 +46,9 @@ public sealed class EmailRoute : AppriseRoute
 
 public sealed partial class EmailRoutes(IOptionsMonitor<ManagedEmailOptions> options, IHostEnvironment environment)
 {
-    public EmailRoute? Resolve(TenantId tenant, string purpose, string profile, EmailPolicy policy, string? type)
+    public EmailRoute? Resolve(TenantId tenant, string purpose, string profile, EmailPolicy policy, string? type, string? pinned = null)
     {
-        EmailRoute[] matches = options.CurrentValue.Routes.Where(r => r.TenantId == tenant.Value &&
+        EmailRoute[] matches = Candidates(options.CurrentValue.Routes, pinned).Where(r => r.TenantId == tenant.Value &&
             r.Purpose == purpose && r.SenderProfile == profile && r.Policy == policy && r.NotificationType == type).Take(2).ToArray();
         if (matches.Length != 1 || tenant == default || tenant == TenantId.Platform)
         {
@@ -58,15 +59,20 @@ public sealed partial class EmailRoutes(IOptionsMonitor<ManagedEmailOptions> opt
         return IsValid(route) ? route : null;
     }
 
-    internal EmailRoute? ResolvePlatform(string purpose)
+    internal EmailRoute? ResolvePlatform(string purpose, string? pinned = null)
     {
-        EmailRoute[] matches = options.CurrentValue.PlatformRoutes.Where(r => r.Purpose == purpose &&
+        EmailRoute[] matches = Candidates(options.CurrentValue.PlatformRoutes, pinned).Where(r => r.Purpose == purpose &&
             r.TenantId == Guid.Empty && r.SenderProfile == "identity" && r.Policy == EmailPolicy.Required &&
             r.NotificationType is null).Take(2).ToArray();
         return matches.Length == 1 && IsValid(matches[0]) ? matches[0] : null;
     }
 
-    public bool IsValid(EmailRoute route)
+    private IEnumerable<EmailRoute> Candidates(Collection<EmailRoute> current, string? pinned) =>
+        pinned is null ? current : current.Concat(options.CurrentValue.RetiringRoutes).Where(r => r.Fingerprint() == pinned);
+
+    public bool IsValid(EmailRoute route) => IsValid(route, environment);
+
+    internal static bool IsValid(EmailRoute route, IHostEnvironment environment)
     {
         return route.IsValidEndpoint(environment) && Name().IsMatch(route.Purpose) &&
             (route.Purpose == "SharedEmail"

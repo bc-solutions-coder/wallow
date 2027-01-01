@@ -59,6 +59,19 @@ public sealed class SmsMessage : AggregateRoot<SmsMessageId>, ITenantScoped
         return new SmsMessage(tenantId, to, from, body, timeProvider);
     }
 
+    // The direct SMS provider is invoked with the validated request in memory.
+    // No delayed job needs the address or body from this receipt.
+    internal void EraseContent()
+    {
+        To = PhoneNumber.Redacted();
+        From = null;
+        Body = "[redacted]";
+        if (FailureReason is not null and not "restore-quarantine")
+        {
+            FailureReason = "SMS submission failed.";
+        }
+    }
+
     public void MarkAsSent(TimeProvider timeProvider)
     {
         Status = SmsStatus.Sent;

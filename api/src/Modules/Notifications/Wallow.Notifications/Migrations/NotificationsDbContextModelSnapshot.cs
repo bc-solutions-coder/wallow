@@ -16,7 +16,7 @@ partial class NotificationsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231234601_ManagedPushDelivery";
+    public override string LastMigrationId => "20270101004848_NotificationQueueAge";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -238,6 +238,12 @@ partial class NotificationsDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text")
                     .HasColumnName("protected_destination");
+
+                b.Property<DateTimeOffset>("QueuedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("queued_at")
+                    .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                 b.Property<int>("RetryCount")
                     .HasColumnType("integer")
@@ -821,6 +827,12 @@ partial class NotificationsDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("ProtectedPayload")
                     .HasColumnType("text")
                     .HasColumnName("protected_payload");
+
+                b.Property<DateTimeOffset>("QueuedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("queued_at")
+                    .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                 b.Property<string>("Reason")
                     .HasMaxLength(100)

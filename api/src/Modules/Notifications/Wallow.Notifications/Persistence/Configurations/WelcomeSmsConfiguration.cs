@@ -12,6 +12,7 @@ internal sealed class WelcomeSmsConfiguration : IEntityTypeConfiguration<Welcome
     public void Configure(EntityTypeBuilder<WelcomeSms> builder)
     {
         builder.ToTable("welcome_sms");
+        builder.Property<DateTimeOffset>("QueuedAt").HasColumnName("queued_at").HasDefaultValueSql("CURRENT_TIMESTAMP");
         builder.HasKey(e => new { e.TenantId, e.EventId }).HasName(Key);
         builder.Property(e => e.TenantId).HasColumnName("tenant_id")
             .HasConversion(id => id.Value, value => TenantId.Create(value));

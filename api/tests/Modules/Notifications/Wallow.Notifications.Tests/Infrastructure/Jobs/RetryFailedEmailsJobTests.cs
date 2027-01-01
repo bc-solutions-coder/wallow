@@ -1,4 +1,7 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Configuration;
 using Wallow.Notifications.Application.Channels.Email.Interfaces;
 using Wallow.Notifications.Domain.Channels.Email.Entities;
 using Wallow.Notifications.Domain.Channels.Email.Enums;
@@ -22,9 +25,24 @@ public class RetryFailedEmailsJobTests
         _timeProvider.GetUtcNow().Returns(DateTimeOffset.UtcNow);
         ILogger<RetryFailedEmailsJob> logger = LoggerFactory.Create(b => b.AddSimpleConsole().SetMinimumLevel(LogLevel.Trace))
             .CreateLogger<RetryFailedEmailsJob>();
-        _sut = new RetryFailedEmailsJob(_emailMessageRepository, _emailService, _timeProvider, logger);
+        _sut = new RetryFailedEmailsJob(_emailMessageRepository, _emailService, _timeProvider, logger, new EphemeralDataProtectionProvider());
     }
 #pragma warning restore CA2000
+
+    [Theory]
+    [InlineData("direct")]
+    [InlineData("managed")]
+    [InlineData("mixed")]
+    [InlineData("disabled")]
+    public async Task DeploymentFencesHistoricalJobsBeforeQuerying(string mode)
+    {
+        using ConfigurationManager configuration = new() { ["Notifications:Mode"] = mode };
+        RetryFailedEmailsJob job = new(_emailMessageRepository, _emailService, _timeProvider,
+            NullLogger<RetryFailedEmailsJob>.Instance, new EphemeralDataProtectionProvider(), configuration);
+        await job.ExecuteAsync(TestContext.Current.CancellationToken);
+        _emailMessageRepository.ReceivedCalls().Should().BeEmpty();
+        _emailService.ReceivedCalls().Should().BeEmpty();
+    }
 
     [Fact]
     public async Task ExecuteAsync_WithFailedEmails_RetriesAndSavesChanges()
@@ -279,7 +297,7 @@ public class RetryFailedEmailsJobTests
 
         await _sut.ExecuteAsync(CancellationToken.None);
 
-        message.FailureReason.Should().Contain("Timeout exceeded");
+        message.FailureReason.Should().Be("SMTP submission failed.");
     }
 
     [Fact]
@@ -316,7 +334,7 @@ public class RetryFailedEmailsJobTests
     public async Task ExecuteAsync_LogsStartAndCompletion()
     {
         FakeLogger<RetryFailedEmailsJob> fakeLogger = new();
-        RetryFailedEmailsJob sut = new(_emailMessageRepository, _emailService, _timeProvider, fakeLogger);
+        RetryFailedEmailsJob sut = new(_emailMessageRepository, _emailService, _timeProvider, fakeLogger, new EphemeralDataProtectionProvider());
         IReadOnlyList<EmailMessage> emptyList = new List<EmailMessage>();
 
         _emailMessageRepository
@@ -336,7 +354,7 @@ public class RetryFailedEmailsJobTests
     public async Task ExecuteAsync_SuccessfulRetry_LogsDebugMessage()
     {
         FakeLogger<RetryFailedEmailsJob> fakeLogger = new();
-        RetryFailedEmailsJob sut = new(_emailMessageRepository, _emailService, _timeProvider, fakeLogger);
+        RetryFailedEmailsJob sut = new(_emailMessageRepository, _emailService, _timeProvider, fakeLogger, new EphemeralDataProtectionProvider());
         EmailMessage message = CreateFailedEmailMessage();
         IReadOnlyList<EmailMessage> failedMessages = new List<EmailMessage> { message };
 
@@ -353,7 +371,7 @@ public class RetryFailedEmailsJobTests
     public async Task ExecuteAsync_FailedRetry_LogsWarning()
     {
         FakeLogger<RetryFailedEmailsJob> fakeLogger = new();
-        RetryFailedEmailsJob sut = new(_emailMessageRepository, _emailService, _timeProvider, fakeLogger);
+        RetryFailedEmailsJob sut = new(_emailMessageRepository, _emailService, _timeProvider, fakeLogger, new EphemeralDataProtectionProvider());
         EmailMessage message = CreateFailedEmailMessage();
         IReadOnlyList<EmailMessage> failedMessages = new List<EmailMessage> { message };
 
@@ -374,7 +392,7 @@ public class RetryFailedEmailsJobTests
     public async Task ExecuteAsync_RepositoryError_LogsError()
     {
         FakeLogger<RetryFailedEmailsJob> fakeLogger = new();
-        RetryFailedEmailsJob sut = new(_emailMessageRepository, _emailService, _timeProvider, fakeLogger);
+        RetryFailedEmailsJob sut = new(_emailMessageRepository, _emailService, _timeProvider, fakeLogger, new EphemeralDataProtectionProvider());
 
         _emailMessageRepository
             .GetFailedRetryableAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())

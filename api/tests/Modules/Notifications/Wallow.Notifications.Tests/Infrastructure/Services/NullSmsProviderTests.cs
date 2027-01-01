@@ -76,7 +76,7 @@ public class NullSmsProviderTests
     }
 
     [Fact]
-    public async Task SendAsync_LogsInformationWithRecipientAndBody()
+    public async Task SendAsync_LogsSuppressionWithoutRecipientOrBody()
     {
         FakeLogger<NullSmsProvider> fakeLogger = new();
         NullSmsProvider provider = new(fakeLogger);
@@ -86,8 +86,8 @@ public class NullSmsProviderTests
         fakeLogger.LogEntries.Should().ContainSingle();
         FakeLogEntry entry = fakeLogger.LogEntries[0];
         entry.LogLevel.Should().Be(LogLevel.Information);
-        entry.FormattedMessage.Should().Contain("+15551234567");
-        entry.FormattedMessage.Should().Contain("Hello there");
+        entry.FormattedMessage.Should().NotContain("+15551234567");
+        entry.FormattedMessage.Should().NotContain("Hello there");
     }
 
     [Fact]

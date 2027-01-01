@@ -122,7 +122,7 @@ public class DeliverPushHandlerTests
         await _handler.Handle(command, CancellationToken.None);
 
         pushMessage.Status.Should().Be(PushStatus.Failed);
-        pushMessage.FailureReason.Should().Be("Token expired");
+        pushMessage.FailureReason.Should().Be("delivery-failed");
     }
 
     [Fact]

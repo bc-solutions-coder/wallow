@@ -22,6 +22,8 @@ cd "$repo_root/docker"
 pairs=(
   "docker-compose.yml:.env.example"
   "docker-compose.production.yml:.env.production.example"
+  "compose.notifications.yml:.env.production.example"
+  "docker-compose.notification-gateway.yml:.env.notification-gateway.example"
   "compose.disabled.yml:.env.production.example"
   "compose.bundled.yml:.env.production.example"
   "compose.centralized.yml:.env.production.example"

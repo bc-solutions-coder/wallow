@@ -16,7 +16,8 @@ public sealed class AppriseSharedEmailService(
         CancellationToken cancellationToken = default)
     {
         EmailRoute route = Resolve(from, cancellationToken);
-        EnsureAccepted(await adapter.SendAsync(route, to, subject, body, cancellationToken));
+        EnsureAccepted(await NotificationMetrics.SubmitAsync("shared-email", route.Fingerprint(), () =>
+            adapter.SendAsync(route, to, subject, body, cancellationToken)));
     }
 
     public async Task SendWithAttachmentAsync(string to, string? from, string subject, string body,
@@ -24,8 +25,9 @@ public sealed class AppriseSharedEmailService(
         CancellationToken cancellationToken = default)
     {
         EmailRoute route = Resolve(from, cancellationToken);
-        EnsureAccepted(await adapter.SendWithAttachmentAsync(route, to, subject, body, attachment,
-            attachmentName, attachmentContentType, cancellationToken));
+        EnsureAccepted(await NotificationMetrics.SubmitAsync("shared-email", route.Fingerprint(), () =>
+            adapter.SendWithAttachmentAsync(route, to, subject, body, attachment,
+                attachmentName, attachmentContentType, cancellationToken)));
     }
 
     private EmailRoute Resolve(string? from, CancellationToken cancellationToken)

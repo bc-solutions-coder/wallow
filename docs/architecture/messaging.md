@@ -238,13 +238,26 @@ via `opts.ConfigureStandardErrorHandling()`:
 
 `ConfigureMessageLogging()` sets message-start logging to `Debug`.
 
+The [API serializer](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Shared/Wallow.Shared.Infrastructure.Core/Messaging/ProtectedMessageStorage.cs)
+uses ASP.NET Core Data Protection for the default JSON body before durable storage.
+The content type is `application/vnd.wallow.protected-json`. The ordinary JSON reader
+remains available to drain earlier work. All replicas need access to the same durable
+key ring. Fence older workers before protected writes begin. Treat previously persisted
+envelopes and backups as sensitive.
+
+Keep credentials, destinations and content out of headers. Routing metadata remains
+readable. For deserialized messages the dead-letter interceptor replaces free-form
+exception text before storage. Diagnose failures by message ID and failure group.
+Malformed inbound data can reach dead-letter storage before this interceptor runs.
+Review legacy failures separately, including rows with no expiry.
+
 ## Message Middleware
 
 The host applies these policies to the relevant handlers.
 
 | Middleware | Location | Purpose |
 |------------|----------|---------|
-| `WolverineModuleTaggingMiddleware` | `api/src/Shared/Wallow.Shared.Infrastructure.Core/Middleware/WolverineModuleTaggingMiddleware.cs` | Tags the current activity with `wallow.module` / `wallow.tenant_id` and records messaging metrics |
+| `WolverineModuleTaggingMiddleware` | `api/src/Shared/Wallow.Shared.Infrastructure.Core/Middleware/WolverineModuleTaggingMiddleware.cs` | Tags the current activity with `wallow.module` and `message_type` and records messaging metrics |
 | `TenantStampingMiddleware` | `api/src/Shared/Wallow.Shared.Infrastructure.Core/Middleware/TenantStampingMiddleware.cs` | Stamps the outgoing envelope with an `X-Tenant-Id` header from the tenant context |
 | `TenantRestoringMiddleware` | `api/src/Shared/Wallow.Shared.Infrastructure.Core/Middleware/TenantRestoringMiddleware.cs` | Restores tenant context on the handling side from that header |
 | `WolverineAuthorizationMiddleware` | `api/src/Wallow.Api/Middleware/WolverineAuthorizationMiddleware.cs` | Validates tenant context on external messages |
