@@ -115,16 +115,20 @@ NOTIFICATIONS_RECOVERY_REQUIRED=false
    networking disabled. With no local image, `direct` and `disabled` checks
    cover local settings only. Install, update and rollback always require a
    successful image check before changing the deployment. Applying managed
-   settings also requires the internal sender network to exist. Before enabling
+   settings also requires the internal gateway network with the Compose
+   role `sender`. Run the [gateway inspection](https://github.com/bc-solutions-coder/wallow/blob/main/scripts/gateway/README.md#inspect-the-running-project)
+   with the approved host and peers before and after attaching a paused API. Before enabling
    delivery verify the intended sender, recipient, opt-outs, failures and
    latency with controlled test accounts for each provider. Record the release
    evidence separately for each external flow in `scripts/notifications/flows.csv`.
    Use the registered local acceptance tests for inbox and SSE. Direct
    transports use an operator enrollment ID and revision for the hash.
    Use the [support procedure](https://github.com/bc-solutions-coder/wallow/blob/main/scripts/notifications/README.md)
-   in the deployment bundle. Pass the exact `--flow`, channel, hashed route,
-   revision and both builds to `scripts/notifications/release.py`. Include
-   `inventory.txt` in the evidence. Refresh older records before using them.
+   in the deployment bundle. Use `scripts/notifications/release.py --prepare`
+   with the record path, `--environment`, `--flow`, channel, hashed route,
+   revision and both builds. Collect the [operator evidence](https://github.com/bc-solutions-coder/wallow/blob/main/scripts/notifications/acceptance.md)
+   including `inventory.txt` and repeat the check without `--prepare`.
+   Refresh older records before using them.
    Set `DispatchEnabled` and clear the global pause only after approval.
 
 Before changing deployments, fence old hosts and provider egress. Run

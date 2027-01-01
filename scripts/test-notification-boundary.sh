@@ -17,12 +17,10 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-# Copy public code and disposable fixture files into a private parent. The
-# production service runs as 65532, including under a rootless engine.
-mkdir -p "$temp/docker" "$temp/scripts/gateway"
-install -m 0444 scripts/gateway/*.py "$temp/scripts/gateway/"
-install -m 0444 scripts/provision_apprise_push.py "$temp/scripts/"
-cp docker/docker-compose.notification-gateway.yml "$temp/docker/"
+# Run the shipped files with the public code permissions recorded by the bundle.
+# Only the external harness and disposable credentials come from this checkout.
+scripts/deployment-bundle.sh "$temp/bundle.tgz"
+tar -xzpf "$temp/bundle.tgz" -C "$temp"
 export GATEWAY_HOST=gateway.example.test
 export GATEWAY_ROUTES_FILE="$temp/routes.json" GATEWAY_KEY_FILE="$temp/gateway.key" GATEWAY_CERT_FILE="$temp/gateway.crt"
 for host in gateway smtp; do
@@ -87,6 +85,26 @@ networks:
 YML
 sed -i "s/FCM_KEY/$(cat "$temp/fcm-id")/" "$temp/docker/fixture.yml"
 "${compose[@]}" up --wait --wait-timeout 120
+runtime=(python3 "$temp/scripts/gateway/check_runtime.py"
+  --gateway "$("${compose[@]}" ps -q notification-gateway)"
+  --host gateway.example.test --sender "${project}_sender" --delivery "${project}_delivery"
+  --relay "$("${compose[@]}" ps -q smtp)" --ca-file /run/smtp.crt
+  --additional-sender "${project}_reports" "$("${compose[@]}" ps -q reports)")
+caller=$("${compose[@]}" ps -q caller)
+if "${runtime[@]}" --caller "$caller" 2>/dev/null; then
+  echo 'Undeclared Firebase mount accepted' >&2
+  exit 1
+fi
+runtime+=(--firebase-key "$(cat "$temp/fcm-id")")
+"${runtime[@]}" --caller "$caller"
+if "${runtime[@]}" --caller "$caller" --host wrong.example.test 2>/dev/null; then
+  echo 'Unapproved gateway hostname accepted' >&2
+  exit 1
+fi
+if "${runtime[@]}" --before-api 2>/dev/null; then
+  echo 'Undeclared sender accepted' >&2
+  exit 1
+fi
 "${compose[@]}" exec -T notification-gateway python3 - settings < scripts/gateway/test_boundary.py
 for phase in reject accept; do
   for app in caller reports; do

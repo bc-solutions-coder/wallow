@@ -90,6 +90,26 @@ only after reconciliation and the recovery retention window.
 5. For email rotation, provision a **new immutable gateway key**, sender login and revision. Move the entire authorized older entry to `ManagedEmail.RetiringRoutes` and enroll the replacement under `Routes` or `PlatformRoutes`. Only previously pinned messages may use a retiring entry. Remove it after draining. A missing fingerprint blocks the old message. A disabled exact entry suppresses it. For SMS and push, drain before changing a route or hold the channel paused. A changed device, signer or native configuration cannot redirect a queued notification.
 6. For rollback, fence egress again, pause all sends, reconcile attempts and leave new keys revoked or drain-only as appropriate. Keep the additive schema. Use `./wallow rollback --schema-compatible` only with a proven compatible build and current revocation inventory. A lost acknowledgement, expired dispatch lease, timeout or ambiguous 424 is **Unknown**. Investigate out of band and never replay it automatically.
 
+### Exercise two compatible builds
+
+In a trusted source checkout run
+`./scripts/test-notification-upgrade.sh "$COMPATIBLE_SHA" "$CANDIDATE_SHA"`.
+Use two reviewed commits with different Notifications implementations, the
+pinned SDK, Git, Docker Compose, GnuPG and OpenSSL. Both commits execute code.
+The script builds each archived revision with one external test driver, then
+uses isolated workers, a common key ring, PostgreSQL, two locked Apprise
+senders and Mailpit. It verifies the pinned queue, a rejected unsafe resume,
+new routing, revoked access, a paused reversal, a lost acknowledgement and
+an encrypted pre-send restore into a replacement database. Require the final
+four-receipt assertion and successful cleanup.
+
+This proves the managed email path for that pair. Repeat on the actual
+deployment topology with its own trusted backup, key service, external
+egress fence and independent source ledger. Preserve holds on operations
+missing from the snapshot across every producer. Quarantine can only treat
+rows present in the restored database. Keep producers stopped until those
+holds are enforced and reviewed.
+
 ## Restore in isolation
 
 A backup can precede a successful send. Restoring application data alone cannot recover provider history. Maintain an independent, access-controlled incident ledger with the backup time, receipt references, revocations, role and device changes and every producer since that point.
@@ -107,13 +127,15 @@ The `Wallow.Notifications` meter exports only channel, outcome and the first 16 
 | Signal | Meaning and initial response |
 | --- | --- |
 | `wallow.notifications.submissions` and `wallow.notifications.duration` | Transport calls and seconds to response, including immediate shared email. Page Operations on any unknown or rejected authorization. Hold affected routes pending independent receipt evidence. |
-| `wallow.notifications.deliveries` | Snapshot by status for the last day plus all open work. Include suppressions before HTTP. Use the maximum per database across replicas. Investigate unexpected suppression with the channel owner. |
+| `wallow.notifications.deliveries` | Snapshot by status for the last day plus all open work and every unknown outcome, including older quarantined rows. Include suppressions before HTTP. Use the maximum per database across replicas. Investigate unexpected suppression with the channel owner. |
 | `wallow.notifications.retries` | Extra reserved attempts in that snapshot. Alert on sustained growth or exhausted budgets. Only verified pre-send outcomes permit automated retries. |
 | `wallow.notifications.oldest_pending` | Seconds since admission including claims, backoff and pauses. The first migration timestamps older SMS and platform rows at upgrade. Check that backlog independently. Page before the shortest expiry. Investigate missing telemetry and metric overflow separately. |
+| `wallow.notifications.alerts` | Page on increases by route, channel and outcome. Deduplicate across replicas. Review persistent unknowns against the independent ledger. |
+| `wallow.notifications.queue_ready` | Per-process gauge. One means a successful scan within three minutes. Zero indicates startup, a failed scan or stale data. Alert on zero or an absent series, including collector loss. Treat retained samples as stale. |
 
 Each process runs one sequential worker per managed channel on a five-second timer, up to ten tenants per rotation batch, four messages per tenant and four platform messages. A separate four-slot immediate email limit rejects excess submissions before copying attachments. Aggregate across replicas and enforce provider quotas at ingress. Budget for a 10-second JSON timeout, 90-second shared upload timeout and one-minute durable lease. Maximum managed attempts are three, subject to earlier expiry. Agree on queue age, payload expiry, p95 receipt latency, recipient costs and aggregate concurrency before enabling any route. Load tests must cover both a busy tenant and a cold tenant.
 
-Route the warning `Notification review required` to Operations. A new or rising unknown or rejected count, or a pending queue at least 120 seconds old, emits a warning with the channel and hashed route. The worker rearms when the condition clears. Configure a shorter collector threshold when the agreed expiry budget requires it. A failed snapshot emits `Notification queue metrics unavailable`.
+Route the alert counter and readiness gauge to Operations. Exporters can remove log text. Locally look for `Notification review required`. A new or rising unknown or rejected count, or a pending queue at least 120 seconds old, emits a warning with the channel and hashed route. The worker rearms when the condition clears. Configure a shorter collector threshold when the agreed expiry budget requires it. A failed snapshot emits `Notification queue metrics unavailable`.
 
 In a private rehearsal force a rejected credential, an ambiguous response, a retry and a paused queue. Verify the metrics, alert routing and operator acknowledgement. Capture the incident reference, recovery owner and observed time to intervene. A wrong recipient, unauthorized send, duplicate, or leaked data requires immediate external fencing and Security review.
 
@@ -140,9 +162,36 @@ route identifier for each external record as follows.
   This operator identifier is separate from the managed meter. Never derive
   it from a destination, credential or device token.
 
-Copy [the blocked example](release.example.json) outside the repository. Set `flow` to the exact register ID and attach `inventory.txt`. Older evidence files need a fresh inventory and a new record. Use one record per environment, flow and authorized revision. Each evidence field holds the SHA-256 of a different redacted review file named after the field, such as `receipt.txt`. Replace the two email-specific fields with `consent` and `segments` for SMS, `device` and `project` for FCM, `device` and `environment` for APNs, or `device` and `signer` for Web Push. Record full build commit IDs, the exact route hash and revision, measured latency and approved budget. Include a continuity assessment even if there was no previous traffic.
+Follow the [owner checklist](acceptance.md) for the evidence required by
+each channel. Use the restricted directory created for the inventory above. Keep a separate
+reviewed inventory copy outside the checkout for each environment, flow, route
+and revision. Set `FLOW` to the exact register ID,
+`CHANNEL` to its channel and both builds to full 40-character commit IDs.
+Start from the deployed bundle root in Bash.
 
-Run `python3 scripts/notifications/release.py /restricted/release.json --build "$CANDIDATE_SHA" --route "$ROUTE_HASH" --rollback-build "$COMPATIBLE_SHA" --revision "$REVISION" --channel "$CHANNEL" --flow "$FLOW"`. The offline check verifies completeness, flow membership and file integrity. Blocked flows can collect evidence. Deliberately disabled flows cannot pass. A successful check never changes the decision or enables a route. The recovery owner must independently review the contents and approve the change. The launcher cannot verify receipts or the operator's authority. Keep unsupported channels disabled and any shared safety failure blocking all affected routes.
+```bash
+umask 077
+test -s "${EVIDENCE:?use the restricted inventory directory}/inventory.txt" || exit 1
+review=(python3 scripts/notifications/release.py "$EVIDENCE/release.json"
+  --environment "$ENVIRONMENT" --build "$CANDIDATE_SHA" --rollback-build "$COMPATIBLE_SHA"
+  --route "$ROUTE_HASH" --revision "$REVISION" --channel "$CHANNEL" --flow "$FLOW")
+"${review[@]}" --prepare
+```
+
+The new record starts blocked and cannot overwrite an earlier assessment.
+Supply a separate redacted review file per evidence key, for example
+`inventory.txt` and `receipt.txt`. Each must be nonempty, distinct, a
+regular file and at most 1 MiB. Run `"${review[@]}" --hashes` after review.
+Copy the SHA-256 map into `evidence`. Enter actual results, including every
+channel check, recovery owner, responding operator, measured latency and
+acknowledgement against approved budgets. Resolve all exceptions before
+clearing them. Run `"${review[@]}"` for the final offline check.
+
+Refresh earlier records. Blocked flows can collect evidence. Disabled flows
+cannot pass. The check verifies completeness, identity and file integrity.
+It cannot authenticate evidence, prove approval, change a decision or enable
+delivery. The recovery owner must approve independently. Keep unsupported
+channels disabled and block every route affected by a shared failure.
 
 ## Repeat from a clean checkout
 

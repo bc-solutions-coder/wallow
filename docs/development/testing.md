@@ -259,6 +259,23 @@ Chromium with synthetic subscriptions. Allow more than 61 seconds for the closed
 offline test. Verify real device delivery and revocation separately before enabling
 [managed push](https://github.com/bc-solutions-coder/wallow/blob/main/api/src/Modules/Notifications/README.md#managed-push-rollout).
 
+## Notification upgrade and restore
+
+From a trusted checkout, select two compatible Git commits with different
+Notifications source. Set `COMPATIBLE_SHA` to the previous build and
+`CANDIDATE_SHA` to the proposed release. Both are compiled and executed.
+Use the pinned SDK, Git, Docker Compose, GnuPG and OpenSSL.
+
+```sh
+./scripts/test-notification-upgrade.sh "$COMPATIBLE_SHA" "$CANDIDATE_SHA"
+```
+
+The [rehearsal](https://github.com/bc-solutions-coder/wallow/blob/main/scripts/notifications/README.md#exercise-two-compatible-builds)
+runs eight isolated migration and worker processes against disposable PostgreSQL, Apprise and
+Mailpit. It verifies exactly four independent managed email receipts across
+rotation, rollback and an encrypted restore. It uses synthetic credentials.
+A release still requires the actual host, key recovery and provider checks.
+
 ## Inquiry status notification journey
 
 Use Docker Compose v2.24 or newer with Bash, OpenSSL and the pinned .NET SDK.

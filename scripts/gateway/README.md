@@ -43,6 +43,33 @@ docker compose -p wallow-gateway --env-file /etc/wallow-gateway/gateway.env \
 - Enforce single submission at relays and load balancers. Keep request logging, body capture, provider diagnostics and tracing off. Protect swap, core dumps, memory, credentials and backups. The container uses a read-only root and temporary filesystems for config, storage and uploads. Recreate it after a crash to clear residual working files. Capacity, request budgets and timeouts need testing with the approved provider.
 - Health checks validate the listener after startup has verified the effective settings, one enabled service per route, its required template, zero retries, locked authentication and denied anonymous reads. Health does not establish provider availability. A plain `gateway submission` line counts an attempt before Apprise receives it. Only a verified success returns HTTP 200 with empty details. Provider rejection can surface as HTTP 424 even after acceptance. Treat ambiguous results as unknown and reconcile externally.
 
+## Inspect the running project
+
+From this exact extracted bundle on the local Docker host, set the approved
+container IDs and hostname from the deployment inventory. Use Python 3.11+
+and a trusted local Docker context. Attach only approved relay peers first.
+
+```sh
+python3 scripts/gateway/check_runtime.py --gateway "$GATEWAY_ID" --host "$GATEWAY_HOST" \
+  --sender wallow-gateway_sender --delivery wallow-gateway_delivery \
+  --relay "$RELAY_ID" --before-api
+```
+
+Repeat with `--caller "$API_ID"` in place of `--before-api` after starting
+the paused API. Repeat `--caller` and `--relay` for each permitted peer.
+For another application add `--additional-sender NETWORK CONTAINER`. Supply
+`--firebase-key CONFIGURATION_KEY` per mounted public enrollment identifier
+and `--ca-file /run/custom.crt` for an approved custom trust file. Never
+pass a service account or credential. The primary networks must be internal
+Compose bridges with roles `sender` and `delivery`.
+
+This read-only check inspects the image reference, startup command, selected
+settings, hardening, mount layout, local code paths, alias and exact network
+membership. It cannot establish code integrity, peer identity, file contents,
+certificate validity or actual egress. Authenticate the bundle and repeat
+[the independent checks](../notifications/acceptance.md) after changes. Keep
+Docker inspection output private. A failed check leaves approval blocked.
+
 ## Additional routes
 
 All entries require `ConfigurationKey`, `Username`, `Password`, `Tag` and `Destinations`. Supply exactly the following extra fields for each tag. Keep unverified routes disabled.

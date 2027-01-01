@@ -156,3 +156,9 @@ one colon, up to 1,024 characters total. APNs requires 64 hexadecimal digits.
 Other token shapes require separate verification. The adapter rejects lossy
 text and caps the serialized title and body at 3,968 bytes. A gateway
 acknowledgement gives no device receipt.
+
+## Verify the installation
+
+Use the [physical device checklist](notifications/acceptance.md#mobile-trials-63-and-64)
+for each enrolled project or Apple environment. Keep the route blocked until
+the controlled device, negative recipient and rotation trials pass.

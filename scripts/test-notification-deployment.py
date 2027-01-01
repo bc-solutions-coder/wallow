@@ -181,7 +181,8 @@ if __name__ == "__main__":
         run(ROOT, "scripts/deployment-bundle.sh", str(root / "bundle.tgz"))
         run(root, "tar", "xzf", "bundle.tgz")
         assert (root / "scripts/gateway/gateway.py").is_file()
-        for name in ("inventory.sql", "quarantine.sql", "flows.csv", "release.py"):
+        assert (root / "scripts/gateway/check_runtime.py").is_file()
+        for name in ("acceptance.md", "inventory.sql", "quarantine.sql", "flows.csv", "release.py"):
             assert (root / "scripts/notifications" / name).is_file()
         assert not list(root.rglob("*.key")) and not list(root.rglob(".env.production"))
         archive(root)

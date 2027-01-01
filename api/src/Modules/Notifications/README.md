@@ -376,11 +376,16 @@ can use them for the signed-in member without notification administration permis
 Device listing and removal are limited to that user in the current organization. Removing
 another user's device, or a device in another organization, returns `404`.
 
-Registration takes `{ "platform": 0, "token": "provider-token" }`, where platform is `0`
-for FCM, `1` for APNs, and `2` for Web Push. Repeating the same registration for the same
+Registration takes `{ "platform": 0, "token": "installation:registration" }`
+with the device's actual SDK token. Managed FCM (0) requires two nonempty
+parts separated by one colon, at most 1024 characters total. Both parts allow
+ASCII letters, digits, underscores and dashes. Direct FCM also accepts legacy
+single-part tokens and allows up to 2048 characters. APNs (1) requires
+exactly 64 hex digits. Web Push (2) requires the subscription and signer ID
+instead of a token. Repeating the same registration for the same
 owner succeeds with one active device, including concurrent retries and reactivation after
-removal. An active token owned by another user, or registered with a different platform,
-returns `409` with code `DeviceRegistration.Conflict`. The owner must remove the existing
+removal. Malformed or wrong-platform native tokens fail validation first. A valid
+token with a conflicting active owner or platform returns `409` with code `DeviceRegistration.Conflict`. The owner must remove the existing
 registration before another user can register it. The previous owner cannot remove or
 reclaim the new owner's registration. Token uniqueness is organization-scoped.
 
@@ -389,6 +394,17 @@ The server always uses the signed-in user as recipient. There is no recipient se
 regenerate SDK clients that used the former `recipientId` field. Push preferences still
 apply. A `204` response means processing was accepted; it does not confirm browser receipt.
 A managed test with only unavailable Web Push signers returns `409`. Empty and muted audiences return `204`.
+
+Follow the [physical device checklist](../../../../scripts/notifications/acceptance.md#mobile-trials-63-and-64)
+before approving any native route. Direct APNs requires an echoed `apns-id`
+and HTTP 200 for acceptance. Recognized transient reasons respect `Retry-After`.
+Only a correlated 410 Unregistered timestamp at or after the registration
+and no later than the current time can retire it. Direct Firebase checks for
+an HTTP 200 with a v1 message resource name. Independently verify the actual
+project. Neither provider acknowledgement proves device receipt.
+An ambiguous direct attempt retains `delivery-unknown` even if another
+device succeeds in a later update. Concurrent legacy writes can still replace
+the aggregate outcome. Reconcile individual attempts before retry or cutover.
 
 ### Push Configuration - Admin (`/v1/admin/push/config`)
 

@@ -148,7 +148,7 @@ verify_image() {
     local sender
     sender=$(setting NOTIFICATIONS_NETWORK)
     sender=${sender:-wallow-gateway_sender}
-    [[ $sender =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]*$ && $(docker network inspect -f '{{.Internal}}' "$sender") == true ]] \
+    [[ $sender =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]*$ && $(docker network inspect -f '{{.Internal}}:{{index .Labels "com.docker.compose.network"}}' "$sender") == true:sender ]] \
       || die "Use the gateway's private sender network for NOTIFICATIONS_NETWORK."
   fi
   compose -p "wallowcheck$$${RANDOM}" run --rm --no-deps -T --pull never wallow-notification-check \

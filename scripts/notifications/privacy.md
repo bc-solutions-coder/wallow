@@ -80,3 +80,11 @@ the restored key ring can open an authorized test envelope and the quarantined c
 cannot send. Remove the fixture and its archives. A match in an unexpected location
 blocks release. Security owns exposure review and credential replacement. Operations
 owns egress isolation, revocation, archive deletion and recovery evidence.
+
+The [two-build rehearsal](README.md#exercise-two-compatible-builds) streams
+the disposable pre-send dump into GnuPG and restores it directly to a fresh
+database. The random passphrase, key ring, source ledger and encrypted dump
+share a restricted temporary workspace removed at exit. Run on a trusted
+test host, inspect cleanup after interruptions and never use customer data.
+Production requires separate custody of backup keys, verified access controls,
+retention and destruction evidence.
