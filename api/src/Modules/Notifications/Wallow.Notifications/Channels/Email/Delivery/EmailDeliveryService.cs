@@ -23,6 +23,19 @@ public sealed class EmailDeliveryService(
     {
         await validator.ValidateAndThrowAsync(request, cancellationToken);
 
+        if (tenantContext.IsManagement && request.UserId is null && request.NotificationType is null)
+        {
+            // Account verification and recovery have no product owner. Keep their
+            // links out of tenant storage. Provider failures retry via Wolverine.
+            await emailService.SendAsync(request.To, request.From, request.Subject, request.Body, cancellationToken);
+            return;
+        }
+
+        if (!tenantContext.IsResolved || tenantContext.IsMaintenance || tenantContext.IsManagement)
+        {
+            throw new UnauthorizedAccessException("A notification requires a verified owner.");
+        }
+
         if (request.UserId is not null && request.NotificationType is not null)
         {
             bool isEnabled = await preferenceChecker.IsChannelEnabledAsync(
@@ -54,6 +67,10 @@ public sealed class EmailDeliveryService(
                 cancellationToken);
 
             emailMessage.MarkAsSent(timeProvider);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch (Exception ex)
         {

@@ -1,78 +1,58 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Wallow.Notifications.Application.Channels.Email.Interfaces;
-using Wallow.Notifications.Domain.Channels.Email.Entities;
-using Wallow.Shared.Contracts.Notifications.Email;
+using Wallow.Notifications.Domain.Channels.Email.Enums;
+using Wallow.Notifications.Infrastructure.Persistence;
+using Wallow.Shared.Kernel.Identity;
+using Wallow.Shared.Kernel.MultiTenancy;
 
 namespace Wallow.Notifications.Infrastructure.Jobs;
 
+/// <summary>Keep the persisted Hangfire entry point while dispatching each owner independently.</summary>
 public sealed partial class RetryFailedEmailsJob(
-    IEmailMessageRepository emailMessageRepository,
-    IEmailService emailService,
-    TimeProvider timeProvider,
+    IServiceScopeFactory scopes,
+    ITenantContext current,
+    IDbContextFactory<NotificationsDbContext> database,
     ILogger<RetryFailedEmailsJob> logger)
 {
-
     public async Task ExecuteAsync(CancellationToken cancellationToken = default)
     {
-        LogRetryJobStarted(logger);
-        int retriedCount = 0;
-
-        try
+        if (!current.IsManagement || current.IsResolved || current.IsMaintenance)
         {
-            IReadOnlyList<EmailMessage> failedMessages = await emailMessageRepository
-                .GetFailedRetryableAsync(maxRetries: 3, limit: 100, cancellationToken);
+            throw new UnauthorizedAccessException("Only the retry dispatcher may enumerate owners.");
+        }
 
-            foreach (EmailMessage message in failedMessages)
+        // A management query may project distinct keys only. Never materialize mail
+        // or use this context to update a delivery or contact a provider.
+        await using NotificationsDbContext directory = await database.CreateDbContextAsync(cancellationToken);
+        TenantId[] owners = await directory.EmailMessages.IgnoreQueryFilters().AsNoTracking()
+            .Where(row => row.Status == EmailStatus.Failed && row.RetryCount < 3)
+            .Select(row => row.TenantId)
+            .Distinct()
+            .ToArrayAsync(cancellationToken);
+
+        foreach (TenantId tenant in owners)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            await using AsyncServiceScope attempt = scopes.CreateAsyncScope();
+            IWorkerTenantScope worker = attempt.ServiceProvider.GetRequiredService<IWorkerTenantScope>();
+            Func<IDisposable> enter;
+            try
             {
-                if (cancellationToken.IsCancellationRequested)
-                {
-                    break;
-                }
-
-                try
-                {
-                    message.ResetForRetry(timeProvider);
-
-                    await emailService.SendAsync(
-                        message.To.Value,
-                        message.From?.Value,
-                        message.Content.Subject,
-                        message.Content.Body,
-                        cancellationToken);
-
-                    message.MarkAsSent(timeProvider);
-                    retriedCount++;
-                    LogEmailRetrySucceeded(logger, message.Id.Value);
-                }
-                catch (Exception ex)
-                {
-                    message.MarkAsFailed(ex.Message, timeProvider);
-                    LogEmailRetryFailed(logger, ex, message.Id.Value);
-                }
+                enter = await worker.BindAsync(tenant.Value, null, cancellationToken);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                LogUnavailableOwner(logger, tenant.Value);
+                continue;
             }
 
-            await emailMessageRepository.SaveChangesAsync(cancellationToken);
-            LogRetryJobCompleted(logger, retriedCount, failedMessages.Count);
-        }
-        catch (Exception ex)
-        {
-            LogRetryJobError(logger, ex);
-            throw;
+            using IDisposable binding = enter();
+            RetryEmailBatch batch = ActivatorUtilities.CreateInstance<RetryEmailBatch>(attempt.ServiceProvider);
+            await batch.ExecuteAsync(cancellationToken);
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Starting retry failed emails job")]
-    private static partial void LogRetryJobStarted(ILogger logger);
-
-    [LoggerMessage(Level = LogLevel.Debug, Message = "Email {EmailId} retry succeeded")]
-    private static partial void LogEmailRetrySucceeded(ILogger logger, Guid emailId);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Email {EmailId} retry failed")]
-    private static partial void LogEmailRetryFailed(ILogger logger, Exception ex, Guid emailId);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Retry failed emails job completed. Retried {RetriedCount}/{TotalCount} emails")]
-    private static partial void LogRetryJobCompleted(ILogger logger, int retriedCount, int totalCount);
-
-    [LoggerMessage(Level = LogLevel.Error, Message = "Error during retry failed emails job")]
-    private static partial void LogRetryJobError(ILogger logger, Exception ex);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Mail retry skipped for inactive owner {TenantId}")]
+    private static partial void LogUnavailableOwner(ILogger logger, Guid tenantId);
 }

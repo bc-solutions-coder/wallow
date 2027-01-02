@@ -31,7 +31,16 @@ Anonymous access is **not** environment-driven. It is the `Hangfire:AllowAnonymo
 
 ## IJobScheduler Abstraction
 
-Wallow provides an `IJobScheduler` abstraction in `api/src/Shared/Wallow.Shared.Kernel/BackgroundJobs/IJobScheduler.cs` for enqueuing and scheduling jobs without depending on Hangfire directly. The Hangfire implementation lives in `api/src/Shared/Wallow.Shared.Infrastructure.BackgroundJobs/HangfireJobScheduler.cs`.
+Inject the scoped `IJobScheduler` and call `scheduler.Enqueue<T>()` for a concrete
+`ITenantJob` registered in DI. The scheduler records tenant, product and recipient
+IDs from the current verified scope. The previous expression overloads are removed.
+The server rechecks the live owner on every attempt before resolving the job or
+its data dependencies. An inactive tenant or a revoked recipient stops the job.
+
+`VerifiedJobActivator` classifies the six host operations explicitly. The heartbeat,
+email retry dispatcher and Identity pruning jobs run with management scope.
+The orphan sweep uses maintenance scope. Scheduled tenant work enters through
+`TenantJobRunner<T>`. Unknown job types are rejected before construction.
 
 ## Recurring Jobs
 
@@ -52,6 +61,12 @@ storage-backend objects under the `tenant-` key prefix that no `StoredFile` row 
 that are older than 24 hours — the residue of an upload whose backend write succeeded but whose
 database commit failed. The age threshold keeps it clear of in-flight uploads (presigned upload
 URLs expire in minutes).
+
+The retry dispatcher reads only distinct owner keys with eligible failures.
+Each owner gets its own verified service scope and tracking context. Inactive
+owners keep their failed rows. A provider acknowledgement lost after acceptance
+can cause a duplicate on retry. Account verification and password resets do not
+write tenant-owned retry rows. Their provider failures use Wolverine's retry policy.
 
 ### Cron Expression Reference
 

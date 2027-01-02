@@ -1,5 +1,5 @@
-using NSubstitute;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 using Wallow.Shared.Infrastructure.BackgroundJobs;
 using Wallow.Shared.Kernel.BackgroundJobs;
 using Wallow.Shared.Kernel.Identity;
@@ -21,11 +21,11 @@ public sealed class TenantJobScopeTests
         TenantJobRunner<SampleJob> runner = new(services.GetRequiredService<IServiceScopeFactory>());
 
         probe.Fail = true;
-        Func<Task> initial = () => runner.ExecuteAsync(first, null, ct);
+        Func<Task> initial = () => runner.ExecuteAsync(first, null, null, ct);
         await initial.Should().ThrowAsync<IOException>();
         probe.Exits.Should().Be(1);
         probe.Fail = false;
-        await runner.ExecuteAsync(second, null, ct);
+        await runner.ExecuteAsync(second, null, null, ct);
         probe.Revoked = first;
         await initial.Should().ThrowAsync<UnauthorizedAccessException>();
 
@@ -41,13 +41,13 @@ public sealed class TenantJobScopeTests
         Probe probe = new();
         await using ServiceProvider services = Services(probe);
         TenantJobRunner<SampleJob> runner = new(services.GetRequiredService<IServiceScopeFactory>());
-        Func<Task> cancelled = () => runner.ExecuteAsync(id, null, new CancellationToken(true));
+        Func<Task> cancelled = () => runner.ExecuteAsync(id, null, null, new CancellationToken(true));
         await cancelled.Should().ThrowAsync<OperationCanceledException>();
 
         CancellationToken ct = TestContext.Current.CancellationToken;
-        Func<Task> missing = () => runner.ExecuteAsync(Guid.Empty, null, ct);
+        Func<Task> missing = () => runner.ExecuteAsync(Guid.Empty, null, null, ct);
         await missing.Should().ThrowAsync<UnauthorizedAccessException>();
-        Func<Task> mixed = () => runner.ExecuteAsync(id, Guid.NewGuid(), ct);
+        Func<Task> mixed = () => runner.ExecuteAsync(id, Guid.NewGuid(), null, ct);
         await mixed.Should().ThrowAsync<UnauthorizedAccessException>();
 
         probe.Checks.Should().Equal(id);

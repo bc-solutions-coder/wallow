@@ -1,11 +1,7 @@
-using System.Linq.Expressions;
-
 namespace Wallow.Shared.Kernel.BackgroundJobs;
 
+/// <summary>Schedule a registered job under the current verified business owner.</summary>
 public interface IJobScheduler
 {
-    string Enqueue(Expression<Func<Task>> job);
-    string Enqueue<T>(Expression<Func<T, Task>> job);
-    void AddRecurring(string id, string cron, Expression<Func<Task>> job);
-    void RemoveRecurring(string id);
+    string Enqueue<T>() where T : class, ITenantJob;
 }

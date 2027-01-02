@@ -7,10 +7,10 @@ namespace Wallow.Shared.Infrastructure.BackgroundJobs;
 /// <summary>Hangfire persists the owner, never the current permissions or a service instance.</summary>
 public sealed class TenantJobRunner<T>(IServiceScopeFactory scopes) where T : class, ITenantJob
 {
-    public async Task ExecuteAsync(Guid tenantId, Guid? productId, CancellationToken cancellationToken)
+    public async Task ExecuteAsync(Guid tenantId, Guid? productId, Guid? userId, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (tenantId == Guid.Empty || productId == Guid.Empty)
+        if (tenantId == Guid.Empty || productId == Guid.Empty || userId == Guid.Empty || (userId.HasValue && !productId.HasValue))
         {
             throw new UnauthorizedAccessException("A job owner is missing.");
         }
@@ -18,12 +18,15 @@ public sealed class TenantJobRunner<T>(IServiceScopeFactory scopes) where T : cl
         await using AsyncServiceScope attempt = scopes.CreateAsyncScope();
         IServiceProvider services = attempt.ServiceProvider;
         IWorkerTenantScope worker = services.GetRequiredService<IWorkerTenantScope>();
-        using IDisposable owner = (await worker.BindAsync(tenantId, productId, cancellationToken))();
+        Func<IDisposable> enter = userId is Guid person && productId is Guid product
+            ? await worker.BindRecipientAsync(tenantId, product, person, cancellationToken)
+            : await worker.BindAsync(tenantId, productId, cancellationToken);
+        using IDisposable owner = enter();
         cancellationToken.ThrowIfCancellationRequested();
 
         ITenantContext current = services.GetRequiredService<ITenantContext>();
         if (!current.IsResolved || current.IsManagement || current.IsMaintenance
-            || current.TenantId.Value != tenantId || current.ProductId != productId)
+            || current.TenantId.Value != tenantId || current.ProductId != productId || current.UserId != userId)
         {
             throw new UnauthorizedAccessException("Scheduled job owner was not verified.");
         }
