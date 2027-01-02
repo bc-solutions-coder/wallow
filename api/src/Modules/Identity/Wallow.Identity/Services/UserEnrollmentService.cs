@@ -4,9 +4,9 @@ using Wallow.Identity.Application.DTOs;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Enums;
-using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Shared.Contracts.Identity.Events;
+using Wallow.Shared.Kernel.Identity;
 using Wolverine;
 
 namespace Wallow.Identity.Infrastructure.Services;
@@ -37,9 +37,9 @@ public sealed partial class UserEnrollmentService(
             return FromExisting(existing.Status);
         }
 
-        Organization? organization = await dbContext.Organizations
+        Tenant? organization = await dbContext.Tenants
             .IgnoreQueryFilters()
-            .FirstOrDefaultAsync(o => o.Id == OrganizationId.Create(organizationId), ct);
+            .FirstOrDefaultAsync(o => o.Id == TenantId.Create(organizationId), ct);
 
         if (organization is not { IsActive: true })
         {
@@ -81,7 +81,7 @@ public sealed partial class UserEnrollmentService(
     }
 
     private async Task<EnrollmentOutcome> EnrollDirectlyAsync(
-        WallowUser user, Organization organization, Membership? spentDenial, CancellationToken ct)
+        WallowUser user, Tenant organization, Membership? spentDenial, CancellationToken ct)
     {
         Guid organizationId = organization.Id.Value;
 
@@ -114,7 +114,7 @@ public sealed partial class UserEnrollmentService(
     }
 
     private async Task<EnrollmentOutcome> RecordRequestAsync(
-        WallowUser user, Organization organization, Membership? spentDenial, CancellationToken ct)
+        WallowUser user, Tenant organization, Membership? spentDenial, CancellationToken ct)
     {
         Guid organizationId = organization.Id.Value;
 
@@ -172,11 +172,11 @@ public sealed partial class UserEnrollmentService(
     /// </summary>
     private async Task<EnrollmentPolicy> ResolvePolicyAsync(Guid organizationId, CancellationToken ct)
     {
-        OrganizationId orgId = OrganizationId.Create(organizationId);
+        TenantId orgId = TenantId.Create(organizationId);
 
         OrganizationSettings? settings = await dbContext.OrganizationSettings
             .IgnoreQueryFilters()
-            .FirstOrDefaultAsync(s => s.OrganizationId == orgId, ct);
+            .FirstOrDefaultAsync(s => s.TenantId == orgId, ct);
 
         return settings?.EnrollmentPolicy ?? EnrollmentPolicy.InviteOnly;
     }

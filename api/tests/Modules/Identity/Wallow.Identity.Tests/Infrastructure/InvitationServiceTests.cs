@@ -206,7 +206,7 @@ public sealed class InvitationServiceTests : IDisposable
     {
         Guid roleId = await SeedMemberRoleAsync();
         Guid userId = await SeedUserAsync("a@t.com");
-        _dbContext.Memberships.Add(Membership.RequestAccess(userId, OrganizationId.Create(_tenantId), _tp));
+        _dbContext.Memberships.Add(Membership.RequestAccess(userId, TenantId.Create(_tenantId), _tp));
         await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
         Invitation inv = SeedInvitation("a@t.com");
 
@@ -222,7 +222,7 @@ public sealed class InvitationServiceTests : IDisposable
     {
         Guid roleId = await SeedMemberRoleAsync();
         Guid userId = await SeedUserAsync("a@t.com");
-        _dbContext.Memberships.Add(Membership.Enroll(userId, OrganizationId.Create(_tenantId), roleId, _tp));
+        _dbContext.Memberships.Add(Membership.Enroll(userId, TenantId.Create(_tenantId), roleId, _tp));
         await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
         Invitation inv = SeedInvitation("a@t.com");
 
@@ -238,7 +238,7 @@ public sealed class InvitationServiceTests : IDisposable
     {
         Guid roleId = await SeedMemberRoleAsync();
         Guid userId = await SeedUserAsync("a@t.com");
-        Membership suspended = Membership.Enroll(userId, OrganizationId.Create(_tenantId), roleId, _tp);
+        Membership suspended = Membership.Enroll(userId, TenantId.Create(_tenantId), roleId, _tp);
         suspended.Suspend(Guid.NewGuid(), _tp);
         _dbContext.Memberships.Add(suspended);
         await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);

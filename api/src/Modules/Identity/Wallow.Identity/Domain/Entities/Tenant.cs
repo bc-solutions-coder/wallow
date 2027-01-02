@@ -1,19 +1,12 @@
 using Wallow.Identity.Domain.Errors;
-using Wallow.Identity.Domain.Identity;
 using Wallow.Shared.Kernel.Domain;
 using Wallow.Shared.Kernel.Identity;
-using Wallow.Shared.Kernel.MultiTenancy;
 
 namespace Wallow.Identity.Domain.Entities;
 
-/// <summary>
-/// An organization defines a tenant. <see cref="Create"/> derives TenantId from the
-/// new organization ID, maintaining <c>Id.Value == TenantId.Value</c>.
-/// Organization membership and roles belong to <see cref="Membership"/>.
-/// </summary>
-public sealed class Organization : AggregateRoot<OrganizationId>, ITenantScoped
+/// <summary>A stable root of the tenant directory. Its name and slug are display metadata.</summary>
+public sealed class Tenant : AggregateRoot<TenantId>
 {
-    public TenantId TenantId { get; init; }
     public string Name { get; private set; } = string.Empty;
     public string Slug { get; private set; } = string.Empty;
     /// <summary>Optional display metadata. This is not a verified ownership claim.</summary>
@@ -33,26 +26,22 @@ public sealed class Organization : AggregateRoot<OrganizationId>, ITenantScoped
     public bool IsPlatformSuspended => PlatformSuspendedAt is not null;
 
     // ReSharper disable once UnusedMember.Local
-    private Organization() { } // EF Core
+    private Tenant() { } // EF Core
 
-    private Organization(
+    private Tenant(
         string name,
         string slug,
         Guid createdByUserId,
         TimeProvider timeProvider)
     {
-        Id = OrganizationId.New();
-
-        TenantId = TenantId.Create(Id.Value);
+        Id = TenantId.New();
         Name = name;
         Slug = slug;
         IsActive = true;
         SetCreated(timeProvider.GetUtcNow(), createdByUserId);
     }
 
-#pragma warning disable IDE0060, RCS1163 // tenantId is ignored; creation derives it from the new organization ID.
-    public static Organization Create(
-        TenantId tenantId,
+    public static Tenant Create(
         string name,
         string slug,
         Guid createdByUserId,
@@ -69,9 +58,8 @@ public sealed class Organization : AggregateRoot<OrganizationId>, ITenantScoped
             throw new BusinessRuleException(IdentityErrors.OrganizationSlugRequired);
         }
 
-        return new Organization(name, slug, createdByUserId, timeProvider) { Domain = domain };
+        return new Tenant(name, slug, createdByUserId, timeProvider) { Domain = domain };
     }
-#pragma warning restore IDE0060, RCS1163
 
     public void Archive(Guid actorId, TimeProvider timeProvider)
     {
@@ -144,7 +132,7 @@ public sealed class Organization : AggregateRoot<OrganizationId>, ITenantScoped
         }
     }
 
-    public static void ConfirmNameForDeletion(Organization org, string confirmedName)
+    public static void ConfirmNameForDeletion(Tenant org, string confirmedName)
     {
         if (confirmedName != org.Name)
         {

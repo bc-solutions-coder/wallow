@@ -12,14 +12,14 @@ using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Enums;
 using Wallow.Identity.Domain.Errors;
-using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Extensions;
 using Wallow.Identity.Infrastructure.Persistence;
-using Wallow.Shared.Contracts;
-using Wallow.Shared.Contracts.Identity;
 using Wallow.Shared.Contracts.Identity.Events;
+using Wallow.Shared.Contracts.Identity;
+using Wallow.Shared.Contracts;
 using Wallow.Shared.Kernel.Configuration;
 using Wallow.Shared.Kernel.Domain;
+using Wallow.Shared.Kernel.Identity;
 using Wolverine.EntityFrameworkCore;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
@@ -55,7 +55,7 @@ public sealed partial class OrganizationClientService(
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(actor);
 
-        Organization organization = await organizations.GetByIdAsync(OrganizationId.Create(organizationId), ct)
+        Tenant organization = await organizations.GetByIdAsync(TenantId.Create(organizationId), ct)
             ?? throw new EntityNotFoundException(IdentityErrors.OrganizationNotFound, organizationId);
 
         await EnsureGrantableAsync(input.Configuration.Scopes, ct);
@@ -81,7 +81,9 @@ public sealed partial class OrganizationClientService(
         }
 
         RegisteredClient record = RegisteredClient.Create(
-            clientId, organizationId, input.Name, input.Kind, actor.ActorId, timeProvider);
+            clientId, TenantId.Create(organizationId),
+            await registeredClients.GetDefaultProductIdAsync(TenantId.Create(organizationId), ct),
+            input.Name, input.Kind, actor.ActorId, timeProvider);
 
         TelemetryConfigurationDto? telemetryConfiguration = null;
 
@@ -338,7 +340,7 @@ public sealed partial class OrganizationClientService(
 
         // Capture notification recipients and organization name for the outbox event.
         IReadOnlyList<string> recipients = await adminEmails.ResolveAsync(organizationId, ct);
-        Organization? organization = await organizations.GetByIdAsync(OrganizationId.Create(organizationId), ct);
+        Tenant? organization = await organizations.GetByIdAsync(TenantId.Create(organizationId), ct);
 
         record.SuspendByPlatform(reason, actor.ActorId, timeProvider);
 
@@ -475,7 +477,7 @@ public sealed partial class OrganizationClientService(
     private async Task<RegisteredClient?> OwnedRecordAsync(Guid organizationId, string clientId, CancellationToken ct)
     {
         RegisteredClient? record = await registeredClients.GetByClientIdAsync(clientId, ct);
-        return record is not null && record.OrganizationId == organizationId ? record : null;
+        return record is not null && record.TenantId.Value == organizationId ? record : null;
     }
 
     private async Task<OpenIddictApplicationDescriptor?> DescriptorOfAsync(RegisteredClient record, CancellationToken ct)

@@ -7,6 +7,7 @@ using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Shared.Contracts.Identity.Events;
 using Wallow.Shared.Kernel.Domain;
+using Wallow.Shared.Kernel.Identity;
 using Wallow.Shared.Kernel.MultiTenancy;
 using Wolverine;
 
@@ -162,7 +163,7 @@ public sealed class InvitationService(
         {
             Guid roleId = await defaultRoleResolver.ResolveAsync(organizationId, ct);
             membershipRepository.Add(Membership.Enroll(
-                userId, OrganizationId.Create(organizationId), roleId, timeProvider));
+                userId, TenantId.Create(organizationId), roleId, timeProvider));
             return true;
         }
 

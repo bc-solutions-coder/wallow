@@ -2,9 +2,9 @@ using Microsoft.EntityFrameworkCore;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Errors;
-using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Shared.Kernel.Domain;
+using Wallow.Shared.Kernel.Identity;
 
 namespace Wallow.Identity.Infrastructure.Services;
 
@@ -22,12 +22,12 @@ public sealed class DefaultMemberRoleResolver(IdentityDbContext dbContext) : IDe
 
     public async Task<Guid> ResolveAsync(Guid organizationId, CancellationToken ct = default)
     {
-        OrganizationId orgId = OrganizationId.Create(organizationId);
+        TenantId orgId = TenantId.Create(organizationId);
 
         // Enrollment may run without a tenant; select settings by organization explicitly.
         Guid? configured = await dbContext.OrganizationSettings
             .IgnoreQueryFilters()
-            .Where(s => s.OrganizationId == orgId)
+            .Where(s => s.TenantId == orgId)
             .Select(s => s.DefaultRoleId)
             .FirstOrDefaultAsync(ct);
 

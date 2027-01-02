@@ -1,7 +1,6 @@
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Enums;
-using Wallow.Identity.Domain.Identity;
 
 namespace Wallow.Identity.Infrastructure.Services;
 
@@ -38,8 +37,8 @@ public sealed class ClientAccessPolicy(
                 "client_suspended_by_platform", "The client is suspended by the platform.");
         }
 
-        Organization? organization = await organizations.GetByIdAsync(
-            OrganizationId.Create(registered.OrganizationId), ct);
+        Tenant? organization = await organizations.GetByIdAsync(
+            registered.TenantId, ct);
         if (organization is null)
         {
             return null;

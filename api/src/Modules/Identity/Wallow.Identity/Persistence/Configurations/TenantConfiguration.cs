@@ -1,30 +1,22 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Wallow.Identity.Domain.Entities;
-using Wallow.Identity.Domain.Identity;
 using Wallow.Shared.Kernel.Identity;
 
 namespace Wallow.Identity.Infrastructure.Persistence.Configurations;
 
-public sealed class OrganizationConfiguration : IEntityTypeConfiguration<Organization>
+public sealed class TenantConfiguration : IEntityTypeConfiguration<Tenant>
 {
-    public void Configure(EntityTypeBuilder<Organization> builder)
+    public void Configure(EntityTypeBuilder<Tenant> builder)
     {
-        builder.ToTable("organizations");
+        builder.ToTable("tenants");
 
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Id)
             .HasConversion(
                 id => id.Value,
-                value => OrganizationId.Create(value))
-            .HasColumnName("id");
-
-        builder.Property(e => e.TenantId)
-            .HasConversion(
-                id => id.Value,
                 value => TenantId.Create(value))
-            .HasColumnName("tenant_id")
-            .IsRequired();
+            .HasColumnName("id");
 
         builder.Property(e => e.Name)
             .HasColumnName("name")
@@ -58,7 +50,6 @@ public sealed class OrganizationConfiguration : IEntityTypeConfiguration<Organiz
         builder.Property(e => e.CreatedBy).HasColumnName("created_by");
         builder.Property(e => e.UpdatedBy).HasColumnName("updated_by");
 
-        builder.HasIndex(e => e.TenantId);
         builder.HasIndex(e => e.Slug).IsUnique();
 
         builder.Property<uint>("xmin")

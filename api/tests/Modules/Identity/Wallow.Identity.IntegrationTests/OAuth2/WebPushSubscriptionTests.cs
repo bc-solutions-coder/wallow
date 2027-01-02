@@ -320,7 +320,7 @@ public sealed class WebPushSubscriptionTests(WallowApiFactory factory) : Identit
     private sealed record SubscriptionKeys(string P256dh, string Auth);
     private sealed record Device(Guid Id);
 
-    private async Task<(Guid Organization, string Application)> OrganizationAsync()
+    private async Task<(Guid Tenant, string Application)> OrganizationAsync()
     {
         string suffix = Guid.NewGuid().ToString("N");
         Guid owner = await AuthorizationCodeFlowHarness.CreateUserAsync(ScopedServices, $"push-owner-{suffix}@example.test", Password);

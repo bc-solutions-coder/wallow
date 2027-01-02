@@ -24,13 +24,7 @@ public sealed class OrganizationBrandingConfiguration : IEntityTypeConfiguration
                 id => id.Value,
                 value => TenantId.Create(value))
             .HasColumnName("tenant_id")
-            .IsRequired();
-
-        builder.Property(e => e.OrganizationId)
-            .HasConversion(
-                id => id.Value,
-                value => OrganizationId.Create(value))
-            .HasColumnName("organization_id")
+            .IsConcurrencyToken()
             .IsRequired();
 
         builder.Property(e => e.LogoUrl)
@@ -50,12 +44,11 @@ public sealed class OrganizationBrandingConfiguration : IEntityTypeConfiguration
         builder.Property(e => e.CreatedBy).HasColumnName("created_by");
         builder.Property(e => e.UpdatedBy).HasColumnName("updated_by");
 
-        builder.HasOne<Organization>()
+        builder.HasOne<Tenant>()
             .WithOne()
-            .HasForeignKey<OrganizationBranding>(e => e.OrganizationId)
+            .HasForeignKey<OrganizationBranding>(e => e.TenantId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder.HasIndex(e => e.OrganizationId).IsUnique();
-        builder.HasIndex(e => e.TenantId);
+        builder.HasIndex(e => e.TenantId).IsUnique();
     }
 }

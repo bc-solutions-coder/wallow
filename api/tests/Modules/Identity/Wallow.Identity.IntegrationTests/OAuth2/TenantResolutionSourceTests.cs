@@ -8,7 +8,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using OpenIddict.Abstractions;
 using Wallow.Identity.Domain.Entities;
-using Wallow.Identity.Domain.Identity;
+using Wallow.Identity.Domain.Enums;
+using Wallow.Identity.Infrastructure.Persistence;
+using Wallow.Shared.Kernel.Identity;
 using Wallow.Identity.Infrastructure.Extensions;
 using Wallow.Identity.Infrastructure.MultiTenancy;
 using Wallow.Shared.Kernel.Domain;
@@ -31,14 +33,17 @@ public sealed class TenantResolutionSourceTests(WallowApiFactory factory)
     [Fact]
     public async Task ClientCredentialsToken_ForAServiceAccountBoundToAnOrganization_ResolvesOntoItsTenant()
     {
-        Guid organizationId = Guid.NewGuid();
+        Guid organizationId = AddTestTenant().Value;
         string clientId = $"sa-tenant-resolution-{Guid.NewGuid():N}";
-        await RegisterServiceAccountAsync(clientId, organizationId);
+        ProductId? product = await RegisterServiceAccountAsync(clientId, organizationId);
 
         string accessToken = await RequestClientCredentialsTokenAsync(clientId);
 
         AuthorizationCodeFlowHarness.ReadClaimValues(accessToken, "org_id")
             .Should().BeEquivalentTo([organizationId.ToString()]);
+
+        AuthorizationCodeFlowHarness.ReadClaimValues(accessToken, "product_id")
+            .Should().BeEquivalentTo([product!.Value.Value.ToString()]);
 
         TenantContext resolved = await ResolveAsync(
             AuthorizationCodeFlowHarness.ReadClaimValues(accessToken, "org_id")
@@ -84,7 +89,6 @@ public sealed class TenantResolutionSourceTests(WallowApiFactory factory)
         TenantContext unresolved = new();
 
         Action act = () => OrganizationSettings.Create(
-            OrganizationId.New(),
             unresolved.TenantId,
             requireMfa: false,
             allowPasswordlessLogin: true,
@@ -110,7 +114,7 @@ public sealed class TenantResolutionSourceTests(WallowApiFactory factory)
         return tenantContext;
     }
 
-    private async Task RegisterServiceAccountAsync(string clientId, Guid? tenantId)
+    private async Task<ProductId?> RegisterServiceAccountAsync(string clientId, Guid? tenantId)
     {
         OpenIddictApplicationDescriptor descriptor = new()
         {
@@ -125,14 +129,22 @@ public sealed class TenantResolutionSourceTests(WallowApiFactory factory)
         descriptor.Permissions.Add(OpenIddictConstants.Permissions.GrantTypes.ClientCredentials);
         descriptor.Permissions.Add(OpenIddictConstants.Permissions.Prefixes.Scope + "openid");
 
+        Product? product = null;
         if (tenantId is not null)
         {
+            IdentityDbContext db = ScopedServices.GetRequiredService<IdentityDbContext>();
+            product = Product.CreateDefault(TenantId.Create(tenantId.Value));
+            db.Products.Add(product);
+            db.RegisteredClients.Add(RegisteredClient.Create(clientId, product.TenantId, product.Id,
+                "Service account", RegisteredClientKind.ServiceAccount, Guid.Empty, TimeProvider.System));
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
             descriptor.SetTenantId(tenantId.Value.ToString());
         }
 
         IOpenIddictApplicationManager applications =
             ScopedServices.GetRequiredService<IOpenIddictApplicationManager>();
         await applications.CreateAsync(descriptor);
+        return product?.Id;
     }
 
     private async Task<string> RequestClientCredentialsTokenAsync(string clientId)

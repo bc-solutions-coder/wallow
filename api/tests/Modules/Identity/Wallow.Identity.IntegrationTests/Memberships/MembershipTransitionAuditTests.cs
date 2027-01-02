@@ -2,9 +2,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
-using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Shared.Infrastructure.Core.Auditing;
+using Wallow.Shared.Kernel.Identity;
 using Wallow.Tests.Common.Bases;
 using Wallow.Tests.Common.Factories;
 using Wolverine;
@@ -86,7 +86,7 @@ public class MembershipTransitionAuditTests(WallowApiFactory factory)
         (Guid orgId, Guid userId, IdentityDbContext dbContext) = await GivenOrganizationAsync();
 
         dbContext.Memberships.Add(Membership.RequestAccess(
-            userId, OrganizationId.Create(orgId), TimeProvider.System));
+            userId, TenantId.Create(orgId), TimeProvider.System));
         await dbContext.SaveChangesAsync();
 
         return (orgId, userId);
@@ -98,7 +98,7 @@ public class MembershipTransitionAuditTests(WallowApiFactory factory)
 
         Guid roleId = await dbContext.Roles.IgnoreQueryFilters().Select(r => r.Id).FirstAsync();
         dbContext.Memberships.Add(Membership.Enroll(
-            userId, OrganizationId.Create(orgId), roleId, TimeProvider.System));
+            userId, TenantId.Create(orgId), roleId, TimeProvider.System));
         await dbContext.SaveChangesAsync();
 
         return (orgId, userId);
@@ -108,14 +108,13 @@ public class MembershipTransitionAuditTests(WallowApiFactory factory)
     {
         IdentityDbContext dbContext = ScopedServices.GetRequiredService<IdentityDbContext>();
 
-        Organization organization = Organization.Create(
-            default,
+        Tenant organization = Tenant.Create(
             $"Audit {Guid.NewGuid():N}",
             $"audit-{Guid.NewGuid():N}",
             Guid.NewGuid(),
             TimeProvider.System);
-        dbContext.SetTenant(organization.TenantId);
-        dbContext.Organizations.Add(organization);
+        dbContext.SetTenant(organization.Id);
+        dbContext.Tenants.Add(organization);
         WallowUser user = WallowUser.Create("Audit", "Member", $"audit-{Guid.NewGuid():N}@example.test", TimeProvider.System);
         dbContext.Users.Add(user);
         await dbContext.SaveChangesAsync();

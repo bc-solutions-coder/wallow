@@ -21,5 +21,5 @@ public partial class SetupControllerTests
         _controller = new SetupController(_messageBus, _organizationService);
     }
 
-    private static OrganizationDto Organization(string name) => new(Guid.NewGuid(), name, null, 0);
+    private static OrganizationDto Tenant(string name) => new(Guid.NewGuid(), name, null, 0);
 }

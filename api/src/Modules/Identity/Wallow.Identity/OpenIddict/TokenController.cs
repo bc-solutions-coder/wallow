@@ -31,6 +31,7 @@ public sealed partial class TokenController(
     IOpenIddictApplicationManager applicationManager,
     IMembershipRepository memberships,
     IMembershipRoleResolver membershipRoleResolver,
+    IRegisteredClientRepository clients,
     ILogger<TokenController> logger) : Controller
 {
     /// <summary>
@@ -116,6 +117,7 @@ public sealed partial class TokenController(
         if (orgId is not null)
         {
             identity.SetClaim("org_id", orgId);
+            identity.SetClaim("product_id", principal.GetClaim("product_id"));
         }
 
         Guid? organizationId = orgId is not null && Guid.TryParse(orgId, out Guid parsedOrganizationId)
@@ -205,8 +207,15 @@ public sealed partial class TokenController(
                 && tenant.ValueKind == JsonValueKind.String
                 && tenant.GetString() is { Length: > 0 } tenantId)
             {
-                // Tenant resolution reads the org_id claim.
+                RegisteredClient? registration = await clients.GetByClientIdAsync(clientId, HttpContext.RequestAborted);
+                if (registration is not { Kind: RegisteredClientKind.ServiceAccount, Status: RegisteredClientStatus.Active, IsPlatformSuspended: false }
+                    || !Guid.TryParse(tenantId, out Guid tenantGuid) || registration.TenantId.Value != tenantGuid)
+                {
+                    return Forbid(OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+                }
+
                 identity.SetClaim("org_id", tenantId);
+                identity.SetClaim("product_id", registration.ProductId.Value.ToString());
             }
 
             if (properties.TryGetValue(ClientApplicationProperties.IsOperator, out JsonElement isOperator)
@@ -280,7 +289,7 @@ public sealed partial class TokenController(
                 when claim.Subject?.HasScope(Scopes.Roles) is true
                 => [Destinations.AccessToken, Destinations.IdentityToken],
 
-            "org_id" or "org_name" => [Destinations.AccessToken, Destinations.IdentityToken],
+            "org_id" or "org_name" or "product_id" => [Destinations.AccessToken, Destinations.IdentityToken],
 
             // Publish sid in ID tokens for relying-party logout correlation.
             WallowClaims.SessionIdClaimType => [Destinations.IdentityToken],

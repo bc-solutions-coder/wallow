@@ -181,7 +181,7 @@ public sealed class TelemetryLifecycleTests(WallowApiFactory factory) : Organiza
         await using AsyncServiceScope scope = Factory.Services.CreateAsyncScope();
         IdentityDbContext db = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
         await using IDbContextTransaction gate = await db.Database.BeginTransactionAsync(TestContext.Current.CancellationToken);
-        await db.Database.ExecuteSqlAsync($"SELECT 1 FROM identity.organizations WHERE id = {orgId} FOR UPDATE", cancellationToken: TestContext.Current.CancellationToken);
+        await db.Database.ExecuteSqlAsync($"SELECT 1 FROM identity.tenants WHERE id = {orgId} FOR UPDATE", cancellationToken: TestContext.Current.CancellationToken);
         await using AsyncServiceScope watchScope = Factory.Services.CreateAsyncScope();
         IdentityDbContext observer = watchScope.ServiceProvider.GetRequiredService<IdentityDbContext>();
         Task<HttpResponseMessage> deleting = Client.DeleteAsync(path, TestContext.Current.CancellationToken);
@@ -202,7 +202,7 @@ public sealed class TelemetryLifecycleTests(WallowApiFactory factory) : Organiza
         int waiters;
         do
         {
-            waiters = await db.Database.SqlQueryRaw<int>("SELECT count(*)::integer AS \"Value\" FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE '%FROM identity.organizations%FOR UPDATE%'").SingleAsync();
+            waiters = await db.Database.SqlQueryRaw<int>("SELECT count(*)::integer AS \"Value\" FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE '%FROM identity.tenants%FOR UPDATE%'").SingleAsync();
             if (waiters >= expected) { return; }
             await Task.Delay(20);
         } while (DateTimeOffset.UtcNow < deadline);

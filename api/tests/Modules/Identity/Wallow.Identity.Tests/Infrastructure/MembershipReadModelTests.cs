@@ -35,20 +35,20 @@ public sealed class MembershipReadModelTests : IDisposable
     {
         Guid userId = Guid.NewGuid();
 
-        Organization memberOrg = Organization.Create(
-            TenantId.Create(Guid.NewGuid()), "Member Org", "member-org", Guid.NewGuid(), TimeProvider.System);
+        Tenant memberOrg = Tenant.Create(
+            "Member Org", "member-org", Guid.NewGuid(), TimeProvider.System);
 
-        Organization otherOrg = Organization.Create(
-            TenantId.Create(Guid.NewGuid()), "Other Org", "other-org", Guid.NewGuid(), TimeProvider.System);
+        Tenant otherOrg = Tenant.Create(
+            "Other Org", "other-org", Guid.NewGuid(), TimeProvider.System);
 
         // Use an unrelated context tenant to detect accidental tenant filtering.
         _dbContext.SetTenant(new TenantId(Guid.NewGuid()));
-        _dbContext.Organizations.AddRange(memberOrg, otherOrg);
+        _dbContext.Tenants.AddRange(memberOrg, otherOrg);
         _dbContext.Memberships.Add(Membership.Enroll(userId, memberOrg.Id, Guid.NewGuid(), TimeProvider.System));
         await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         OrganizationRepository repo = new(_dbContext);
-        List<Organization> result = await repo.GetByUserIdAsync(userId, TestContext.Current.CancellationToken);
+        List<Tenant> result = await repo.GetByUserIdAsync(userId, TestContext.Current.CancellationToken);
 
         result.Should().ContainSingle(o => o.Id == memberOrg.Id);
         result.Should().NotContain(o => o.Id == otherOrg.Id);
@@ -57,15 +57,15 @@ public sealed class MembershipReadModelTests : IDisposable
     [Fact]
     public async Task GetByUserIdAsync_ReturnsEmpty_WhenUserHasNoMembership()
     {
-        Organization org = Organization.Create(
-            TenantId.Create(Guid.NewGuid()), "Org", "org", Guid.NewGuid(), TimeProvider.System);
+        Tenant org = Tenant.Create(
+            "Org", "org", Guid.NewGuid(), TimeProvider.System);
 
         _dbContext.SetTenant(new TenantId(org.Id.Value));
-        _dbContext.Organizations.Add(org);
+        _dbContext.Tenants.Add(org);
         await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         OrganizationRepository repo = new(_dbContext);
-        List<Organization> result = await repo.GetByUserIdAsync(Guid.NewGuid(), TestContext.Current.CancellationToken);
+        List<Tenant> result = await repo.GetByUserIdAsync(Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         result.Should().BeEmpty();
     }

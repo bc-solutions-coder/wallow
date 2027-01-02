@@ -8,7 +8,6 @@ namespace Wallow.Identity.Domain.Entities;
 
 public sealed class OrganizationSettings : AuditableEntity<OrganizationSettingsId>, ITenantScoped
 {
-    public OrganizationId OrganizationId { get; private set; }
     public TenantId TenantId { get; init; }
     public bool RequireMfa { get; private set; }
     public bool AllowPasswordlessLogin { get; private set; }
@@ -33,7 +32,6 @@ public sealed class OrganizationSettings : AuditableEntity<OrganizationSettingsI
     private OrganizationSettings() { } // EF Core
 
     private OrganizationSettings(
-        OrganizationId organizationId,
         TenantId tenantId,
         bool requireMfa,
         bool allowPasswordlessLogin,
@@ -42,7 +40,6 @@ public sealed class OrganizationSettings : AuditableEntity<OrganizationSettingsI
         TimeProvider timeProvider)
     {
         Id = OrganizationSettingsId.New();
-        OrganizationId = organizationId;
         TenantId = tenantId;
         RequireMfa = requireMfa;
         AllowPasswordlessLogin = allowPasswordlessLogin;
@@ -52,7 +49,6 @@ public sealed class OrganizationSettings : AuditableEntity<OrganizationSettingsI
     }
 
     public static OrganizationSettings Create(
-        OrganizationId organizationId,
         TenantId tenantId,
         bool requireMfa,
         bool allowPasswordlessLogin,
@@ -61,7 +57,6 @@ public sealed class OrganizationSettings : AuditableEntity<OrganizationSettingsI
         TimeProvider timeProvider)
     {
         return new OrganizationSettings(
-            organizationId,
             TenantScope.Require(tenantId),
             requireMfa,
             allowPasswordlessLogin,

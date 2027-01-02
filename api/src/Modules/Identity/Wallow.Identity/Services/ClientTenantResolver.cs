@@ -1,13 +1,15 @@
 using OpenIddict.Abstractions;
 using Wallow.Identity.Application.DTOs;
 using Wallow.Identity.Application.Interfaces;
+using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Infrastructure.Extensions;
 
 namespace Wallow.Identity.Infrastructure.Services;
 
 public sealed class ClientTenantResolver(
     IOpenIddictApplicationManager applicationManager,
-    IOrganizationService organizationService) : IClientTenantResolver
+    IOrganizationService organizationService,
+    IRegisteredClientRepository clients) : IClientTenantResolver
 {
     public async Task<ClientTenantInfo?> ResolveAsync(string clientId, CancellationToken ct = default)
     {
@@ -27,8 +29,14 @@ public sealed class ClientTenantResolver(
             return new ClientTenantInfo(Guid.Empty, null);
         }
 
+        RegisteredClient? registration = await clients.GetByClientIdAsync(clientId, ct);
+        if (registration is null || registration.TenantId.Value != tenantId)
+        {
+            return null;
+        }
+
         OrganizationDto? organization = await organizationService.GetOrganizationByIdAsync(tenantId, ct);
 
-        return new ClientTenantInfo(tenantId, organization?.Name);
+        return new ClientTenantInfo(tenantId, organization?.Name, registration.ProductId.Value);
     }
 }

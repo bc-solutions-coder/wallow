@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
-using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Shared.Kernel.Identity;
 using Wallow.Tests.Common.Factories;
@@ -26,7 +25,8 @@ public class InvitationIssuanceTests(WallowApiFactory factory) : IdentityIntegra
     [Fact]
     public async Task InvitingTheSameAddressTwice_LeavesOneLiveToken()
     {
-        Guid organizationId = Guid.NewGuid();
+        Guid organizationId = AddTestTenant().Value;
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
         string email = $"invited-{Guid.NewGuid():N}@wallow.dev";
         AuthenticateAsAdminOf(organizationId);
 
@@ -46,7 +46,8 @@ public class InvitationIssuanceTests(WallowApiFactory factory) : IdentityIntegra
     [Fact]
     public async Task ReInviting_PushesTheExpiryOut()
     {
-        Guid organizationId = Guid.NewGuid();
+        Guid organizationId = AddTestTenant().Value;
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
         string email = $"invited-{Guid.NewGuid():N}@wallow.dev";
         AuthenticateAsAdminOf(organizationId);
 
@@ -61,7 +62,8 @@ public class InvitationIssuanceTests(WallowApiFactory factory) : IdentityIntegra
     [Fact]
     public async Task InvitingAnActiveMember_IsRefused()
     {
-        Guid organizationId = Guid.NewGuid();
+        Guid organizationId = AddTestTenant().Value;
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
         string email = $"member-{Guid.NewGuid():N}@wallow.dev";
         await EnrollAsync(email, organizationId);
         AuthenticateAsAdminOf(organizationId);
@@ -125,7 +127,7 @@ public class InvitationIssuanceTests(WallowApiFactory factory) : IdentityIntegra
         WallowRole? role = await roleManager.FindByNameAsync("user");
 
         Memberships.Add(Membership.Enroll(
-            user.Id, OrganizationId.Create(organizationId), role!.Id, TimeProvider.System));
+            user.Id, TenantId.Create(organizationId), role!.Id, TimeProvider.System));
 
         await Memberships.SaveChangesAsync();
     }

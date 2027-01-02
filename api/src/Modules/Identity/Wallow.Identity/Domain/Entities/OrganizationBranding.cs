@@ -7,7 +7,6 @@ namespace Wallow.Identity.Domain.Entities;
 
 public sealed class OrganizationBranding : AuditableEntity<OrganizationBrandingId>, ITenantScoped
 {
-    public OrganizationId OrganizationId { get; private set; }
     public TenantId TenantId { get; init; }
     public string? LogoUrl { get; private set; }
     public string? PrimaryColor { get; private set; }
@@ -17,7 +16,6 @@ public sealed class OrganizationBranding : AuditableEntity<OrganizationBrandingI
     private OrganizationBranding() { } // EF Core
 
     private OrganizationBranding(
-        OrganizationId organizationId,
         TenantId tenantId,
         string? logoUrl,
         string? primaryColor,
@@ -26,7 +24,6 @@ public sealed class OrganizationBranding : AuditableEntity<OrganizationBrandingI
         TimeProvider timeProvider)
     {
         Id = OrganizationBrandingId.New();
-        OrganizationId = organizationId;
         TenantId = tenantId;
         LogoUrl = logoUrl;
         PrimaryColor = primaryColor;
@@ -35,7 +32,6 @@ public sealed class OrganizationBranding : AuditableEntity<OrganizationBrandingI
     }
 
     public static OrganizationBranding Create(
-        OrganizationId organizationId,
         TenantId tenantId,
         string? logoUrl,
         string? primaryColor,
@@ -44,7 +40,6 @@ public sealed class OrganizationBranding : AuditableEntity<OrganizationBrandingI
         TimeProvider timeProvider)
     {
         return new OrganizationBranding(
-            organizationId,
             TenantScope.Require(tenantId),
             logoUrl,
             primaryColor,

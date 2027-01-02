@@ -24,13 +24,7 @@ public sealed class OrganizationSettingsConfiguration : IEntityTypeConfiguration
                 id => id.Value,
                 value => TenantId.Create(value))
             .HasColumnName("tenant_id")
-            .IsRequired();
-
-        builder.Property(e => e.OrganizationId)
-            .HasConversion(
-                id => id.Value,
-                value => OrganizationId.Create(value))
-            .HasColumnName("organization_id")
+            .IsConcurrencyToken()
             .IsRequired();
 
         builder.Property(e => e.RequireMfa)
@@ -63,12 +57,11 @@ public sealed class OrganizationSettingsConfiguration : IEntityTypeConfiguration
         builder.Property(e => e.CreatedBy).HasColumnName("created_by");
         builder.Property(e => e.UpdatedBy).HasColumnName("updated_by");
 
-        builder.HasOne<Organization>()
+        builder.HasOne<Tenant>()
             .WithOne()
-            .HasForeignKey<OrganizationSettings>(e => e.OrganizationId)
+            .HasForeignKey<OrganizationSettings>(e => e.TenantId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder.HasIndex(e => e.OrganizationId).IsUnique();
-        builder.HasIndex(e => e.TenantId);
+        builder.HasIndex(e => e.TenantId).IsUnique();
     }
 }

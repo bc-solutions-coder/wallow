@@ -489,6 +489,11 @@ public sealed partial class AuthorizationController(
         if (tenantInfo is not null)
         {
             identity.AddClaim("org_id", tenantInfo.TenantId.ToString());
+            if (tenantInfo.ProductId is Guid productId)
+            {
+                identity.AddClaim("product_id", productId.ToString());
+            }
+
             if (tenantInfo.TenantName is not null)
             {
                 identity.AddClaim("org_name", tenantInfo.TenantName);
@@ -667,7 +672,7 @@ public sealed partial class AuthorizationController(
                 when claim.Subject?.HasScope(Scopes.Roles) is true
                 => [Destinations.AccessToken, Destinations.IdentityToken],
 
-            "org_id" or "org_name" => [Destinations.AccessToken, Destinations.IdentityToken],
+            "org_id" or "org_name" or "product_id" => [Destinations.AccessToken, Destinations.IdentityToken],
 
             // Relying parties receive sid in the ID token for logout correlation.
             ClaimsPrincipalExtensions.SessionIdClaimType => [Destinations.IdentityToken],

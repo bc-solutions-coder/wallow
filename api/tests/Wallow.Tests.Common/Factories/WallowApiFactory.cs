@@ -16,7 +16,6 @@ using Wallow.Identity.Application.Commands.BootstrapAdmin;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Application.Queries.IsSetupRequired;
 using Wallow.Identity.Domain.Entities;
-using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Data;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Shared.Contracts.Identity;
@@ -306,20 +305,41 @@ public class WallowApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 return;
             }
 
-            IMembershipRepository memberships = sp.GetRequiredService<IMembershipRepository>();
-            Membership? existing = await memberships.GetAsync(TestConstants.AdminUserId, TestConstants.TestOrgId, ct);
-            if (existing is not null)
+            IdentityDbContext db = sp.GetRequiredService<IdentityDbContext>();
+            TimeProvider time = sp.GetRequiredService<TimeProvider>();
+            TenantId tenantId = TenantId.Create(TestConstants.TestTenantId);
+            ProductId productId = ProductId.Create(TestConstants.TestProductId);
+            if (await db.Tenants.FindAsync([tenantId], ct) is null)
             {
-                return;
+                Tenant tenant = Tenant.Create("Test tenant", "test-tenant", TestConstants.AdminUserId, time);
+                db.Entry(tenant).Property(e => e.Id).CurrentValue = tenantId;
+                db.Tenants.Add(tenant);
             }
 
-            memberships.Add(Membership.Enroll(
-                TestConstants.AdminUserId,
-                OrganizationId.Create(TestConstants.TestOrgId),
-                adminRole.Id,
-                sp.GetRequiredService<TimeProvider>()));
+            Product? product = await db.Products.FindAsync([productId], ct);
+            if (product is null)
+            {
+                product = Product.CreateDefault(tenantId);
+                db.Entry(product).Property(e => e.Id).CurrentValue = productId;
+                db.Products.Add(product);
+            }
 
-            await memberships.SaveChangesAsync(ct);
+            if (await db.Users.FindAsync([TestConstants.AdminUserId], ct) is null)
+            {
+                WallowUser user = WallowUser.Create("Test", "Admin", "test-actor@example.invalid", time);
+                user.Id = TestConstants.AdminUserId;
+                db.Users.Add(user);
+            }
+
+            IMembershipRepository memberships = sp.GetRequiredService<IMembershipRepository>();
+            if (await memberships.GetAsync(TestConstants.AdminUserId, tenantId.Value, ct) is null)
+            {
+                Membership membership = Membership.Enroll(TestConstants.AdminUserId, tenantId, adminRole.Id, time);
+                memberships.Add(membership);
+                db.ProductAdmissions.Add(ProductAdmission.Grant(product, membership, "customer", TestConstants.AdminUserId, time));
+            }
+
+            await db.SaveChangesAsync(ct);
         }
 
         public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

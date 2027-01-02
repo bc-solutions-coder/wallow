@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
-using Wallow.Identity.Domain.Identity;
+using Wallow.Shared.Kernel.Identity;
 using Wallow.Tests.Common.Factories;
 
 namespace Wallow.Identity.IntegrationTests.Memberships;
@@ -28,9 +28,9 @@ public class MembershipRoleResolverTests(WallowApiFactory factory) : IdentityInt
     [Fact]
     public async Task GetRoleNamesAsync_GrantsAnOrganizationsRoles_OnlyInThatOrganization()
     {
-        Guid userId = Guid.NewGuid();
-        OrganizationId adminOrg = OrganizationId.New();
-        OrganizationId visitorOrg = OrganizationId.New();
+        Guid userId = AddTestPerson();
+        TenantId adminOrg = AddTestTenant();
+        TenantId visitorOrg = AddTestTenant();
 
         Repository.Add(Membership.Enroll(userId, adminOrg, await SeededRoleIdAsync("admin"), TimeProvider.System));
         Repository.Add(Membership.Enroll(userId, visitorOrg, await SeededRoleIdAsync("user"), TimeProvider.System));
@@ -54,8 +54,8 @@ public class MembershipRoleResolverTests(WallowApiFactory factory) : IdentityInt
     [Fact]
     public async Task GetRoleNamesAsync_IsEmpty_ForAPendingMembership()
     {
-        Guid userId = Guid.NewGuid();
-        OrganizationId orgId = OrganizationId.New();
+        Guid userId = AddTestPerson();
+        TenantId orgId = AddTestTenant();
 
         Repository.Add(Membership.RequestAccess(userId, orgId, TimeProvider.System));
         await Repository.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -68,8 +68,8 @@ public class MembershipRoleResolverTests(WallowApiFactory factory) : IdentityInt
     [Fact]
     public async Task GetRoleNamesAsync_IsEmpty_ForASuspendedMembership_EvenThoughItKeptItsRoles()
     {
-        Guid userId = Guid.NewGuid();
-        OrganizationId orgId = OrganizationId.New();
+        Guid userId = AddTestPerson();
+        TenantId orgId = AddTestTenant();
         Guid roleId = await SeededRoleIdAsync("admin");
 
         Membership membership = Membership.Enroll(userId, orgId, roleId, TimeProvider.System);
@@ -85,8 +85,8 @@ public class MembershipRoleResolverTests(WallowApiFactory factory) : IdentityInt
     [Fact]
     public async Task GetRoleNamesAsync_ReturnsEveryRoleOnTheMembership()
     {
-        Guid userId = Guid.NewGuid();
-        OrganizationId orgId = OrganizationId.New();
+        Guid userId = AddTestPerson();
+        TenantId orgId = AddTestTenant();
 
         Membership membership = Membership.Enroll(
             userId, orgId, await SeededRoleIdAsync("user"), TimeProvider.System);
