@@ -142,14 +142,12 @@
     "password": "Admin123!",
     "firstName": "Admin",
     "lastName": "User",
-    "organizationName": "Wallow",
-    "isGlobalAdmin": true
+    "organizationName": "Wallow"
   },
   "organizations": [
     {
       "name": "Wallow",
-      "enrollmentPolicy": "RequestApproval",
-      "accessRequestEmail": "admin@wallow.dev"
+      "enrollmentPolicy": "InviteOnly"
     }
   ],
   "clients": [

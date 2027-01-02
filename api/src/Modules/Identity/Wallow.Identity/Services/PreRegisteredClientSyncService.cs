@@ -274,6 +274,12 @@ public sealed partial class PreRegisteredClientSyncService(
 
         if (!string.IsNullOrWhiteSpace(client.TenantName))
         {
+            if (await organizationService.FindDefaultSeedTenantAsync(client.TenantName, ct) is Guid tenant)
+            {
+                await EnsureSeedMembersAsync(tenant, client, ct);
+                return tenant;
+            }
+
             IReadOnlyList<OrganizationDto> orgs = await organizationService.GetOrganizationsAsync(client.TenantName, ct: ct);
             OrganizationDto? match = orgs.FirstOrDefault(o => string.Equals(o.Name, client.TenantName, StringComparison.OrdinalIgnoreCase));
             if (match is not null)

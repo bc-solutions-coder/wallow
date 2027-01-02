@@ -59,9 +59,9 @@ docker compose --env-file docker/.env -f docker/docker-compose.yml exec valkey v
 ### API returns 503
 
 For `Setup.Required` check `/v1/identity/setup/status` at the configured
-API URL. A fresh production database expects [first-admin setup](deployment.md#setup-mode--when-no-admin-exists).
+API URL. A fresh production database expects [first-run setup](deployment.md#setup-mode--first-installation).
 On an established installation, restrict access and verify the target
-database, migrations and memberships before provisioning anyone. For other
+database, migrations and installation record before provisioning anyone. For other
 503s inspect dependency readiness, proxy responses and worker exit codes.
 
 ## 2. Authentication Issues

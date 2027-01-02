@@ -195,7 +195,9 @@ describe("SetupForm with a seeded organization", () => {
     const organization = page.getByTestId("setup-organization-name");
     await expect.element(organization).toHaveValue(SEEDED);
     await expect.element(organization).toHaveAttribute("readonly");
-    await expect.element(page.getByTestId("setup-organization-seeded")).toBeInTheDocument();
+    await expect
+      .element(page.getByTestId("setup-organization-seeded"))
+      .toMatchTextContent("Product access is granted separately.");
 
     await userEvent.fill(page.getByTestId("setup-email"), VALID.email);
     await userEvent.fill(page.getByTestId("setup-password"), VALID.password);

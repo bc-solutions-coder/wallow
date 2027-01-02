@@ -12,8 +12,7 @@ public partial class SetupController
     /// Check whether administrator setup is required.
     /// </summary>
     /// <remarks>
-    /// Available without authentication. Setup remains open until an active organization membership has a role
-    /// granting AdminAccess. While setup is open, the response includes an organization name only when exactly one
+    /// Available without authentication. Setup closes when a platform operator and default tenant are installed. While setup is open, the response includes an organization name only when exactly one
     /// organization exists.
     /// </remarks>
     [HttpGet("status")]

@@ -8,7 +8,7 @@ using Wallow.Shared.Kernel.Identity;
 namespace Wallow.Identity.Tests.Infrastructure;
 
 /// <summary>
-/// Checks that setup stays open until an active membership holds a role granting AdminAccess.
+/// A role assignment never changes the one-time installation gate.
 /// </summary>
 public sealed class SetupStatusCheckerTests : IDisposable
 {
@@ -74,14 +74,24 @@ public sealed class SetupStatusCheckerTests : IDisposable
     }
 
     [Fact]
-    public async Task IsSetupRequiredAsync_WhenSeededAdminMembershipExists_ReturnsFalse()
+    public async Task IsSetupRequiredAsync_WhenSeededAdminMembershipExists_ReturnsTrue()
     {
         Guid adminRoleId = await SeedRoleAsync("admin");
         await SeedMembershipAsync(adminRoleId);
 
         bool required = await _sut.IsSetupRequiredAsync(TestContext.Current.CancellationToken);
 
-        required.Should().BeFalse();
+        required.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task IsSetupRequiredAsync_WhenNoMembershipRemainsAfterInstallation_ReturnsFalse()
+    {
+        Tenant tenant = Tenant.Create("Default", "default", Guid.NewGuid(), TimeProvider.System);
+        _dbContext.Tenants.Add(tenant);
+        _dbContext.Installations.Add(Installation.Complete(tenant, TimeProvider.System));
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        (await _sut.IsSetupRequiredAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
     }
 
     [Fact]

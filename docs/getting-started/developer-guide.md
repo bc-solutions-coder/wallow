@@ -317,7 +317,7 @@ api/src/
   Wallow.Modules.Registry/           # Shared list for API registration and migrations
   Wallow.AppHost/                    # .NET Aspire host (orchestrates API, infra, React apps)
   Wallow.MigrationService/           # Applies module migrations (used outside Development)
-  Wallow.SeederService/              # Seeds tenants, roles, and the bootstrap admin
+  Wallow.SeederService/              # Seeds tenants, roles and an optional platform operator
   Wallow.TelemetryGateway/           # Telemetry ingestion gateway
   Wallow.ServiceDefaults/            # Shared Aspire service defaults (telemetry, health, resilience)
   Modules/

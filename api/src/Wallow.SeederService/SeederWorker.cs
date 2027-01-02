@@ -147,18 +147,7 @@ public sealed partial class SeederWorker(
             return;
         }
 
-        IBootstrapAdminService bootstrapAdminService = sp.GetRequiredService<IBootstrapAdminService>();
-
-        // Do not create over an existing account while setup remains incomplete.
-        bool userExists = await bootstrapAdminService.UserExistsAsync(admin.Email, ct);
-        if (userExists)
-        {
-            LogSeedAdminAlreadyExists(admin.Email);
-            LogStepCompleted("Bootstrap Admin");
-            return;
-        }
-
-        // Reuse the setup bootstrap command for account, organization, and ownership creation.
+        // Setup and the anonymous endpoint use the same serialized installation transaction.
         BootstrapAdminHandler bootstrapAdminHandler = sp.GetRequiredService<BootstrapAdminHandler>();
         BootstrapAdminCommand command = new(
             admin.Email,
@@ -171,16 +160,6 @@ public sealed partial class SeederWorker(
         if (result.IsFailure)
         {
             throw new InvalidOperationException($"Admin bootstrap failed: {result.Error.Message}");
-        }
-
-        // Seeder-only post-step: no runtime endpoint grants the global-administrator claim.
-        if (admin.IsGlobalAdmin)
-        {
-            Guid userId = await bootstrapAdminService.FindUserIdByEmailAsync(admin.Email, ct)
-                ?? throw new InvalidOperationException(
-                    $"Admin bootstrap reported success but no user exists for '{admin.Email}'.");
-            await bootstrapAdminService.GrantGlobalAdminAsync(userId, ct);
-            LogGlobalAdminGranted(admin.Email);
         }
 
         LogAdminBootstrapped(admin.Email);
@@ -235,14 +214,8 @@ public sealed partial class SeederWorker(
     [LoggerMessage(Level = LogLevel.Information, Message = "Setup is already complete; leaving the existing administration alone instead of bootstrapping seed admin {Email}")]
     private partial void LogSetupAlreadyComplete(string email);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Seed admin user {Email} already exists; leaving it untouched")]
-    private partial void LogSeedAdminAlreadyExists(string email);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Bootstrapped admin user: {Email}")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "Initialized the platform operator {Email}")]
     private partial void LogAdminBootstrapped(string email);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Granted the global administrator claim to seeded admin user: {Email}")]
-    private partial void LogGlobalAdminGranted(string email);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Seeder worker completed successfully")]
     private partial void LogSeederCompleted();

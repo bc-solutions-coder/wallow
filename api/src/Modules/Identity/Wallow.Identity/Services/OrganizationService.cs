@@ -35,6 +35,16 @@ public sealed partial class OrganizationService(
     /// </summary>
     private const string AdminRoleName = "admin";
 
+    public async Task<Guid?> FindDefaultSeedTenantAsync(string name, CancellationToken ct)
+    {
+        string key = name.Trim().ToUpperInvariant();
+        TenantId? tenantId = await dbContext.Installations
+            .Where(i => i.SeedName == key)
+            .Select(i => (TenantId?)i.DefaultTenantId)
+            .SingleOrDefaultAsync(ct);
+        return tenantId?.Value;
+    }
+
     public async Task<Guid> CreateOrganizationAsync(string name, string? domain = null, string? creatorEmail = null, Guid? creatorUserId = null, CancellationToken ct = default)
     {
         LogCreatingOrganization(name);

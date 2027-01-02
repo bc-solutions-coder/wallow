@@ -33,6 +33,8 @@ public sealed class IdentityDbContext : AspNetIdentityDbContext, ITenantAwareCon
     public DbSet<ApiScope> ApiScopes => Set<ApiScope>();
     public DbSet<TenantSettingEntity> TenantSettings => Set<TenantSettingEntity>();
     public DbSet<UserSettingEntity> UserSettings => Set<UserSettingEntity>();
+    public DbSet<Installation> Installations => Set<Installation>();
+    public DbSet<PlatformOperator> PlatformOperators => Set<PlatformOperator>();
     public DbSet<Tenant> Tenants => Set<Tenant>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductAdmission> ProductAdmissions => Set<ProductAdmission>();

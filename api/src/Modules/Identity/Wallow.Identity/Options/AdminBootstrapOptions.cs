@@ -13,14 +13,9 @@ public sealed class AdminBootstrapOptions
     public string LastName { get; set; } = string.Empty;
 
     /// <summary>
-    /// Organization in which the bootstrap administrator receives the owner role.
+    /// Display name of the default tenant.
     /// </summary>
     public string OrganizationName { get; set; } = string.Empty;
-
-    /// <summary>
-    /// Seeds global administrator access. Runtime user-management endpoints do not grant this flag.
-    /// </summary>
-    public bool IsGlobalAdmin { get; set; }
 
     public bool IsConfigured =>
         !string.IsNullOrWhiteSpace(Email)

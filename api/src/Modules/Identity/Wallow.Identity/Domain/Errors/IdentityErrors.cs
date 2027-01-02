@@ -12,6 +12,9 @@ namespace Wallow.Identity.Domain.Errors;
 /// </remarks>
 public static class IdentityErrors
 {
+    public static readonly ErrorCatalogEntry SetupUnavailable = new(
+        "Identity.SetupUnavailable", ErrorKind.Conflict, "Setup cannot use this account or has already completed.");
+
     public static readonly ErrorCatalogEntry TelemetryClientNotFound = new(
         "Identity.TelemetryClientNotFound", ErrorKind.NotFound, "The application no longer exists.");
 

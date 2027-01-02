@@ -26,12 +26,7 @@ const SETUP_STATUS_STALE_TIME_MS = 30_000;
 /** What `GET /v1/identity/setup/status` says, as the two gates consume it. */
 export interface SetupStatus {
   readonly setupRequired: boolean;
-  /**
-   * The organization the seed already created — the one the dashboard client
-   * is bound to — offered while setup is open so the administrator joins it
-   * rather than founding a sibling no client points at. `undefined` when there
-   * is none, or more than one, to offer.
-   */
+  /** Present when the API offers exactly one existing tenant for first run. */
   readonly seededOrganizationName: string | undefined;
 }
 

@@ -16,7 +16,7 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270102192038_ProductDirectory";
+    public override string LastMigrationId => "20270102193334_FirstRun";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -520,6 +520,36 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("api_scopes", "identity");
             });
 
+        modelBuilder.Entity("Wallow.Identity.Domain.Entities.Installation", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("DefaultTenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("default_tenant_id");
+
+                b.Property<DateTimeOffset>("InstalledAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("installed_at");
+
+                b.Property<string>("SeedName")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)")
+                    .HasColumnName("seed_name");
+
+                b.HasKey("Id");
+
+                b.HasIndex("DefaultTenantId");
+
+                b.ToTable("installation", "identity", t =>
+                    {
+                        t.HasCheckConstraint("ck_single_installation", "id = 1");
+                    });
+            });
+
         modelBuilder.Entity("Wallow.Identity.Domain.Entities.Invitation", b =>
             {
                 b.Property<Guid>("Id")
@@ -765,6 +795,21 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("organization_settings", "identity");
+            });
+
+        modelBuilder.Entity("Wallow.Identity.Domain.Entities.PlatformOperator", b =>
+            {
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<DateTimeOffset>("AppointedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("appointed_at");
+
+                b.HasKey("UserId");
+
+                b.ToTable("platform_operators", "identity");
             });
 
         modelBuilder.Entity("Wallow.Identity.Domain.Entities.Product", b =>
@@ -1477,6 +1522,15 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Authorization");
             });
 
+        modelBuilder.Entity("Wallow.Identity.Domain.Entities.Installation", b =>
+            {
+                b.HasOne("Wallow.Identity.Domain.Entities.Tenant", null)
+                    .WithMany()
+                    .HasForeignKey("DefaultTenantId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("Wallow.Identity.Domain.Entities.Membership", b =>
             {
                 b.HasOne("Wallow.Identity.Domain.Entities.Tenant", null)
@@ -1534,6 +1588,15 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("Wallow.Identity.Domain.Entities.Tenant", null)
                     .WithOne()
                     .HasForeignKey("Wallow.Identity.Domain.Entities.OrganizationSettings", "TenantId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Wallow.Identity.Domain.Entities.PlatformOperator", b =>
+            {
+                b.HasOne("Wallow.Identity.Domain.Entities.WallowUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });

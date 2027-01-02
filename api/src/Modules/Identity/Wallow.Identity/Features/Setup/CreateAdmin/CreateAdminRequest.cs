@@ -1,7 +1,7 @@
 namespace Wallow.Identity.Api.Contracts.Requests;
 
 /// <summary>
-/// First-run administrator credentials and the organization in which to grant ownership.
+/// First-run platform operator credentials and the default tenant name.
 /// </summary>
 public sealed record CreateAdminRequest(
     string Email,

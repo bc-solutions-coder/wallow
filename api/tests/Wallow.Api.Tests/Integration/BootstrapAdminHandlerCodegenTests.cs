@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Wallow.Identity.Application.Commands.BootstrapAdmin;
+using Wallow.Identity.Domain.Errors;
 using Wallow.Shared.Kernel.Results;
 using Wallow.Tests.Common.Factories;
 using Wolverine;
@@ -28,7 +29,7 @@ public sealed class BootstrapAdminHandlerCodegenTests(WallowApiFactory factory)
 
         Result result = await bus.InvokeAsync<Result>(command, TestContext.Current.CancellationToken);
 
-        result.IsSuccess.Should().BeTrue(
-            "the setup wizard is the only way into an unseeded installation");
+        result.IsFailure.Should().BeTrue("the test installation already has a platform operator");
+        result.Error.Code.Should().Be(IdentityErrors.SetupUnavailable.Code);
     }
 }

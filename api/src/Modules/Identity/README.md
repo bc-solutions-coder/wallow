@@ -40,6 +40,18 @@ the redirect allowlist for the requesting client before continuing.
 - Finbuckle resolves the signed `org_id` through the live Identity directory.
 - The `X-Tenant-Id` hint must agree with the verified owner. A conflicting value returns 403.
 
+### First-run setup
+
+A new installation accepts `POST /v1/identity/setup/admin` with a new operator
+email and the default tenant name in `organizationName`. The standalone
+seeder calls [the same operation](Wallow.Identity/Services/BootstrapAdminService.cs)
+for a configured `admin` block. The operation takes a PostgreSQL transaction lock
+and records a single installation marker, a default tenant and a platform operator.
+The operator receives no membership, role claim or product access. An email
+already used by another account cannot receive operator access during setup.
+A repeated or conflicting request returns HTTP 409. Running the seeder again
+leaves the installation marker intact.
+
 ### Tenant and product directory
 
 Every installation uses the same tenant and product model. The HTTP organization
@@ -268,6 +280,18 @@ row below — including the service-account actions — requires `AdminAccess`.
 | PUT | `/{id}` | Update application | AdminAccess |
 | DELETE | `/{id}` | Delete application | AdminAccess |
 | POST | `/{id}/rotate-secret` | Rotate client secret | AdminAccess |
+
+### First-run setup
+
+A new installation accepts `POST /v1/identity/setup/admin` with a new operator
+email and the default tenant name in `organizationName`. The standalone
+seeder calls [the same operation](Wallow.Identity/Services/BootstrapAdminService.cs)
+for a configured `admin` block. The operation takes a PostgreSQL transaction lock
+and records a single installation marker, a default tenant and a platform operator.
+The operator receives no membership, role claim or product access. An email
+already used by another account cannot receive operator access during setup.
+A repeated or conflicting request returns HTTP 409. Running the seeder again
+leaves the installation marker intact.
 
 ### Tenant and product directory
 

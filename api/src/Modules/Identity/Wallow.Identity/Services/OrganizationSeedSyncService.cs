@@ -87,6 +87,11 @@ public sealed partial class OrganizationSeedSyncService(
 
     private async Task<Guid> ResolveOrganizationIdAsync(string name, CancellationToken ct)
     {
+        if (await organizationService.FindDefaultSeedTenantAsync(name, ct) is Guid tenant)
+        {
+            return tenant;
+        }
+
         IReadOnlyList<OrganizationDto> matches = await organizationService.GetOrganizationsAsync(name, ct: ct);
         OrganizationDto? match = matches.FirstOrDefault(
             o => string.Equals(o.Name, name, StringComparison.OrdinalIgnoreCase));

@@ -17,25 +17,11 @@ import { toAppHref } from "@shared/lib/base-path";
 import { passwordStrength, type PasswordStrength } from "@shared/lib/password-strength";
 
 /**
- * The first-run setup screen: one form that creates the bootstrap administrator
- * — user, organization, and owner membership in a single
- * `POST /v1/identity/setup/admin`.
- *
- * Unlike the register screen this form rides `useAppForm`'s `mutation:` path:
- * the setup endpoint speaks RFC 7807, so `splitSubmitFailure` lands field errors
- * next to their fields and everything else (a 409 from a setup raced to
- * completion elsewhere included) in the banner — no hand-rolled rejection
- * mapping. The zod rules run for the same reason: there is no ordered
- * single-banner contract here, so per-field messages are the right shape.
- *
- * "Is setup still open?" is NOT this component's question — the `/setup`
- * route's `beforeLoad` guard redirects to `/login` when setup is already
- * complete, so by the time this renders the form is live. Success is local
- * state rather than a re-check: the answer flips to "complete" the moment the
- * admin exists, and a status read here would show the already-complete card
- * instead of the success card.
+ * One submission installs a platform operator and default tenant. Only the
+ * server can decide whether setup is still available. A competing request or
+ * an occupied email returns a conflict, which stays visible on this form.
+ * Keep the success state until the operator chooses to sign in.
  */
-
 const PASSWORD_MISMATCH_MESSAGE = "Passwords do not match.";
 const MIN_PASSWORD_LENGTH = 8;
 
@@ -48,7 +34,7 @@ const setupSchema = z
     confirmPassword: z.string(),
     firstName: z.string().trim().min(1, "First name is required"),
     lastName: z.string().trim().min(1, "Last name is required"),
-    organizationName: z.string().trim().min(1, "Organization name is required"),
+    organizationName: z.string().trim().min(1, "Tenant name is required"),
   })
   .refine((values) => values.password === values.confirmPassword, {
     message: PASSWORD_MISMATCH_MESSAGE,
@@ -71,11 +57,12 @@ function SetupSucceeded(): ReactElement {
   return (
     <AuthScreen
       title="Setup complete"
-      description="Your administrator account and organization are ready."
+      description="Your platform operator account and default tenant are ready."
       headingTestId="setup-success-heading"
     >
       <Text as="p" variant="bodySm" color="muted">
-        Sign in with the email and password you just created to finish configuring your platform.
+        Sign in to configure your platform. Product data requires a separate invitation and access
+        grant.
       </Text>
       {/* A plain document navigation on purpose: a full load re-asks the API for
           setup status, so the login page's own gate reads the post-setup answer
@@ -152,7 +139,7 @@ function SetupFields({ onDone, seededOrganizationName }: SetupFieldsProps): Reac
 
       <form.AppField name="email">
         {(field) => (
-          <field.TextField label="Admin email" type="email" placeholder="admin@example.com" />
+          <field.TextField label="Operator email" type="email" placeholder="admin@example.com" />
         )}
       </form.AppField>
 
@@ -174,13 +161,11 @@ function SetupFields({ onDone, seededOrganizationName }: SetupFieldsProps): Reac
 
       <NameFields form={form} />
 
-      {/* Stated, not asked, when the seed already created one: the dashboard
-          client is bound to THAT organization, and typing a different name
-          would found a sibling the new administrator is not a member of. */}
+      {/* Keep the API field stable for installations with a seeded tenant. */}
       <form.AppField name="organizationName">
         {(field) => (
           <field.TextField
-            label="Organization name"
+            label="Default tenant name"
             placeholder="Acme Inc."
             readOnly={organizationSeeded}
           />
@@ -188,21 +173,17 @@ function SetupFields({ onDone, seededOrganizationName }: SetupFieldsProps): Reac
       </form.AppField>
       {organizationSeeded ? (
         <Text as="p" variant="bodySm" color="muted" data-testid="setup-organization-seeded">
-          Your deployment already created this organization. Your account will become its owner.
+          Setup will use this existing tenant. Product access is granted separately.
         </Text>
       ) : null}
 
-      <SubmitButton pendingLabel="Setting up...">Create administrator</SubmitButton>
+      <SubmitButton pendingLabel="Setting up...">Create operator account</SubmitButton>
     </AppForm>
   );
 }
 
 export interface SetupFormProps {
-  /**
-   * The organization the deployment seeded, when there is exactly one — the
-   * `/setup` route reads it off setup status. Pre-filled and read-only, so the
-   * bootstrap administrator joins it as owner instead of founding another.
-   */
+  /** The single tenant name offered by the installation, when present. */
   readonly seededOrganizationName?: string;
 }
 
@@ -216,7 +197,7 @@ export function SetupForm({ seededOrganizationName }: SetupFormProps = {}): Reac
   return (
     <AuthScreen
       title="Set up your platform"
-      description="Create the first administrator account and organization"
+      description="Create a platform operator and choose the default tenant."
       headingTestId="setup-heading"
     >
       <SetupFields onDone={() => setDone(true)} seededOrganizationName={seededOrganizationName} />
