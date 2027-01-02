@@ -89,6 +89,12 @@ public sealed class PreRegisteredClientOptions
     // Validate all client definitions before sync creates, updates, or deletes registrations.
     public void Validate()
     {
+        if (Clients.Any(c => c.ClientId == "management" && (!c.FirstParty || c.IsPublic || c.IsBoundToOrganization
+            || c.Scopes.Any(s => s is not ("openid" or "profile" or "email" or "offline_access")))))
+        {
+            throw new InvalidOperationException("Management requires a confidential first-party registration without product scopes.");
+        }
+
         List<string> silentlyPublic = Clients
             .Where(c => string.IsNullOrWhiteSpace(c.Secret) && c.Public != true)
             .Select(c => c.ClientId)

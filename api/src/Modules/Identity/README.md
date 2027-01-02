@@ -463,3 +463,18 @@ dotnet ef migrations add MigrationName \
 
 - [Backend development and testing](../../../README.md)
 - Integration event catalogue: [`Wallow.Shared.Contracts/README.md`](../../Shared/Wallow.Shared.Contracts/README.md)
+
+### Management directory
+
+The confidential `management` client uses its own callback on port 3004 in
+development. Configure the redirect and logout URIs and supply the client
+secret through deployment configuration. A management token has audience
+`wallow-management` and carries no organization or product selection.
+
+Start with `GET /v1/identity/management/tenants`. The API checks the active
+account and current assignments before listing or changing tenants and their
+products. Creating a tenant requires a platform operator. A tenant administrator
+can manage that tenant's products. A product administrator can edit the assigned
+product. For temporary support, record a reason and expiry under the product's
+`support` endpoint and obtain separate approval. These administrative actions
+do not grant a session for reading business data.

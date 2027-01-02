@@ -35,6 +35,9 @@ public sealed partial class OrganizationService(
     /// </summary>
     private const string AdminRoleName = "admin";
 
+    public Task<bool> IsPlatformOperatorAsync(Guid actor, CancellationToken ct) =>
+        DirectoryAccess.IsOperatorAsync(dbContext, actor, ct);
+
     public async Task<Guid?> FindDefaultSeedTenantAsync(string name, CancellationToken ct)
     {
         string key = name.Trim().ToUpperInvariant();

@@ -16,7 +16,7 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270102194057_RemoveIdentityBranding";
+    public override string LastMigrationId => "20270102194359_ManagementDirectory";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -958,6 +958,58 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("sso_session_clients", "identity");
             });
 
+        modelBuilder.Entity("Wallow.Identity.Domain.Entities.SupportRequest", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset?>("ApprovedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("approved_at");
+
+                b.Property<Guid?>("ApprovedBy")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uuid")
+                    .HasColumnName("approved_by");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.Property<Guid>("ProductId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("product_id");
+
+                b.Property<string>("Reason")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("reason");
+
+                b.Property<DateTimeOffset>("RequestedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("requested_at");
+
+                b.Property<Guid>("RequestedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("requested_by");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TenantId", "ProductId");
+
+                b.ToTable("support_requests", "identity", t =>
+                    {
+                        t.HasCheckConstraint("ck_support_review", "requested_at < expires_at AND btrim(reason) <> '' AND ((approved_at IS NULL AND approved_by IS NULL) OR (approved_by IS NOT NULL AND approved_at IS NOT NULL AND approved_by <> requested_by AND approved_at < expires_at))");
+                    });
+            });
+
         modelBuilder.Entity("Wallow.Identity.Domain.Entities.TelemetryRegistration", b =>
             {
                 b.Property<Guid>("Id")
@@ -1575,6 +1627,16 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("TenantId", "ProductId")
                     .HasPrincipalKey("TenantId", "Id")
                     .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Wallow.Identity.Domain.Entities.SupportRequest", b =>
+            {
+                b.HasOne("Wallow.Identity.Domain.Entities.Product", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId", "ProductId")
+                    .HasPrincipalKey("TenantId", "Id")
+                    .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 

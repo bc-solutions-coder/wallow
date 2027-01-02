@@ -152,6 +152,17 @@
   ],
   "clients": [
     {
+      "clientId": "management",
+      "displayName": "Wallow Management",
+      "firstParty": true,
+      "public": false,
+      "secret": "management-dev-secret",
+      "redirectUris": ["http://localhost:3004/bff/callback"],
+      "postLogoutRedirectUris": ["http://localhost:3004/"],
+      "frontchannelLogoutUri": "http://localhost:3004/bff/frontchannel-logout",
+      "scopes": ["openid", "email", "profile", "offline_access"]
+    },
+    {
       "clientId": "wallow-web-client",
       "displayName": "Wallow Web",
       "firstParty": true,

@@ -458,7 +458,7 @@ public sealed class OrganizationServiceTests : IDisposable
         result.Should().BeEmpty();
     }
 
-    private Organization GivenOrganization(string name, string slug)
+    private Tenant GivenOrganization(string name, string slug)
     {
         Tenant organization = Tenant.Create(
             name, slug, Guid.NewGuid(), TimeProvider.System);

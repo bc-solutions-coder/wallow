@@ -26,7 +26,7 @@ public partial class SetupControllerTests
             .Returns(true);
         _organizationService
             .GetOrganizationsAsync(Arg.Any<string?>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns([Organization("Wallow")]);
+            .Returns([Tenant("Wallow")]);
 
         ActionResult<SetupStatusResponse> result = await _controller.GetStatus(CancellationToken.None);
 
@@ -56,7 +56,7 @@ public partial class SetupControllerTests
             .Returns(true);
         _organizationService
             .GetOrganizationsAsync(Arg.Any<string?>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns([Organization("Wallow"), Organization("Contoso")]);
+            .Returns([Tenant("Wallow"), Tenant("Contoso")]);
 
         ActionResult<SetupStatusResponse> result = await _controller.GetStatus(CancellationToken.None);
 
@@ -72,7 +72,7 @@ public partial class SetupControllerTests
             .Returns(false);
         _organizationService
             .GetOrganizationsAsync(Arg.Any<string?>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns([Organization("Wallow")]);
+            .Returns([Tenant("Wallow")]);
 
         ActionResult<SetupStatusResponse> result = await _controller.GetStatus(CancellationToken.None);
 

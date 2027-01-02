@@ -12,6 +12,21 @@ namespace Wallow.Identity.Domain.Errors;
 /// </remarks>
 public static class IdentityErrors
 {
+    public static readonly ErrorCatalogEntry InvalidDirectoryName = new(
+        "Identity.InvalidDirectoryName", ErrorKind.BusinessRule, "Enter a name and a slug containing letters, digits and internal hyphens.");
+
+    public static readonly ErrorCatalogEntry DirectoryEntryNotFound = new(
+        "Identity.DirectoryEntryNotFound", ErrorKind.NotFound, "The directory entry is unavailable.");
+
+    public static readonly ErrorCatalogEntry OperatorRequired = new(
+        "Identity.OperatorRequired", ErrorKind.Forbidden, "This operation requires a platform operator.");
+
+    public static readonly ErrorCatalogEntry DirectoryConflict = new(
+        "Identity.DirectoryConflict", ErrorKind.Conflict, "The entry changed or the slug is already taken.");
+
+    public static readonly ErrorCatalogEntry InvalidSupportRequest = new(
+        "Identity.InvalidSupportRequest", ErrorKind.BusinessRule, "Support requires a reason, future expiry and independent approval.");
+
     public static readonly ErrorCatalogEntry SetupUnavailable = new(
         "Identity.SetupUnavailable", ErrorKind.Conflict, "Setup cannot use this account or has already completed.");
 

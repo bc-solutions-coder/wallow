@@ -37,6 +37,7 @@ public sealed class IdentityDbContext : AspNetIdentityDbContext, ITenantAwareCon
     public DbSet<PlatformOperator> PlatformOperators => Set<PlatformOperator>();
     public DbSet<Tenant> Tenants => Set<Tenant>();
     public DbSet<Product> Products => Set<Product>();
+    public DbSet<SupportRequest> SupportRequests => Set<SupportRequest>();
     public DbSet<ProductAdmission> ProductAdmissions => Set<ProductAdmission>();
     public DbSet<Membership> Memberships => Set<Membership>();
     public DbSet<Invitation> Invitations => Set<Invitation>();

@@ -82,7 +82,7 @@ public sealed partial class TokenController(
         LogTokenCodeExchange(subject);
         WallowUser? user = await userManager.FindByIdAsync(subject!);
 
-        if (user is null)
+        if (user is not { IsActive: true })
         {
             LogTokenUserNotFound(subject);
             return Forbid(
@@ -105,8 +105,16 @@ public sealed partial class TokenController(
         identity.SetClaim(Claims.GivenName, user.FirstName);
         identity.SetClaim(Claims.FamilyName, user.LastName);
 
-        // Re-read global administration so refresh does not preserve a removed grant.
-        bool isGlobalAdmin = GlobalAdminClaims.IsGranted(await userManager.GetClaimsAsync(user));
+        OpenIddictRequest? request = HttpContext.GetOpenIddictServerRequest();
+        bool management = request?.ClientId == "management";
+        if (management && (principal.HasClaim(c => c.Type is "org_id" or "product_id")
+            || principal.GetScopes().Any(s => s is not (Scopes.OpenId or Scopes.Profile or Scopes.Email or Scopes.OfflineAccess))))
+        {
+            return Forbid(OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+        }
+
+        // Management actions evaluate live directory assignments.
+        bool isGlobalAdmin = !management && GlobalAdminClaims.IsGranted(await userManager.GetClaimsAsync(user));
         if (isGlobalAdmin)
         {
             identity.SetClaim(WallowClaims.GlobalAdminClaimType, "true");
@@ -172,7 +180,7 @@ public sealed partial class TokenController(
 
         ClaimsPrincipal claimsPrincipal = new(identity);
         claimsPrincipal.SetScopes(principal.GetScopes());
-        claimsPrincipal.SetResources(ApiAudience);
+        claimsPrincipal.SetResources(management ? "wallow-management" : ApiAudience);
 
         foreach (Claim claim in identity.Claims)
         {
@@ -196,6 +204,11 @@ public sealed partial class TokenController(
             roleType: Claims.Role);
 
         string? clientId = request.ClientId;
+        if (clientId == "management")
+        {
+            return Forbid(OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+        }
+
         identity.SetClaim(Claims.Subject, clientId);
         identity.SetClaim(Claims.AuthorizedParty, clientId);
 

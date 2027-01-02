@@ -172,7 +172,7 @@ public static class IdentityInfrastructureExtensions
                 options.UseLocalServer();
 
                 // Accept access tokens addressed to this API.
-                options.AddAudiences("wallow-api");
+                options.AddAudiences("wallow-api", "wallow-management");
 
                 // Check token storage so revoked JWTs can be rejected before expiry.
                 options.EnableTokenEntryValidation();
@@ -367,6 +367,8 @@ public static class IdentityInfrastructureExtensions
     public static IServiceCollection AddAccessRevocation(this IServiceCollection services)
     {
         services.AddScoped<IAccessRevoker, AccessRevoker>();
+        services.AddScoped<IManagementDirectory, ManagementDirectory>();
+        services.AddScoped<IProductAdministration, ProductAdministration>();
         services.AddScoped<IClientAccessPolicy, ClientAccessPolicy>();
         services.AddScoped<IConnectedApplicationService, ConnectedApplicationService>();
 

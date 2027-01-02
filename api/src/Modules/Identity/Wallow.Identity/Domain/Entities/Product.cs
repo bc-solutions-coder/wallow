@@ -14,6 +14,12 @@ public sealed class Product : Entity<ProductId>
 
     private Product() { }
 
+    public void Rename(DirectoryName entry)
+    {
+        Name = entry.Name;
+        Slug = entry.Slug;
+    }
+
     public static Product CreateDefault(TenantId tenantId)
     {
         Product product = Create(tenantId, "Default", "default");

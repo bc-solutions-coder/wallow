@@ -8,6 +8,7 @@ public interface IOrganizationService
     // A creator receives an active owner membership with the admin role and audit attribution.
     // Null creates an organization without a member, with Guid.Empty audit attribution.
     Task<Guid> CreateOrganizationAsync(string name, string? domain = null, string? creatorEmail = null, Guid? creatorUserId = null, CancellationToken ct = default);
+    Task<bool> IsPlatformOperatorAsync(Guid actor, CancellationToken ct);
     Task<Guid?> FindDefaultSeedTenantAsync(string name, CancellationToken ct);
     Task<OrganizationDto?> GetOrganizationByIdAsync(Guid orgId, CancellationToken ct = default);
     Task<IReadOnlyList<OrganizationDto>> GetOrganizationsAsync(string? search = null, int first = 0, int max = 20, CancellationToken ct = default);

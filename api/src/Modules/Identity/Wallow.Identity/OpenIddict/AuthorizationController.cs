@@ -117,6 +117,14 @@ public sealed partial class AuthorizationController(
             StringComparison.Ordinal);
 
         LogApplicationResolved(clientId, isFirstParty);
+        bool management = clientId == "management";
+        if (management && (!isFirstParty || !user.IsActive || request[OrganizationParameter] is not null ||
+            request["product"] is not null || request.GetScopes().Any(s =>
+                s is not (Scopes.OpenId or Scopes.Profile or Scopes.Email or Scopes.OfflineAccess))))
+        {
+            return InvalidRequest("Management sign-in only accepts account scopes without a tenant or product selection.");
+        }
+
 
         // Resolve enrollment and organization roles before consent.
         ClientTenantInfo? tenantInfo = request.ClientId is null
@@ -129,6 +137,11 @@ public sealed partial class AuthorizationController(
         }
 
         // Only first-party clients may authorize without an organization binding.
+        if (management && tenantInfo is not null)
+        {
+            return InvalidRequest("The management client cannot be registered under a tenant.");
+        }
+
         if (tenantInfo is null && !isFirstParty)
         {
             LogClientHasNoOrganization(clientId);
@@ -159,8 +172,8 @@ public sealed partial class AuthorizationController(
             }
         }
 
-        // Choose a sole active membership; otherwise leave organization context unresolved.
-        if (tenantInfo is null)
+        // A management session never selects a tenant, including for single-tenant members.
+        if (tenantInfo is null && !management)
         {
             IReadOnlyList<MyOrganizationDto> memberships =
                 await organizations.GetMyOrganizationsAsync(Guid.Parse(userId));
@@ -171,7 +184,7 @@ public sealed partial class AuthorizationController(
         }
 
         // Enrollment policy governs organization admission, except for global administrators.
-        bool isGlobalAdmin = GlobalAdminClaims.IsGranted(await userManager.GetClaimsAsync(user));
+        bool isGlobalAdmin = !management && GlobalAdminClaims.IsGranted(await userManager.GetClaimsAsync(user));
 
         if (tenantInfo is not null && !isGlobalAdmin)
         {

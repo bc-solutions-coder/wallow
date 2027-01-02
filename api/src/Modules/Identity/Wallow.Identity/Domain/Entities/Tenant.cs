@@ -61,6 +61,14 @@ public sealed class Tenant : AggregateRoot<TenantId>
         return new Tenant(name, slug, createdByUserId, timeProvider) { Domain = domain };
     }
 
+    public void Rename(DirectoryName entry, Guid actorId, TimeProvider time)
+    {
+        ArgumentNullException.ThrowIfNull(time);
+        Name = entry.Name;
+        Slug = entry.Slug;
+        SetUpdated(time.GetUtcNow(), actorId);
+    }
+
     public void Archive(Guid actorId, TimeProvider timeProvider)
     {
         if (!IsActive)
