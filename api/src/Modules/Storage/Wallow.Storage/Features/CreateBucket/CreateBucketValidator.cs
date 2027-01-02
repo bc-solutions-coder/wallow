@@ -6,6 +6,8 @@ public sealed class CreateBucketValidator : AbstractValidator<CreateBucketComman
 {
     public CreateBucketValidator()
     {
+        RuleFor(x => x.Access).IsInEnum();
+
         RuleFor(x => x.Name)
             .NotEmpty().WithMessage("Bucket name is required")
             .MaximumLength(100).WithMessage("Bucket name must not exceed 100 characters")

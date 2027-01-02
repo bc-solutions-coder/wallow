@@ -1,5 +1,6 @@
 using Wallow.Shared.Kernel.Identity;
 using Wallow.Storage.Domain.Entities;
+using Wallow.Storage.Domain.Enums;
 using Wallow.Storage.Infrastructure.Persistence;
 using Wallow.Storage.Infrastructure.Persistence.Repositories;
 using Wallow.Tests.Common.Bases;
@@ -9,7 +10,7 @@ namespace Wallow.Storage.Tests.Integration;
 
 /// <summary>
 /// Checks that compiled queries use the executing context's current tenant.
-/// Covers separate contexts and SetTenant on a reused context, guarding against
+/// Covers separate contexts and separate leases of one pooled context, guarding against
 /// filters that retain the tenant from model creation or an earlier execution.
 /// </summary>
 [Collection("PostgresDatabase")]
@@ -91,27 +92,27 @@ public sealed class CompiledQueryTenantFilterTests(PostgresContainerFixture fixt
     }
 
     [Fact]
-    public async Task GetByIdAsync_CompiledQuery_TracksSetTenantOnAReusedContextInstance()
+    public async Task GetByIdAsync_CompiledQuery_TracksEachNewLeaseOfTheSameInstance()
     {
-        // Reuse one context under a second tenant, as a pooled factory can do.
-        StoredFile firstTenantFile = await SeedFileAsync(DbContext, _repository, "lease-one.txt");
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        await using StoragePool pool = new(ConnectionString);
+        StoredFile firstFile;
+        StorageDbContext first;
+        await using (pool.Rent(TestTenantId, null, string.Empty, out first))
+        {
+            StoredFileRepository firstRepository = new(first);
+            firstFile = await SeedFileAsync(first, firstRepository, "lease-one.txt");
+            (await firstRepository.GetByIdAsync(firstFile.Id, ct)).Should().NotBeNull();
+        }
 
-        StoredFile? beforeRelease = await _repository.GetByIdAsync(firstTenantFile.Id, TestContext.Current.CancellationToken);
-        beforeRelease.Should().NotBeNull();
-
-        TenantId secondTenantId = TenantId.New();
-        DbContext.ChangeTracker.Clear();
-        DbContext.SetTenant(secondTenantId);
-
-        StoredFile secondTenantFile = await SeedFileAsync(DbContext, _repository, "lease-two.txt");
-
-        StoredFile? staleLookup = await _repository.GetByIdAsync(firstTenantFile.Id, TestContext.Current.CancellationToken);
-        StoredFile? currentLookup = await _repository.GetByIdAsync(secondTenantFile.Id, TestContext.Current.CancellationToken);
-
-        staleLookup.Should().BeNull(
-            "after SetTenant the compiled query must read the context's current tenant id, not the one captured at first execution");
-        currentLookup.Should().NotBeNull(
-            "the re-leased context must see the rows belonging to its new tenant");
+        await using (pool.Rent(TenantId.New(), null, string.Empty, out StorageDbContext second))
+        {
+            second.Should().BeSameAs(first);
+            StoredFileRepository secondRepository = new(second);
+            StoredFile secondFile = await SeedFileAsync(second, secondRepository, "lease-two.txt");
+            (await secondRepository.GetByIdAsync(firstFile.Id, ct)).Should().BeNull();
+            (await secondRepository.GetByIdAsync(secondFile.Id, ct)).Should().NotBeNull();
+        }
     }
 
     private static async Task<StoredFile> SeedFileAsync(
@@ -119,7 +120,7 @@ public sealed class CompiledQueryTenantFilterTests(PostgresContainerFixture fixt
         StoredFileRepository repository,
         string fileName)
     {
-        StorageBucket bucket = StorageBucket.Create(context.CurrentTenantId, $"bucket-{Guid.NewGuid():N}");
+        StorageBucket bucket = StorageBucket.Create(context.CurrentTenantId, $"bucket-{Guid.NewGuid():N}", access: AccessLevel.Public);
         context.Buckets.Add(bucket);
         await context.SaveChangesAsync();
 

@@ -16,12 +16,12 @@ public partial class StorageController
     /// List files in a storage bucket.
     /// </summary>
     /// <remarks>
-    /// Requires StorageRead in the current tenant. Returns a page of file metadata ordered by upload time
+    /// Requires StorageRead in the current tenant and product. Private folders require the original actor. Returns a page of file metadata ordered by upload time
     /// descending, optionally filtered by a path prefix, with the total matching count. Includes pending and
     /// rejected uploads; listed metadata does not confirm download availability. Returns 404 if the bucket does
     /// not exist.
     /// </remarks>
-    /// <param name="bucket">Name of an existing bucket in the current tenant.</param>
+    /// <param name="bucket">Name of a visible bucket in the active partition.</param>
     /// <param name="path">Optional prefix of the stored folder path, not an exact folder match; empty or whitespace applies no filter.</param>
     /// <param name="page">One-based page number; defaults to 1.</param>
     /// <param name="pageSize">Number of files per page; defaults to 20.</param>

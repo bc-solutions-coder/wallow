@@ -71,7 +71,9 @@ public sealed class GetUploadPresignedUrlHandler(
             query.SizeBytes,
             storageKey,
             query.UserId,
-            query.Path);
+            query.Path,
+            productId: bucket.ProductId,
+            ownerSubject: bucket.OwnerSubject);
 
         if (!await fileRepository.TryAddWithinQuotaAsync(storedFile, limits.QuotaBytes, cancellationToken))
         {

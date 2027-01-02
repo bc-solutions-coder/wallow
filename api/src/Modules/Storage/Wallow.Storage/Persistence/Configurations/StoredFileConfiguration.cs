@@ -10,7 +10,15 @@ public sealed class StoredFileConfiguration : IEntityTypeConfiguration<StoredFil
 {
     public void Configure(EntityTypeBuilder<StoredFile> builder)
     {
-        builder.ToTable("files");
+        builder.ToTable("files", table =>
+        {
+            table.HasCheckConstraint("ck_files_partition",
+                "partition_id = COALESCE(product_id, '00000000-0000-0000-0000-000000000000') AND (product_id IS NULL OR product_id <> '00000000-0000-0000-0000-000000000000')");
+        });
+
+        builder.Property(e => e.ProductId).HasColumnName("product_id").IsConcurrencyToken();
+        builder.Property(e => e.PartitionId).HasColumnName("partition_id").IsRequired();
+        builder.Property(e => e.OwnerSubject).HasColumnName("owner_subject").IsRequired().HasMaxLength(44).IsConcurrencyToken();
 
         builder.HasKey(f => f.Id);
         builder.Property(f => f.Id)
@@ -44,6 +52,7 @@ public sealed class StoredFileConfiguration : IEntityTypeConfiguration<StoredFil
 
         builder.Property(f => f.StorageKey)
             .HasColumnName("storage_key")
+            .IsConcurrencyToken()
             .HasMaxLength(1000)
             .IsRequired();
 
@@ -69,8 +78,8 @@ public sealed class StoredFileConfiguration : IEntityTypeConfiguration<StoredFil
 
         builder.HasOne<StorageBucket>()
             .WithMany()
-            .HasPrincipalKey(p => new { p.TenantId, p.Id })
-            .HasForeignKey(f => new { f.TenantId, f.BucketId })
+            .HasPrincipalKey(p => new { p.TenantId, p.PartitionId, p.OwnerSubject, p.Id })
+            .HasForeignKey(f => new { f.TenantId, f.PartitionId, f.OwnerSubject, f.BucketId })
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(f => f.TenantId);

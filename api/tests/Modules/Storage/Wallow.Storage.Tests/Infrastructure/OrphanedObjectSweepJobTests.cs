@@ -5,6 +5,7 @@ using Microsoft.Extensions.Time.Testing;
 using Wallow.Shared.Contracts.Storage;
 using Wallow.Shared.Kernel.Identity;
 using Wallow.Storage.Domain.Entities;
+using Wallow.Storage.Domain.Enums;
 using Wallow.Storage.Infrastructure.Jobs;
 using Wallow.Storage.Infrastructure.Persistence;
 
@@ -52,13 +53,15 @@ public sealed class OrphanedObjectSweepJobTests : IDisposable
 
     private async Task SeedFileAsync(TenantId tenantId, string storageKey)
     {
-        StorageBucket bucket = StorageBucket.Create(tenantId, "documents");
+        StorageBucket bucket = StorageBucket.Create(tenantId, "documents", access: AccessLevel.Public);
         StoredFile file = StoredFile.Create(
             tenantId, bucket.Id, "file.txt", "text/plain", 10, storageKey, Guid.NewGuid());
-        _context.Buckets.Add(bucket);
-        _context.Files.Add(file);
-        await _context.SaveChangesAsync();
-        _context.ChangeTracker.Clear();
+        await using StorageDbContext source = new(new DbContextOptionsBuilder<StorageDbContext>()
+            .UseSqlite(_connection).Options);
+        source.SetTenant(tenantId);
+        source.Buckets.Add(bucket);
+        source.Files.Add(file);
+        await source.SaveChangesAsync();
     }
 
     private void SetListedObjects(params StorageObjectInfo[] objects)

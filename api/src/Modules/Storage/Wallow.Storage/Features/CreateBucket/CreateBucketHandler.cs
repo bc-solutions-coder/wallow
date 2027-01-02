@@ -1,9 +1,11 @@
+using Wallow.Shared.Kernel.Errors;
 using Wallow.Shared.Kernel.MultiTenancy;
 using Wallow.Shared.Kernel.Results;
 using Wallow.Storage.Application.DTOs;
 using Wallow.Storage.Application.Interfaces;
 using Wallow.Storage.Application.Mappings;
 using Wallow.Storage.Domain.Entities;
+using Wallow.Storage.Domain.Enums;
 using Wallow.Storage.Domain.Errors;
 using Wallow.Storage.Domain.ValueObjects;
 
@@ -17,6 +19,12 @@ public sealed class CreateBucketHandler(
         CreateBucketCommand command,
         CancellationToken cancellationToken)
     {
+        if (!tenantContext.IsResolved || tenantContext.IsMaintenance || tenantContext.IsManagement
+            || tenantContext.TenantId == default || string.IsNullOrWhiteSpace(tenantContext.Subject))
+        {
+            return Result.Failure<BucketDto>(SharedErrors.Forbidden);
+        }
+
         bool exists = await bucketRepository.ExistsByNameAsync(command.Name, cancellationToken);
         if (exists)
         {
@@ -38,7 +46,9 @@ public sealed class CreateBucketHandler(
             command.MaxFileSizeBytes,
             command.AllowedContentTypes,
             retention,
-            command.Versioning);
+            command.Versioning,
+            tenantContext.ProductId,
+            command.Access == AccessLevel.Private ? tenantContext.Subject : string.Empty);
 
         bucketRepository.Add(bucket);
         await bucketRepository.SaveChangesAsync(cancellationToken);

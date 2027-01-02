@@ -11,9 +11,15 @@ namespace Wallow.Storage.Domain.Entities;
 /// <summary>
 /// Tenant-scoped file metadata; bytes live in the storage backend.
 /// </summary>
-public sealed class StoredFile : AggregateRoot<StoredFileId>, ITenantScoped
+public sealed class StoredFile : AggregateRoot<StoredFileId>, ITenantOrProductScoped
 {
     public TenantId TenantId { get; init; }
+    public Guid? ProductId { get; private init; }
+    public string OwnerSubject { get; private init; } = string.Empty;
+
+    // PostgreSQL skips a composite FK when any member is null. Tenant-wide rows
+    // therefore use a non-null discriminator, checked against ProductId by the database.
+    internal Guid PartitionId { get; private init; }
     public StorageBucketId BucketId { get; private set; }
     public string FileName { get; private set; } = null!;
     public string ContentType { get; private set; } = null!;
@@ -38,12 +44,17 @@ public sealed class StoredFile : AggregateRoot<StoredFileId>, ITenantScoped
         Guid uploadedBy,
         string? path = null,
         bool isPublic = false,
-        string? metadata = null)
+        string? metadata = null,
+        Guid? productId = null,
+        string ownerSubject = "")
     {
         StoredFile file = new StoredFile
         {
             Id = StoredFileId.New(),
             TenantId = tenantId,
+            ProductId = productId,
+            PartitionId = productId.GetValueOrDefault(),
+            OwnerSubject = ownerSubject,
             BucketId = bucketId,
             FileName = fileName,
             ContentType = contentType,
@@ -84,12 +95,17 @@ public sealed class StoredFile : AggregateRoot<StoredFileId>, ITenantScoped
         Guid uploadedBy,
         string? path = null,
         bool isPublic = false,
-        string? metadata = null)
+        string? metadata = null,
+        Guid? productId = null,
+        string ownerSubject = "")
     {
         StoredFile file = new StoredFile
         {
             Id = StoredFileId.New(),
             TenantId = tenantId,
+            ProductId = productId,
+            PartitionId = productId.GetValueOrDefault(),
+            OwnerSubject = ownerSubject,
             BucketId = bucketId,
             FileName = fileName,
             ContentType = contentType,

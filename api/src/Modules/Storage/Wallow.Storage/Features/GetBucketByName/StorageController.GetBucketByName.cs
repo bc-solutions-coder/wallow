@@ -15,8 +15,8 @@ public partial class StorageController
     /// Get a storage bucket by name.
     /// </summary>
     /// <remarks>
-    /// Requires StorageRead in the current tenant. Returns the bucket's access level, upload restrictions,
-    /// retention policy, and versioning setting. Returns 404 when no bucket with this name exists in the tenant.
+    /// Requires StorageRead in the current tenant and product. Private folders require the original actor. Returns the bucket's access level, upload restrictions,
+    /// retention policy, and versioning setting. Returns 404 for a missing or inaccessible bucket.
     /// </remarks>
     [HttpGet("buckets/{name}")]
     [HasPermission(PermissionType.StorageRead)]

@@ -15,8 +15,8 @@ public partial class StorageController
     /// Get file metadata.
     /// </summary>
     /// <remarks>
-    /// Requires StorageRead in the current tenant. Returns metadata for an existing file, including pending or
-    /// rejected uploads, or 404 if the ID is unknown. This response does not contain validation status and does
+    /// Requires StorageRead in the current tenant and product. Private folders require the original actor. Returns metadata for an existing file, including pending or
+    /// rejected uploads, or 404 if the ID is unavailable to this actor. This response does not contain validation status and does
     /// not establish that the file is available for download.
     /// </remarks>
     [HttpGet("files/{id:guid}")]

@@ -16,7 +16,7 @@ partial class StorageDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270102191852_TenantRelationships";
+    public override string LastMigrationId => "20270102193228_ProductStorage";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -180,6 +180,22 @@ partial class StorageDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(100)")
                     .HasColumnName("name");
 
+                b.Property<string>("OwnerSubject")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .HasMaxLength(44)
+                    .HasColumnType("character varying(44)")
+                    .HasColumnName("owner_subject");
+
+                b.Property<Guid>("PartitionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("partition_id");
+
+                b.Property<Guid?>("ProductId")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uuid")
+                    .HasColumnName("product_id");
+
                 b.Property<Guid>("TenantId")
                     .IsConcurrencyToken()
                     .HasColumnType("uuid")
@@ -199,11 +215,16 @@ partial class StorageDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("TenantId");
 
-                b.HasIndex("TenantId", "Name")
+                b.HasIndex("TenantId", "PartitionId", "Name")
                     .IsUnique()
-                    .HasDatabaseName("ix_storage_buckets_tenant_name");
+                    .HasDatabaseName("ix_storage_buckets_partition_name");
 
-                b.ToTable("buckets", "storage");
+                b.ToTable("buckets", "storage", t =>
+                    {
+                        t.HasCheckConstraint("ck_buckets_partition", "partition_id = COALESCE(product_id, '00000000-0000-0000-0000-000000000000') AND (product_id IS NULL OR product_id <> '00000000-0000-0000-0000-000000000000')");
+
+                        t.HasCheckConstraint("ck_buckets_subject", "(access = 'Public' AND owner_subject = '') OR (access = 'Private' AND (owner_subject LIKE 'user:%' OR owner_subject LIKE 'machine:%'))");
+                    });
 
                 b.HasAnnotation("Finbuckle:MultiTenant", true);
             });
@@ -244,10 +265,26 @@ partial class StorageDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("jsonb")
                     .HasColumnName("metadata");
 
+                b.Property<string>("OwnerSubject")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .HasMaxLength(44)
+                    .HasColumnType("character varying(44)")
+                    .HasColumnName("owner_subject");
+
+                b.Property<Guid>("PartitionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("partition_id");
+
                 b.Property<string>("Path")
                     .HasMaxLength(500)
                     .HasColumnType("character varying(500)")
                     .HasColumnName("path");
+
+                b.Property<Guid?>("ProductId")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uuid")
+                    .HasColumnName("product_id");
 
                 b.Property<long>("SizeBytes")
                     .HasColumnType("bigint")
@@ -257,6 +294,7 @@ partial class StorageDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer");
 
                 b.Property<string>("StorageKey")
+                    .IsConcurrencyToken()
                     .IsRequired()
                     .HasMaxLength(1000)
                     .HasColumnType("character varying(1000)")
@@ -292,9 +330,12 @@ partial class StorageDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("BucketId", "Path");
 
-                b.HasIndex("TenantId", "BucketId");
+                b.HasIndex("TenantId", "PartitionId", "OwnerSubject", "BucketId");
 
-                b.ToTable("files", "storage");
+                b.ToTable("files", "storage", t =>
+                    {
+                        t.HasCheckConstraint("ck_files_partition", "partition_id = COALESCE(product_id, '00000000-0000-0000-0000-000000000000') AND (product_id IS NULL OR product_id <> '00000000-0000-0000-0000-000000000000')");
+                    });
 
                 b.HasAnnotation("Finbuckle:MultiTenant", true);
             });
@@ -331,8 +372,8 @@ partial class StorageDbContextModelSnapshot : ModelSnapshot
             {
                 b.HasOne("Wallow.Storage.Domain.Entities.StorageBucket", null)
                     .WithMany()
-                    .HasForeignKey("TenantId", "BucketId")
-                    .HasPrincipalKey("TenantId", "Id")
+                    .HasForeignKey("TenantId", "PartitionId", "OwnerSubject", "BucketId")
+                    .HasPrincipalKey("TenantId", "PartitionId", "OwnerSubject", "Id")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });
