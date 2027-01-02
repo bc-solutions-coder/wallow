@@ -1,50 +1,49 @@
-using System.Linq.Expressions;
-using System.Reflection;
+using Finbuckle.MultiTenant.Abstractions;
+using Finbuckle.MultiTenant.EntityFrameworkCore;
+using Finbuckle.MultiTenant.EntityFrameworkCore.Extensions;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata;
+using Wallow.Shared.Infrastructure.Core.MultiTenancy;
 using Wallow.Shared.Kernel.Identity;
 using Wallow.Shared.Kernel.MultiTenancy;
 
 namespace Wallow.Shared.Infrastructure.Core.Persistence;
 
-public abstract class TenantAwareDbContext<TContext> : DbContext, ITenantAwareContext where TContext : DbContext
+public abstract class TenantAwareDbContext<TContext>(DbContextOptions<TContext> options)
+    : DbContext(options), ITenantAwareContext, IMultiTenantDbContext<TenantId>
+    where TContext : DbContext
 {
-    private TenantId _tenantId;
+    private ITenantInfo<TenantId>? _owner;
 
-    protected TenantAwareDbContext(DbContextOptions<TContext> options) : base(options)
+    public TenantId CurrentTenantId => _owner?.Id ?? default;
+
+    public Guid? CurrentProductId => (_owner as WallowTenantInfo)?.ProductId;
+    public Guid? CurrentUserId => (_owner as WallowTenantInfo)?.UserId;
+
+    ITenantInfo<TenantId>? IMultiTenantDbContext<TenantId>.TenantInfo
     {
-        _tenantId = default;
+        get => _owner;
+        set
+        {
+            value?.EnsureValid();
+            _owner = value;
+        }
     }
 
-    public TenantId CurrentTenantId => _tenantId;
+    TenantMismatchMode IMultiTenantDbContext<TenantId>.TenantMismatchMode => TenantMismatchMode.Throw;
+    TenantNotSetMode IMultiTenantDbContext<TenantId>.TenantNotSetMode => TenantNotSetMode.Throw;
 
     public void SetTenant(TenantId tenantId)
     {
-        _tenantId = tenantId;
+        _owner = tenantId == default
+            ? null
+            : new WallowTenantInfo(tenantId, tenantId.Value.ToString("D"), string.Empty, string.Empty);
     }
 
-    protected void ApplyTenantQueryFilters(ModelBuilder modelBuilder)
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
-        foreach (IMutableEntityType entityType in modelBuilder.Model.GetEntityTypes())
-        {
-            if (typeof(ITenantScoped).IsAssignableFrom(entityType.ClrType))
-            {
-                ParameterExpression parameter = Expression.Parameter(entityType.ClrType, "e");
-                MemberExpression property = Expression.Property(parameter, nameof(ITenantScoped.TenantId));
-
-                // Reference the context field so tenant filtering uses the querying context
-                // rather than capturing a tenant value when the shared model is built.
-                ConstantExpression contextExpression = Expression.Constant(this);
-                MemberExpression tenantIdField = Expression.Field(
-                    contextExpression,
-                    typeof(TenantAwareDbContext<TContext>).GetField("_tenantId",
-                        BindingFlags.NonPublic | BindingFlags.Instance)!);
-
-                BinaryExpression equals = Expression.Equal(property, tenantIdField);
-                LambdaExpression lambda = Expression.Lambda(equals, parameter);
-
-                modelBuilder.Entity(entityType.ClrType).HasQueryFilter(lambda);
-            }
-        }
+        base.ConfigureConventions(configurationBuilder);
+        configurationBuilder.ValidateMultiTenantIdType<TenantId>();
     }
+
+    protected void ApplyTenantQueryFilters(ModelBuilder modelBuilder) => modelBuilder.ApplyTenantOwnership();
 }

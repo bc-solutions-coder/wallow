@@ -64,7 +64,8 @@ public sealed class InquiryCommentConfiguration : IEntityTypeConfiguration<Inqui
 
         builder.HasOne<Inquiry>()
             .WithMany()
-            .HasForeignKey(c => c.InquiryId)
+            .HasPrincipalKey(p => new { p.TenantId, p.Id })
+            .HasForeignKey(c => new { c.TenantId, c.InquiryId })
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasIndex(c => c.InquiryId);

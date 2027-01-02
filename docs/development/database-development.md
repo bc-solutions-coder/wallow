@@ -56,7 +56,9 @@ revoked keys and attempts to manage another tenant's keys.
 ## Tenant and transaction boundaries
 
 `TenantAwareDbContext.ApplyTenantQueryFilters` binds normal EF queries on
-`ITenantScoped` entities to the current context's tenant. For pooled contexts,
+`ITenantScoped` entities to the current context's tenant through the named Finbuckle filter.
+The [ownership decision](../adr/0002-tenant-ownership.md) explains the typed
+UUID, concurrency predicates and owner-qualified foreign keys. For pooled contexts,
 check that each checkout sets the tenant. The `TenantSaveChangesInterceptor`
 sets tenant IDs on added entities and suppresses tracked changes to tenant IDs
 when a tenant is resolved. It cannot authorize a detached update, delete or

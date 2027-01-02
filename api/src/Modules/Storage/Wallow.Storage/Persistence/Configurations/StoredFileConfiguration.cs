@@ -69,7 +69,8 @@ public sealed class StoredFileConfiguration : IEntityTypeConfiguration<StoredFil
 
         builder.HasOne<StorageBucket>()
             .WithMany()
-            .HasForeignKey(f => f.BucketId)
+            .HasPrincipalKey(p => new { p.TenantId, p.Id })
+            .HasForeignKey(f => new { f.TenantId, f.BucketId })
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(f => f.TenantId);
