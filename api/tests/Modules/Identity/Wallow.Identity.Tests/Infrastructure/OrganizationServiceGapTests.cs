@@ -193,47 +193,6 @@ public sealed class OrganizationServiceGapTests : IDisposable
     }
 
     [Fact]
-    public async Task GetBranding_Exists_Returns()
-    {
-        Guid oid = Guid.NewGuid();
-        OrganizationBranding b = OrganizationBranding.Create(TenantId.Create(oid), "https://l.png", "#F00", "#0F0", Guid.Empty, TimeProvider.System);
-        _dbContext.OrganizationBrandings.Add(b); await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
-        OrganizationBrandingDto? r = await _sut.GetBrandingAsync(oid, TestContext.Current.CancellationToken);
-        r.Should().NotBeNull(); r!.LogoUrl.Should().Be("https://l.png");
-    }
-
-    [Fact]
-    public async Task GetBranding_None_ReturnsNull()
-    {
-        (await _sut.GetBrandingAsync(Guid.NewGuid(), TestContext.Current.CancellationToken)).Should().BeNull();
-    }
-
-    [Fact]
-    public async Task UpdateBranding_New_Creates()
-    {
-        OrganizationBrandingDto r = await _sut.UpdateBrandingAsync(Guid.NewGuid(), "D", "https://n.png", "#AAA", Guid.NewGuid(), TestContext.Current.CancellationToken);
-        r.LogoUrl.Should().Be("https://n.png");
-    }
-
-    [Fact]
-    public async Task UpdateBranding_Existing_Updates()
-    {
-        Guid oid = Guid.NewGuid();
-        OrganizationBranding b = OrganizationBranding.Create(TenantId.Create(oid), "https://o.png", "#000", "#FFF", Guid.Empty, TimeProvider.System);
-        _dbContext.OrganizationBrandings.Add(b); await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
-        OrganizationBrandingDto r = await _sut.UpdateBrandingAsync(oid, null, "https://u.png", "#111", Guid.NewGuid(), TestContext.Current.CancellationToken);
-        r.LogoUrl.Should().Be("https://u.png");
-    }
-
-    [Fact]
-    public async Task UploadBrandingLogo_ReturnsPath()
-    {
-        Guid oid = Guid.NewGuid();
-        string r = await _sut.UploadBrandingLogoAsync(oid, Stream.Null, "l.png", "image/png", Guid.NewGuid(), TestContext.Current.CancellationToken);
-        r.Should().Contain(oid.ToString()); r.Should().Contain("l.png");
-    }
-
-    [Fact]
     public async Task GetMembers_WithMembers_ReturnsDtos()
     {
         Guid uid = Guid.NewGuid();

@@ -113,28 +113,4 @@ public class RequestContractTests
     }
 
     #endregion
-
-    #region UpdateOrganizationBrandingRequest
-
-    [Fact]
-    public void UpdateOrganizationBrandingRequest_WithAllFields_CreatesInstance()
-    {
-        UpdateOrganizationBrandingRequest request = new("Acme Inc", "https://cdn.example.com/logo.png", "#FF5733");
-
-        request.DisplayName.Should().Be("Acme Inc");
-        request.LogoUrl.Should().Be("https://cdn.example.com/logo.png");
-        request.PrimaryColor.Should().Be("#FF5733");
-    }
-
-    [Fact]
-    public void UpdateOrganizationBrandingRequest_WithNulls_CreatesInstance()
-    {
-        UpdateOrganizationBrandingRequest request = new(null, null, null);
-
-        request.DisplayName.Should().BeNull();
-        request.LogoUrl.Should().BeNull();
-        request.PrimaryColor.Should().BeNull();
-    }
-
-    #endregion
 }

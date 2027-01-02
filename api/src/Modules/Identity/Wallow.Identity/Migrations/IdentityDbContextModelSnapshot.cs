@@ -16,7 +16,7 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270102193334_FirstRun";
+    public override string LastMigrationId => "20270102194057_RemoveIdentityBranding";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -683,56 +683,6 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("UserId");
 
                 b.ToTable("memberships", "identity");
-            });
-
-        modelBuilder.Entity("Wallow.Identity.Domain.Entities.OrganizationBranding", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uuid")
-                    .HasColumnName("id");
-
-                b.Property<string>("AccentColor")
-                    .HasMaxLength(50)
-                    .HasColumnType("character varying(50)")
-                    .HasColumnName("accent_color");
-
-                b.Property<DateTime>("CreatedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("created_at");
-
-                b.Property<Guid?>("CreatedBy")
-                    .HasColumnType("uuid")
-                    .HasColumnName("created_by");
-
-                b.Property<string>("LogoUrl")
-                    .HasMaxLength(2048)
-                    .HasColumnType("character varying(2048)")
-                    .HasColumnName("logo_url");
-
-                b.Property<string>("PrimaryColor")
-                    .HasMaxLength(50)
-                    .HasColumnType("character varying(50)")
-                    .HasColumnName("primary_color");
-
-                b.Property<Guid>("TenantId")
-                    .IsConcurrencyToken()
-                    .HasColumnType("uuid")
-                    .HasColumnName("tenant_id");
-
-                b.Property<DateTime?>("UpdatedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("updated_at");
-
-                b.Property<Guid?>("UpdatedBy")
-                    .HasColumnType("uuid")
-                    .HasColumnName("updated_by");
-
-                b.HasKey("Id");
-
-                b.HasIndex("TenantId")
-                    .IsUnique();
-
-                b.ToTable("organization_branding", "identity");
             });
 
         modelBuilder.Entity("Wallow.Identity.Domain.Entities.OrganizationSettings", b =>
@@ -1572,15 +1522,6 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     });
 
                 b.Navigation("Roles");
-            });
-
-        modelBuilder.Entity("Wallow.Identity.Domain.Entities.OrganizationBranding", b =>
-            {
-                b.HasOne("Wallow.Identity.Domain.Entities.Tenant", null)
-                    .WithOne()
-                    .HasForeignKey("Wallow.Identity.Domain.Entities.OrganizationBranding", "TenantId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
             });
 
         modelBuilder.Entity("Wallow.Identity.Domain.Entities.OrganizationSettings", b =>

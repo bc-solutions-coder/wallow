@@ -61,7 +61,4 @@ public interface IOrganizationService
 
     // Enrollment changes require OrganizationsManageMembers, separately from settings updates.
     Task UpdateEnrollmentAsync(Guid organizationId, EnrollmentPolicy enrollmentPolicy, string? accessRequestEmail, Guid? defaultRoleId, Guid actorId, CancellationToken ct = default);
-    Task<OrganizationBrandingDto?> GetBrandingAsync(Guid organizationId, CancellationToken ct = default);
-    Task<OrganizationBrandingDto> UpdateBrandingAsync(Guid organizationId, string? displayName, string? logoUrl, string? primaryColor, Guid actorId, CancellationToken ct = default);
-    Task<string> UploadBrandingLogoAsync(Guid organizationId, Stream logoStream, string fileName, string contentType, Guid actorId, CancellationToken ct = default);
 }

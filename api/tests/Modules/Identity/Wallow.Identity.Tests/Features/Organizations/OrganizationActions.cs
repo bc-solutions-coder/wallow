@@ -57,13 +57,6 @@ internal sealed class OrganizationActions : IDisposable
         };
     }
 
-    public async Task SeedBrandingAsync(CancellationToken ct)
-    {
-        Db.OrganizationBrandings.Add(OrganizationBranding.Create(TenantId.Create(Id), "/old.svg", "#111111", "#222222", Guid.NewGuid(), Clock));
-        await Db.SaveChangesAsync(ct);
-        Db.ChangeTracker.Clear();
-    }
-
     public async Task SeedSettingsAsync(CancellationToken ct)
     {
         Db.OrganizationSettings.Add(OrganizationSettings.Create(TenantId.Create(Id), true, true, 14, Guid.NewGuid(), Clock));

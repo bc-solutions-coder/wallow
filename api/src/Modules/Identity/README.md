@@ -2,6 +2,8 @@
 
 ## Overview
 
+The [Branding module](../Branding/README.md) owns application themes and logos. Identity resolves registered clients for sign-in and consent.
+
 The Identity module owns authentication, authorization, multi-tenancy, and user/organization management. Authentication is handled by **OpenIddict** (embedded OAuth 2.0 / OpenID Connect server) backed by **ASP.NET Core Identity** for user/role storage.
 
 The module provides:
@@ -161,7 +163,6 @@ See [authentication](../../../../docs/architecture/authentication.md#api-keys).
 - **Tenant** owns products, membership and tenant settings.
 - **Product** has an immutable tenant parent and a unique slug within that tenant.
 - **ProductAdmission** links one role to a product and a membership in the same tenant.
-- **OrganizationBranding** - Per-organization branding overrides
 - **OrganizationSettings** - Per-organization policy and enrollment settings
 - **Membership** - A user's membership in an organization, with lifecycle state
 - **MembershipRole** - A role assigned within a membership
@@ -247,9 +248,6 @@ checks the verbs and routes of these exceptions to the feature layout.
 | POST | `/{id}/members/{userId}/suspend` | Suspend a member | OrganizationsManageMembers |
 | POST | `/{id}/members/{userId}/reinstate` | Reinstate a member | OrganizationsManageMembers |
 | PUT | `/{id}/enrollment` | Update enrollment policy | OrganizationsManageMembers |
-| GET | `/{id}/branding` | Get organization branding | OrganizationsRead |
-| PUT | `/{id}/branding` | Update organization branding | OrganizationsUpdate |
-| POST | `/{id}/branding/logo` | Return a proposed URL from the filename without storing the file or changing branding | OrganizationsUpdate |
 | GET | `/{id}/settings` | Get organization settings | OrganizationsRead |
 | PUT | `/{id}/settings` | Update organization settings | OrganizationsUpdate |
 

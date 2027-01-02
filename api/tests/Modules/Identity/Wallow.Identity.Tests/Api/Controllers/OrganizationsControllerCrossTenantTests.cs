@@ -39,8 +39,6 @@ public sealed class OrganizationsControllerCrossTenantTests
         // Supply successful service responses so addressability failures cannot hide behind missing data.
         _orgService.GetOrganizationByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(callInfo => new OrganizationDto(callInfo.Arg<Guid>(), "Victim Org", "victim.test", 42));
-        _orgService.GetBrandingAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(callInfo => new OrganizationBrandingDto(callInfo.Arg<Guid>(), "Victim", null, null, null));
         _orgService.GetSettingsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(callInfo => new OrganizationSettingsDto(
                 callInfo.Arg<Guid>(), true, false, 7, EnrollmentPolicy.InviteOnly, null, null));
@@ -58,14 +56,7 @@ public sealed class OrganizationsControllerCrossTenantTests
                 new(Guid.NewGuid(), "victim@other.test", "Victim", "User",
                     MembershipStatus.Denied, DateTimeOffset.UtcNow)
             });
-        _orgService.UpdateBrandingAsync(
-                Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(),
-                Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(new OrganizationBrandingDto(Guid.NewGuid(), "Branding", null, null, null));
-        _orgService.UploadBrandingLogoAsync(
-                Arg.Any<Guid>(), Arg.Any<Stream>(), Arg.Any<string>(), Arg.Any<string>(),
-                Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns("https://cdn.example.test/logo.png");
+
     }
 
     /// <summary>
@@ -76,7 +67,6 @@ public sealed class OrganizationsControllerCrossTenantTests
     {
         ["GetById"] = PermissionType.OrganizationsRead,
         ["GetMembers"] = PermissionType.OrganizationsRead,
-        ["GetBranding"] = PermissionType.OrganizationsRead,
         ["GetSettings"] = PermissionType.OrganizationsRead,
         ["AddMember"] = PermissionType.OrganizationsManageMembers,
         ["RemoveMember"] = PermissionType.OrganizationsManageMembers,
@@ -92,8 +82,6 @@ public sealed class OrganizationsControllerCrossTenantTests
         ["Archive"] = PermissionType.OrganizationsUpdate,
         ["Reactivate"] = PermissionType.OrganizationsUpdate,
         ["Delete"] = PermissionType.OrganizationsDelete,
-        ["UpdateBranding"] = PermissionType.OrganizationsUpdate,
-        ["UploadBrandingLogo"] = PermissionType.OrganizationsUpdate,
         ["UpdateSettings"] = PermissionType.OrganizationsUpdate,
     };
 
@@ -383,10 +371,6 @@ public sealed class OrganizationsControllerCrossTenantTests
             "Archive" => await controller.Archive(orgId, ct),
             "Reactivate" => await controller.Reactivate(orgId, ct),
             "Delete" => await controller.Delete(orgId, new DeleteOrganizationRequest("Victim Org"), ct),
-            "GetBranding" => (await controller.GetBranding(orgId, ct)).Result,
-            "UpdateBranding" => (await controller.UpdateBranding(
-                orgId, new UpdateOrganizationBrandingRequest("Pwned", null, "#000000"), ct)).Result,
-            "UploadBrandingLogo" => (await controller.UploadBrandingLogo(orgId, CreateLogoFile(), ct)).Result,
             "GetSettings" => (await controller.GetSettings(orgId, ct)).Result,
             "UpdateSettings" => await controller.UpdateSettings(
                 orgId, new UpdateOrganizationSettingsRequest(false, 0, null, null), ct),
@@ -413,15 +397,6 @@ public sealed class OrganizationsControllerCrossTenantTests
     /// </summary>
     private IEnumerable<ICall> ReceivedServiceCalls() =>
         _orgService.ReceivedCalls().Concat(_membershipReview.ReceivedCalls());
-
-    private static IFormFile CreateLogoFile()
-    {
-        IFormFile file = Substitute.For<IFormFile>();
-        file.FileName.Returns("logo.png");
-        file.ContentType.Returns("image/png");
-        file.OpenReadStream().Returns(_ => new MemoryStream([1, 2, 3]));
-        return file;
-    }
 
     private OrganizationsController CreateController(params Claim[] claims)
     {

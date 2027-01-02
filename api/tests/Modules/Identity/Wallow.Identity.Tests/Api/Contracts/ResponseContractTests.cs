@@ -86,30 +86,4 @@ public class ResponseContractTests
     }
 
     #endregion
-
-    #region OrganizationBrandingResponse
-
-    [Fact]
-    public void OrganizationBrandingResponse_WithAllFields_CreatesInstance()
-    {
-        OrganizationBrandingResponse response = new("Acme Corp", "https://cdn.example.com/logo.png", "#1a2b3c", "#4d5e6f");
-
-        response.DisplayName.Should().Be("Acme Corp");
-        response.LogoUrl.Should().Be("https://cdn.example.com/logo.png");
-        response.PrimaryColor.Should().Be("#1a2b3c");
-        response.AccentColor.Should().Be("#4d5e6f");
-    }
-
-    [Fact]
-    public void OrganizationBrandingResponse_WithNulls_CreatesInstance()
-    {
-        OrganizationBrandingResponse response = new(null, null, null, null);
-
-        response.DisplayName.Should().BeNull();
-        response.LogoUrl.Should().BeNull();
-        response.PrimaryColor.Should().BeNull();
-        response.AccentColor.Should().BeNull();
-    }
-
-    #endregion
 }

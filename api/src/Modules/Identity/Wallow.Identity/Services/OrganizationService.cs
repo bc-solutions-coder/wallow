@@ -586,11 +586,6 @@ public sealed partial class OrganizationService(
                     .Where(settings => settings.TenantId == id)
                     .ExecuteDeleteAsync(token);
 
-                await dbContext.OrganizationBrandings
-                    .IgnoreQueryFilters()
-                    .Where(branding => branding.TenantId == id)
-                    .ExecuteDeleteAsync(token);
-
                 await dbContext.TenantSettings
                     .IgnoreQueryFilters()
                     .Where(setting => setting.TenantId == tenantId)
@@ -768,67 +763,6 @@ public sealed partial class OrganizationService(
             AllowPasswordlessLogin = allowPasswordlessLogin,
             MfaGracePeriodDays = mfaGracePeriodDays
         });
-    }
-
-    public async Task<OrganizationBrandingDto?> GetBrandingAsync(Guid organizationId, CancellationToken ct = default)
-    {
-        TenantId orgId = TenantId.Create(organizationId);
-        OrganizationBranding? branding = await dbContext.OrganizationBrandings
-            .FirstOrDefaultAsync(b => b.TenantId == orgId, ct);
-
-        if (branding is null)
-        {
-            return null;
-        }
-
-        return new OrganizationBrandingDto(
-            organizationId,
-            null,
-            branding.LogoUrl,
-            branding.PrimaryColor,
-            branding.AccentColor);
-    }
-
-    public async Task<OrganizationBrandingDto> UpdateBrandingAsync(Guid organizationId, string? displayName, string? logoUrl, string? primaryColor, Guid actorId, CancellationToken ct = default)
-    {
-        TenantId orgId = TenantId.Create(organizationId);
-        // Track changes despite the context's no-tracking default.
-        OrganizationBranding? branding = await dbContext.OrganizationBrandings
-            .AsTracking()
-            .FirstOrDefaultAsync(b => b.TenantId == orgId, ct);
-
-        if (branding is null)
-        {
-            branding = OrganizationBranding.Create(
-                orgId,
-                logoUrl,
-                primaryColor,
-                null,
-                actorId,
-                timeProvider);
-            dbContext.OrganizationBrandings.Add(branding);
-        }
-        else
-        {
-            branding.Update(logoUrl, primaryColor, branding.AccentColor, actorId, timeProvider);
-        }
-
-        await dbContext.SaveChangesAsync(ct);
-
-        return new OrganizationBrandingDto(
-            organizationId,
-            displayName,
-            branding.LogoUrl,
-            branding.PrimaryColor,
-            branding.AccentColor);
-    }
-
-    public Task<string> UploadBrandingLogoAsync(Guid organizationId, Stream logoStream, string fileName, string contentType, Guid actorId, CancellationToken ct = default)
-    {
-        // TODO: Upload through the Storage module (for example, a Wolverine upload request)
-        // and return the stored URL. This placeholder returns a path without persisting bytes.
-        string logoPath = $"/storage/organizations/{organizationId}/branding/logo/{fileName}";
-        return Task.FromResult(logoPath);
     }
 
     private async Task<string> GetUserEmailAsync(Guid userId, CancellationToken ct)

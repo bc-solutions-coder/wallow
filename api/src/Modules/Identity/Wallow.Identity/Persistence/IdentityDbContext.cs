@@ -41,7 +41,6 @@ public sealed class IdentityDbContext : AspNetIdentityDbContext, ITenantAwareCon
     public DbSet<Membership> Memberships => Set<Membership>();
     public DbSet<Invitation> Invitations => Set<Invitation>();
     public DbSet<OrganizationSettings> OrganizationSettings => Set<OrganizationSettings>();
-    public DbSet<OrganizationBranding> OrganizationBrandings => Set<OrganizationBranding>();
     public DbSet<ActiveSession> ActiveSessions => Set<ActiveSession>();
     public DbSet<SsoSessionClient> SsoSessionClients => Set<SsoSessionClient>();
     public DbSet<TelemetryRegistration> TelemetryRegistrations => Set<TelemetryRegistration>();
