@@ -12,7 +12,7 @@ using Wallow.Identity.Infrastructure.Options;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Identity.Infrastructure.Repositories;
 using Wallow.Identity.Infrastructure.Services;
-using Wallow.Shared.Kernel.MultiTenancy;
+using Wallow.Shared.Infrastructure.Core.MultiTenancy;
 using Wolverine;
 
 namespace Wallow.SeederService;
@@ -56,9 +56,7 @@ internal static class SeederServiceCollectionExtensions
             });
 
 
-        services.AddScoped<TenantContext>();
-        services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<TenantContext>());
-        services.AddScoped<ITenantContextSetter>(sp => sp.GetRequiredService<TenantContext>());
+        services.AddWallowTenancy();
 
 
         services.AddScoped<IOrganizationRepository, OrganizationRepository>();

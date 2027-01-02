@@ -23,10 +23,10 @@ public class ServiceCollectionExtensionsTests
     {
         ServiceCollection services = new();
         services.AddSharedKernel();
-        services.Should().NotContain(d => d.ServiceType == typeof(TenantContext)
-            || d.ServiceType == typeof(ITenantContext)
-            || d.ServiceType == typeof(ITenantContextSetter)
-            || d.ServiceType == typeof(ITenantContextFactory));
+        services.Should().NotContain(d => d.ServiceType == typeof(ITenantContext));
+        Type[] types = typeof(ITenantContext).Assembly.GetTypes();
+        types.Should().NotContain(t => t.Name == "AmbientTenant" || t.Name == "ITenantContextSetter"
+            || t.Name == "TenantContextFactory" || t.Name == "TenantContext");
     }
 
     [Fact]

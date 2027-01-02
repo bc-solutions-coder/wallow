@@ -10,10 +10,10 @@ using Wallow.Shared.Kernel.MultiTenancy;
 
 namespace Wallow.Shared.Infrastructure.Core.Persistence;
 
-public abstract class TenantAwareDbContext<TContext> : DbContext, ITenantAwareContext, IMultiTenantDbContext<TenantId>
+public abstract class TenantAwareDbContext<TContext> : DbContext, ITenantAwareContext, IMultiTenantDbContext<TenantId>, ITenantCheckout
     where TContext : DbContext
 {
-    private ITenantInfo<TenantId>? _owner;
+    private readonly TenantLease _lease = new();
 
     protected TenantAwareDbContext(DbContextOptions<TContext> options) : base(options)
     {
@@ -22,41 +22,24 @@ public abstract class TenantAwareDbContext<TContext> : DbContext, ITenantAwareCo
         this.EnforceMultiTenantOnTracking<TenantAwareDbContext<TContext>, TenantId>();
     }
 
-    public TenantId CurrentTenantId => _owner?.Id ?? default;
+    public TenantId CurrentTenantId => _lease.Owner?.Id ?? default;
 
-    public Guid? CurrentProductId => (_owner as WallowTenantInfo)?.ProductId;
-    public Guid? CurrentUserId => (_owner as WallowTenantInfo)?.UserId;
-    public string CurrentSubject => (_owner as WallowTenantInfo)?.Subject ?? string.Empty;
+    public Guid? CurrentProductId => (_lease.Owner as WallowTenantInfo)?.ProductId;
+    public Guid? CurrentUserId => (_lease.Owner as WallowTenantInfo)?.UserId;
+    public string CurrentSubject => (_lease.Owner as WallowTenantInfo)?.Subject ?? string.Empty;
 
     ITenantInfo<TenantId>? IMultiTenantDbContext<TenantId>.TenantInfo
     {
-        get => _owner;
-        set
-        {
-            value?.EnsureValid();
-            if (_owner != null && !Equals(_owner, value))
-            {
-                throw new InvalidOperationException("The database context already belongs to another scope.");
-            }
-
-            _owner = value;
-        }
+        get => _lease.Owner;
+        set => _lease.Owner = value;
     }
+
+    void ITenantCheckout.Bind(IServiceProvider provider) => _lease.Bind(provider);
 
     TenantMismatchMode IMultiTenantDbContext<TenantId>.TenantMismatchMode => TenantMismatchMode.Throw;
     TenantNotSetMode IMultiTenantDbContext<TenantId>.TenantNotSetMode => TenantNotSetMode.Throw;
 
-    public void SetTenant(TenantId tenantId)
-    {
-        if (_owner?.Id == tenantId)
-        {
-            return;
-        }
-
-        ((IMultiTenantDbContext<TenantId>)this).TenantInfo = tenantId == default
-            ? null
-            : new WallowTenantInfo(tenantId, tenantId.Value.ToString("D"), string.Empty, string.Empty);
-    }
+    public void SetTenant(TenantId tenantId) => _lease.SetDirectoryOwner(tenantId);
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
@@ -74,19 +57,20 @@ public abstract class TenantAwareDbContext<TContext> : DbContext, ITenantAwareCo
 
     public override void Dispose()
     {
-        _owner = null;
+        _lease.Reset();
         base.Dispose();
     }
 
     public override ValueTask DisposeAsync()
     {
-        _owner = null;
+        _lease.Reset();
         return base.DisposeAsync();
     }
 
     private void ValidateWrites()
     {
         this.EnforceMultiTenant<TenantAwareDbContext<TContext>, TenantId>();
+        TenantWriteGuard.Validate(this, CurrentTenantId);
         foreach (EntityEntry<ITenantScoped> entry in ChangeTracker.Entries<ITenantScoped>())
         {
             if (entry.State is EntityState.Unchanged or EntityState.Detached)
@@ -109,21 +93,6 @@ public abstract class TenantAwareDbContext<TContext> : DbContext, ITenantAwareCo
                     product.IsModified = false;
                 }
             }
-
-            if (entry.State is not (EntityState.Modified or EntityState.Deleted))
-            {
-                continue;
-            }
-
-            // The adapter checks current values. EF uses original values to
-            // construct detached UPDATE and DELETE concurrency predicates.
-            PropertyEntry<ITenantScoped, TenantId> owner = entry.Property(e => e.TenantId);
-            if (owner.OriginalValue != CurrentTenantId)
-            {
-                throw new InvalidOperationException("Original owner does not match the active tenant.");
-            }
-
-            owner.IsModified = false;
         }
     }
 

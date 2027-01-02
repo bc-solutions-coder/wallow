@@ -1,6 +1,4 @@
-using Finbuckle.MultiTenant.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using Wallow.Shared.Kernel.Identity;
 using Wallow.Shared.Infrastructure.Core.MultiTenancy;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,19 +20,14 @@ public static class ReadDbContextExtensions
               ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.")
             : replicaConnection;
 
+        services.AddWallowTenancy();
         ReadDbContextFactory<TContext> factory = new(connectionString);
         services.AddSingleton(factory);
 
         services.AddScoped<IReadDbContext<TContext>>(sp =>
         {
             ReadDbContextFactory<TContext> f = sp.GetRequiredService<ReadDbContextFactory<TContext>>();
-            ReadDbContext<TContext> read = f.CreateReadDbContext();
-            if (read.Context is IMultiTenantDbContext<TenantId> owned)
-            {
-                owned.TenantInfo = sp.GetRequiredService<VerifiedTenantContext>().Current;
-            }
-
-            return read;
+            return f.CreateReadDbContext(sp);
         });
 
         return services;

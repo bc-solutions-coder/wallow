@@ -1,3 +1,4 @@
+using Wallow.Shared.Infrastructure.Core.Persistence;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Microsoft.AspNetCore.Authentication;
@@ -252,14 +253,21 @@ public static class IdentityInfrastructureExtensions
                 w.Ignore(RelationalEventId.PendingModelChangesWarning));
         });
 
+        services.RemoveAll<IdentityDbContext>();
         services.AddScoped<IdentityDbContext>(sp =>
         {
             IDbContextFactory<IdentityDbContext> factory = sp.GetRequiredService<IDbContextFactory<IdentityDbContext>>();
             IdentityDbContext ctx = factory.CreateDbContext();
-            ITenantContext tenant = sp.GetRequiredService<ITenantContext>();
-            TenantId tenantId = tenant.IsResolved ? tenant.TenantId : default;
-            ctx.SetTenant(tenantId);
-            return ctx;
+            try
+            {
+                ((ITenantCheckout)ctx).Bind(sp);
+                return ctx;
+            }
+            catch
+            {
+                ctx.Dispose();
+                throw;
+            }
         });
 
         services.AddScoped<IApiKeyRepository, ApiKeyRepository>();

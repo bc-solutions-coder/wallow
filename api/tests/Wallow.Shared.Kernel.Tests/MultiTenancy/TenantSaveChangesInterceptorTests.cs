@@ -44,16 +44,15 @@ public class TenantSaveChangesInterceptorTests
     }
 
     [Fact]
-    public void SavingChanges_WithUnresolvedTenantContext_DoesNotSetTenantId()
+    public void SavingChanges_WithUnresolvedTenantContext_RejectsWrite()
     {
         _tenantContext.IsResolved.Returns(false);
         using TestDbContext dbContext = CreateDbContext();
         dbContext.TenantEntities.Add(new TestTenantEntity { Name = "Test" });
 
-        dbContext.SaveChanges();
-
-        TestTenantEntity saved = dbContext.TenantEntities.Single();
-        saved.TenantId.Should().Be(default(TenantId));
+        Action save = () => dbContext.SaveChanges();
+        save.Should().Throw<InvalidOperationException>();
+        dbContext.TenantEntities.Should().BeEmpty();
     }
 
     [Fact]
@@ -69,11 +68,34 @@ public class TenantSaveChangesInterceptorTests
         TestTenantEntity entity = dbContext.TenantEntities.Single();
         dbContext.Entry(entity).Property(nameof(ITenantScoped.TenantId)).CurrentValue = TenantId.New();
         entity.Name = "Updated";
-        dbContext.SaveChanges();
+        Action save = () => dbContext.SaveChanges();
+        save.Should().Throw<InvalidOperationException>();
+        dbContext.ChangeTracker.Clear();
+        dbContext.TenantEntities.Single().TenantId.Should().Be(originalTenantId);
+    }
 
-        TestTenantEntity updated = dbContext.TenantEntities.Single();
-        updated.TenantId.Should().Be(originalTenantId);
-        updated.Name.Should().Be("Updated");
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AsyncSaveRejectsAnOriginalOwnerMismatch(bool delete)
+    {
+        TenantId owner = TenantId.New();
+        _tenantContext.IsResolved.Returns(true);
+        _tenantContext.TenantId.Returns(owner);
+        using TestDbContext dbContext = CreateDbContext();
+        TestTenantEntity row = new() { Name = "Test", TenantId = owner };
+        dbContext.TenantEntities.Add(row);
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        dbContext.Entry(row).Property(x => x.TenantId).OriginalValue = TenantId.New();
+        if (delete)
+        {
+            dbContext.Remove(row);
+        }
+
+        Func<Task> save = () => dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await save.Should().ThrowAsync<InvalidOperationException>();
+        dbContext.ChangeTracker.Clear();
+        dbContext.TenantEntities.Single().TenantId.Should().Be(owner);
     }
 
     [Fact]

@@ -64,6 +64,19 @@ owner from Finbuckle, including the product when applicable. Disposal clears
 the previous binding. Read replicas use the same verified scope. Queries
 without a tenant return no tenant rows.
 
+Identity can open a context while authentication is still running. A
+`TenantLease` captures the scoped verifier on checkout. The first verified
+owner stays fixed for that rental. Both disposal paths clear the verifier
+and owner. Read replicas use the same verifier and receive dependencies such
+as Identity's data protection provider through DI.
+
+Use a fresh context for directory operations that already verified an
+explicit tenant, including setup and invitation processing. Each organization
+seed entry resolves its settings writer in a separate scope. A failed write
+must never change the owner of the caller's context. `TenantWriteGuard`
+checks both current and original values before a save. The kernel has no
+ambient owner or mutable tenant setter.
+
 Use `IProductScoped` when a product is required or `ITenantOrProductScoped` when
 a row can be tenant-wide. A missing product matches only tenant-wide rows in
 the latter model. Both save APIs validate tenant and product IDs, including

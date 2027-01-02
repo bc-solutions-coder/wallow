@@ -23,12 +23,10 @@ public sealed partial class TestSupportService(
         dbContext.Products.Add(Product.CreateDefault(org.Id));
         await dbContext.SaveChangesAsync(ct);
 
-        TenantId tenantId = org.Id;
 
         LogIsolatedOrgCreated(org.Id.Value, userId);
 
         dbContext.ChangeTracker.Clear();
-        dbContext.SetTenant(tenantId);
 
         Guid adminRoleId = await ResolveAdminRoleIdAsync(ct);
         dbContext.Memberships.Add(
@@ -55,8 +53,7 @@ public sealed partial class TestSupportService(
             userId,
             timeProvider);
 
-        dbContext.OrganizationSettings.Add(settings);
-        await dbContext.SaveChangesAsync(ct);
+        await dbContext.InitializeSettingsAsync(org, settings, ct);
 
         LogIsolatedOrgConfigured(org.Id.Value, requireMfa, gracePeriodDays);
 

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -18,7 +19,8 @@ namespace Wallow.Identity.Tests.Infrastructure;
 public sealed class OrganizationSeedSyncServiceTests : IDisposable
 {
     private readonly IOrganizationService _organizationService;
-    private readonly IdentityDbContext _dbContext;
+    private readonly ServiceProvider _provider;
+    private IdentityDbContext _dbContext = null!;
     private readonly SeedOrganizationOptions _options;
     private readonly OrganizationSeedSyncService _sut;
     private Guid? _tenantDuringSettingsRead;
@@ -28,18 +30,21 @@ public sealed class OrganizationSeedSyncServiceTests : IDisposable
         DbContextOptions<IdentityDbContext> dbOptions = new DbContextOptionsBuilder<IdentityDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
-        _dbContext = new IdentityDbContext(dbOptions, DataProtectionProvider.Create("Wallow.Identity.Tests"));
 
         _organizationService = Substitute.For<IOrganizationService>();
+        _provider = new ServiceCollection()
+            .AddScoped(_ => _dbContext = new IdentityDbContext(dbOptions, DataProtectionProvider.Create("Wallow.Identity.Tests")))
+            .AddSingleton(_organizationService)
+            .BuildServiceProvider();
         _options = new SeedOrganizationOptions();
         _sut = new OrganizationSeedSyncService(
             _organizationService,
-            _dbContext,
+            _provider.GetRequiredService<IServiceScopeFactory>(),
             Options.Create(_options),
             NullLogger<OrganizationSeedSyncService>.Instance);
     }
 
-    public void Dispose() => _dbContext.Dispose();
+    public void Dispose() => _provider.Dispose();
 
     [Fact]
     public async Task SyncAsync_ForAnExistingOrganization_AppliesTheDeclaredPolicy()

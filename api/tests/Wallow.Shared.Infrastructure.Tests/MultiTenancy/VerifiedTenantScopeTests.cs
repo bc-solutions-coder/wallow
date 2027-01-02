@@ -121,7 +121,7 @@ public sealed class VerifiedTenantScopeTests
         services.AddSingleton<ITenantDirectory>(directory);
         services.AddWallowTenancy().AddWallowTenancy();
         services.Count(s => s.ServiceType == typeof(ITenantContext)).Should().Be(1);
-        services.Should().NotContain(s => s.ServiceType == typeof(ITenantContextSetter));
+        services.Should().NotContain(s => s.ServiceType.Name == "ITenantContextSetter");
         return services.BuildServiceProvider(validateScopes: true);
     }
 

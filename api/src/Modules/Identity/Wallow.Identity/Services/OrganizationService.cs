@@ -88,8 +88,7 @@ public sealed partial class OrganizationService(
             createdByUserId,
             timeProvider);
 
-        dbContext.OrganizationSettings.Add(defaultSettings);
-        await dbContext.SaveChangesAsync(ct);
+        await dbContext.InitializeSettingsAsync(organization, defaultSettings, ct);
 
         await messageBus.PublishAsync(new OrganizationCreatedEvent
         {

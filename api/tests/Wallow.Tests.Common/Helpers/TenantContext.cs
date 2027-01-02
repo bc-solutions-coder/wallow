@@ -2,7 +2,8 @@ using Wallow.Shared.Kernel.Identity;
 
 namespace Wallow.Shared.Kernel.MultiTenancy;
 
-public class TenantContext : ITenantContext, ITenantContextSetter
+/// <summary>Local fixture for standalone module tests. No ambient state.</summary>
+public sealed class TenantContext : ITenantContext
 {
     public TenantId TenantId { get; internal set; }
     public string TenantName { get; internal set; } = string.Empty;
@@ -15,7 +16,6 @@ public class TenantContext : ITenantContext, ITenantContextSetter
         TenantName = string.Empty;
         Region = RegionConfiguration.PrimaryRegion;
         IsResolved = true;
-        AmbientTenant.Current = tenantId;
     }
 
     public void SetTenant(TenantId tenantId, string tenantName, string region = RegionConfiguration.PrimaryRegion)
@@ -24,7 +24,6 @@ public class TenantContext : ITenantContext, ITenantContextSetter
         TenantName = tenantName;
         Region = region;
         IsResolved = true;
-        AmbientTenant.Current = tenantId;
     }
 
     public void Clear()
@@ -33,6 +32,5 @@ public class TenantContext : ITenantContext, ITenantContextSetter
         TenantName = string.Empty;
         Region = RegionConfiguration.PrimaryRegion;
         IsResolved = false;
-        AmbientTenant.Current = default;
     }
 }
