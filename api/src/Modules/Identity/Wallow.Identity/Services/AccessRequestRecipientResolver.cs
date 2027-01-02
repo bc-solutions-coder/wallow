@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Enums;
-using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Persistence;
+using Wallow.Shared.Kernel.Identity;
 
 namespace Wallow.Identity.Infrastructure.Services;
 
@@ -14,12 +14,12 @@ public sealed class AccessRequestRecipientResolver(IdentityDbContext dbContext) 
     /// </summary>
     public async Task<IReadOnlyList<string>> ResolveAsync(Guid organizationId, CancellationToken ct = default)
     {
-        OrganizationId orgId = OrganizationId.Create(organizationId);
+        TenantId orgId = TenantId.Create(organizationId);
 
         // Authorize-time callers may have no tenant; select settings by organization explicitly.
         string? nominated = await dbContext.OrganizationSettings
             .IgnoreQueryFilters()
-            .Where(s => s.OrganizationId == orgId)
+            .Where(s => s.TenantId == orgId)
             .Select(s => s.AccessRequestEmail)
             .FirstOrDefaultAsync(ct);
 
@@ -30,7 +30,7 @@ public sealed class AccessRequestRecipientResolver(IdentityDbContext dbContext) 
 
         List<Guid> ownerUserIds = await dbContext.Memberships
             .IgnoreQueryFilters()
-            .Where(m => m.OrganizationId == orgId && m.IsOwner && m.Status == MembershipStatus.Active)
+            .Where(m => m.TenantId == orgId && m.IsOwner && m.Status == MembershipStatus.Active)
             .Select(m => m.UserId)
             .ToListAsync(ct);
 

@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
+using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Infrastructure.Persistence;
+using Wallow.Shared.Kernel.Identity;
 using Wallow.Tests.Common.Bases;
 using Wallow.Tests.Common.Factories;
 
@@ -30,6 +32,22 @@ public class IdentityIntegrationTestBase : WallowIntegrationTestBase
 
     public IdentityIntegrationTestBase(WallowApiFactory factory) : base(factory)
     {
+    }
+
+    protected TenantId AddTestTenant()
+    {
+        IdentityDbContext context = ScopedServices.GetRequiredService<IdentityDbContext>();
+        Tenant tenant = Tenant.Create("Test", $"test-{Guid.NewGuid():N}", Guid.Empty, TimeProvider.System);
+        context.Tenants.Add(tenant);
+        return tenant.Id;
+    }
+
+    protected Guid AddTestPerson()
+    {
+        IdentityDbContext context = ScopedServices.GetRequiredService<IdentityDbContext>();
+        WallowUser user = WallowUser.Create("Test", "Member", $"user-{Guid.NewGuid():N}@example.invalid", TimeProvider.System);
+        context.Users.Add(user);
+        return user.Id;
     }
 
     public override async ValueTask InitializeAsync()

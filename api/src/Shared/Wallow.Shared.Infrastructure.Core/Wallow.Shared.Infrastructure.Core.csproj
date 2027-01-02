@@ -12,6 +12,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../../vendor/finbuckle/src/Finbuckle.MultiTenant.AspNetCore/Finbuckle.MultiTenant.AspNetCore.csproj" />
+    <ProjectReference Include="../../../vendor/finbuckle/src/Finbuckle.MultiTenant.EntityFrameworkCore/Finbuckle.MultiTenant.EntityFrameworkCore.csproj" />
+    <None Include="../../../vendor/finbuckle/LICENSE;../../../vendor/finbuckle/PROVENANCE.md;../../../vendor/finbuckle/SHA256SUMS"
+          Link="licenses/finbuckle/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <ProjectReference Include="..\Wallow.Shared.Kernel\Wallow.Shared.Kernel.csproj" />
   </ItemGroup>
 

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Wallow.Inquiries.Infrastructure.Persistence;
 using Wallow.Shared.Contracts;
+using Wallow.Shared.Infrastructure.Core.Messaging;
 using Wallow.Shared.Kernel.Domain;
 using Wallow.Shared.Kernel.Identity;
 using Wolverine;
@@ -68,7 +69,7 @@ internal static class InquiryEventWriter
             }
 
             await db.SaveChangesAsync(acceptAllChangesOnSuccess: false, token);
-            DeliveryOptions options = new DeliveryOptions().WithHeader("X-Tenant-Id", tenant.Value.ToString());
+            DeliveryOptions options = TenantDelivery.For(tenant.Value, db.CurrentProductId);
             await outbox.PublishAsync(message, options);
             pendingCommit = transactionId;
         }

@@ -5,7 +5,6 @@ using Wallow.Identity.Application.DTOs;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Enums;
-using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Identity.Infrastructure.Repositories;
 using Wallow.Identity.Infrastructure.Services;
@@ -26,7 +25,7 @@ public sealed class UserEnrollmentServiceTests : IDisposable
     private readonly IDefaultMemberRoleResolver _roleResolver = Substitute.For<IDefaultMemberRoleResolver>();
     private readonly IAccessRequestRecipientResolver _recipients = Substitute.For<IAccessRequestRecipientResolver>();
     private readonly UserEnrollmentService _sut;
-    private readonly Organization _organization;
+    private readonly Tenant _organization;
     private readonly Guid _orgId;
     private readonly Guid _defaultRoleId = Guid.NewGuid();
 
@@ -38,11 +37,11 @@ public sealed class UserEnrollmentServiceTests : IDisposable
         IDataProtectionProvider dataProtection = DataProtectionProvider.Create("test");
         _dbContext = new IdentityDbContext(options, dataProtection);
 
-        _organization = Organization.Create(
-            TenantId.Create(Guid.NewGuid()), "Acme", "acme", Guid.NewGuid(), TimeProvider.System);
+        _organization = Tenant.Create(
+            "Acme", "acme", Guid.NewGuid(), TimeProvider.System);
         _orgId = _organization.Id.Value;
-        _dbContext.SetTenant(_organization.TenantId);
-        _dbContext.Organizations.Add(_organization);
+        _dbContext.SetTenant(_organization.Id);
+        _dbContext.Tenants.Add(_organization);
         _dbContext.SaveChanges();
 
         _roleResolver.ResolveAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_defaultRoleId);
@@ -271,7 +270,7 @@ public sealed class UserEnrollmentServiceTests : IDisposable
     private async Task GivenPolicyAsync(EnrollmentPolicy policy)
     {
         OrganizationSettings settings = OrganizationSettings.Create(
-            _organization.Id, _organization.TenantId, false, false, 0, Guid.NewGuid(), TimeProvider.System);
+            _organization.Id, false, false, 0, Guid.NewGuid(), TimeProvider.System);
         settings.UpdateEnrollment(policy, null, null, Guid.NewGuid(), TimeProvider.System);
         _dbContext.OrganizationSettings.Add(settings);
         await _dbContext.SaveChangesAsync();
@@ -279,7 +278,7 @@ public sealed class UserEnrollmentServiceTests : IDisposable
 
     private async Task GivenMembershipAsync(Guid userId, MembershipStatus status)
     {
-        OrganizationId organizationId = OrganizationId.Create(_orgId);
+        TenantId organizationId = TenantId.Create(_orgId);
         Guid actorId = Guid.NewGuid();
 
         Membership membership = status == MembershipStatus.Pending

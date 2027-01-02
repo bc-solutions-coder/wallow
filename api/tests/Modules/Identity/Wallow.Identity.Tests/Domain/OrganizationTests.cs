@@ -1,57 +1,42 @@
 using Microsoft.Extensions.Time.Testing;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Shared.Kernel.Domain;
-using Wallow.Shared.Kernel.Identity;
 
 namespace Wallow.Identity.Tests.Domain;
 
 public class OrganizationTests
 {
-    private static readonly TenantId _tenantId = TenantId.Create(Guid.NewGuid());
     private static readonly Guid _testUserId = Guid.NewGuid();
     private readonly FakeTimeProvider _timeProvider = new(new DateTimeOffset(2025, 6, 1, 12, 0, 0, TimeSpan.Zero));
 
     [Fact]
     public void Create_WithValidParameters_ReturnsActiveOrganization()
     {
-        Organization org = Organization.Create(
-            _tenantId, "Acme Corp", "acme-corp", _testUserId, TimeProvider.System);
+        Tenant org = Tenant.Create(
+            "Acme Corp", "acme-corp", _testUserId, TimeProvider.System);
 
-        org.TenantId.Value.Should().Be(org.Id.Value);
+        org.Id.Value.Should().NotBeEmpty();
         org.Name.Should().Be("Acme Corp");
         org.Slug.Should().Be("acme-corp");
         org.IsActive.Should().BeTrue();
     }
 
     [Fact]
-    public void Create_YieldsTenantIdEqualToId()
-    {
-        Organization org = Organization.Create(
-            _tenantId, "Acme Corp", "acme-corp", _testUserId, TimeProvider.System);
-
-        // New organizations derive their tenant ID from their own ID.
-        org.TenantId.Value.Should().Be(org.Id.Value);
-    }
-
-    [Fact]
     public void Create_MintsAFreshTenantIdPerOrganization()
     {
-        Organization first = Organization.Create(
-            _tenantId, "Acme Corp", "acme-corp", _testUserId, TimeProvider.System);
-        Organization second = Organization.Create(
-            _tenantId, "Beta Corp", "beta-corp", _testUserId, TimeProvider.System);
+        Tenant first = Tenant.Create(
+            "Acme Corp", "acme-corp", _testUserId, TimeProvider.System);
+        Tenant second = Tenant.Create(
+            "Beta Corp", "beta-corp", _testUserId, TimeProvider.System);
 
-        // The supplied tenant value does not determine the new organization tenant ID.
-        second.TenantId.Should().NotBe(first.TenantId);
-        first.TenantId.Value.Should().Be(first.Id.Value);
-        second.TenantId.Value.Should().Be(second.Id.Value);
+        second.Id.Should().NotBe(first.Id);
     }
 
     [Fact]
     public void Create_WithEmptyName_ThrowsBusinessRuleException()
     {
-        Action act = () => Organization.Create(
-            _tenantId, "", "acme-corp", _testUserId, TimeProvider.System);
+        Action act = () => Tenant.Create(
+            "", "acme-corp", _testUserId, TimeProvider.System);
 
         act.Should().Throw<BusinessRuleException>()
             .WithMessage("*name*");
@@ -60,8 +45,8 @@ public class OrganizationTests
     [Fact]
     public void Create_WithEmptySlug_ThrowsBusinessRuleException()
     {
-        Action act = () => Organization.Create(
-            _tenantId, "Acme Corp", "", _testUserId, TimeProvider.System);
+        Action act = () => Tenant.Create(
+            "Acme Corp", "", _testUserId, TimeProvider.System);
 
         act.Should().Throw<BusinessRuleException>()
             .WithMessage("*slug*");
@@ -70,7 +55,7 @@ public class OrganizationTests
     [Fact]
     public void Archive_WhenActive_SetsIsActiveToFalse()
     {
-        Organization org = CreateOrganization();
+        Tenant org = CreateOrganization();
 
         org.Archive(_testUserId, TimeProvider.System);
 
@@ -80,7 +65,7 @@ public class OrganizationTests
     [Fact]
     public void Archive_WhenAlreadyInactive_ThrowsBusinessRuleException()
     {
-        Organization org = CreateOrganization();
+        Tenant org = CreateOrganization();
         org.Archive(_testUserId, TimeProvider.System);
 
         Action act = () => org.Archive(_testUserId, TimeProvider.System);
@@ -92,7 +77,7 @@ public class OrganizationTests
     [Fact]
     public void Reactivate_WhenInactive_SetsIsActiveToTrue()
     {
-        Organization org = CreateOrganization();
+        Tenant org = CreateOrganization();
         org.Archive(_testUserId, TimeProvider.System);
 
         org.Reactivate(_testUserId, TimeProvider.System);
@@ -103,7 +88,7 @@ public class OrganizationTests
     [Fact]
     public void Reactivate_WhenAlreadyActive_ThrowsBusinessRuleException()
     {
-        Organization org = CreateOrganization();
+        Tenant org = CreateOrganization();
 
         Action act = () => org.Reactivate(_testUserId, TimeProvider.System);
 
@@ -114,7 +99,7 @@ public class OrganizationTests
     [Fact]
     public void Archive_SetsArchivedAtAndArchivedBy()
     {
-        Organization org = CreateOrganization();
+        Tenant org = CreateOrganization();
 
         org.Archive(_testUserId, TimeProvider.System);
 
@@ -125,7 +110,7 @@ public class OrganizationTests
     [Fact]
     public void Reactivate_ClearsArchivedAtAndArchivedBy()
     {
-        Organization org = CreateOrganization();
+        Tenant org = CreateOrganization();
         org.Archive(_testUserId, TimeProvider.System);
 
         org.Reactivate(_testUserId, TimeProvider.System);
@@ -137,9 +122,9 @@ public class OrganizationTests
     [Fact]
     public void ConfirmNameForDeletion_WithMatchingName_DoesNotThrow()
     {
-        Organization org = CreateOrganization();
+        Tenant org = CreateOrganization();
 
-        Action act = () => Organization.ConfirmNameForDeletion(org, "Acme Corp");
+        Action act = () => Tenant.ConfirmNameForDeletion(org, "Acme Corp");
 
         act.Should().NotThrow();
     }
@@ -147,9 +132,9 @@ public class OrganizationTests
     [Fact]
     public void ConfirmNameForDeletion_WithMismatchedName_ThrowsBusinessRuleException()
     {
-        Organization org = CreateOrganization();
+        Tenant org = CreateOrganization();
 
-        Action act = () => Organization.ConfirmNameForDeletion(org, "Wrong Name");
+        Action act = () => Tenant.ConfirmNameForDeletion(org, "Wrong Name");
 
         act.Should().Throw<BusinessRuleException>()
             .WithMessage("*does not match*");
@@ -158,9 +143,9 @@ public class OrganizationTests
     [Fact]
     public void ConfirmNameForDeletion_IsCaseSensitive()
     {
-        Organization org = CreateOrganization();
+        Tenant org = CreateOrganization();
 
-        Action act = () => Organization.ConfirmNameForDeletion(org, "acme corp");
+        Action act = () => Tenant.ConfirmNameForDeletion(org, "acme corp");
 
         act.Should().Throw<BusinessRuleException>()
             .WithMessage("*does not match*");
@@ -169,7 +154,7 @@ public class OrganizationTests
     [Fact]
     public void Create_WithValidParameters_SetsIdToNonDefault()
     {
-        Organization org = CreateOrganization();
+        Tenant org = CreateOrganization();
 
         org.Id.Should().NotBe(default);
     }
@@ -177,8 +162,8 @@ public class OrganizationTests
     [Fact]
     public void Create_SetsAuditFields()
     {
-        Organization org = Organization.Create(
-            _tenantId, "Acme Corp", "acme-corp", _testUserId, _timeProvider);
+        Tenant org = Tenant.Create(
+            "Acme Corp", "acme-corp", _testUserId, _timeProvider);
 
         org.CreatedAt.Should().Be(_timeProvider.GetUtcNow().UtcDateTime);
         org.CreatedBy.Should().Be(_testUserId);
@@ -189,8 +174,8 @@ public class OrganizationTests
     [InlineData("   ")]
     public void Create_WithWhitespaceOrNullName_ThrowsBusinessRuleException(string? name)
     {
-        Action act = () => Organization.Create(
-            _tenantId, name!, "acme-corp", _testUserId, TimeProvider.System);
+        Action act = () => Tenant.Create(
+            name!, "acme-corp", _testUserId, TimeProvider.System);
 
         act.Should().Throw<BusinessRuleException>()
             .WithMessage("*name*");
@@ -201,8 +186,8 @@ public class OrganizationTests
     [InlineData("   ")]
     public void Create_WithWhitespaceOrNullSlug_ThrowsBusinessRuleException(string? slug)
     {
-        Action act = () => Organization.Create(
-            _tenantId, "Acme Corp", slug!, _testUserId, TimeProvider.System);
+        Action act = () => Tenant.Create(
+            "Acme Corp", slug!, _testUserId, TimeProvider.System);
 
         act.Should().Throw<BusinessRuleException>()
             .WithMessage("*slug*");
@@ -211,8 +196,8 @@ public class OrganizationTests
     [Fact]
     public void Archive_SetsArchivedAtToTimeProviderTime()
     {
-        Organization org = Organization.Create(
-            _tenantId, "Acme Corp", "acme-corp", _testUserId, _timeProvider);
+        Tenant org = Tenant.Create(
+            "Acme Corp", "acme-corp", _testUserId, _timeProvider);
         _timeProvider.Advance(TimeSpan.FromDays(5));
 
         org.Archive(_testUserId, _timeProvider);
@@ -223,8 +208,8 @@ public class OrganizationTests
     [Fact]
     public void Archive_SetsUpdateAuditFields()
     {
-        Organization org = Organization.Create(
-            _tenantId, "Acme Corp", "acme-corp", _testUserId, _timeProvider);
+        Tenant org = Tenant.Create(
+            "Acme Corp", "acme-corp", _testUserId, _timeProvider);
         _timeProvider.Advance(TimeSpan.FromHours(2));
 
         org.Archive(_testUserId, _timeProvider);
@@ -236,8 +221,8 @@ public class OrganizationTests
     [Fact]
     public void Reactivate_SetsUpdateAuditFields()
     {
-        Organization org = Organization.Create(
-            _tenantId, "Acme Corp", "acme-corp", _testUserId, _timeProvider);
+        Tenant org = Tenant.Create(
+            "Acme Corp", "acme-corp", _testUserId, _timeProvider);
         org.Archive(_testUserId, _timeProvider);
         _timeProvider.Advance(TimeSpan.FromHours(3));
 
@@ -250,8 +235,8 @@ public class OrganizationTests
     [Fact]
     public void SuspendByPlatform_RecordsReasonActorAndTime_AndLeavesTheOrgOwnStateAlone()
     {
-        Organization org = Organization.Create(
-            _tenantId, "Acme Corp", "acme-corp", _testUserId, _timeProvider);
+        Tenant org = Tenant.Create(
+            "Acme Corp", "acme-corp", _testUserId, _timeProvider);
         _timeProvider.Advance(TimeSpan.FromDays(2));
 
         org.SuspendByPlatform("Terms of service violation", _testUserId, _timeProvider);
@@ -267,7 +252,7 @@ public class OrganizationTests
     [Fact]
     public void SuspendByPlatform_WhenAlreadySuspendedByPlatform_Throws()
     {
-        Organization org = CreateOrganization();
+        Tenant org = CreateOrganization();
         org.SuspendByPlatform("First reason", _testUserId, TimeProvider.System);
 
         Action act = () => org.SuspendByPlatform("Second reason", _testUserId, TimeProvider.System);
@@ -279,7 +264,7 @@ public class OrganizationTests
     [Fact]
     public void SuspendByPlatform_WithoutAReason_Throws()
     {
-        Organization org = CreateOrganization();
+        Tenant org = CreateOrganization();
 
         Action act = () => org.SuspendByPlatform("   ", _testUserId, TimeProvider.System);
 
@@ -290,7 +275,7 @@ public class OrganizationTests
     [Fact]
     public void ReinstateByPlatform_ClearsTheSuspension()
     {
-        Organization org = CreateOrganization();
+        Tenant org = CreateOrganization();
         org.SuspendByPlatform("Terms of service violation", _testUserId, TimeProvider.System);
 
         org.ReinstateByPlatform(_testUserId, TimeProvider.System);
@@ -304,7 +289,7 @@ public class OrganizationTests
     [Fact]
     public void ReinstateByPlatform_WhenNotSuspendedByPlatform_Throws()
     {
-        Organization org = CreateOrganization();
+        Tenant org = CreateOrganization();
 
         Action act = () => org.ReinstateByPlatform(_testUserId, TimeProvider.System);
 
@@ -315,7 +300,7 @@ public class OrganizationTests
     [Fact]
     public void EnsureDeletable_WhilePlatformSuspended_RefusesTheOrganizationItself()
     {
-        Organization org = CreateOrganization();
+        Tenant org = CreateOrganization();
         org.SuspendByPlatform("Under investigation", _testUserId, TimeProvider.System);
 
         Action act = () => org.EnsureDeletable(byPlatformOperator: false);
@@ -327,7 +312,7 @@ public class OrganizationTests
     [Fact]
     public void EnsureDeletable_WhilePlatformSuspended_AllowsThePlatformOperator()
     {
-        Organization org = CreateOrganization();
+        Tenant org = CreateOrganization();
         org.SuspendByPlatform("Under investigation", _testUserId, TimeProvider.System);
 
         Action act = () => org.EnsureDeletable(byPlatformOperator: true);
@@ -338,7 +323,7 @@ public class OrganizationTests
     [Fact]
     public void EnsureDeletable_WhenNotPlatformSuspended_DoesNotThrow()
     {
-        Organization org = CreateOrganization();
+        Tenant org = CreateOrganization();
         org.Archive(_testUserId, TimeProvider.System);
 
         Action act = () => org.EnsureDeletable(byPlatformOperator: false);
@@ -346,6 +331,6 @@ public class OrganizationTests
         act.Should().NotThrow("archive is the organization's own state, not the platform's");
     }
 
-    private static Organization CreateOrganization() =>
-        Organization.Create(_tenantId, "Acme Corp", "acme-corp", _testUserId, TimeProvider.System);
+    private static Tenant CreateOrganization() =>
+        Tenant.Create("Acme Corp", "acme-corp", _testUserId, TimeProvider.System);
 }

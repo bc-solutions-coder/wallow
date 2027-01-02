@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Enums;
-using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Persistence;
+using Wallow.Shared.Kernel.Identity;
 
 namespace Wallow.Identity.Infrastructure.Services;
 
@@ -14,7 +14,7 @@ public sealed class OrganizationAdminEmailResolver(IdentityDbContext dbContext) 
     /// </summary>
     public async Task<IReadOnlyList<string>> ResolveAsync(Guid organizationId, CancellationToken ct = default)
     {
-        OrganizationId orgId = OrganizationId.Create(organizationId);
+        TenantId orgId = TenantId.Create(organizationId);
 
         // Match the stored normalized role name directly.
         List<Guid> adminRoleIds = await dbContext.Roles
@@ -26,7 +26,7 @@ public sealed class OrganizationAdminEmailResolver(IdentityDbContext dbContext) 
         // Resolve recipients in the addressed organization, independently of the caller's tenant.
         List<Guid> recipientUserIds = await dbContext.Memberships
             .IgnoreQueryFilters()
-            .Where(m => m.OrganizationId == orgId && m.Status == MembershipStatus.Active)
+            .Where(m => m.TenantId == orgId && m.Status == MembershipStatus.Active)
             .Where(m => m.IsOwner || m.Roles.Any(r => adminRoleIds.Contains(r.RoleId)))
             .Select(m => m.UserId)
             .Distinct()

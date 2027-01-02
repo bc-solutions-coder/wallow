@@ -2,7 +2,7 @@
 
 Run commands from the repository root. [Backend setup](../docs/getting-started/developer-guide.md#getting-started) covers Aspire,
 seeding and migrations. Build with `dotnet build api/Wallow.slnx` and format C# changes
-with `dotnet format api/Wallow.slnx`.
+with `dotnet format api/Wallow.slnx --exclude api/vendor/finbuckle/src`.
 
 ## Checks
 

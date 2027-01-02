@@ -195,6 +195,12 @@ processes in [Trace your first inquiry](observability.md).
 ## Development checks
 
 Run `dotnet restore api/Wallow.slnx` before the first backend test run.
+Wallow compiles Finbuckle 11 from the [pinned Apache-2.0 source](https://github.com/bc-solutions-coder/wallow/blob/main/api/vendor/finbuckle/PROVENANCE.md).
+Run `python3 scripts/tenancy/verify-source.py` after restore to check the source,
+lock files and dependency graph. Keep the vendored files byte-for-byte intact
+when formatting with `dotnet format api/Wallow.slnx --exclude api/vendor/finbuckle/src`.
+
+
 Use `./scripts/run-tests.sh` for fast backend tests and `pnpm check` for the frontend.
 Docker is required for the integration tier. See [testing](../development/testing.md)
 for selecting suites and [Playwright](../development/testing-e2e.md) for end-to-end tests.

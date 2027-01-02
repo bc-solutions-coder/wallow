@@ -113,7 +113,7 @@ public sealed class TelemetryRegistration : Entity<RegisteredClientId>
         {
             Id = client.Id,
             ClientId = client.ClientId,
-            OrganizationId = client.OrganizationId,
+            OrganizationId = client.TenantId.Value,
             CredentialId = credentialId,
             Verifier = verifier,
             NextAttemptAt = clock.GetUtcNow(),

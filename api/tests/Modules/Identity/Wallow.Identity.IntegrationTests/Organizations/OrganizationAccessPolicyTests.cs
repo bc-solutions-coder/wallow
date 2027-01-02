@@ -2,8 +2,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
-using Wallow.Identity.Domain.Identity;
 using Wallow.Shared.Kernel.Identity.Authorization;
+using Wallow.Shared.Kernel.Identity;
 using Wallow.Tests.Common.Factories;
 
 namespace Wallow.Identity.IntegrationTests.Organizations;
@@ -28,8 +28,8 @@ public class OrganizationAccessPolicyTests(WallowApiFactory factory) : IdentityI
 
     private async Task<(Guid UserId, Guid OrgId)> EnrolledAsync(string roleName)
     {
-        Guid userId = Guid.NewGuid();
-        OrganizationId orgId = OrganizationId.New();
+        Guid userId = AddTestPerson();
+        TenantId orgId = AddTestTenant();
 
         Repository.Add(Membership.Enroll(userId, orgId, await SeededRoleIdAsync(roleName), TimeProvider.System));
         await Repository.SaveChangesAsync();
@@ -84,7 +84,7 @@ public class OrganizationAccessPolicyTests(WallowApiFactory factory) : IdentityI
     public async Task AnAdminOfOneOrganization_HoldsNothingInAnother()
     {
         (Guid userId, Guid _) = await EnrolledAsync("admin");
-        Guid unrelatedOrgId = OrganizationId.New().Value;
+        Guid unrelatedOrgId = TenantId.New().Value;
 
         bool granted = await Policy.HasPermissionInOrganizationAsync(unrelatedOrgId, userId, PermissionType.OrganizationsRead, TestContext.Current.CancellationToken);
 
@@ -94,7 +94,7 @@ public class OrganizationAccessPolicyTests(WallowApiFactory factory) : IdentityI
     [Fact]
     public async Task ANonMember_HoldsNothing()
     {
-        bool granted = await Policy.HasPermissionInOrganizationAsync(OrganizationId.New().Value, Guid.NewGuid(), PermissionType.OrganizationsRead, TestContext.Current.CancellationToken);
+        bool granted = await Policy.HasPermissionInOrganizationAsync(TenantId.New().Value, Guid.NewGuid(), PermissionType.OrganizationsRead, TestContext.Current.CancellationToken);
 
         granted.Should().BeFalse();
     }
@@ -102,8 +102,8 @@ public class OrganizationAccessPolicyTests(WallowApiFactory factory) : IdentityI
     [Fact]
     public async Task APendingMember_HoldsNothing()
     {
-        Guid userId = Guid.NewGuid();
-        OrganizationId orgId = OrganizationId.New();
+        Guid userId = AddTestPerson();
+        TenantId orgId = AddTestTenant();
 
         Repository.Add(Membership.RequestAccess(userId, orgId, TimeProvider.System));
         await Repository.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -116,8 +116,8 @@ public class OrganizationAccessPolicyTests(WallowApiFactory factory) : IdentityI
     [Fact]
     public async Task ASuspendedMember_HoldsNothing()
     {
-        Guid userId = Guid.NewGuid();
-        OrganizationId orgId = OrganizationId.New();
+        Guid userId = AddTestPerson();
+        TenantId orgId = AddTestTenant();
 
         Membership membership = Membership.Enroll(
             userId, orgId, await SeededRoleIdAsync("admin"), TimeProvider.System);

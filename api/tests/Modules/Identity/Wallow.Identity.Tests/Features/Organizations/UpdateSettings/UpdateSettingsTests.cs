@@ -3,8 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using Wallow.Identity.Api.Contracts.Requests;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Enums;
-using Wallow.Identity.Domain.Identity;
 using Wallow.Shared.Contracts.Identity.Events;
+using Wallow.Shared.Kernel.Identity;
 
 namespace Wallow.Identity.Tests.Api.Controllers;
 
@@ -42,7 +42,7 @@ public sealed class UpdateSettingsTests
         enrolled.EnableMfa("totp", "test-secret");
         WallowUser outsider = WallowUser.Create("Pat", "Example", "pat@example.test", org.Clock);
         org.Db.Users.AddRange(pending, enrolled, outsider);
-        OrganizationId id = OrganizationId.Create(org.Id);
+        TenantId id = TenantId.Create(org.Id);
         org.Db.Memberships.AddRange(Membership.Enroll(pending.Id, id, Guid.NewGuid(), org.Clock),
             Membership.Enroll(enrolled.Id, id, Guid.NewGuid(), org.Clock));
         await org.Db.SaveChangesAsync(ct);

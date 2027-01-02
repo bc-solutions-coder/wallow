@@ -5,6 +5,7 @@ using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Enums;
 using Wallow.Identity.Infrastructure.Persistence;
+using Wallow.Shared.Kernel.Identity;
 
 namespace Wallow.Identity.Infrastructure.Services;
 
@@ -36,7 +37,7 @@ public sealed partial class OrganizationMfaPolicyService(
             .Where(s => s.RequireMfa)
             .Where(s => dbContext.Memberships
                 .IgnoreQueryFilters()
-                .Any(m => m.OrganizationId == s.OrganizationId
+                .Any(m => m.TenantId == s.TenantId
                           && m.UserId == userId
                           && m.Status == MembershipStatus.Active))
             .FirstOrDefaultAsync(ct);
@@ -50,7 +51,7 @@ public sealed partial class OrganizationMfaPolicyService(
         bool isInGracePeriod = user.MfaGraceDeadline is not null
             && user.MfaGraceDeadline > timeProvider.GetUtcNow();
 
-        LogMfaRequired(userId, requiring.OrganizationId.Value, isInGracePeriod);
+        LogMfaRequired(userId, requiring.TenantId.Value, isInGracePeriod);
         return new OrgMfaPolicyResult(true, isInGracePeriod);
     }
 

@@ -10,6 +10,7 @@ using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Enums;
 using Wallow.Identity.Infrastructure.Extensions;
 using Wallow.Identity.Infrastructure.Options;
+using Wallow.Shared.Kernel.Identity;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace Wallow.Identity.Infrastructure.Services;
@@ -47,6 +48,15 @@ public sealed partial class PreRegisteredClientSyncService(
     private async Task CreateOrUpdateClientAsync(PreRegisteredClientDefinition client, CancellationToken ct)
     {
         Guid? tenantId = await ResolveTenantIdAsync(client, ct);
+        RegisteredClient? record = await registeredClients.GetByClientIdAsync(client.ClientId, ct);
+        ProductId? productId = tenantId is Guid owner
+            ? await registeredClients.GetDefaultProductIdAsync(TenantId.Create(owner), ct)
+            : null;
+        if (record is not null && (record.TenantId.Value != tenantId || record.ProductId != productId))
+        {
+            throw new InvalidOperationException($"Client '{client.ClientId}' has an immutable parent. Register a new client instead.");
+        }
+
         object? existing = await applicationManager.FindByClientIdAsync(client.ClientId, ct);
 
         if (existing is not null)
@@ -58,7 +68,16 @@ public sealed partial class PreRegisteredClientSyncService(
             await CreateClientAsync(client, tenantId, ct);
         }
 
-        await SyncRegistryRowAsync(client, tenantId, ct);
+        if (record is null && tenantId is Guid tenant && productId is ProductId product)
+        {
+            RegisteredClientKind kind = IsServiceAccount(client.ClientId)
+                ? RegisteredClientKind.ServiceAccount
+                : RegisteredClientKind.Application;
+            registeredClients.Add(RegisteredClient.Create(
+                client.ClientId, TenantId.Create(tenant), product, client.DisplayName, kind, Guid.Empty, timeProvider));
+            await registeredClients.SaveChangesAsync(ct);
+            LogRegistryRowSynced(client.ClientId, tenant);
+        }
     }
 
     private async Task CreateClientAsync(PreRegisteredClientDefinition client, Guid? tenantId, CancellationToken ct)
@@ -67,50 +86,6 @@ public sealed partial class PreRegisteredClientSyncService(
 
         await applicationManager.CreateAsync(descriptor, ct);
         LogClientCreated(client.ClientId);
-    }
-
-    /// <summary>
-    /// Syncs organization ownership in the <see cref="RegisteredClient"/> registry.
-    /// Rows already owned by the configured organization retain their lifecycle state.
-    /// </summary>
-    private async Task SyncRegistryRowAsync(PreRegisteredClientDefinition client, Guid? tenantId, CancellationToken ct)
-    {
-        RegisteredClient? record = await registeredClients.GetByClientIdAsync(client.ClientId, ct);
-
-        if (tenantId is null)
-        {
-            // Platform clients have no organization registry row.
-            if (record is not null)
-            {
-                registeredClients.Remove(record);
-                await registeredClients.SaveChangesAsync(ct);
-                LogRegistryRowRemoved(client.ClientId);
-            }
-
-            return;
-        }
-
-        if (record is not null && record.OrganizationId == tenantId.Value)
-        {
-            return;
-        }
-
-        if (record is not null)
-        {
-            // Ownership changes replace the registry row and reset its lifecycle state to Active.
-            registeredClients.Remove(record);
-        }
-
-        RegisteredClientKind kind = IsServiceAccount(client.ClientId)
-            ? RegisteredClientKind.ServiceAccount
-            : RegisteredClientKind.Application;
-
-        // Seed operations have no user actor.
-        RegisteredClient row = RegisteredClient.Create(
-            client.ClientId, tenantId.Value, client.DisplayName, kind, Guid.Empty, timeProvider);
-        registeredClients.Add(row);
-        await registeredClients.SaveChangesAsync(ct);
-        LogRegistryRowSynced(client.ClientId, tenantId.Value);
     }
 
     private async Task UpdateClientAsync(
@@ -472,7 +447,4 @@ public sealed partial class PreRegisteredClientSyncService(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Registered client row synced for {ClientId} under organization {OrganizationId}")]
     private partial void LogRegistryRowSynced(string clientId, Guid organizationId);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Registered client row removed for platform-owned client: {ClientId}")]
-    private partial void LogRegistryRowRemoved(string clientId);
 }

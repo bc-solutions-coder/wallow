@@ -4,6 +4,7 @@ using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Infrastructure.Extensions;
 using Wallow.Shared.Contracts.Realtime;
+using Wallow.Shared.Kernel.Identity;
 
 namespace Wallow.Identity.Infrastructure.Services;
 
@@ -80,7 +81,7 @@ public sealed partial class AccessRevoker(
         IReadOnlyList<Membership> memberships = await membershipRepository.GetForUserAsync(userId, ct);
         foreach (Membership membership in memberships.Where(m => m.IsActive))
         {
-            await realtimeAccessRevoker.RevokeAsync(subject, membership.OrganizationId.Value, ct);
+            await realtimeAccessRevoker.RevokeAsync(subject, membership.TenantId.Value, ct);
         }
 
         LogUserAccessRevoked(userId, revokedTokenIds.Count);

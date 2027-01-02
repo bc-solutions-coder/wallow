@@ -2,8 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Enums;
-using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Persistence;
+using Wallow.Shared.Kernel.Identity;
 
 namespace Wallow.Identity.Infrastructure.Repositories;
 
@@ -12,12 +12,12 @@ public sealed class MembershipRepository(IdentityDbContext context) : IMembershi
     // These reads select their own user/organization scope and work before tenant resolution.
     public Task<Membership?> GetAsync(Guid userId, Guid organizationId, CancellationToken ct = default)
     {
-        OrganizationId typedOrganizationId = OrganizationId.Create(organizationId);
+        TenantId typedOrganizationId = TenantId.Create(organizationId);
 
         return context.Memberships
             .AsTracking()
             .IgnoreQueryFilters()
-            .FirstOrDefaultAsync(m => m.UserId == userId && m.OrganizationId == typedOrganizationId, ct);
+            .FirstOrDefaultAsync(m => m.UserId == userId && m.TenantId == typedOrganizationId, ct);
     }
 
     public async Task<IReadOnlyList<Membership>> GetForUserAsync(
@@ -36,10 +36,10 @@ public sealed class MembershipRepository(IdentityDbContext context) : IMembershi
         MembershipStatus? status = null,
         CancellationToken ct = default)
     {
-        OrganizationId typedOrganizationId = OrganizationId.Create(organizationId);
+        TenantId typedOrganizationId = TenantId.Create(organizationId);
 
         IQueryable<Membership> query = context.Memberships
-            .Where(m => m.OrganizationId == typedOrganizationId);
+            .Where(m => m.TenantId == typedOrganizationId);
 
         if (status is not null)
         {
@@ -58,12 +58,12 @@ public sealed class MembershipRepository(IdentityDbContext context) : IMembershi
             return new Dictionary<Guid, int>();
         }
 
-        List<OrganizationId> typedIds = [.. organizationIds.Select(OrganizationId.Create)];
+        List<TenantId> typedIds = [.. organizationIds.Select(TenantId.Create)];
 
         return await context.Memberships
             .IgnoreQueryFilters()
-            .Where(m => typedIds.Contains(m.OrganizationId) && m.Status == MembershipStatus.Active)
-            .GroupBy(m => m.OrganizationId)
+            .Where(m => typedIds.Contains(m.TenantId) && m.Status == MembershipStatus.Active)
+            .GroupBy(m => m.TenantId)
             .Select(group => new { OrganizationId = group.Key, Count = group.Count() })
             .ToDictionaryAsync(row => row.OrganizationId.Value, row => row.Count, ct);
     }

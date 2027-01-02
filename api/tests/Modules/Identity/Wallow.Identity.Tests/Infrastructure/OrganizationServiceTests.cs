@@ -5,7 +5,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Wallow.Identity.Application.DTOs;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
-using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Identity.Infrastructure.Repositories;
 using Wallow.Identity.Infrastructure.Services;
@@ -96,11 +95,11 @@ public sealed class OrganizationServiceTests : IDisposable
     [Fact]
     public async Task CreateOrganizationAsync_ReloadsDomainAndArchiveState()
     {
-        _organizationRepository.When(r => r.Add(Arg.Any<Organization>()))
-            .Do(call => _dbContext.Organizations.Add(call.Arg<Organization>()));
+        _organizationRepository.When(r => r.Add(Arg.Any<Tenant>()))
+            .Do(call => _dbContext.Tenants.Add(call.Arg<Tenant>()));
         Guid id = await _sut.CreateOrganizationAsync("Acme", "acme.example", ct: TestContext.Current.CancellationToken);
         _dbContext.ChangeTracker.Clear();
-        Organization saved = await _dbContext.Organizations.IgnoreQueryFilters().SingleAsync(TestContext.Current.CancellationToken);
+        Tenant saved = await _dbContext.Tenants.IgnoreQueryFilters().SingleAsync(TestContext.Current.CancellationToken);
         saved.Archive(Guid.NewGuid(), TimeProvider.System);
         _organizationRepository.GetByIdAsync(saved.Id, Arg.Any<CancellationToken>()).Returns(saved);
 
@@ -114,13 +113,13 @@ public sealed class OrganizationServiceTests : IDisposable
     public async Task CreateOrganizationAsync_WithValidName_CreatesAndPublishesEvent()
     {
         _organizationRepository
-            .When(r => r.Add(Arg.Any<Organization>()))
+            .When(r => r.Add(Arg.Any<Tenant>()))
             .Do(_ => { });
 
         Guid result = await _sut.CreateOrganizationAsync("Test Org", "test.com", "admin@test.com", ct: TestContext.Current.CancellationToken);
 
         result.Should().NotBe(Guid.Empty);
-        _organizationRepository.Received(1).Add(Arg.Any<Organization>());
+        _organizationRepository.Received(1).Add(Arg.Any<Tenant>());
         await _organizationRepository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
         await _messageBus.Received(1).PublishAsync(Arg.Is<OrganizationCreatedEvent>(e =>
             e.Name == "Test Org" &&
@@ -142,10 +141,10 @@ public sealed class OrganizationServiceTests : IDisposable
     public async Task CreateOrganizationAsync_WithCreatorUserId_AddsCreatorAsAdminMemberAndStampsAuditFields()
     {
         Guid creatorUserId = Guid.NewGuid();
-        Organization? capturedOrganization = null;
+        Tenant? capturedOrganization = null;
         _organizationRepository
-            .When(r => r.Add(Arg.Any<Organization>()))
-            .Do(call => capturedOrganization = call.Arg<Organization>());
+            .When(r => r.Add(Arg.Any<Tenant>()))
+            .Do(call => capturedOrganization = call.Arg<Tenant>());
 
         Guid result = await _sut.CreateOrganizationAsync("Test Org", creatorUserId: creatorUserId, ct: TestContext.Current.CancellationToken);
 
@@ -181,10 +180,10 @@ public sealed class OrganizationServiceTests : IDisposable
     [Fact]
     public async Task CreateOrganizationAsync_WithoutCreatorUserId_DoesNotAddMemberAndAuditFieldsFallBackToEmpty()
     {
-        Organization? capturedOrganization = null;
+        Tenant? capturedOrganization = null;
         _organizationRepository
-            .When(r => r.Add(Arg.Any<Organization>()))
-            .Do(call => capturedOrganization = call.Arg<Organization>());
+            .When(r => r.Add(Arg.Any<Tenant>()))
+            .Do(call => capturedOrganization = call.Arg<Tenant>());
 
         await _sut.CreateOrganizationAsync("Test Org", ct: TestContext.Current.CancellationToken);
 
@@ -197,10 +196,10 @@ public sealed class OrganizationServiceTests : IDisposable
     public async Task GetOrganizationByIdAsync_WhenExists_ReturnsDto()
     {
         Guid orgId = Guid.NewGuid();
-        Organization organization = Organization.Create(
-            new TenantId(_tenantId), "Test Org", "test-org", Guid.NewGuid(), TimeProvider.System);
+        Tenant organization = Tenant.Create(
+            "Test Org", "test-org", Guid.NewGuid(), TimeProvider.System);
 
-        _organizationRepository.GetByIdAsync(Arg.Any<OrganizationId>(), Arg.Any<CancellationToken>())
+        _organizationRepository.GetByIdAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
             .Returns(organization);
 
         OrganizationDto? result = await _sut.GetOrganizationByIdAsync(orgId, TestContext.Current.CancellationToken);
@@ -213,8 +212,8 @@ public sealed class OrganizationServiceTests : IDisposable
     [Fact]
     public async Task GetOrganizationByIdAsync_WhenNotFound_ReturnsNull()
     {
-        _organizationRepository.GetByIdAsync(Arg.Any<OrganizationId>(), Arg.Any<CancellationToken>())
-            .Returns((Organization?)null);
+        _organizationRepository.GetByIdAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns((Tenant?)null);
 
         OrganizationDto? result = await _sut.GetOrganizationByIdAsync(Guid.NewGuid(), TestContext.Current.CancellationToken);
 
@@ -224,10 +223,10 @@ public sealed class OrganizationServiceTests : IDisposable
     [Fact]
     public async Task GetOrganizationsAsync_ReturnsMappedDtos()
     {
-        List<Organization> organizations =
+        List<Tenant> organizations =
         [
-            Organization.Create(new TenantId(_tenantId), "Org A", "org-a", Guid.NewGuid(), TimeProvider.System),
-            Organization.Create(new TenantId(_tenantId), "Org B", "org-b", Guid.NewGuid(), TimeProvider.System)
+            Tenant.Create("Org A", "org-a", Guid.NewGuid(), TimeProvider.System),
+            Tenant.Create("Org B", "org-b", Guid.NewGuid(), TimeProvider.System)
         ];
 
         _organizationRepository.GetAllAsync(null, 0, 20, Arg.Any<CancellationToken>())
@@ -245,10 +244,10 @@ public sealed class OrganizationServiceTests : IDisposable
     {
         Guid orgId = Guid.NewGuid();
         Guid userId = Guid.NewGuid();
-        Organization organization = Organization.Create(
-            new TenantId(_tenantId), "Test Org", "test-org", Guid.NewGuid(), TimeProvider.System);
+        Tenant organization = Tenant.Create(
+            "Test Org", "test-org", Guid.NewGuid(), TimeProvider.System);
 
-        _organizationRepository.GetByIdAsync(Arg.Any<OrganizationId>(), Arg.Any<CancellationToken>())
+        _organizationRepository.GetByIdAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
             .Returns(organization);
 
         await _sut.AddMemberAsync(orgId, userId, "user", Guid.NewGuid(), TestContext.Current.CancellationToken);
@@ -272,10 +271,10 @@ public sealed class OrganizationServiceTests : IDisposable
     {
         Guid orgId = Guid.NewGuid();
         Guid userId = Guid.NewGuid();
-        Organization organization = Organization.Create(
-            new TenantId(_tenantId), "Wallow", "wallow", Guid.Empty, TimeProvider.System);
+        Tenant organization = Tenant.Create(
+            "Wallow", "wallow", Guid.Empty, TimeProvider.System);
 
-        _organizationRepository.GetByIdAsync(Arg.Any<OrganizationId>(), Arg.Any<CancellationToken>())
+        _organizationRepository.GetByIdAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
             .Returns(organization);
 
         await _sut.EnrollOwnerAsync(orgId, userId, TestContext.Current.CancellationToken);
@@ -296,8 +295,8 @@ public sealed class OrganizationServiceTests : IDisposable
     [Fact]
     public async Task EnrollOwnerAsync_WhenOrganizationDoesNotExist_Throws()
     {
-        _organizationRepository.GetByIdAsync(Arg.Any<OrganizationId>(), Arg.Any<CancellationToken>())
-            .Returns((Organization?)null);
+        _organizationRepository.GetByIdAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns((Tenant?)null);
 
         Func<Task> act = () => _sut.EnrollOwnerAsync(Guid.NewGuid(), Guid.NewGuid());
 
@@ -313,10 +312,10 @@ public sealed class OrganizationServiceTests : IDisposable
         Guid orgId = Guid.NewGuid();
         Guid userId = Guid.NewGuid();
         Guid actorId = Guid.NewGuid();
-        Organization organization = Organization.Create(
-            new TenantId(_tenantId), "Test Org", "test-org", Guid.NewGuid(), TimeProvider.System);
+        Tenant organization = Tenant.Create(
+            "Test Org", "test-org", Guid.NewGuid(), TimeProvider.System);
 
-        _organizationRepository.GetByIdAsync(Arg.Any<OrganizationId>(), Arg.Any<CancellationToken>())
+        _organizationRepository.GetByIdAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
             .Returns(organization);
 
         await _sut.AddMemberAsync(orgId, userId, "user", actorId, TestContext.Current.CancellationToken);
@@ -329,8 +328,8 @@ public sealed class OrganizationServiceTests : IDisposable
     [Fact]
     public async Task AddMemberAsync_WhenOrgNotFound_ThrowsInvalidOperationException()
     {
-        _organizationRepository.GetByIdAsync(Arg.Any<OrganizationId>(), Arg.Any<CancellationToken>())
-            .Returns((Organization?)null);
+        _organizationRepository.GetByIdAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns((Tenant?)null);
 
         Func<Task> act = () => _sut.AddMemberAsync(Guid.NewGuid(), Guid.NewGuid(), "user", Guid.NewGuid());
 
@@ -343,14 +342,14 @@ public sealed class OrganizationServiceTests : IDisposable
     {
         Guid orgId = Guid.NewGuid();
         Guid userId = Guid.NewGuid();
-        Organization organization = Organization.Create(
-            new TenantId(_tenantId), "Test Org", "test-org", Guid.NewGuid(), TimeProvider.System);
+        Tenant organization = Tenant.Create(
+            "Test Org", "test-org", Guid.NewGuid(), TimeProvider.System);
 
         _membershipRepository.Add(Membership.Enroll(
-            userId, OrganizationId.Create(orgId), RoleId("user"), TimeProvider.System));
+            userId, TenantId.Create(orgId), RoleId("user"), TimeProvider.System));
         await _membershipRepository.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        _organizationRepository.GetByIdAsync(Arg.Any<OrganizationId>(), Arg.Any<CancellationToken>())
+        _organizationRepository.GetByIdAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
             .Returns(organization);
 
         await _sut.RemoveMemberAsync(orgId, userId, Guid.NewGuid(), TestContext.Current.CancellationToken);
@@ -365,8 +364,8 @@ public sealed class OrganizationServiceTests : IDisposable
     [Fact]
     public async Task RemoveMemberAsync_WhenOrgNotFound_ThrowsInvalidOperationException()
     {
-        _organizationRepository.GetByIdAsync(Arg.Any<OrganizationId>(), Arg.Any<CancellationToken>())
-            .Returns((Organization?)null);
+        _organizationRepository.GetByIdAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns((Tenant?)null);
 
         Func<Task> act = () => _sut.RemoveMemberAsync(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
 
@@ -377,8 +376,8 @@ public sealed class OrganizationServiceTests : IDisposable
     [Fact]
     public async Task GetMembersAsync_WhenOrgNotFound_ReturnsEmpty()
     {
-        _organizationRepository.GetByIdAsync(Arg.Any<OrganizationId>(), Arg.Any<CancellationToken>())
-            .Returns((Organization?)null);
+        _organizationRepository.GetByIdAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+            .Returns((Tenant?)null);
 
         IReadOnlyList<UserDto> result = await _sut.GetMembersAsync(Guid.NewGuid(), TestContext.Current.CancellationToken);
 
@@ -388,10 +387,10 @@ public sealed class OrganizationServiceTests : IDisposable
     [Fact]
     public async Task GetMembersAsync_WhenNoMembers_ReturnsEmpty()
     {
-        Organization organization = Organization.Create(
-            new TenantId(_tenantId), "Test Org", "test-org", Guid.NewGuid(), TimeProvider.System);
+        Tenant organization = Tenant.Create(
+            "Test Org", "test-org", Guid.NewGuid(), TimeProvider.System);
 
-        _organizationRepository.GetByIdAsync(Arg.Any<OrganizationId>(), Arg.Any<CancellationToken>())
+        _organizationRepository.GetByIdAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
             .Returns(organization);
 
         IReadOnlyList<UserDto> result = await _sut.GetMembersAsync(Guid.NewGuid(), TestContext.Current.CancellationToken);
@@ -403,9 +402,9 @@ public sealed class OrganizationServiceTests : IDisposable
     public async Task GetUserOrganizationsAsync_ReturnsMappedDtos()
     {
         Guid userId = Guid.NewGuid();
-        List<Organization> organizations =
+        List<Tenant> organizations =
         [
-            Organization.Create(new TenantId(_tenantId), "Org A", "org-a", Guid.NewGuid(), TimeProvider.System)
+            Tenant.Create("Org A", "org-a", Guid.NewGuid(), TimeProvider.System)
         ];
 
         _organizationRepository.GetByUserIdAsync(userId, Arg.Any<CancellationToken>())
@@ -421,8 +420,8 @@ public sealed class OrganizationServiceTests : IDisposable
     public async Task GetMyOrganizationsAsync_NamesEachDoorAndTheStandingHeldBehindIt()
     {
         Guid userId = Guid.NewGuid();
-        Organization owned = GivenOrganization("Org A", "org-a");
-        Organization joined = GivenOrganization("Org B", "org-b");
+        Tenant owned = GivenOrganization("Org A", "org-a");
+        Tenant joined = GivenOrganization("Org B", "org-b");
         GivenMembership(userId, owned, isOwner: true);
         GivenMembership(userId, joined, isOwner: false);
         await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -445,8 +444,8 @@ public sealed class OrganizationServiceTests : IDisposable
     public async Task GetMyOrganizationsAsync_LeavesOutAPendingRequestAndAnArchivedOrganization()
     {
         Guid userId = Guid.NewGuid();
-        Organization asked = GivenOrganization("Asked", "asked");
-        Organization archived = GivenOrganization("Archived", "archived");
+        Tenant asked = GivenOrganization("Asked", "asked");
+        Tenant archived = GivenOrganization("Archived", "archived");
         _dbContext.Memberships.Add(Membership.RequestAccess(userId, asked.Id, TimeProvider.System));
         GivenMembership(userId, archived, isOwner: false);
         archived.Archive(Guid.NewGuid(), TimeProvider.System);
@@ -461,13 +460,13 @@ public sealed class OrganizationServiceTests : IDisposable
 
     private Organization GivenOrganization(string name, string slug)
     {
-        Organization organization = Organization.Create(
-            new TenantId(_tenantId), name, slug, Guid.NewGuid(), TimeProvider.System);
-        _dbContext.Organizations.Add(organization);
+        Tenant organization = Tenant.Create(
+            name, slug, Guid.NewGuid(), TimeProvider.System);
+        _dbContext.Tenants.Add(organization);
         return organization;
     }
 
-    private void GivenMembership(Guid userId, Organization organization, bool isOwner)
+    private void GivenMembership(Guid userId, Tenant organization, bool isOwner)
     {
         Guid roleId = _dbContext.Roles.IgnoreQueryFilters().Select(r => r.Id).First();
         Membership membership = Membership.Enroll(userId, organization.Id, roleId, TimeProvider.System);
