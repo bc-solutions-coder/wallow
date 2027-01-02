@@ -7,6 +7,8 @@ using Wallow.Notifications.Application.Channels.InApp.Interfaces;
 using Wallow.Notifications.Domain.Channels.InApp.Entities;
 using Wallow.Shared.Contracts.Identity.Events;
 using Wallow.Shared.Contracts.Inquiries.Events;
+using Wallow.Shared.Infrastructure.Core.Messaging;
+using Wallow.Shared.Kernel.MultiTenancy;
 using Wallow.Shared.Kernel.Pagination;
 using Wallow.Tests.Common.Factories;
 using Wallow.Tests.Common.Helpers;
@@ -50,6 +52,8 @@ public sealed class MultipleHandlerSeparationTests(WallowApiFactory factory)
         AssertHandlersRanIndependently<EmailVerifiedEvent>(session, handlerCount: 2);
 
         using IServiceScope scope = factory.Services.CreateScope();
+        using IDisposable owner = (await scope.ServiceProvider.GetRequiredService<IWorkerTenantScope>()
+            .BindAsync(TestConstants.TestTenantId, TestConstants.TestProductId, TestContext.Current.CancellationToken))();
         InquiriesDbContext db = scope.ServiceProvider.GetRequiredService<InquiriesDbContext>();
         Inquiry? linked = await db.Inquiries.SingleOrDefaultAsync(row => row.Id == inquiryId, TestContext.Current.CancellationToken);
 
@@ -154,7 +158,7 @@ public sealed class MultipleHandlerSeparationTests(WallowApiFactory factory)
             // The poisoned handler is supposed to throw; tracking would otherwise rethrow it for us.
             .DoNotAssertOnExceptionsDetected()
             .Timeout(_trackingTimeout)
-            .PublishMessageAndWaitAsync(message, null);
+            .PublishMessageAndWaitAsync(message, TenantDelivery.For(TestConstants.TestTenantId, TestConstants.TestProductId));
 
     /// <summary>
     /// Checks one dead-lettered destination, distinct successful destinations and execution counts.
@@ -219,6 +223,8 @@ public sealed class MultipleHandlerSeparationTests(WallowApiFactory factory)
     private async Task<InquiryId> SeedUnlinkedInquiryAsync(string email)
     {
         using IServiceScope scope = factory.Services.CreateScope();
+        using IDisposable owner = (await scope.ServiceProvider.GetRequiredService<IWorkerTenantScope>()
+            .BindAsync(TestConstants.TestTenantId, TestConstants.TestProductId, TestContext.Current.CancellationToken))();
         InquiriesDbContext db = scope.ServiceProvider.GetRequiredService<InquiriesDbContext>();
         TimeProvider timeProvider = scope.ServiceProvider.GetRequiredService<TimeProvider>();
 
@@ -244,6 +250,8 @@ public sealed class MultipleHandlerSeparationTests(WallowApiFactory factory)
     private async Task AssertNotificationCountAsync(Guid userId, int expected)
     {
         using IServiceScope scope = factory.Services.CreateScope();
+        using IDisposable owner = (await scope.ServiceProvider.GetRequiredService<IWorkerTenantScope>()
+            .BindAsync(TestConstants.TestTenantId, TestConstants.TestProductId, TestContext.Current.CancellationToken))();
         INotificationRepository repository = scope.ServiceProvider.GetRequiredService<INotificationRepository>();
 
         PagedResult<Notification> notifications = await repository.GetByUserIdPagedAsync(

@@ -7,7 +7,6 @@ using Serilog.Context;
 using Wallow.Identity.Application.Telemetry;
 using Wallow.Identity.Infrastructure.Authorization;
 using Wallow.Shared.Kernel.Extensions;
-using Wallow.Shared.Kernel.Identity;
 using Wallow.Shared.Kernel.Identity.Authorization;
 using Wallow.Shared.Kernel.MultiTenancy;
 
@@ -15,100 +14,63 @@ namespace Wallow.Identity.Infrastructure.MultiTenancy;
 
 public partial class TenantResolutionMiddleware(RequestDelegate next, ILogger<TenantResolutionMiddleware> logger)
 {
-    public async Task InvokeAsync(HttpContext context, ITenantContextSetter tenantSetter)
+    public async Task InvokeAsync(HttpContext context, ITenantContext tenant)
     {
-        Guid? resolvedTenantId = null;
-        string resolvedTenantName = string.Empty;
-
-        if (context.User.Identity?.IsAuthenticated == true)
+        bool managementOnly = context.GetEndpoint()?.Metadata.GetMetadata<ManagementOnlyAttribute>() is not null;
+        bool managementClient = context.User.GetClientId() == "management";
+        bool managementAudience = context.User.HasClaim("aud", "wallow-management");
+        bool managementSession = context.User.Identity?.IsAuthenticated == true && managementClient && managementAudience
+            && context.User.FindAll("aud").Count() == 1 && !tenant.IsResolved
+            && context.User.GetTenantId() is null && context.User.FindFirst("product_id") is null;
+        bool userInfo = context.Request.Path.Equals("/connect/userinfo", StringComparison.Ordinal);
+        if ((managementOnly && !managementSession)
+            || ((managementClient || managementAudience) && !managementOnly && !(userInfo && managementSession)))
         {
-            string? orgIdStr = context.User.GetTenantId();
-            if (orgIdStr != null && Guid.TryParse(orgIdStr, out Guid orgId))
-            {
-                resolvedTenantId = orgId;
-                resolvedTenantName = context.User.GetTenantName() ?? string.Empty;
-                LogTenantResolved(orgId, resolvedTenantName);
-            }
-
-            // Tenant roles cannot authorize an override; require a global administrator or operator.
-            string? headerTenantId = context.Request.Headers["X-Tenant-Id"].FirstOrDefault();
-            if (!string.IsNullOrEmpty(headerTenantId))
-            {
-                if (!Guid.TryParseExact(headerTenantId, "D", out Guid overrideId))
-                {
-                    LogInvalidTenantIdHeader(headerTenantId);
-                }
-                else if (context.User.IsGlobalAdmin() || context.User.IsOperator())
-                {
-                    string callerId = context.User.GetUserId() ?? "unknown";
-                    string requestPath = context.Request.Path.Value ?? "/";
-
-                    LogAdminTenantOverride(overrideId, resolvedTenantId, callerId, requestPath);
-                    resolvedTenantId = overrideId;
-                    resolvedTenantName = string.Empty;
-                }
-            }
-
-            // Region resolution: JWT claim > header > default
-            string? region = context.User.GetTenantRegion();
-            if (string.IsNullOrEmpty(region))
-            {
-                region = context.Request.Headers["X-Tenant-Region"].FirstOrDefault();
-            }
-
-            string resolvedRegion = !string.IsNullOrEmpty(region)
-                ? region
-                : RegionConfiguration.PrimaryRegion;
-
-            if (resolvedTenantId.HasValue)
-            {
-                tenantSetter.SetTenant(TenantId.Create(resolvedTenantId.Value), resolvedTenantName, resolvedRegion);
-                context.Items["TenantId"] = resolvedTenantId.Value.ToString();
-                context.Items["TenantName"] = resolvedTenantName;
-            }
-
-            if (resolvedRegion != RegionConfiguration.PrimaryRegion)
-            {
-                LogRegionResolved(resolvedRegion);
-            }
-
-            if (!resolvedTenantId.HasValue && RequiresOrganization(context))
-            {
-                string callerId = context.User.GetUserId() ?? "unknown";
-                string requestPath = context.Request.Path.Value ?? "/";
-                LogOrganizationRequired(callerId, requestPath);
-                await AuthProblemResponse.WriteAsync(
-                    context,
-                    StatusCodes.Status403Forbidden,
-                    "The token carries no organization. Sign in again with an organization selected to reach this resource.");
-                return;
-            }
+            await AuthProblemResponse.WriteAsync(context, StatusCodes.Status403Forbidden,
+                "This credential cannot be used on this endpoint.");
+            return;
         }
 
+        if (context.User.Identity?.IsAuthenticated == true && !tenant.IsResolved && !managementSession && RequiresOrganization(context))
+        {
+            LogOrganizationRequired(context.User.GetUserId() ?? "unknown", context.Request.Path.Value ?? "/");
+            await AuthProblemResponse.WriteAsync(context, StatusCodes.Status403Forbidden,
+                "Select an active organization and authorized product to reach this resource.");
+            return;
+        }
+
+        if (context.Request.Headers.TryGetValue("X-Tenant-Id", out var requested)
+            && (requested.Count != 1 || !Guid.TryParse(requested[0], out Guid target)
+                || !tenant.IsResolved || tenant.TenantId.Value != target))
+        {
+            LogConflictingOwner(context.User.GetUserId() ?? "unknown", context.Request.Path.Value ?? "/");
+            await AuthProblemResponse.WriteAsync(context, StatusCodes.Status403Forbidden,
+                "A tenant hint cannot change the authorized owner.");
+            return;
+        }
+
+        Guid? resolvedTenantId = tenant.IsResolved ? tenant.TenantId.Value : null;
         if (resolvedTenantId.HasValue)
         {
+            context.Items["TenantId"] = resolvedTenantId.Value.ToString();
+            context.Items["TenantName"] = tenant.TenantName;
             IdentityModuleTelemetry.RequestsAuthenticatedTotal.Add(1);
         }
 
-        string? userId = context.User.Identity?.IsAuthenticated == true
-            ? context.User.GetUserId()
-            : null;
-
+        string? userId = context.User.Identity?.IsAuthenticated == true ? context.User.GetUserId() : null;
         if (userId is not null)
         {
             Activity.Current?.SetTag("enduser.id", userId);
         }
 
-        using (LogContext.PushProperty("TenantId", resolvedTenantId, destructureObjects: false))
-        using (LogContext.PushProperty("UserId", userId, destructureObjects: false))
+        using (LogContext.PushProperty("TenantId", resolvedTenantId))
+        using (LogContext.PushProperty("ProductId", tenant.ProductId))
+        using (LogContext.PushProperty("UserId", userId))
         {
             await next(context);
         }
     }
-}
 
-public partial class TenantResolutionMiddleware
-{
     /// <summary>
     /// Requires organization context unless the endpoint allows anonymous or organization-free access,
     /// or the principal uses the Identity application-cookie scheme.
@@ -129,15 +91,6 @@ public partial class TenantResolutionMiddleware
     [LoggerMessage(Level = LogLevel.Information, Message = "Organization context required: token for user {UserId} carries no org_id and {RequestPath} is tenant-scoped")]
     private partial void LogOrganizationRequired(string userId, string requestPath);
 
-    [LoggerMessage(Level = LogLevel.Debug, Message = "Tenant resolved: {TenantId} ({TenantName})")]
-    private partial void LogTenantResolved(Guid? tenantId, string tenantName);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Admin tenant override: OverridingTenantId={OverridingTenantId}, OriginalTenantId={OriginalTenantId}, UserId={UserId}, RequestPath={RequestPath}")]
-    private partial void LogAdminTenantOverride(Guid overridingTenantId, Guid? originalTenantId, string userId, string requestPath);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Invalid GUID format in X-Tenant-Id header: {HeaderValue}")]
-    private partial void LogInvalidTenantIdHeader(string headerValue);
-
-    [LoggerMessage(Level = LogLevel.Debug, Message = "Tenant region resolved: {Region}")]
-    private partial void LogRegionResolved(string region);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Conflicting tenant hint for {UserId} at {RequestPath}")]
+    private partial void LogConflictingOwner(string userId, string requestPath);
 }

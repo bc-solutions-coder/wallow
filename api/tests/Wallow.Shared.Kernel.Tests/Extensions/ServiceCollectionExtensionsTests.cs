@@ -19,31 +19,14 @@ public class ServiceCollectionExtensionsTests
     }
 
     [Fact]
-    public void AddSharedKernel_RegistersTenantContext_AsScoped()
+    public void KernelLeavesVerifiedTenantBindingToInfrastructure()
     {
         ServiceCollection services = new();
-
         services.AddSharedKernel();
-
-        ServiceDescriptor? descriptor = services.FirstOrDefault(
-            d => d.ServiceType == typeof(TenantContext));
-        descriptor.Should().NotBeNull();
-        descriptor.Lifetime.Should().Be(ServiceLifetime.Scoped);
-    }
-
-    [Fact]
-    public void AddSharedKernel_RegistersITenantContext_ResolvesToTenantContext()
-    {
-        ServiceCollection services = new();
-
-        services.AddSharedKernel();
-
-        ServiceProvider provider = services.BuildServiceProvider();
-        using IServiceScope scope = provider.CreateScope();
-        ITenantContext tenantContext = scope.ServiceProvider.GetRequiredService<ITenantContext>();
-        TenantContext concreteContext = scope.ServiceProvider.GetRequiredService<TenantContext>();
-
-        tenantContext.Should().BeSameAs(concreteContext);
+        services.Should().NotContain(d => d.ServiceType == typeof(TenantContext)
+            || d.ServiceType == typeof(ITenantContext)
+            || d.ServiceType == typeof(ITenantContextSetter)
+            || d.ServiceType == typeof(ITenantContextFactory));
     }
 
     [Fact]
@@ -60,19 +43,6 @@ public class ServiceCollectionExtensionsTests
     }
 
     [Fact]
-    public void AddSharedKernel_RegistersITenantContextFactory_AsScoped()
-    {
-        ServiceCollection services = new();
-
-        services.AddSharedKernel();
-
-        ServiceDescriptor? descriptor = services.FirstOrDefault(
-            d => d.ServiceType == typeof(ITenantContextFactory));
-        descriptor.Should().NotBeNull();
-        descriptor.Lifetime.Should().Be(ServiceLifetime.Scoped);
-    }
-
-    [Fact]
     public void AddSharedKernel_CanResolveAllRegisteredServices()
     {
         ServiceCollection services = new();
@@ -84,10 +54,7 @@ public class ServiceCollectionExtensionsTests
         IServiceProvider sp = scope.ServiceProvider;
 
         sp.GetRequiredService<TimeProvider>().Should().NotBeNull();
-        sp.GetRequiredService<TenantContext>().Should().NotBeNull();
-        sp.GetRequiredService<ITenantContext>().Should().NotBeNull();
         sp.GetRequiredService<TenantSaveChangesInterceptor>().Should().NotBeNull();
-        sp.GetRequiredService<ITenantContextFactory>().Should().NotBeNull();
     }
 
     [Fact]

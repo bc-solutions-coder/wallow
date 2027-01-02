@@ -25,7 +25,6 @@ public class WolverineCodegenPolicyTests
         "IOrganizationService",
         "ISetupStatusChecker",
         "ITenantContext",
-        "ITenantContextSetter",
     ];
 
     public static IEnumerable<object[]> GetModuleNames()

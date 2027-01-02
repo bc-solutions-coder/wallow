@@ -210,27 +210,8 @@ public class WallowApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 })
                 .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>("Test", _ => { });
 
-            // Keep both kernel interfaces on the same scoped object. Background consumers
-            // restore a persisted tenant through ITenantContextSetter before reading ITenantContext.
-            services.AddScoped<ITenantContext>(sp =>
-            {
-                TenantContext tenant = sp.GetRequiredService<TenantContext>();
-                if (tenant.IsResolved)
-                {
-                    return tenant;
-                }
-
-                IHttpContextAccessor httpContextAccessor = sp.GetRequiredService<IHttpContextAccessor>();
-                string? tenantHeader = httpContextAccessor.HttpContext?.Request.Headers["X-Test-Tenant-Id"].FirstOrDefault();
-                Guid tenantId = !string.IsNullOrEmpty(tenantHeader) && Guid.TryParse(tenantHeader, out Guid parsed)
-                    ? parsed
-                    : TestConstants.TestTenantId;
-
-                tenant.TenantId = TenantId.Create(tenantId);
-                tenant.TenantName = "Test Tenant";
-                tenant.IsResolved = true;
-                return tenant;
-            });
+            // Synthetic credentials still pass through the production scope and live directory.
+            services.AddScoped<ITenantDirectory, TestTenantDirectory>();
 
             services.AddSingleton<IUserManagementService, FakeUserManagementService>();
 
@@ -275,16 +256,10 @@ public class WallowApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 if (setupRequired)
                 {
                     IBootstrapAdminService bootstrapAdminService = sp.GetRequiredService<IBootstrapAdminService>();
-                    await bootstrapAdminService.EnsureRoleExistsAsync("admin", cancellationToken);
-                    bool userExists = await bootstrapAdminService.UserExistsAsync(email, cancellationToken);
-                    if (!userExists)
+                    BootstrapAdminCommand setup = new(email, password, firstName ?? "Test", lastName ?? "Operator", "Fixture");
+                    if (!await bootstrapAdminService.TryInstallAsync(setup, cancellationToken))
                     {
-                        await bootstrapAdminService.CreateUserAsync(
-                            email,
-                            password,
-                            firstName ?? string.Empty,
-                            lastName ?? string.Empty,
-                            cancellationToken);
+                        throw new InvalidOperationException("Could not initialize the disposable installation.");
                     }
 
                     await EnrollTestAdminAsync(sp, cancellationToken);

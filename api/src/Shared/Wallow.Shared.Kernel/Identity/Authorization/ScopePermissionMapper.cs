@@ -33,12 +33,16 @@ public static class ScopePermissionMapper
 
             "notifications.read" => PermissionType.NotificationRead,
             "notifications.write" => PermissionType.NotificationsWrite,
+            "notifications.preferences" => PermissionType.EmailPreferenceManage,
+            "push.read" => PermissionType.PushRead,
+            "push.manage" => PermissionType.PushConfigWrite,
 
             // Configuration
             "configuration.read" => PermissionType.ConfigurationRead,
             "configuration.manage" => PermissionType.ConfigurationManage,
 
             // Inquiries
+            "inquiries.own" => PermissionType.InquiriesOwn,
             "inquiries.read" => PermissionType.InquiriesRead,
             "inquiries.write" => PermissionType.InquiriesWrite,
 

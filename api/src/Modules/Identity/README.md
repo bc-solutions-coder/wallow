@@ -9,7 +9,7 @@ The module provides:
 - OpenIddict OIDC server with authorization code flow (PKCE), client credentials, and refresh tokens
 - ASP.NET Core Identity for user/role storage and password management
 - Permission-based RBAC via role expansion
-- Tenant resolution from JWT `org_id` claims
+- Live tenant and product verification through Identity and Finbuckle 11
 - Multi-tenancy support enabling tenant isolation across all modules
 - Service account lifecycle management (OpenIddict client credentials)
 - Developer app registration (OpenIddict authorization code applications)
@@ -37,8 +37,8 @@ the redirect allowlist for the requesting client before continuing.
 - **RolePermissionLookup**: Single source of truth for role-to-permission expansion
 
 ### Multi-Tenancy
-- **JWT-Based Resolution**: Tenant extracted from `org_id` claim in JWT
-- The `X-Tenant-Id` override requires the `is_global_admin` or `is_operator` claim.
+- Finbuckle resolves the signed `org_id` through the live Identity directory.
+- The `X-Tenant-Id` hint must agree with the verified owner. A conflicting value returns 403.
 
 ### Tenant and product directory
 

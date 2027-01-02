@@ -2,7 +2,9 @@ using System.Diagnostics.Metrics;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Wallow.Shared.Contracts.Inquiries.Events;
+using Wallow.Shared.Infrastructure.Core.Messaging;
 using Wallow.Tests.Common.Factories;
+using Wallow.Tests.Common.Helpers;
 using Wolverine.Persistence.Durability;
 using Wolverine.Tracking;
 
@@ -54,7 +56,7 @@ public sealed class DeadLetterObservabilityTests(WallowApiFactory factory)
                 NewStatus = "Reviewed",
                 ChangedAt = DateTime.UtcNow,
                 SubmitterEmail = PoisonedRecipient
-            }, null);
+            }, TenantDelivery.For(TestConstants.TestTenantId, TestConstants.TestProductId));
 
         // Wolverine records MovedToErrorQueue as the terminal event for this path.
         // Its attempt number includes the initial delivery and all immediate retries.

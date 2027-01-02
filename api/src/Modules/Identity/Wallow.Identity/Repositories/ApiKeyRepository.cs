@@ -91,6 +91,10 @@ public sealed class ApiKeyRepository : IApiKeyRepository
         DateTimeOffset now = _timeProvider.GetUtcNow();
         int affected = await _context.ApiKeys
             .Where(key => key.Id == id && !key.IsRevoked && (key.ExpiresAt == null || key.ExpiresAt > now))
+            .Where(key => _context.Tenants.Any(t => t.Id == key.TenantId && t.IsActive && t.ArchivedAt == null && t.PlatformSuspendedAt == null)
+                && _context.Users.Any(u => u.Id == key.OwnerId && u.IsActive && (u.LockoutEnd == null || u.LockoutEnd <= now))
+                && _context.Memberships.Any(m => m.TenantId == key.TenantId && m.UserId == key.OwnerId
+                    && m.Status == Wallow.Identity.Domain.Enums.MembershipStatus.Active))
             .ExecuteUpdateAsync(update => update.SetProperty(key => key.LastUsedAt, now), ct);
         return affected == 1;
     }

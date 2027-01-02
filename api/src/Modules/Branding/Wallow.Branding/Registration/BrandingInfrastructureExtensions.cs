@@ -13,7 +13,6 @@ using Wallow.Branding.Infrastructure.Repositories;
 using Wallow.Branding.Infrastructure.Services;
 using Wallow.Shared.Contracts.Branding;
 using Wallow.Shared.Infrastructure.Core.Extensions;
-using Wallow.Shared.Kernel.MultiTenancy;
 
 namespace Wallow.Branding.Infrastructure.Extensions;
 
@@ -37,7 +36,7 @@ public static class BrandingInfrastructureExtensions
         string defaultConnectionString = configuration.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
 
-        services.AddPooledDbContextFactory<BrandingDbContext>((sp, options) =>
+        services.AddTenantDatabase<BrandingDbContext>(options =>
         {
             NpgsqlConnectionStringBuilder builder = new(defaultConnectionString)
             {
@@ -53,10 +52,8 @@ public static class BrandingInfrastructureExtensions
                     errorCodesToAdd: null);
                 npgsql.CommandTimeout(30);
             });
-            options.AddInterceptors(sp.GetRequiredService<TenantSaveChangesInterceptor>());
         });
 
-        services.AddTenantAwareScopedContext<BrandingDbContext>();
 
         // Keep the bounded cache separate: other users of the global cache may omit entry sizes.
         services.AddKeyedSingleton<IMemoryCache>("BrandingCache",

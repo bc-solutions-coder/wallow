@@ -141,8 +141,8 @@ api/tests/Modules/Orders/Wallow.Orders.Tests/
    for messages and handlers, and `.Infrastructure.Persistence` for the context. Namespace
    rules still apply inside a single assembly. Public methods needed for Wolverine code
    generation remain public. Cross-module access requires a contract.
-3. Register validators once with `AddValidatorsFromAssembly`. Follow the scoped context,
-   tenant interceptor, schema and history setup in `Wallow.Inquiries/Registration/`.
+3. Register validators once with `AddValidatorsFromAssembly`. Follow the pooled context,
+   `AddTenantDatabase`, schema and history setup in `Wallow.Inquiries/Registration/`.
    Match the model's default schema, design-time factory and the module's `SchemaName`.
    Review the generated SQL and migration snapshot. Apply migrations with Wallow.MigrationService.
    See [database migrations](../development/database-migrations.md).

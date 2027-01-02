@@ -2,20 +2,16 @@ using System.Net;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
 using OpenIddict.Abstractions;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Enums;
-using Wallow.Identity.Infrastructure.Persistence;
-using Wallow.Shared.Kernel.Identity;
 using Wallow.Identity.Infrastructure.Extensions;
-using Wallow.Identity.Infrastructure.MultiTenancy;
+using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Shared.Kernel.Domain;
 using Wallow.Shared.Kernel.Errors;
-using Wallow.Shared.Kernel.MultiTenancy;
+using Wallow.Shared.Kernel.Identity;
 using Wallow.Tests.Common.Factories;
 
 namespace Wallow.Identity.IntegrationTests.OAuth2;
@@ -44,13 +40,6 @@ public sealed class TenantResolutionSourceTests(WallowApiFactory factory)
 
         AuthorizationCodeFlowHarness.ReadClaimValues(accessToken, "product_id")
             .Should().BeEquivalentTo([product!.Value.Value.ToString()]);
-
-        TenantContext resolved = await ResolveAsync(
-            AuthorizationCodeFlowHarness.ReadClaimValues(accessToken, "org_id")
-                .Select(value => new Claim("org_id", value)));
-
-        resolved.IsResolved.Should().BeTrue();
-        resolved.TenantId.Value.Should().Be(organizationId);
     }
 
     [Fact]
@@ -78,18 +67,15 @@ public sealed class TenantResolutionSourceTests(WallowApiFactory factory)
             ScopedServices.GetRequiredService<IUserClaimsPrincipalFactory<WallowUser>>();
         ClaimsPrincipal principal = await claimsFactory.CreateAsync(user);
 
-        TenantContext resolved = await ResolveAsync(principal.Claims);
-
-        resolved.IsResolved.Should().BeFalse();
+        principal.FindFirst("org_id").Should().BeNull();
+        principal.FindFirst("product_id").Should().BeNull();
     }
 
     [Fact]
     public void OrganizationScopedRow_BuiltWithoutAResolvedTenant_IsRefused()
     {
-        TenantContext unresolved = new();
-
         Action act = () => OrganizationSettings.Create(
-            unresolved.TenantId,
+            default,
             requireMfa: false,
             allowPasswordlessLogin: true,
             mfaGracePeriodDays: 7,
@@ -97,21 +83,6 @@ public sealed class TenantResolutionSourceTests(WallowApiFactory factory)
             TimeProvider.System);
 
         act.Should().Throw<ForbiddenAccessException>().Which.Code.Should().Be(SharedErrors.TenantRequired.Code);
-    }
-
-    private static async Task<TenantContext> ResolveAsync(IEnumerable<Claim> claims)
-    {
-        DefaultHttpContext context = new()
-        {
-            User = new ClaimsPrincipal(new ClaimsIdentity(claims, "Bearer")),
-        };
-
-        TenantContext tenantContext = new();
-        TenantResolutionMiddleware middleware = new(
-            _ => Task.CompletedTask, NullLogger<TenantResolutionMiddleware>.Instance);
-        await middleware.InvokeAsync(context, tenantContext);
-
-        return tenantContext;
     }
 
     private async Task<ProductId?> RegisterServiceAccountAsync(string clientId, Guid? tenantId)

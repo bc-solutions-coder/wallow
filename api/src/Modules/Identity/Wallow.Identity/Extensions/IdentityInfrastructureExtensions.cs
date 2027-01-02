@@ -23,6 +23,8 @@ using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Infrastructure.Authorization;
 using Wallow.Identity.Infrastructure.Data;
 using Wallow.Identity.Infrastructure.Modules;
+using Wallow.Identity.Infrastructure.MultiTenancy;
+using Wallow.Shared.Infrastructure.Core.MultiTenancy;
 using Wallow.Identity.Infrastructure.Options;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Identity.Infrastructure.Repositories;
@@ -202,7 +204,9 @@ public static class IdentityInfrastructureExtensions
         });
 
         services.AddIdentityAuthorization(configuration);
-        services.AddMultiTenancy();
+        services.AddWallowTenancy();
+        services.AddScoped<ITenantDirectory, TenantDirectory>();
+        services.AddScoped<Wallow.Shared.Contracts.Identity.IDeliveryDirectory, Wallow.Identity.Infrastructure.Services.DeliveryDirectory>();
         services.AddIdentityPersistence(configuration);
         services.AddReadDbContext<IdentityDbContext>(configuration);
         services.AddSettings<IdentityDbContext, IdentitySettingKeys>("identity");
@@ -253,7 +257,7 @@ public static class IdentityInfrastructureExtensions
             IDbContextFactory<IdentityDbContext> factory = sp.GetRequiredService<IDbContextFactory<IdentityDbContext>>();
             IdentityDbContext ctx = factory.CreateDbContext();
             ITenantContext tenant = sp.GetRequiredService<ITenantContext>();
-            TenantId tenantId = tenant.IsResolved ? tenant.TenantId : AmbientTenant.Current;
+            TenantId tenantId = tenant.IsResolved ? tenant.TenantId : default;
             ctx.SetTenant(tenantId);
             return ctx;
         });
@@ -355,13 +359,6 @@ public static class IdentityInfrastructureExtensions
             options.AddPolicy("MfaPartial", policy =>
                 policy.AddRequirements(new MfaPartialRequirement()));
         });
-    }
-
-    private static void AddMultiTenancy(this IServiceCollection services)
-    {
-        services.AddScoped<TenantContext>();
-        services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<TenantContext>());
-        services.AddScoped<ITenantContextSetter>(sp => sp.GetRequiredService<TenantContext>());
     }
 
     /// <summary>

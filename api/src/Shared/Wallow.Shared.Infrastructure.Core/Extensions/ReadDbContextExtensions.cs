@@ -1,4 +1,7 @@
+using Finbuckle.MultiTenant.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Wallow.Shared.Kernel.Identity;
+using Wallow.Shared.Infrastructure.Core.MultiTenancy;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Wallow.Shared.Infrastructure.Core.Persistence;
@@ -25,7 +28,13 @@ public static class ReadDbContextExtensions
         services.AddScoped<IReadDbContext<TContext>>(sp =>
         {
             ReadDbContextFactory<TContext> f = sp.GetRequiredService<ReadDbContextFactory<TContext>>();
-            return f.CreateReadDbContext();
+            ReadDbContext<TContext> read = f.CreateReadDbContext();
+            if (read.Context is IMultiTenantDbContext<TenantId> owned)
+            {
+                owned.TenantInfo = sp.GetRequiredService<VerifiedTenantContext>().Current;
+            }
+
+            return read;
         });
 
         return services;

@@ -8,7 +8,6 @@ using Wallow.Inquiries.Infrastructure.Persistence;
 using Wallow.Inquiries.Infrastructure.Services;
 using Wallow.Shared.Infrastructure.Core.Extensions;
 using Wallow.Shared.Infrastructure.RateLimiting;
-using Wallow.Shared.Kernel.MultiTenancy;
 
 namespace Wallow.Inquiries.Infrastructure.Extensions;
 
@@ -23,7 +22,7 @@ public static class InquiriesInfrastructureExtensions
         string defaultConnectionString = configuration.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
 
-        services.AddPooledDbContextFactory<InquiriesDbContext>((sp, options) =>
+        services.AddTenantDatabase<InquiriesDbContext>(options =>
         {
             NpgsqlConnectionStringBuilder builder = new(defaultConnectionString)
             {
@@ -39,10 +38,8 @@ public static class InquiriesInfrastructureExtensions
                     errorCodesToAdd: null);
                 npgsql.CommandTimeout(30);
             });
-            options.AddInterceptors(sp.GetRequiredService<TenantSaveChangesInterceptor>());
         });
 
-        services.AddTenantAwareScopedContext<InquiriesDbContext>();
 
         services.AddReadDbContext<InquiriesDbContext>(configuration);
 

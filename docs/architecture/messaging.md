@@ -145,7 +145,7 @@ cannot overwrite an existing owner.
 The handler calls `Inquiry.TransitionTo`. Raising a domain event alone does not publish it.
 The mapper copies the event ID and timestamp. `Messaging/InquiryEventWriter.cs` enrolls
 the scoped context in `IDbContextOutbox`, saves the row and publishes the message with
-`X-Tenant-Id` inside one database transaction. It commits before clearing the domain event
+native `TenantId` and `X-Tenant-Id` inside one database transaction. It commits before clearing the domain event
 and flushing dispatch. The three explicit writers use `[NonTransactional]` to prevent a
 second transaction from the automatic middleware. Keep ordinary writes on the default path.
 
@@ -226,13 +226,22 @@ Policies registered in Program.cs wrap every handler:
 | Middleware | Location | Purpose |
 |------------|----------|---------|
 | `WolverineModuleTaggingMiddleware` | `api/src/Shared/Wallow.Shared.Infrastructure.Core/Middleware/WolverineModuleTaggingMiddleware.cs` | Tags the current activity with `wallow.module` / `wallow.tenant_id` and records messaging metrics |
-| `TenantStampingMiddleware` | `api/src/Shared/Wallow.Shared.Infrastructure.Core/Middleware/TenantStampingMiddleware.cs` | Stamps the outgoing envelope with an `X-Tenant-Id` header from the tenant context |
-| `TenantRestoringMiddleware` | `api/src/Shared/Wallow.Shared.Infrastructure.Core/Middleware/TenantRestoringMiddleware.cs` | Restores tenant context on the handling side from that header |
-| `WolverineAuthorizationMiddleware` | `api/src/Wallow.Api/Middleware/WolverineAuthorizationMiddleware.cs` | Validates tenant context on external messages |
+| `HandlerTenant` | `api/src/Wallow.Api/Messaging/HandlerTenant.cs` | Validates the envelope and enters the verified scope before resolving handler services |
 | FluentValidation | `opts.UseFluentValidation()` | Runs command validators before the handler |
 
-Tenant stamping and restoring are why a handler can rely on the correct tenant being ambient even though
-it runs on a background thread, detached from the originating HTTP request.
+The host installs a Wolverine scope postprocessor. It checks each delivery against
+the contract list in `api/src/Wallow.Api/Messaging/DeliveryContract.cs` before a handler
+can rent a database context. Inline operations use the verified request. Durable local
+messages must come from the configured service. Remote deliveries are rejected.
+Wolverine retries transient failures and moves exhausted deliveries to the error queue.
+
+Use `TenantDelivery.For(tenantId, productId)` when a producer originates a business
+event from a scoped write. Readers compare the native tenant, transition header
+and payload owner before checking current directory state. Legacy messages can
+supply either tenant field, or a self-identifying payload where explicitly supported.
+A supplied empty or conflicting identifier always fails. An account-only fact cannot
+select a tenant, and lifecycle facts require the matching archived, suspended or
+deleted state. Recheck authorization and recipient eligibility at each attempt.
 
 ## Observability
 

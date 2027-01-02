@@ -43,6 +43,7 @@ using Wallow.Shared.Infrastructure.Core.Auditing;
 using Wallow.Shared.Infrastructure.Core.Cache;
 using Wallow.Shared.Infrastructure.Core.Messaging;
 using Wallow.Shared.Infrastructure.Core.Middleware;
+using Wallow.Shared.Infrastructure.Core.MultiTenancy;
 using Wallow.Shared.Infrastructure.Core.Services;
 using Wallow.Shared.Infrastructure.Modules;
 using Wallow.Shared.Kernel.Errors;
@@ -187,7 +188,6 @@ try
         opts.ServiceLocationPolicy = ServiceLocationPolicy.NotAllowed;
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IOpenIddictApplicationManager>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ITenantContext>();
-        opts.CodeGeneration.AlwaysUseServiceLocationFor<ITenantContextSetter>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ISetupStatusChecker>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IBootstrapAdminService>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IOrganizationService>();
@@ -236,12 +236,8 @@ try
 
         opts.Policies.AddMiddleware(typeof(WolverineModuleTaggingMiddleware));
 
-        // Preserve tenant context across message dispatch.
-        opts.Policies.AddMiddleware(typeof(TenantStampingMiddleware));
-        opts.Policies.AddMiddleware(typeof(TenantRestoringMiddleware));
-
-        // Require a tenant header on remote messages.
-        opts.Policies.AddMiddleware(typeof(WolverineAuthorizationMiddleware));
+        // Establish the verified owner before handler dependencies are resolved.
+        Wallow.Api.Messaging.HandlerTenant.Configure(opts);
 
 
         if (builder.Environment.IsEnvironment("Testing"))
@@ -372,6 +368,7 @@ try
         Wallow.Api.Extensions.ServiceCollectionExtensions.ConfigureVersionedOpenApiDocument(
             options, builder.Configuration));
     builder.Services.AddSharedKernel();
+    builder.Services.AddWallowTenancy();
     builder.Services.AddHtmlSanitization();
     builder.Services.AddCurrentUserService();
     builder.Services.AddApiServices(builder.Configuration);
@@ -509,6 +506,7 @@ try
     app.UseMiddleware<ApiKeyAuthenticationMiddleware>();
 
     // Resolve bearer/cookie tenant context; API keys may have populated it already.
+    app.UseWallowTenancy();
     app.UseMiddleware<TenantResolutionMiddleware>();
 
 

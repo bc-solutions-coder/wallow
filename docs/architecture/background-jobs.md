@@ -102,7 +102,10 @@ Job parameters are serialized to JSON and stored in PostgreSQL. Pass simple type
 
 - **Idempotency**: Jobs may run multiple times due to retries or server restarts. Check state before processing.
 - **Cancellation**: Check `CancellationToken` regularly in long-running jobs.
-- **Tenant context**: For tenant-scoped jobs, use `ITenantContextFactory.CreateScope(tenantId)` to establish the tenant context before executing queries.
+- Register tenant jobs as scoped implementations of `ITenantJob`. The
+  `TenantJobRunner<T>` opens a fresh service scope for each attempt and checks
+  the stored tenant and optional product before constructing the job. Do not
+  resolve its repositories when scheduling it or retain permissions across retries.
 - **Batching**: Process large datasets in batches to control memory usage.
 
 ## Wolverine vs Hangfire

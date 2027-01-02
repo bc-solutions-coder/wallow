@@ -7,7 +7,6 @@ using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Errors;
 using Wallow.Identity.Infrastructure.Authorization;
 using Wallow.Shared.Kernel.Extensions;
-using Wallow.Shared.Kernel.MultiTenancy;
 using Wallow.Tests.Common.Helpers;
 
 namespace Wallow.Identity.Tests.Infrastructure;
@@ -17,7 +16,6 @@ public sealed class ApiKeyAuthenticationMiddlewareTests
     private const string Key = "sk_live_example";
     private readonly IApiKeyService _validator = Substitute.For<IApiKeyService>();
     private readonly DefaultHttpContext _context = new();
-    private readonly TenantContext _tenant = new();
     private int _nextCalls;
 
     [Theory]
@@ -32,7 +30,6 @@ public sealed class ApiKeyAuthenticationMiddlewareTests
 
         _nextCalls.Should().Be(1);
         _context.User.Should().BeSameAs(original);
-        _tenant.IsResolved.Should().BeFalse();
         await _validator.DidNotReceive().ValidateApiKeyAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
@@ -53,7 +50,6 @@ public sealed class ApiKeyAuthenticationMiddlewareTests
         await InvokeAsync(Key);
 
         _nextCalls.Should().Be(0);
-        _tenant.IsResolved.Should().BeFalse();
         _context.Response.StatusCode.Should().Be(StatusCodes.Status401Unauthorized);
         _context.Response.ContentType.Should().StartWith("application/problem+json");
         response.Position = 0;
@@ -80,9 +76,7 @@ public sealed class ApiKeyAuthenticationMiddlewareTests
         _context.User.FindFirst("api_key_id")!.Value.Should().Be(result.KeyId);
         _context.User.GetAuthMethod().Should().Be("api_key");
         _context.User.GetTenantId().Should().Be(result.TenantId.ToString());
-        _tenant.IsResolved.Should().BeTrue();
-        _tenant.TenantId.Value.Should().Be(result.TenantId!.Value);
-        _tenant.TenantName.Should().Be($"api-key-{result.KeyId}");
+        _context.Items[typeof(ApiKeyValidationResult)].Should().BeSameAs(result);
     }
 
     [Theory]
@@ -123,7 +117,6 @@ public sealed class ApiKeyAuthenticationMiddlewareTests
         await InvokeAsync(Key);
 
         _nextCalls.Should().Be(0);
-        _tenant.IsResolved.Should().BeFalse();
         _context.Response.StatusCode.Should().Be(StatusCodes.Status401Unauthorized);
         await _validator.DidNotReceive().ValidateApiKeyAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
@@ -162,6 +155,6 @@ public sealed class ApiKeyAuthenticationMiddlewareTests
             return Task.CompletedTask;
         }, NullLogger<ApiKeyAuthenticationMiddleware>.Instance);
 
-        await middleware.InvokeAsync(_context, services.GetRequiredService<IServiceScopeFactory>(), _tenant);
+        await middleware.InvokeAsync(_context, services.GetRequiredService<IServiceScopeFactory>());
     }
 }

@@ -1,57 +1,112 @@
-using Wallow.Shared.Infrastructure.Core.Middleware;
+using NSubstitute;
+using Microsoft.Extensions.DependencyInjection;
+using Wallow.Shared.Infrastructure.BackgroundJobs;
+using Wallow.Shared.Kernel.BackgroundJobs;
 using Wallow.Shared.Kernel.Identity;
 using Wallow.Shared.Kernel.MultiTenancy;
-using Wolverine;
 
 namespace Wallow.Shared.Infrastructure.Tests.Messaging;
 
 [Trait("Category", "CrossTenant")]
 public sealed class TenantJobScopeTests
 {
-    [Theory]
-    [InlineData("success")]
-    [InlineData("failure")]
-    [InlineData("cancelled")]
-    public async Task SubsequentWorkCannotInheritThePreviousTenant(string outcome)
+    [Fact]
+    public async Task RetryTakesAFreshScopeAndRechecksTheOwnerBeforeConstructingTheJob()
     {
-        TenantContext context = new();
-        TenantContextFactory scopes = new(context);
-        TenantId first = TenantId.New();
-        TenantId second = TenantId.New();
+        Guid first = Guid.NewGuid();
+        Guid second = Guid.NewGuid();
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        Probe probe = new();
+        await using ServiceProvider services = Services(probe);
+        TenantJobRunner<SampleJob> runner = new(services.GetRequiredService<IServiceScopeFactory>());
 
-        try
+        probe.Fail = true;
+        Func<Task> initial = () => runner.ExecuteAsync(first, null, ct);
+        await initial.Should().ThrowAsync<IOException>();
+        probe.Exits.Should().Be(1);
+        probe.Fail = false;
+        await runner.ExecuteAsync(second, null, ct);
+        probe.Revoked = first;
+        await initial.Should().ThrowAsync<UnauthorizedAccessException>();
+
+        probe.Checks.Should().Equal(first, second, first);
+        probe.Constructed.Should().Equal(first, second);
+        probe.Exits.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task CancellationAndMixedOwnershipPreventConstruction()
+    {
+        Guid id = Guid.NewGuid();
+        Probe probe = new();
+        await using ServiceProvider services = Services(probe);
+        TenantJobRunner<SampleJob> runner = new(services.GetRequiredService<IServiceScopeFactory>());
+        Func<Task> cancelled = () => runner.ExecuteAsync(id, null, new CancellationToken(true));
+        await cancelled.Should().ThrowAsync<OperationCanceledException>();
+
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        Func<Task> missing = () => runner.ExecuteAsync(Guid.Empty, null, ct);
+        await missing.Should().ThrowAsync<UnauthorizedAccessException>();
+        Func<Task> mixed = () => runner.ExecuteAsync(id, Guid.NewGuid(), ct);
+        await mixed.Should().ThrowAsync<UnauthorizedAccessException>();
+
+        probe.Checks.Should().Equal(id);
+        probe.Constructed.Should().BeEmpty();
+        probe.Exits.Should().Be(1);
+    }
+
+    private static ServiceProvider Services(Probe probe)
+    {
+        ServiceCollection services = new();
+        services.AddScoped(_ => Substitute.For<ITenantContext>());
+        services.AddScoped(scope =>
         {
-            using IDisposable scope = scopes.CreateScope(first);
-            await Task.Yield();
-            AmbientTenant.Current.Should().Be(first);
-            if (outcome == "failure")
+            ITenantContext tenant = scope.GetRequiredService<ITenantContext>();
+            IWorkerTenantScope worker = Substitute.For<IWorkerTenantScope>();
+            worker.BindAsync(Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>()).Returns(call =>
             {
-                throw new InvalidOperationException("Simulated job failure");
-            }
+                Guid id = call.ArgAt<Guid>(0);
+                probe.Checks.Add(id);
+                if (probe.Revoked == id)
+                {
+                    throw new UnauthorizedAccessException("Revoked");
+                }
 
-            if (outcome == "cancelled")
-            {
-                new CancellationToken(canceled: true).ThrowIfCancellationRequested();
-            }
-        }
-        catch (InvalidOperationException ex) when (ex.Message == "Simulated job failure")
+                return ValueTask.FromResult<Func<IDisposable>>(() =>
+                {
+                    tenant.IsResolved.Returns(true);
+                    tenant.TenantId.Returns(TenantId.Create(id));
+                    IDisposable lease = Substitute.For<IDisposable>();
+                    lease.When(x => x.Dispose()).Do(_ => probe.Exits++);
+                    return lease;
+                });
+            });
+            return worker;
+        });
+        services.AddScoped(scope => new SampleJob(probe, scope.GetRequiredService<ITenantContext>()));
+        return services.BuildServiceProvider(validateScopes: true);
+    }
+
+    private sealed class Probe
+    {
+        public Guid? Revoked { get; set; }
+        public bool Fail { get; set; }
+        public int Exits { get; set; }
+        public List<Guid> Checks { get; } = [];
+        public List<Guid> Constructed { get; } = [];
+    }
+
+    private sealed class SampleJob : ITenantJob
+    {
+        private readonly Probe _probe;
+
+        public SampleJob(Probe probe, ITenantContext context)
         {
-            // Continue as a worker would after recording a failed attempt.
-        }
-        catch (OperationCanceledException) when (outcome == "cancelled")
-        {
-            // Cancellation must release the same scope as successful work.
+            _probe = probe;
+            probe.Constructed.Add(context.TenantId.Value);
         }
 
-        context.IsResolved.Should().BeFalse();
-        AmbientTenant.Current.Should().Be(default(TenantId));
-        Envelope unscoped = new();
-        TenantStampingMiddleware.Before(unscoped, context);
-        unscoped.Headers.Should().NotContainKey("X-Tenant-Id");
-
-        using IDisposable next = scopes.CreateScope(second);
-        Envelope outbound = new();
-        TenantStampingMiddleware.Before(outbound, context);
-        outbound.Headers["X-Tenant-Id"].Should().Be(second.Value.ToString());
+        public Task ExecuteAsync(CancellationToken cancellationToken) =>
+            _probe.Fail ? Task.FromException(new IOException("Interrupted")) : Task.CompletedTask;
     }
 }

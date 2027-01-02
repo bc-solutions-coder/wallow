@@ -10,7 +10,6 @@ using Npgsql;
 using Wallow.Shared.Contracts.Storage;
 using Wallow.Shared.Infrastructure.Core.Extensions;
 using Wallow.Shared.Infrastructure.Settings;
-using Wallow.Shared.Kernel.MultiTenancy;
 using Wallow.Storage.Application.Configuration;
 using Wallow.Storage.Application.Interfaces;
 using Wallow.Storage.Application.Services;
@@ -53,7 +52,7 @@ public static class StorageInfrastructureExtensions
         string defaultConnectionString = configuration.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
 
-        services.AddPooledDbContextFactory<StorageDbContext>((sp, options) =>
+        services.AddTenantDatabase<StorageDbContext>(options =>
         {
             NpgsqlConnectionStringBuilder builder = new(defaultConnectionString)
             {
@@ -69,10 +68,8 @@ public static class StorageInfrastructureExtensions
                     errorCodesToAdd: null);
                 npgsql.CommandTimeout(30);
             });
-            options.AddInterceptors(sp.GetRequiredService<TenantSaveChangesInterceptor>());
         });
 
-        services.AddTenantAwareScopedContext<StorageDbContext>();
 
         services.AddScoped<IStorageBucketRepository, StorageBucketRepository>();
         services.AddScoped<IStoredFileRepository, StoredFileRepository>();

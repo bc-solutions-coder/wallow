@@ -84,7 +84,7 @@ public sealed class TestAuthHandler : AuthenticationHandler<AuthenticationScheme
 
         string tenantId = Request.Headers.TryGetValue("X-Test-Tenant-Id", out StringValues tenantHeader)
             ? tenantHeader.ToString()
-            : TestConstants.TestOrgId.ToString();
+            : TestConstants.TestTenantId.ToString();
 
         List<Claim> claims = new List<Claim>
         {
@@ -98,6 +98,7 @@ public sealed class TestAuthHandler : AuthenticationHandler<AuthenticationScheme
         if (!withoutOrganization)
         {
             claims.Add(new Claim("org_id", tenantId));
+            claims.Add(new Claim("product_id", Request.Headers["X-Test-Product-Id"].FirstOrDefault() ?? TestConstants.TestProductId.ToString()));
         }
 
         foreach (string role in roles)

@@ -23,7 +23,6 @@ using Wallow.Shared.Contracts.Notifications.Email;
 using Wallow.Shared.Infrastructure.Core.Extensions;
 using Wallow.Shared.Infrastructure.Core.Resilience;
 using Wallow.Shared.Kernel.Errors;
-using Wallow.Shared.Kernel.MultiTenancy;
 
 namespace Wallow.Notifications.Infrastructure.Extensions;
 
@@ -53,7 +52,7 @@ public static partial class NotificationsModuleExtensions
         string defaultConnectionString = configuration.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
 
-        services.AddPooledDbContextFactory<NotificationsDbContext>((sp, options) =>
+        services.AddTenantDatabase<NotificationsDbContext>(options =>
         {
             NpgsqlConnectionStringBuilder builder = new(defaultConnectionString)
             {
@@ -71,10 +70,8 @@ public static partial class NotificationsModuleExtensions
             });
             options.ConfigureWarnings(w =>
                 w.Ignore(RelationalEventId.PendingModelChangesWarning));
-            options.AddInterceptors(sp.GetRequiredService<TenantSaveChangesInterceptor>());
         });
 
-        services.AddTenantAwareScopedContext<NotificationsDbContext>();
 
 
         services.AddScoped<IEmailMessageRepository, EmailMessageRepository>();
