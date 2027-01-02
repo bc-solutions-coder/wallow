@@ -2,7 +2,9 @@
 
 # Redesign Wallow notifications around a working delivery path
 
-[Wallow source](https://github.com/bc-solutions-coder/wallow/tree/feda9d409b3a94eab718216ceaed5862c09ca603) · [Apprise API](https://github.com/caronc/apprise-api/tree/d946c99b9f19b7bef3ed4bd35fa22a1f8baa5eda) and [core](https://github.com/caronc/apprise/tree/0760dedb6e9a67bebf52f1ee46a31d9e803b227e) 2.5.0 · Phases 1–5 verified locally · Phases 6–7 have live holds · Phase 8 handoff recorded
+[Wallow source](https://github.com/bc-solutions-coder/wallow/tree/a9f7ff737f55817c7bc0b92b8ae01c2ff45b50d6) · [Apprise API](https://github.com/caronc/apprise-api/tree/d946c99b9f19b7bef3ed4bd35fa22a1f8baa5eda) and [core](https://github.com/caronc/apprise/tree/0760dedb6e9a67bebf52f1ee46a31d9e803b227e) 2.5.0 · Phases 1–5 verified locally · Phases 6–7 have live holds · Phase 8 handoff recorded
+
+**Progress · 2027-01-02** — 32 of 37 tasks complete. ZeptoMail is **offline verified** for guest inquiry status email. Provider testing is deferred. The five remaining tasks need device, deployment or provider evidence. Customer delivery stays paused.
 
 ## What we are building
 
@@ -196,7 +198,7 @@ each attempt independently. Neither native route has real device approval.
 - [ ] **7.3 Instrument and protect content.** Report accepted, rejected, suppressed, unknown, retries, oldest pending age and latency by route and channel. Agree on capacity and expiry budgets before live enablement. Exercise alerts and incident ownership. Remove payload logging, including disabled providers. Protect [message bodies](../../../api/src/Modules/Notifications/Wallow.Notifications/Persistence/Configurations/EmailMessageConfiguration.cs), envelopes, dead letters, temporary files and backups. Test retention, expiry and deletion using synthetic markers. Ensure traces and exports contain no credentials, personal data or links.
 - [x] **7.4 Package supported configurations.** Wire endpoint, secret reference, purpose selection, route revision and send pause through [production Compose](../../../docker/docker-compose.production.yml), [launcher checks](../../../wallow), [deployment bundle](../../../scripts/deployment-bundle.sh), environment examples and validation. Make SMTP inputs conditional on an actual direct route. Test disabled, managed, mixed and direct-only installations where supported. Fail closed on invalid enabled profiles. Keep the API usable during provider outages.
 - [x] **7.5 Rehearse pause, upgrade and restore.** Fence old workers, deploy additive schema and compatible readers before new writes. If older work exists, reconcile all tenants, orphaned failures and queued commands before enabling workers. Use two distinct builds that understand managed deliveries. Block older workers and the legacy retry query before enabling managed writes. Switch new work to a different authorized route while pending work stays pinned. Hold if no safe route exists. Never silently move queued attempts or restore a revoked revision. Pause affected routes and preserve uncertain attempts on rollback. Before restoring, prevent egress outside the restored system and fence the former deployment. Reconcile the recovery interval and reapply revocations before resuming. A snapshot taken before a successful send must not repeat it.
-- [ ] **7.6 Verify each real provider.** Use approved test accounts and controlled destinations. Check domain authentication, bounce handling, latency, provider limits, correct device or mailbox and response to failure. For any existing live traffic, demonstrate continuity and safe recovery before changing routing. For new flows, use deterministic tests and controlled delivery evidence. No production volume target is needed. Stop a release on wrong recipient, authorization failure, duplicate or leaked data.
+- [ ] **7.6 Verify each real provider.** ZeptoMail is offline verified for `InquiryStatusChanged.Guest` at `a9f7ff73`. Defer Zoho sandbox and live testing until the owner schedules a controlled trial. Keep the flow blocked. For each provider trial, use approved test accounts and controlled destinations. Check domain authentication, bounce handling, latency, provider limits, correct device or mailbox and response to failure. For any existing live traffic, demonstrate continuity and safe recovery before changing routing. For new flows, use deterministic tests and controlled delivery evidence. No production volume target is needed. Stop a release on wrong recipient, authorization failure, duplicate or leaked data.
 
 **Exit gate** A release record identifies the tested build, route revision, independent receipt, failure results, recovery owner and unresolved exceptions. Shared safety failures block all affected routes. Per-channel gaps stay isolated.
 
@@ -241,6 +243,40 @@ inventory directory, and distinguish malformed registrations from active
 ownership conflicts. The [runtime policy tests](../../../scripts/ci/test_notification_runtime.py)
 cover undeclared peers, network roles and shared identities.
 
+### Task 7.6 · ZeptoMail offline verified · 2027-01-02
+
+Inquiries and Operations can use the [isolated pilot](../../../scripts/zeptomail.md)
+as the offline check for `InquiryStatusChanged.Guest`. A fresh source build
+at `a9f7ff737f55817c7bc0b92b8ae01c2ff45b50d6` passed
+`python3 scripts/test-zeptomail.py offline`. The [guest journey](../../../api/tests/Wallow.Api.Tests/Integration/NotificationJourney/ZeptoMailJourneyTests.cs)
+changed one inquiry from New to Reviewed over HTTP. Wallow queued one
+operation. Apprise and the TLS relay handed exactly one matching message to
+Mailpit. The login mail server stayed empty. All 14 [pilot tests](../../../scripts/ci/test_notification_zeptomail.py)
+passed. [CI](../../../.github/workflows/ci.yml) runs the offline pilot using
+the Release build. A local rerun is optional.
+
+**Provider testing deferred.** No Zoho credentials, external SMTP connection
+or real mailbox were used. This result covers only the guest status flow.
+Keep [its release decision](../../../scripts/notifications/flows.csv) blocked.
+When the owner resumes testing, confirm the sandbox Agent and inspect its
+processing log. Separately verify live delivery to one controlled inbox,
+zero copies at the negative control, SPF, DKIM, DMARC, bounces, latency,
+limits and recovery under the [provider checklist](../../../scripts/notifications/acceptance.md#provider-acceptance-76).
+Neither the offline receipt nor a sandbox log authorizes customer delivery.
+
+### Work possible without owner input
+
+Start with direct push because a lost outcome can hide an uncertain send
+during cutover. These follow-ups use synthetic data and disposable
+infrastructure. They do not change the five open tasks or their release criteria.
+
+| Task | Independent engineering work | How to verify it |
+|---|---|---|
+| 6.3 and 6.4 · Direct push | Reproduce and fix the [legacy handler](../../../api/src/Modules/Notifications/Wallow.Notifications/Features/DeliverPush/DeliverPushHandler.cs) race identified in Phase 6. Preserve an uncertain device outcome when another device succeeds concurrently. | Race two writers in PostgreSQL in both completion orders. Confirm the uncertainty survives restart and still blocks cutover. |
+| 7.1 · Gateway | Extend the [Docker boundary test](../../../scripts/test-notification-boundary.sh) through the full caller attachment sequence. | Pass inspection before attaching the caller and again with the approved caller. Attach an undeclared peer, require rejection with zero submissions, then remove it and recheck. |
+| 7.3 · Monitoring | Connect the [queue signals](../../../scripts/notifications/README.md#observe-and-respond) to a disposable alert receiver. | Simulate missing scans, stale data, a growing backlog and unknown outcomes. Assert alert firing, deduplication across replicas, recovery and absence of sensitive fields. |
+| 7.6 · SMTP | Turn the separate six-case SMTP experiment into a repeatable CI test of the [relay](../../../docker/zeptomail-relay/relay.py) on an isolated TLS socket. | Verify acceptance, wrong password, certificate mismatch, explicit refusal, lost acknowledgement and failed QUIT after acceptance. Block a second attempt in each case. |
+
 ### Operator handoff
 
 Use the [acceptance checklist](../../../scripts/notifications/acceptance.md)
@@ -255,7 +291,7 @@ a production change.
 | 6.4 | A signed iOS app on a physical iPhone, bundle, environment and authorized key. Verify Gorush and any retained direct path, credential rotation, token rejection and account switch. |
 | 7.1 | Approved DNS, certificate, host, network peers, allowlists and egress policy. Run the inspection before and after attaching the paused API. Independently test bypass and relay isolation. |
 | 7.3 | A named recovery owner, on-call responder and approved latency, cost, retention, expiry and capacity limits. Exercise real alert delivery, measured acknowledgement, data deletion and backup key custody. |
-| 7.6 | A controlled account, destination and negative control for each route. Verify provider limits, receipt, failure, continuity and recovery. Keep SMS disabled without verified consent and STOP handling. |
+| 7.6 | ZeptoMail sandbox and live trials are deferred. When testing resumes, supply a controlled account, destination and negative control for each route. Verify provider limits, receipt, failure, continuity and recovery. Keep SMS disabled without verified consent and STOP handling. |
 
 ## Phase 8 — Simplify and hand over
 
@@ -350,6 +386,7 @@ Use [Wallow’s API guide](../../../api/AGENTS.md) and [messaging rules](../../a
 |---|---|
 | Each backend change | `./scripts/run-tests.sh notifications` and `./scripts/run-tests.sh arch`. Include targeted Inquiries tests for the reference path |
 | Handler or dependency changes | `./scripts/run-tests.sh api integration` including handler generation. Run `./scripts/test-apprise.sh --managed` and `./scripts/test-notification-journey.sh` |
+| Guest inquiry status email | `python3 scripts/test-zeptomail.py offline` checks one matching Mailpit receipt and zero login mail. Use `--no-build` with current Release output. |
 | SMS | `./scripts/test-apprise-sms.sh` against a locked profile and a synthetic Twilio capture |
 | Identity mail | `./scripts/run-tests.sh api/tests/Modules/Identity/Wallow.Identity.IntegrationTests integration` and login, verification, invitation and recovery journeys |
 | Production notification boundary | `./scripts/test-notification-boundary.sh`, `python3 scripts/test-notification-deployment.py --assembly api/src/Wallow.Api/bin/Release/net11.0/Wallow.Api.dll` and the PostgreSQL restore rehearsal in `./scripts/test-apprise.sh --managed` |
