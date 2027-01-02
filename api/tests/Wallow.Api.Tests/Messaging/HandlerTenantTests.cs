@@ -116,7 +116,7 @@ public sealed class HandlerTenantTests
     {
         OrganizationDeletedEvent data = new()
         {
-            TenantId = Tenant, OrganizationId = Tenant, OrganizationName = "Retired", ActorId = Guid.NewGuid()
+            TenantId = Tenant, OrganizationId = Tenant, OrganizationName = "Retired", RecipientEmails = [], ActorId = Guid.NewGuid()
         };
 
         DeliveryContract contract = DeliveryContract.For(data);

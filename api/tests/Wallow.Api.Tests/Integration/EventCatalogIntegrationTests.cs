@@ -14,8 +14,10 @@ using Wallow.Shared.Infrastructure.AsyncApi;
 using Wallow.Shared.Infrastructure.Core.Auditing;
 using Wallow.Shared.Infrastructure.Modules;
 using Wallow.Shared.Kernel.Identity;
+using Wallow.Shared.Kernel.MultiTenancy;
 using Wallow.Shared.Kernel.Settings;
 using Wallow.Tests.Common.Factories;
+using Wallow.Tests.Common.Helpers;
 using Wolverine;
 using Wolverine.Runtime;
 using Wolverine.Runtime.Serialization;
@@ -35,7 +37,7 @@ public sealed class EventCatalogIntegrationTests(WallowApiFactory factory)
         IServiceProvider services = scope.ServiceProvider;
         IDistributedCache cache = services.GetRequiredService<IDistributedCache>();
         IMessageBus bus = services.GetRequiredService<IMessageBus>();
-        TenantId tenant = TenantId.New();
+        TenantId tenant = TenantId.Create(TestConstants.TestTenantId);
         UserId user = UserId.New();
         string tenantKey = $"settings:identity:{tenant.Value}";
         string userKey = $"{tenantKey}:{user.Value}";
@@ -147,6 +149,8 @@ public sealed class EventCatalogIntegrationTests(WallowApiFactory factory)
 
         using (IServiceScope seed = factory.Services.CreateScope())
         {
+            using IDisposable binding = (await seed.ServiceProvider.GetRequiredService<IWorkerTenantScope>()
+                .BindAsync(TestConstants.TestTenantId, null, ct))();
             IOpenIddictApplicationManager manager = seed.ServiceProvider.GetRequiredService<IOpenIddictApplicationManager>();
             await manager.CreateAsync(new OpenIddictApplicationDescriptor
             {
@@ -167,6 +171,8 @@ public sealed class EventCatalogIntegrationTests(WallowApiFactory factory)
             .Select(record => record.Envelope!.Destination).Should().HaveCount(2).And.OnlyHaveUniqueItems();
 
         using IServiceScope read = factory.Services.CreateScope();
+        using IDisposable owner = (await read.ServiceProvider.GetRequiredService<IWorkerTenantScope>()
+            .BindAsync(TestConstants.TestTenantId, null, ct))();
         AuthAuditDbContext audit = read.ServiceProvider.GetRequiredService<AuthAuditDbContext>();
         AuthAuditEntry entry = await audit.AuthAuditEntries.SingleAsync(item => item.ClientId == message.ClientId, ct);
         entry.EventType.Should().Be("ClientBrandingUpdated");
