@@ -2,13 +2,12 @@ using Wallow.Identity.Domain.Enums;
 using Wallow.Identity.Domain.Errors;
 using Wallow.Identity.Domain.Identity;
 using Wallow.Shared.Kernel.Domain;
-using Wallow.Shared.Kernel.Identity;
 
 namespace Wallow.Identity.Domain.Entities;
 
 /// <summary>
 /// A person's organization membership and role assignments.
-/// TenantId supplies the scope; this entity has no ambient tenant filter,
+/// OrganizationId supplies the scope; this entity has no ambient tenant filter,
 /// so callers must explicitly constrain reads to the intended user or organization.
 /// </summary>
 public sealed class Membership : AggregateRoot<MembershipId>
@@ -19,7 +18,7 @@ public sealed class Membership : AggregateRoot<MembershipId>
     public static readonly TimeSpan DenialCooldown = TimeSpan.FromDays(30);
 
     public Guid UserId { get; private set; }
-    public TenantId TenantId { get; private set; }
+    public OrganizationId OrganizationId { get; private set; }
     public MembershipStatus Status { get; private set; }
 
     /// <summary>
@@ -57,7 +56,7 @@ public sealed class Membership : AggregateRoot<MembershipId>
     // ReSharper disable once UnusedMember.Local
     private Membership() { } // EF Core
 
-    private Membership(Guid userId, TenantId organizationId, TimeProvider timeProvider)
+    private Membership(Guid userId, OrganizationId organizationId, TimeProvider timeProvider)
     {
         if (userId == Guid.Empty)
         {
@@ -66,7 +65,7 @@ public sealed class Membership : AggregateRoot<MembershipId>
 
         Id = MembershipId.New();
         UserId = userId;
-        TenantId = organizationId;
+        OrganizationId = organizationId;
         SetCreated(timeProvider.GetUtcNow(), userId);
     }
 
@@ -75,7 +74,7 @@ public sealed class Membership : AggregateRoot<MembershipId>
     /// </summary>
     public static Membership RequestAccess(
         Guid userId,
-        TenantId organizationId,
+        OrganizationId organizationId,
         TimeProvider timeProvider)
     {
         return new Membership(userId, organizationId, timeProvider)
@@ -90,7 +89,7 @@ public sealed class Membership : AggregateRoot<MembershipId>
     /// </summary>
     public static Membership Enroll(
         Guid userId,
-        TenantId organizationId,
+        OrganizationId organizationId,
         Guid defaultRoleId,
         TimeProvider timeProvider)
     {
@@ -138,7 +137,7 @@ public sealed class Membership : AggregateRoot<MembershipId>
 
     /// <summary>
     /// Reuses a denied membership for another request after the cooldown.
-    /// Reusing the row preserves the unique (UserId, TenantId) relationship.
+    /// Reusing the row preserves the unique (UserId, OrganizationId) relationship.
     /// </summary>
     public void RequestAgain(TimeProvider timeProvider)
     {

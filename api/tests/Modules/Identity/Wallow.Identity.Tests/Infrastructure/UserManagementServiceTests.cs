@@ -6,6 +6,7 @@ using Microsoft.Extensions.Time.Testing;
 using Wallow.Identity.Application.DTOs;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
+using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Identity.Infrastructure.Services;
 using Wallow.Shared.Contracts.Identity.Events;
@@ -85,7 +86,7 @@ public sealed class UserManagementServiceTests : IDisposable
     private Membership SeedMembership(Guid userId, Guid organizationId, Guid defaultRoleId)
     {
         Membership membership = Membership.Enroll(
-            userId, TenantId.Create(organizationId), defaultRoleId, _timeProvider);
+            userId, OrganizationId.Create(organizationId), defaultRoleId, _timeProvider);
 
         _membershipRepository.GetAsync(userId, organizationId, Arg.Any<CancellationToken>())
             .Returns(membership);
@@ -99,7 +100,7 @@ public sealed class UserManagementServiceTests : IDisposable
     private async Task<Membership> PersistMembershipAsync(Guid userId, Guid organizationId, Guid roleId)
     {
         Membership membership = Membership.Enroll(
-            userId, TenantId.Create(organizationId), roleId, _timeProvider);
+            userId, OrganizationId.Create(organizationId), roleId, _timeProvider);
 
         _dbContext.Memberships.Add(membership);
         await _dbContext.SaveChangesAsync();
@@ -139,7 +140,7 @@ public sealed class UserManagementServiceTests : IDisposable
 
         _membershipRepository.Received(1).Add(Arg.Is<Membership>(m =>
             m.UserId == userId
-            && m.TenantId.Value == _organizationId
+            && m.OrganizationId.Value == _organizationId
             && m.IsActive
             && m.RoleIds.Contains(userRoleId)));
     }

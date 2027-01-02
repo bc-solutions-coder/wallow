@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Enums;
+using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Identity.Infrastructure.Services;
 using Wallow.Shared.Kernel.Domain;
@@ -83,7 +84,7 @@ public sealed class DefaultMemberRoleResolverTests : IDisposable
     private async Task GivenSettingsAsync(Guid defaultRoleId)
     {
         OrganizationSettings settings = OrganizationSettings.Create(
-            TenantId.Create(_orgId), false, false, 0, Guid.NewGuid(), TimeProvider.System);
+            OrganizationId.Create(_orgId), new TenantId(_orgId), false, false, 0, Guid.NewGuid(), TimeProvider.System);
         settings.UpdateEnrollment(
             EnrollmentPolicy.Open, null, defaultRoleId, Guid.NewGuid(), TimeProvider.System);
         _dbContext.OrganizationSettings.Add(settings);

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
+using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Shared.Kernel.Identity;
 using Wallow.Tests.Common.Factories;
@@ -26,8 +27,8 @@ public class MfaExemptionCheckerTests(WallowApiFactory factory) : IdentityIntegr
     [InlineData(false)]
     public async Task AMemberOfOneStrictOrganization_IsNotExempt(bool strictFirst)
     {
-        TenantId strict = await OrganizationAsync(requireMfa: true, allowPasswordlessLogin: false);
-        TenantId lax = await OrganizationAsync(requireMfa: false, allowPasswordlessLogin: true);
+        OrganizationId strict = await OrganizationAsync(requireMfa: true, allowPasswordlessLogin: false);
+        OrganizationId lax = await OrganizationAsync(requireMfa: false, allowPasswordlessLogin: true);
 
         WallowUser user = PasswordlessUser();
         await EnrollAsync(user.Id, strictFirst ? [strict, lax] : [lax, strict]);
@@ -40,8 +41,8 @@ public class MfaExemptionCheckerTests(WallowApiFactory factory) : IdentityIntegr
     [Fact]
     public async Task APasswordlessMemberOfLaxOrganizationsOnly_IsExempt()
     {
-        TenantId first = await OrganizationAsync(requireMfa: false, allowPasswordlessLogin: true);
-        TenantId second = await OrganizationAsync(requireMfa: false, allowPasswordlessLogin: true);
+        OrganizationId first = await OrganizationAsync(requireMfa: false, allowPasswordlessLogin: true);
+        OrganizationId second = await OrganizationAsync(requireMfa: false, allowPasswordlessLogin: true);
 
         WallowUser user = PasswordlessUser();
         await EnrollAsync(user.Id, [first, second]);
@@ -54,7 +55,7 @@ public class MfaExemptionCheckerTests(WallowApiFactory factory) : IdentityIntegr
     [Fact]
     public async Task AMemberWhoStillHasAPassword_IsNotExempt()
     {
-        TenantId lax = await OrganizationAsync(requireMfa: false, allowPasswordlessLogin: true);
+        OrganizationId lax = await OrganizationAsync(requireMfa: false, allowPasswordlessLogin: true);
 
         WallowUser user = NewUser();
         await EnrollAsync(user.Id, [lax]);
@@ -78,7 +79,7 @@ public class MfaExemptionCheckerTests(WallowApiFactory factory) : IdentityIntegr
     [Fact]
     public async Task APendingMembership_GrantsNoExemption()
     {
-        TenantId lax = await OrganizationAsync(requireMfa: false, allowPasswordlessLogin: true);
+        OrganizationId lax = await OrganizationAsync(requireMfa: false, allowPasswordlessLogin: true);
 
         WallowUser user = PasswordlessUser();
         Repository.Add(Membership.RequestAccess(user.Id, lax, TimeProvider.System));
@@ -92,7 +93,7 @@ public class MfaExemptionCheckerTests(WallowApiFactory factory) : IdentityIntegr
     [Fact]
     public async Task ASuspendedMembership_GrantsNoExemption()
     {
-        TenantId lax = await OrganizationAsync(requireMfa: false, allowPasswordlessLogin: true);
+        OrganizationId lax = await OrganizationAsync(requireMfa: false, allowPasswordlessLogin: true);
 
         WallowUser user = PasswordlessUser();
         Membership membership = Membership.Enroll(user.Id, lax, await SeededUserRoleIdAsync(), TimeProvider.System);
@@ -108,8 +109,8 @@ public class MfaExemptionCheckerTests(WallowApiFactory factory) : IdentityIntegr
     [Fact]
     public async Task AnOrganizationThatStatesNoPolicy_GrantsNoExemption()
     {
-        TenantId lax = await OrganizationAsync(requireMfa: false, allowPasswordlessLogin: true);
-        TenantId silent = await OrganizationWithoutSettingsAsync();
+        OrganizationId lax = await OrganizationAsync(requireMfa: false, allowPasswordlessLogin: true);
+        OrganizationId silent = await OrganizationWithoutSettingsAsync();
 
         WallowUser user = PasswordlessUser();
         await EnrollAsync(user.Id, [lax, silent]);
@@ -124,7 +125,7 @@ public class MfaExemptionCheckerTests(WallowApiFactory factory) : IdentityIntegr
     [InlineData(0, false)]
     public async Task AGraceDeadline_CountsOnlyWhereTheOrganizationOffersOne(int gracePeriodDays, bool expected)
     {
-        TenantId strict = await OrganizationAsync(
+        OrganizationId strict = await OrganizationAsync(
             requireMfa: true, allowPasswordlessLogin: false, mfaGracePeriodDays: gracePeriodDays);
 
         WallowUser user = NewUser();
@@ -139,7 +140,7 @@ public class MfaExemptionCheckerTests(WallowApiFactory factory) : IdentityIntegr
     [Fact]
     public async Task AnExpiredGraceDeadline_GrantsNoExemption()
     {
-        TenantId strict = await OrganizationAsync(
+        OrganizationId strict = await OrganizationAsync(
             requireMfa: true, allowPasswordlessLogin: false, mfaGracePeriodDays: 14);
 
         WallowUser user = NewUser();
@@ -150,15 +151,13 @@ public class MfaExemptionCheckerTests(WallowApiFactory factory) : IdentityIntegr
         exempt.Should().BeFalse();
     }
 
-    private WallowUser NewUser()
+    private static WallowUser NewUser()
     {
-        WallowUser user = WallowUser.Create(
+        return WallowUser.Create(
             "Mfa", "Subject", $"mfa-{Guid.NewGuid():N}@wallow.dev", TimeProvider.System);
-        DbContext.Users.Add(user);
-        return user;
     }
 
-    private WallowUser PasswordlessUser()
+    private static WallowUser PasswordlessUser()
     {
         WallowUser user = NewUser();
         user.SetPasswordless();
@@ -173,34 +172,37 @@ public class MfaExemptionCheckerTests(WallowApiFactory factory) : IdentityIntegr
         return role!.Id;
     }
 
-    private async Task<TenantId> OrganizationWithoutSettingsAsync()
+    private async Task<OrganizationId> OrganizationWithoutSettingsAsync()
     {
-        Tenant organization = Tenant.Create(
+        Organization organization = Organization.Create(
+            TenantId.Create(Guid.NewGuid()),
             $"Org {Guid.NewGuid():N}",
             $"org-{Guid.NewGuid():N}",
             Guid.Empty,
             TimeProvider.System);
 
-        DbContext.Tenants.Add(organization);
+        DbContext.Organizations.Add(organization);
         await DbContext.SaveChangesAsync();
 
         return organization.Id;
     }
 
-    private async Task<TenantId> OrganizationAsync(
+    private async Task<OrganizationId> OrganizationAsync(
         bool requireMfa,
         bool allowPasswordlessLogin,
         int mfaGracePeriodDays = 0)
     {
-        Tenant organization = Tenant.Create(
+        Organization organization = Organization.Create(
+            TenantId.Create(Guid.NewGuid()),
             $"Org {Guid.NewGuid():N}",
             $"org-{Guid.NewGuid():N}",
             Guid.Empty,
             TimeProvider.System);
 
-        DbContext.Tenants.Add(organization);
+        DbContext.Organizations.Add(organization);
         DbContext.OrganizationSettings.Add(OrganizationSettings.Create(
             organization.Id,
+            organization.TenantId,
             requireMfa,
             allowPasswordlessLogin,
             mfaGracePeriodDays,
@@ -211,10 +213,10 @@ public class MfaExemptionCheckerTests(WallowApiFactory factory) : IdentityIntegr
         return organization.Id;
     }
 
-    private async Task EnrollAsync(Guid userId, IEnumerable<TenantId> organizationIds)
+    private async Task EnrollAsync(Guid userId, IEnumerable<OrganizationId> organizationIds)
     {
         Guid roleId = await SeededUserRoleIdAsync();
-        foreach (TenantId organizationId in organizationIds)
+        foreach (OrganizationId organizationId in organizationIds)
         {
             Repository.Add(Membership.Enroll(userId, organizationId, roleId, TimeProvider.System));
         }

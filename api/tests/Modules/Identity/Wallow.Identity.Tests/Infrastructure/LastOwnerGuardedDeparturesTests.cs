@@ -6,6 +6,7 @@ using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Enums;
 using Wallow.Identity.Domain.Errors;
+using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Identity.Infrastructure.Repositories;
 using Wallow.Identity.Infrastructure.Services;
@@ -26,7 +27,7 @@ public sealed class LastOwnerGuardedDeparturesTests : IDisposable
     private readonly IMessageBus _messageBus = Substitute.For<IMessageBus>();
     private readonly IAccessRevoker _accessRevoker = Substitute.For<IAccessRevoker>();
     private readonly ILastOwnerGuard _refusingGuard = Substitute.For<ILastOwnerGuard>();
-    private readonly Tenant _organization;
+    private readonly Organization _organization;
     private readonly Guid _orgId;
     private readonly Guid _ownerId = Guid.NewGuid();
     private readonly Guid _actorId = Guid.NewGuid();
@@ -39,11 +40,11 @@ public sealed class LastOwnerGuardedDeparturesTests : IDisposable
             .Options;
         _dbContext = new IdentityDbContext(options, DataProtectionProvider.Create("test"));
 
-        _organization = Tenant.Create(
-            "Acme", "acme", Guid.NewGuid(), TimeProvider.System);
+        _organization = Organization.Create(
+            TenantId.Create(Guid.NewGuid()), "Acme", "acme", Guid.NewGuid(), TimeProvider.System);
         _orgId = _organization.Id.Value;
-        _dbContext.SetTenant(_organization.Id);
-        _dbContext.Tenants.Add(_organization);
+        _dbContext.SetTenant(_organization.TenantId);
+        _dbContext.Organizations.Add(_organization);
 
         Membership owner = Membership.Enroll(
             _ownerId, _organization.Id, Guid.NewGuid(), TimeProvider.System);
@@ -87,7 +88,7 @@ public sealed class LastOwnerGuardedDeparturesTests : IDisposable
     public async Task RemoveMemberAsync_WhenTheGuardRefuses_TakesNothingAway()
     {
         IOrganizationRepository organizations = Substitute.For<IOrganizationRepository>();
-        organizations.GetByIdAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
+        organizations.GetByIdAsync(Arg.Any<OrganizationId>(), Arg.Any<CancellationToken>())
             .Returns(_organization);
         OrganizationService organizationService = new(
             organizations,

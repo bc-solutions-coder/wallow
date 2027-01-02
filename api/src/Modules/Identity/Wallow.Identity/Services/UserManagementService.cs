@@ -5,9 +5,9 @@ using Wallow.Identity.Application.DTOs;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Enums;
+using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Shared.Contracts.Identity.Events;
-using Wallow.Shared.Kernel.Identity;
 using Wallow.Shared.Kernel.MultiTenancy;
 using Wolverine;
 
@@ -57,7 +57,7 @@ public sealed partial class UserManagementService(
         {
             membershipRepository.Add(Membership.Enroll(
                 user.Id,
-                TenantId.Create(organizationId),
+                OrganizationId.Create(organizationId),
                 await ResolveRoleIdAsync(DefaultRoleName, ct),
                 timeProvider));
 
@@ -167,11 +167,11 @@ public sealed partial class UserManagementService(
         List<Guid> userIds,
         CancellationToken ct)
     {
-        TenantId scope = TenantId.Create(tenantContext.TenantId.Value);
+        OrganizationId scope = OrganizationId.Create(tenantContext.TenantId.Value);
 
         // Limit membership lookup to the displayed users in this organization.
         List<Membership> memberships = await dbContext.Memberships
-            .Where(m => m.TenantId == scope
+            .Where(m => m.OrganizationId == scope
                 && m.Status == MembershipStatus.Active
                 && userIds.Contains(m.UserId))
             .ToListAsync(ct);

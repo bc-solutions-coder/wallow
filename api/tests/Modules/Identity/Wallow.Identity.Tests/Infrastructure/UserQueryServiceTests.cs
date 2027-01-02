@@ -4,10 +4,10 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Wallow.Identity.Domain.Entities;
+using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Identity.Infrastructure.Services;
 using Wallow.Shared.Contracts.Identity;
-using Wallow.Shared.Kernel.Identity;
 
 namespace Wallow.Identity.Tests.Infrastructure;
 
@@ -75,7 +75,7 @@ public sealed class UserQueryServiceTests : IDisposable
     private async Task<Membership> SeedMembershipAsync(Guid userId, Guid organizationId, Guid roleId)
     {
         Membership membership = Membership.Enroll(
-            userId, TenantId.Create(organizationId), roleId, _timeProvider);
+            userId, OrganizationId.Create(organizationId), roleId, _timeProvider);
 
         _dbContext.Memberships.Add(membership);
         await _dbContext.SaveChangesAsync();

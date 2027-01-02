@@ -2,7 +2,6 @@ using Microsoft.Extensions.Time.Testing;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Enums;
 using Wallow.Shared.Kernel.Domain;
-using Wallow.Shared.Kernel.Identity;
 
 namespace Wallow.Identity.Tests.Domain;
 
@@ -114,5 +113,5 @@ public class RegisteredClientTests
     }
 
     private RegisteredClient CreateClient() =>
-        RegisteredClient.Create("acme-app", TenantId.Create(_organizationId), ProductId.New(), "App", RegisteredClientKind.Application, _actorId, _timeProvider);
+        RegisteredClient.Create("acme-app", _organizationId, "App", RegisteredClientKind.Application, _actorId, _timeProvider);
 }

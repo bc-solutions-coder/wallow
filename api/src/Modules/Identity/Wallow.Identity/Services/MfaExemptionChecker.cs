@@ -2,8 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Enums;
+using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Persistence;
-using Wallow.Shared.Kernel.Identity;
 
 namespace Wallow.Identity.Infrastructure.Services;
 
@@ -26,10 +26,10 @@ public sealed class MfaExemptionChecker : IMfaExemptionChecker
     public async Task<bool> IsExemptAsync(WallowUser user, CancellationToken ct)
     {
         // IgnoreQueryFilters throughout: login has no tenant.
-        List<TenantId> organizationIds = await _dbContext.Memberships
+        List<OrganizationId> organizationIds = await _dbContext.Memberships
             .IgnoreQueryFilters()
             .Where(m => m.UserId == user.Id && m.Status == MembershipStatus.Active)
-            .Select(m => m.TenantId)
+            .Select(m => m.OrganizationId)
             .ToListAsync(ct);
 
         if (organizationIds.Count == 0)
@@ -39,7 +39,7 @@ public sealed class MfaExemptionChecker : IMfaExemptionChecker
 
         List<OrganizationSettings> settings = await _dbContext.OrganizationSettings
             .IgnoreQueryFilters()
-            .Where(s => organizationIds.Contains(s.TenantId))
+            .Where(s => organizationIds.Contains(s.OrganizationId))
             .ToListAsync(ct);
 
         // An organization with no settings row states no policy, so it cannot state an exemption.

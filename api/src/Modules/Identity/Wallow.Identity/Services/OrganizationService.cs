@@ -7,6 +7,7 @@ using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Enums;
 using Wallow.Identity.Domain.Errors;
+using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Shared.Contracts.Identity.Events;
 using Wallow.Shared.Kernel.Domain;
@@ -43,7 +44,8 @@ public sealed partial class OrganizationService(
         // System creation supplies no creator: no owner is enrolled and audit attribution is empty.
         Guid createdByUserId = creatorUserId ?? Guid.Empty;
 
-        Tenant organization = Tenant.Create(
+        Organization organization = Organization.Create(
+            default,
             name,
             slug,
             createdByUserId,
@@ -62,13 +64,13 @@ public sealed partial class OrganizationService(
         }
 
         organizationRepository.Add(organization);
-        dbContext.Products.Add(Product.CreateDefault(organization.Id));
         await organizationRepository.SaveChangesAsync(ct);
         await membershipRepository.SaveChangesAsync(ct);
 
         // Settings belong to the new organization's tenant, not the caller's tenant.
         OrganizationSettings defaultSettings = OrganizationSettings.Create(
             organization.Id,
+            organization.TenantId,
             requireMfa: false,
             allowPasswordlessLogin: true,
             mfaGracePeriodDays: 7,
@@ -81,7 +83,7 @@ public sealed partial class OrganizationService(
         await messageBus.PublishAsync(new OrganizationCreatedEvent
         {
             OrganizationId = organization.Id.Value,
-            TenantId = organization.Id.Value,
+            TenantId = organization.TenantId.Value,
             Name = name,
             Domain = domain,
             CreatorEmail = creatorEmail ?? string.Empty
@@ -106,8 +108,8 @@ public sealed partial class OrganizationService(
 
     public async Task<OrganizationDto?> GetOrganizationByIdAsync(Guid orgId, CancellationToken ct = default)
     {
-        TenantId id = TenantId.Create(orgId);
-        Tenant? organization = await organizationRepository.GetByIdAsync(id, ct);
+        OrganizationId id = OrganizationId.Create(orgId);
+        Organization? organization = await organizationRepository.GetByIdAsync(id, ct);
 
         if (organization is null)
         {
@@ -124,7 +126,7 @@ public sealed partial class OrganizationService(
         int max = 20,
         CancellationToken ct = default)
     {
-        List<Tenant> organizations = await organizationRepository.GetAllAsync(search, first, max, ct);
+        List<Organization> organizations = await organizationRepository.GetAllAsync(search, first, max, ct);
         return await MapToDtosAsync(organizations, ct);
     }
 
@@ -132,8 +134,8 @@ public sealed partial class OrganizationService(
     {
         LogAddingMember(userId, orgId);
 
-        TenantId id = TenantId.Create(orgId);
-        Tenant? organization = await organizationRepository.GetByIdAsync(id, ct);
+        OrganizationId id = OrganizationId.Create(orgId);
+        Organization? organization = await organizationRepository.GetByIdAsync(id, ct);
 
         if (organization is null)
         {
@@ -176,8 +178,8 @@ public sealed partial class OrganizationService(
     {
         LogEnrollingOwner(userId, orgId);
 
-        TenantId id = TenantId.Create(orgId);
-        Tenant? organization = await organizationRepository.GetByIdAsync(id, ct);
+        OrganizationId id = OrganizationId.Create(orgId);
+        Organization? organization = await organizationRepository.GetByIdAsync(id, ct);
 
         if (organization is null)
         {
@@ -220,8 +222,8 @@ public sealed partial class OrganizationService(
     {
         LogRemovingMember(userId, orgId);
 
-        TenantId id = TenantId.Create(orgId);
-        Tenant? organization = await organizationRepository.GetByIdAsync(id, ct);
+        OrganizationId id = OrganizationId.Create(orgId);
+        Organization? organization = await organizationRepository.GetByIdAsync(id, ct);
 
         if (organization is null)
         {
@@ -272,8 +274,8 @@ public sealed partial class OrganizationService(
 
     public async Task<IReadOnlyList<UserDto>> GetMembersAsync(Guid orgId, CancellationToken ct = default)
     {
-        TenantId id = TenantId.Create(orgId);
-        Tenant? organization = await organizationRepository.GetByIdAsync(id, ct);
+        OrganizationId id = OrganizationId.Create(orgId);
+        Organization? organization = await organizationRepository.GetByIdAsync(id, ct);
 
         if (organization is null)
         {
@@ -322,7 +324,7 @@ public sealed partial class OrganizationService(
 
     public async Task<IReadOnlyList<OrganizationDto>> GetUserOrganizationsAsync(Guid userId, CancellationToken ct = default)
     {
-        List<Tenant> organizations = await organizationRepository.GetByUserIdAsync(userId, ct);
+        List<Organization> organizations = await organizationRepository.GetByUserIdAsync(userId, ct);
         return await MapToDtosAsync(organizations, ct);
     }
 
@@ -332,14 +334,14 @@ public sealed partial class OrganizationService(
         IReadOnlyList<Membership> memberships = await membershipRepository.GetForUserAsync(userId, ct);
         Dictionary<Guid, Membership> active = memberships
             .Where(m => m.Status == MembershipStatus.Active)
-            .ToDictionary(m => m.TenantId.Value);
+            .ToDictionary(m => m.OrganizationId.Value);
 
         if (active.Count == 0)
         {
             return [];
         }
 
-        List<Tenant> organizations = await organizationRepository.GetByUserIdAsync(userId, ct);
+        List<Organization> organizations = await organizationRepository.GetByUserIdAsync(userId, ct);
 
         return
         [
@@ -358,8 +360,8 @@ public sealed partial class OrganizationService(
     {
         LogArchivingOrganization(organizationId);
 
-        TenantId id = TenantId.Create(organizationId);
-        Tenant? organization = await organizationRepository.GetByIdAsync(id, ct);
+        OrganizationId id = OrganizationId.Create(organizationId);
+        Organization? organization = await organizationRepository.GetByIdAsync(id, ct);
 
         if (organization is null)
         {
@@ -395,8 +397,8 @@ public sealed partial class OrganizationService(
     {
         LogReactivatingOrganization(organizationId);
 
-        TenantId id = TenantId.Create(organizationId);
-        Tenant? organization = await organizationRepository.GetByIdAsync(id, ct);
+        OrganizationId id = OrganizationId.Create(organizationId);
+        Organization? organization = await organizationRepository.GetByIdAsync(id, ct);
 
         if (organization is null)
         {
@@ -418,8 +420,8 @@ public sealed partial class OrganizationService(
 
     public async Task SuspendByPlatformAsync(Guid organizationId, string reason, Guid actorId, CancellationToken ct = default)
     {
-        TenantId id = TenantId.Create(organizationId);
-        Tenant? organization = await organizationRepository.GetByIdAsync(id, ct);
+        OrganizationId id = OrganizationId.Create(organizationId);
+        Organization? organization = await organizationRepository.GetByIdAsync(id, ct);
 
         if (organization is null)
         {
@@ -457,8 +459,8 @@ public sealed partial class OrganizationService(
 
     public async Task ReinstateByPlatformAsync(Guid organizationId, Guid actorId, CancellationToken ct = default)
     {
-        TenantId id = TenantId.Create(organizationId);
-        Tenant? organization = await organizationRepository.GetByIdAsync(id, ct);
+        OrganizationId id = OrganizationId.Create(organizationId);
+        Organization? organization = await organizationRepository.GetByIdAsync(id, ct);
 
         if (organization is null)
         {
@@ -487,8 +489,8 @@ public sealed partial class OrganizationService(
     {
         LogDeletingOrganization(organizationId);
 
-        TenantId id = TenantId.Create(organizationId);
-        Tenant? organization = await organizationRepository.GetByIdAsync(id, ct);
+        OrganizationId id = OrganizationId.Create(organizationId);
+        Organization? organization = await organizationRepository.GetByIdAsync(id, ct);
 
         if (organization is null)
         {
@@ -496,7 +498,7 @@ public sealed partial class OrganizationService(
         }
 
         organization.EnsureDeletable(byPlatformOperator);
-        Tenant.ConfirmNameForDeletion(organization, confirmedName);
+        Organization.ConfirmNameForDeletion(organization, confirmedName);
 
         string orgName = organization.Name;
         TenantId tenantId = TenantId.Create(organizationId);
@@ -554,12 +556,12 @@ public sealed partial class OrganizationService(
                 await dbContext.SaveChangesAsync(token);
 
                 await dbContext.RegisteredClients
-                    .Where(c => c.TenantId == tenantId)
+                    .Where(c => c.OrganizationId == organizationId)
                     .ExecuteDeleteAsync(token);
 
-                // Revoke admission through the membership cascade before removing the tenant.
+                // Membership has no organization FK, so delete its rows explicitly.
                 await dbContext.Memberships
-                    .Where(m => m.TenantId == id)
+                    .Where(m => m.OrganizationId == id)
                     .ExecuteDeleteAsync(token);
 
                 await dbContext.Invitations
@@ -573,12 +575,12 @@ public sealed partial class OrganizationService(
 
                 await dbContext.OrganizationSettings
                     .IgnoreQueryFilters()
-                    .Where(settings => settings.TenantId == id)
+                    .Where(settings => settings.OrganizationId == id)
                     .ExecuteDeleteAsync(token);
 
                 await dbContext.OrganizationBrandings
                     .IgnoreQueryFilters()
-                    .Where(branding => branding.TenantId == id)
+                    .Where(branding => branding.OrganizationId == id)
                     .ExecuteDeleteAsync(token);
 
                 await dbContext.TenantSettings
@@ -591,7 +593,7 @@ public sealed partial class OrganizationService(
                     .Where(setting => setting.TenantId == tenantId)
                     .ExecuteDeleteAsync(token);
 
-                int organizationRows = await dbContext.Tenants
+                int organizationRows = await dbContext.Organizations
                     .IgnoreQueryFilters()
                     .Where(o => o.Id == id)
                     .ExecuteDeleteAsync(token);
@@ -626,9 +628,9 @@ public sealed partial class OrganizationService(
 
     public async Task<OrganizationSettingsDto?> GetSettingsAsync(Guid organizationId, CancellationToken ct = default)
     {
-        TenantId orgId = TenantId.Create(organizationId);
+        OrganizationId orgId = OrganizationId.Create(organizationId);
         OrganizationSettings? settings = await dbContext.OrganizationSettings
-            .FirstOrDefaultAsync(s => s.TenantId == orgId, ct);
+            .FirstOrDefaultAsync(s => s.OrganizationId == orgId, ct);
 
         if (settings is null)
         {
@@ -691,12 +693,12 @@ public sealed partial class OrganizationService(
     private async Task<OrganizationSettings> GetOrCreateSettingsAsync(
         Guid organizationId, Guid actorId, CancellationToken ct)
     {
-        TenantId orgId = TenantId.Create(organizationId);
+        OrganizationId orgId = OrganizationId.Create(organizationId);
 
         OrganizationSettings? settings = await dbContext.OrganizationSettings
             .AsTracking()
             .IgnoreQueryFilters()
-            .FirstOrDefaultAsync(s => s.TenantId == orgId, ct);
+            .FirstOrDefaultAsync(s => s.OrganizationId == orgId, ct);
 
         if (settings is not null)
         {
@@ -705,6 +707,7 @@ public sealed partial class OrganizationService(
 
         settings = OrganizationSettings.Create(
             orgId,
+            TenantId.Create(organizationId),
             requireMfa: false,
             allowPasswordlessLogin: false,
             mfaGracePeriodDays: 0,
@@ -762,9 +765,9 @@ public sealed partial class OrganizationService(
 
     public async Task<OrganizationBrandingDto?> GetBrandingAsync(Guid organizationId, CancellationToken ct = default)
     {
-        TenantId orgId = TenantId.Create(organizationId);
+        OrganizationId orgId = OrganizationId.Create(organizationId);
         OrganizationBranding? branding = await dbContext.OrganizationBrandings
-            .FirstOrDefaultAsync(b => b.TenantId == orgId, ct);
+            .FirstOrDefaultAsync(b => b.OrganizationId == orgId, ct);
 
         if (branding is null)
         {
@@ -781,16 +784,17 @@ public sealed partial class OrganizationService(
 
     public async Task<OrganizationBrandingDto> UpdateBrandingAsync(Guid organizationId, string? displayName, string? logoUrl, string? primaryColor, Guid actorId, CancellationToken ct = default)
     {
-        TenantId orgId = TenantId.Create(organizationId);
+        OrganizationId orgId = OrganizationId.Create(organizationId);
         // Track changes despite the context's no-tracking default.
         OrganizationBranding? branding = await dbContext.OrganizationBrandings
             .AsTracking()
-            .FirstOrDefaultAsync(b => b.TenantId == orgId, ct);
+            .FirstOrDefaultAsync(b => b.OrganizationId == orgId, ct);
 
         if (branding is null)
         {
             branding = OrganizationBranding.Create(
                 orgId,
+                TenantId.Create(organizationId),
                 logoUrl,
                 primaryColor,
                 null,
@@ -865,14 +869,14 @@ public sealed partial class OrganizationService(
         return roles.ToDictionary(r => r.Id, r => r.Name!);
     }
 
-    private async Task<OrganizationDto> MapToDtoAsync(Tenant organization, CancellationToken ct)
+    private async Task<OrganizationDto> MapToDtoAsync(Organization organization, CancellationToken ct)
     {
         IReadOnlyList<OrganizationDto> mapped = await MapToDtosAsync([organization], ct);
         return mapped[0];
     }
 
     private async Task<IReadOnlyList<OrganizationDto>> MapToDtosAsync(
-        List<Tenant> organizations,
+        List<Organization> organizations,
         CancellationToken ct)
     {
         if (organizations.Count == 0)

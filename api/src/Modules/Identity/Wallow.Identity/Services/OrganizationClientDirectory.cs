@@ -19,14 +19,14 @@ public sealed class OrganizationClientDirectory(
         Guid organizationId, string clientId, CancellationToken ct = default)
     {
         RegisteredClient? record = await registeredClients.GetByClientIdAsync(clientId, ct);
-        if (record is null || record.TenantId.Value != organizationId)
+        if (record is null || record.OrganizationId != organizationId)
         {
             return null;
         }
 
         return new OrganizationClientInfo(
             record.ClientId,
-            record.TenantId.Value,
+            record.OrganizationId,
             record.Kind == RegisteredClientKind.Application
                 ? OrganizationClientKind.Application
                 : OrganizationClientKind.ServiceAccount);

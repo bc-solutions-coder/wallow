@@ -13,7 +13,6 @@ using Wallow.Identity.Domain.Enums;
 using Wallow.Identity.Infrastructure.Extensions;
 using Wallow.Identity.Infrastructure.Options;
 using Wallow.Identity.Infrastructure.Services;
-using Wallow.Shared.Kernel.Identity;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace Wallow.Identity.Tests.Infrastructure;
@@ -31,7 +30,6 @@ public sealed class PreRegisteredClientSyncServiceTests
         _appManager = Substitute.For<IOpenIddictApplicationManager>();
         _orgService = Substitute.For<IOrganizationService>();
         _registry = Substitute.For<IRegisteredClientRepository>();
-        _registry.GetDefaultProductIdAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(ProductId.New());
         UserManager<WallowUser> userManager = Substitute.For<UserManager<WallowUser>>(
             Substitute.For<IUserStore<WallowUser>>(), null, null, null, null, null, null, null, null);
         _options = new PreRegisteredClientOptions();
@@ -750,7 +748,7 @@ public sealed class PreRegisteredClientSyncServiceTests
 
         _registry.Received(1).Add(Arg.Is<RegisteredClient>(r =>
             r.ClientId == "partner" &&
-            r.TenantId.Value == orgId &&
+            r.OrganizationId == orgId &&
             r.Kind == RegisteredClientKind.Application));
         await _registry.Received().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
@@ -812,35 +810,13 @@ public sealed class PreRegisteredClientSyncServiceTests
         _appManager.FindByClientIdAsync("partner", Arg.Any<CancellationToken>())
             .Returns(_ => new ValueTask<object?>((object?)null));
         RegisteredClient existingRow = RegisteredClient.Create(
-            "partner", TenantId.Create(orgId), ProductId.New(), "Partner", RegisteredClientKind.Application, Guid.Empty, TimeProvider.System);
+            "partner", orgId, "Partner", RegisteredClientKind.Application, Guid.Empty, TimeProvider.System);
         _registry.GetByClientIdAsync("partner", Arg.Any<CancellationToken>())
             .Returns(existingRow);
-        _registry.GetDefaultProductIdAsync(TenantId.Create(orgId), Arg.Any<CancellationToken>())
-            .Returns(existingRow.ProductId);
 
         await _sut.SyncAsync(CancellationToken.None);
 
         _registry.DidNotReceive().Add(Arg.Any<RegisteredClient>());
-        _registry.DidNotReceive().Remove(Arg.Any<RegisteredClient>());
-    }
-
-    [Fact]
-    public async Task SyncAsync_refuses_to_move_a_client_to_a_sibling_product_before_updating_oauth()
-    {
-        TenantId tenant = TenantId.New();
-        _options.Clients.Add(new PreRegisteredClientDefinition
-        {
-            ClientId = "partner", DisplayName = "Partner", Secret = "s", TenantId = tenant.Value,
-            RedirectUris = ["https://localhost/callback"], Scopes = ["openid"]
-        });
-
-        RegisteredClient original = RegisteredClient.Create("partner", tenant, ProductId.New(), "Partner",
-            RegisteredClientKind.Application, Guid.Empty, TimeProvider.System);
-        _registry.GetByClientIdAsync("partner", Arg.Any<CancellationToken>()).Returns(original);
-
-        Func<Task> sync = () => _sut.SyncAsync(TestContext.Current.CancellationToken);
-        await sync.Should().ThrowAsync<InvalidOperationException>().WithMessage("*immutable parent*");
-        await _appManager.DidNotReceive().FindByClientIdAsync("partner", Arg.Any<CancellationToken>());
         _registry.DidNotReceive().Remove(Arg.Any<RegisteredClient>());
     }
 }

@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Infrastructure.Persistence;
-using Wallow.Shared.Kernel.Identity;
 
 namespace Wallow.Identity.Infrastructure.Repositories;
 
@@ -15,15 +14,9 @@ public sealed class RegisteredClientRepository(IdentityDbContext context) : IReg
         Guid organizationId,
         CancellationToken ct = default) =>
         await context.RegisteredClients
-            .Where(c => c.TenantId == TenantId.Create(organizationId))
+            .Where(c => c.OrganizationId == organizationId)
             .OrderBy(c => c.CreatedAt)
             .ToListAsync(ct);
-
-    public Task<ProductId> GetDefaultProductIdAsync(TenantId tenantId, CancellationToken ct = default) =>
-        context.Products
-            .Where(p => p.TenantId == tenantId && p.IsDefault && p.IsActive)
-            .Select(p => p.Id)
-            .SingleAsync(ct);
 
     public void Add(RegisteredClient client) => context.RegisteredClients.Add(client);
 

@@ -5,9 +5,9 @@ using OpenIddict.Abstractions;
 using Wallow.Identity.Application.Helpers;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
+using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Services;
 using Wallow.Shared.Contracts.Realtime;
-using Wallow.Shared.Kernel.Identity;
 
 namespace Wallow.Identity.Tests.Infrastructure;
 
@@ -192,9 +192,9 @@ public sealed class AccessRevokerTests
     {
         Guid suspendedOrgId = Guid.NewGuid();
         Membership active = Membership.Enroll(
-            _userId, TenantId.Create(_organizationId), Guid.NewGuid(), TimeProvider.System);
+            _userId, OrganizationId.Create(_organizationId), Guid.NewGuid(), TimeProvider.System);
         Membership suspended = Membership.Enroll(
-            _userId, TenantId.Create(suspendedOrgId), Guid.NewGuid(), TimeProvider.System);
+            _userId, OrganizationId.Create(suspendedOrgId), Guid.NewGuid(), TimeProvider.System);
         suspended.Suspend(Guid.NewGuid(), TimeProvider.System);
         _memberships.GetForUserAsync(_userId, Arg.Any<CancellationToken>())
             .Returns(new List<Membership> { active, suspended }.AsReadOnly());

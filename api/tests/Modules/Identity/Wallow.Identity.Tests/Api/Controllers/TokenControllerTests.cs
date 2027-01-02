@@ -12,7 +12,7 @@ using OpenIddict.Server.AspNetCore;
 using Wallow.Identity.Api.Controllers;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
-using Wallow.Shared.Kernel.Identity;
+using Wallow.Identity.Domain.Identity;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 using WallowClaims = Wallow.Shared.Kernel.Extensions.ClaimsPrincipalExtensions;
 
@@ -53,7 +53,7 @@ public sealed class TokenControllerTests : IDisposable
             .GetAsync(_user.Id, Guid.Parse(OrgId), Arg.Any<CancellationToken>())
             .Returns(Membership.Enroll(
                 _user.Id,
-                TenantId.Create(Guid.Parse(OrgId)),
+                OrganizationId.Create(Guid.Parse(OrgId)),
                 Guid.NewGuid(),
                 TimeProvider.System));
 
@@ -62,7 +62,6 @@ public sealed class TokenControllerTests : IDisposable
             Substitute.For<IOpenIddictApplicationManager>(),
             memberships,
             membershipRoleResolver,
-            Substitute.For<IRegisteredClientRepository>(),
             NullLogger<TokenController>.Instance);
     }
 

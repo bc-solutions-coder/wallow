@@ -3,9 +3,9 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Enums;
 using Wallow.Identity.Domain.Errors;
+using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Shared.Kernel.Domain;
-using Wallow.Shared.Kernel.Identity;
 
 namespace Wallow.Identity.Infrastructure.Services;
 
@@ -38,15 +38,15 @@ public sealed class LastOwnerGuard(IdentityDbContext dbContext) : ILastOwnerGuar
         await dbContext.Database.ExecuteSqlAsync(
             $"""
              SELECT 1 FROM identity.memberships
-             WHERE tenant_id = {organizationId} AND is_owner AND status = 'Active'
+             WHERE organization_id = {organizationId} AND is_owner AND status = 'Active'
              FOR UPDATE
              """,
             ct);
 
-        TenantId typedOrganizationId = TenantId.Create(organizationId);
+        OrganizationId typedOrganizationId = OrganizationId.Create(organizationId);
         List<Guid> owners = await dbContext.Memberships
             .IgnoreQueryFilters()
-            .Where(m => m.TenantId == typedOrganizationId
+            .Where(m => m.OrganizationId == typedOrganizationId
                 && m.IsOwner
                 && m.Status == MembershipStatus.Active)
             .Select(m => m.UserId)

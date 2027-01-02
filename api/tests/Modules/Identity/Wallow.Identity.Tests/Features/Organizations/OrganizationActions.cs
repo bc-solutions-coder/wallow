@@ -9,6 +9,7 @@ using OpenIddict.Abstractions;
 using Wallow.Identity.Api.Controllers;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
+using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Identity.Infrastructure.Repositories;
 using Wallow.Identity.Infrastructure.Services;
@@ -59,14 +60,16 @@ internal sealed class OrganizationActions : IDisposable
 
     public async Task SeedBrandingAsync(CancellationToken ct)
     {
-        Db.OrganizationBrandings.Add(OrganizationBranding.Create(TenantId.Create(Id), "/old.svg", "#111111", "#222222", Guid.NewGuid(), Clock));
+        Db.OrganizationBrandings.Add(OrganizationBranding.Create(OrganizationId.Create(Id),
+            TenantId.Create(Id), "/old.svg", "#111111", "#222222", Guid.NewGuid(), Clock));
         await Db.SaveChangesAsync(ct);
         Db.ChangeTracker.Clear();
     }
 
     public async Task SeedSettingsAsync(CancellationToken ct)
     {
-        Db.OrganizationSettings.Add(OrganizationSettings.Create(TenantId.Create(Id), true, true, 14, Guid.NewGuid(), Clock));
+        Db.OrganizationSettings.Add(OrganizationSettings.Create(OrganizationId.Create(Id),
+            TenantId.Create(Id), true, true, 14, Guid.NewGuid(), Clock));
         await Db.SaveChangesAsync(ct);
         Db.ChangeTracker.Clear();
     }

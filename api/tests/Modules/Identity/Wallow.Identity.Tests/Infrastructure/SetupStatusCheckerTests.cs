@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Wallow.Identity.Domain.Entities;
+using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Identity.Infrastructure.Services;
-using Wallow.Shared.Kernel.Identity;
 
 namespace Wallow.Identity.Tests.Infrastructure;
 
@@ -44,7 +44,7 @@ public sealed class SetupStatusCheckerTests : IDisposable
     {
         Guid userId = Guid.NewGuid();
         Membership membership = Membership.Enroll(
-            userId, TenantId.New(), roleId, TimeProvider.System);
+            userId, OrganizationId.New(), roleId, TimeProvider.System);
 
         if (suspended)
         {

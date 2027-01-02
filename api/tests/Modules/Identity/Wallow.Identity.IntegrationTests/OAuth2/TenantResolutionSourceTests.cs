@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using OpenIddict.Abstractions;
 using Wallow.Identity.Domain.Entities;
+using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Extensions;
 using Wallow.Identity.Infrastructure.MultiTenancy;
 using Wallow.Shared.Kernel.Domain;
@@ -83,6 +84,7 @@ public sealed class TenantResolutionSourceTests(WallowApiFactory factory)
         TenantContext unresolved = new();
 
         Action act = () => OrganizationSettings.Create(
+            OrganizationId.New(),
             unresolved.TenantId,
             requireMfa: false,
             allowPasswordlessLogin: true,
