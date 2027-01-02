@@ -24,6 +24,7 @@ public class EmailDeliveryServiceTests
     {
         _timeProvider.GetUtcNow().Returns(DateTimeOffset.UtcNow);
         _tenantContext.TenantId.Returns(TenantId.New());
+        _tenantContext.IsResolved.Returns(true);
         _service = new EmailDeliveryService(
             new EmailDeliveryValidator(),
             _emailMessageRepository,
@@ -31,6 +32,19 @@ public class EmailDeliveryServiceTests
             _tenantContext,
             _timeProvider,
             _preferenceChecker);
+    }
+
+    [Fact]
+    public async Task AccountVerificationNeverWritesAnUnownedRetryRow()
+    {
+        _tenantContext.IsResolved.Returns(false);
+        _tenantContext.IsManagement.Returns(true);
+        EmailDelivery request = new("user@test.com", null, "Verify", "Confirmation link");
+
+        await _service.SendAsync(request, TestContext.Current.CancellationToken);
+
+        _emailMessageRepository.ReceivedCalls().Should().BeEmpty();
+        await _emailService.Received().SendAsync(request.To, null, request.Subject, request.Body, Arg.Any<CancellationToken>());
     }
 
     [Fact]

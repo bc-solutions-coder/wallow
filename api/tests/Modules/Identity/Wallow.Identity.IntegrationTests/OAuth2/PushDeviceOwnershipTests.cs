@@ -5,13 +5,13 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Wallow.Notifications.Application.Channels.Push.Interfaces;
-using Wallow.Notifications.Domain.Channels.Push;
 using Wallow.Notifications.Domain.Channels.Push.Entities;
 using Wallow.Notifications.Domain.Channels.Push.Identity;
-using Wallow.Notifications.Domain.Preferences;
+using Wallow.Notifications.Domain.Channels.Push;
 using Wallow.Notifications.Domain.Preferences.Entities;
-using Wallow.Notifications.Infrastructure.Persistence;
+using Wallow.Notifications.Domain.Preferences;
 using Wallow.Notifications.Infrastructure.Persistence.Repositories;
+using Wallow.Notifications.Infrastructure.Persistence;
 using Wallow.Shared.Kernel.Identity;
 using Wallow.Shared.Kernel.MultiTenancy;
 using Wallow.Tests.Common.Factories;
@@ -161,7 +161,7 @@ public sealed class PushDeviceOwnershipTests(WallowApiFactory factory) : Identit
         _push.Deliveries.Reader.TryRead(out RecordedPush? delivered).Should().BeTrue();
         delivered.Should().NotBeNull();
         delivered!.Recipient.Should().Be(senderDevice.UserId);
-        delivered.Organization.Should().Be(organization);
+        delivered.Tenant.Should().Be(organization);
         delivered.Token.Should().Be("sender-device");
         _push.Deliveries.Reader.TryRead(out _).Should().BeFalse();
     }
@@ -259,7 +259,7 @@ public sealed class PushDeviceOwnershipTests(WallowApiFactory factory) : Identit
         send.StatusCode.Should().Be(expected);
     }
 
-    private async Task<(Guid Organization, string Application)> OrganizationAsync()
+    private async Task<(Guid Tenant, string Application)> OrganizationAsync()
     {
         string suffix = Guid.NewGuid().ToString("N");
         Guid owner = await AuthorizationCodeFlowHarness.CreateUserAsync(ScopedServices, $"push-owner-{suffix}@example.test", Password);
@@ -328,7 +328,7 @@ public sealed class PushDeviceOwnershipTests(WallowApiFactory factory) : Identit
     private sealed record Device(Guid Id, Guid UserId, string Token);
 }
 
-public sealed record RecordedPush(Guid Recipient, Guid Organization, string Token);
+public sealed record RecordedPush(Guid Recipient, Guid Tenant, string Token);
 
 public sealed class RecordingPushProvider : IPushProviderFactory, IPushProvider
 {

@@ -30,6 +30,10 @@ and [workspace scripts](package.json) for current facts. Plans, release notes an
   Report the commands run, failures and any checks skipped.
 - Use [Conventional Commits](docs/operations/versioning.md) when committing. Share
   work, change issue state and publish artifacts only within the requested scope.
+- Push immediately after every commit, including commits on backup branches.
+  Verify that the remote branch points to the commit. Leave no commits unpushed.
+  If the intended branch cannot accept the commit, use a separate backup branch
+  on the same authorized remote and report the blocker. Preserve push checks.
 
 ## Before pushing
 

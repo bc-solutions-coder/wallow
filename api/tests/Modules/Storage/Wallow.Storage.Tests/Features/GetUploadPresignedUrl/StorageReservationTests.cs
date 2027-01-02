@@ -138,7 +138,7 @@ public sealed class StorageReservationTests(PostgresContainerFixture fixture)
 
     private async Task<LocalStorageProvider> SetUpAsync(CancellationToken ct)
     {
-        DbContext.Buckets.Add(StorageBucket.Create(TestTenantId, "docs"));
+        DbContext.Buckets.Add(StorageBucket.Create(TestTenantId, "docs", access: AccessLevel.Public));
         await DbContext.SaveChangesAsync(ct);
         _limits.GetLimitsAsync(TestTenantId.Value, ct).Returns(StorageLimits.Create(1, "*", 1));
         return new LocalStorageProvider(Options.Create(new StorageOptions

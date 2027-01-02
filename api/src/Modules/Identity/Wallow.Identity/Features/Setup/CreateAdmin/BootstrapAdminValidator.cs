@@ -17,7 +17,8 @@ public sealed class BootstrapAdminValidator : AbstractValidator<BootstrapAdminCo
             .NotEmpty().WithMessage("First name is required");
 
         RuleFor(x => x.OrganizationName)
-            .NotEmpty().WithMessage("Organization name is required");
+            .NotEmpty().WithMessage("Organization name is required")
+            .MaximumLength(256);
 
         RuleFor(x => x.LastName)
             .NotEmpty().WithMessage("Last name is required");

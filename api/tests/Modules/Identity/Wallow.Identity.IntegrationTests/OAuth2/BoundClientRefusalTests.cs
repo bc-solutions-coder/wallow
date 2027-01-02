@@ -2,7 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Enums;
-using Wallow.Identity.Domain.Identity;
+using Wallow.Shared.Kernel.Identity;
 using Wallow.Tests.Common.Factories;
 
 namespace Wallow.Identity.IntegrationTests.OAuth2;
@@ -48,7 +48,7 @@ public sealed class BoundClientRefusalTests(WallowApiFactory factory)
     {
         Seed seed = await SeedAsync();
         Membership membership = Membership.RequestAccess(
-            seed.UserId, OrganizationId.Create(seed.OrganizationId), TimeProvider.System);
+            seed.UserId, TenantId.Create(seed.OrganizationId), TimeProvider.System);
         membership.Deny(seed.OwnerId, TimeProvider.System);
         await AddMembershipAsync(membership);
 

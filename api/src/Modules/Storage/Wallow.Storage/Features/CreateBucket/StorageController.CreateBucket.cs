@@ -18,8 +18,8 @@ public partial class StorageController
     /// </summary>
     /// <remarks>
     /// Requires StorageWrite in the current tenant and returns the created bucket configuration. Names must be
-    /// lowercase letters or digits with optional internal hyphens and must be unique within the tenant;
-    /// duplicates return 409. Unrecognized access values default to Private, and retention days require a valid
+    /// lowercase letters or digits with optional internal hyphens and must be unique in this product or tenant-wide partition.
+    /// Duplicates return 409. Unrecognized access values default to Private, and retention days require a valid
     /// retention action.
     /// </remarks>
     [HttpPost("buckets")]

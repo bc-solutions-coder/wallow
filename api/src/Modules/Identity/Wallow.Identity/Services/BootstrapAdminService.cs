@@ -1,73 +1,83 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Wallow.Identity.Application.Commands.BootstrapAdmin;
 using Wallow.Identity.Domain.Entities;
-using Wallow.Shared.Kernel.Extensions;
+using Wallow.Identity.Infrastructure.Persistence;
 
 namespace Wallow.Identity.Infrastructure.Services;
 
+/// <summary>Shared first-run transaction for the anonymous setup endpoint and standalone seeder.</summary>
 public sealed class BootstrapAdminService(
     UserManager<WallowUser> userManager,
-    RoleManager<WallowRole> roleManager,
-    TimeProvider timeProvider) : IBootstrapAdminService
+    IdentityDbContext db,
+    TimeProvider time) : IBootstrapAdminService
 {
-    public async Task EnsureRoleExistsAsync(string roleName, CancellationToken ct = default)
+    public Task<bool> TryInstallAsync(BootstrapAdminCommand command, CancellationToken ct)
     {
-        bool exists = await roleManager.RoleExistsAsync(roleName);
-        if (!exists)
+        ArgumentNullException.ThrowIfNull(command);
+        if (db.Database.CurrentTransaction is not null)
         {
-            IdentityResult result = await roleManager.CreateAsync(new WallowRole { Name = roleName });
-            if (!result.Succeeded)
+            return InstallAsync(command, ct);
+        }
+
+        return db.Database.CreateExecutionStrategy().ExecuteAsync(async token =>
+        {
+            await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(token);
+            try
             {
-                throw new InvalidOperationException(
-                    $"Failed to create role '{roleName}': {string.Join(", ", result.Errors.Select(e => e.Description))}");
+                bool installed = await InstallAsync(command, token);
+                if (installed)
+                {
+                    await transaction.CommitAsync(token);
+                }
+
+                return installed;
             }
-        }
+            catch
+            {
+                db.ChangeTracker.Clear();
+                throw;
+            }
+        }, ct);
     }
 
-    public async Task<Guid> CreateUserAsync(string email, string password, string firstName, string lastName, CancellationToken ct = default)
+    private async Task<bool> InstallAsync(BootstrapAdminCommand command, CancellationToken ct)
     {
-        WallowUser user = WallowUser.Create(firstName, lastName, email, timeProvider);
+        // Both entry points must observe the installation marker after obtaining the lock.
+        await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(441, 412)", ct);
+        if (await db.Installations.AnyAsync(ct) || await userManager.FindByEmailAsync(command.Email) is not null)
+        {
+            return false;
+        }
+
+        string name = command.OrganizationName.Trim();
+        string slug = name.ToLowerInvariant().Replace(' ', '-');
+        Tenant? tenant = await db.Tenants.SingleOrDefaultAsync(t => t.Slug == slug, ct);
+        if (tenant is not null && (!tenant.IsActive || tenant.IsPlatformSuspended ||
+            !string.Equals(tenant.Name, name, StringComparison.OrdinalIgnoreCase)))
+        {
+            return false;
+        }
+
+        WallowUser user = WallowUser.Create(command.FirstName, command.LastName, command.Email, time);
         user.EmailConfirmed = true;
-
-        IdentityResult result = await userManager.CreateAsync(user, password);
+        IdentityResult result = await userManager.CreateAsync(user, command.Password);
         if (!result.Succeeded)
         {
-            throw new InvalidOperationException(
-                $"Failed to create user '{email}': {string.Join(", ", result.Errors.Select(e => e.Description))}");
+            return false;
         }
 
-        return user.Id;
-    }
-
-    public async Task GrantGlobalAdminAsync(Guid userId, CancellationToken ct = default)
-    {
-        WallowUser? user = await userManager.FindByIdAsync(userId.ToString());
-        if (user is null)
+        if (tenant is null)
         {
-            throw new InvalidOperationException($"User with ID '{userId}' not found.");
+            tenant = Tenant.Create(name, slug, user.Id, time);
+            db.Tenants.Add(tenant);
+            db.Products.Add(Product.CreateDefault(tenant.Id));
         }
 
-        IdentityResult result = await userManager.AddClaimAsync(
-            user,
-            new Claim(ClaimsPrincipalExtensions.GlobalAdminClaimType, "true"));
-
-        if (!result.Succeeded)
-        {
-            throw new InvalidOperationException(
-                $"Failed to grant global admin to user '{userId}': {string.Join(", ", result.Errors.Select(e => e.Description))}");
-        }
-    }
-
-    public async Task<bool> UserExistsAsync(string email, CancellationToken ct = default)
-    {
-        WallowUser? user = await userManager.FindByEmailAsync(email);
-        return user is not null;
-    }
-
-    public async Task<Guid?> FindUserIdByEmailAsync(string email, CancellationToken ct = default)
-    {
-        WallowUser? user = await userManager.FindByEmailAsync(email);
-        return user?.Id;
+        db.PlatformOperators.Add(PlatformOperator.Appoint(user, time));
+        db.Installations.Add(Installation.Complete(tenant, time));
+        await db.SaveChangesAsync(ct);
+        return true;
     }
 }

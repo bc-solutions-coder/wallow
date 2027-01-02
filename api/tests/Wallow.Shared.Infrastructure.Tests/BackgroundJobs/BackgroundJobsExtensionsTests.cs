@@ -1,6 +1,9 @@
+using Hangfire;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 using Wallow.Shared.Infrastructure.BackgroundJobs;
 using Wallow.Shared.Kernel.BackgroundJobs;
+using Wallow.Shared.Kernel.MultiTenancy;
 
 namespace Wallow.Shared.Infrastructure.Tests.BackgroundJobs;
 
@@ -28,14 +31,14 @@ public class BackgroundJobsExtensionsTests
     }
 
     [Fact]
-    public void AddWallowBackgroundJobs_RegistersAsSingleton()
+    public void AddWallowBackgroundJobs_RegistersAsScoped()
     {
         ServiceCollection services = new();
 
         services.AddWallowBackgroundJobs();
 
         ServiceDescriptor descriptor = services.Single(sd => sd.ServiceType == typeof(IJobScheduler));
-        descriptor.Lifetime.Should().Be(ServiceLifetime.Singleton);
+        descriptor.Lifetime.Should().Be(ServiceLifetime.Scoped);
     }
 
     [Fact]
@@ -53,9 +56,12 @@ public class BackgroundJobsExtensionsTests
     {
         ServiceCollection services = new();
         services.AddWallowBackgroundJobs();
-        ServiceProvider provider = services.BuildServiceProvider();
+        services.AddSingleton(Substitute.For<IBackgroundJobClient>());
+        services.AddScoped(_ => Substitute.For<ITenantContext>());
+        using ServiceProvider provider = services.BuildServiceProvider(validateScopes: true);
+        using IServiceScope scope = provider.CreateScope();
 
-        IJobScheduler resolved = provider.GetRequiredService<IJobScheduler>();
+        IJobScheduler resolved = scope.ServiceProvider.GetRequiredService<IJobScheduler>();
 
         resolved.Should().NotBeNull();
         resolved.Should().BeOfType<HangfireJobScheduler>();

@@ -62,7 +62,7 @@ public sealed partial class InquiryHttpTests
 
         using IServiceScope scope = factory.Services.CreateScope();
         IServiceProvider services = scope.ServiceProvider;
-        using IDisposable tenantScope = services.GetRequiredService<ITenantContextFactory>().CreateScope(TenantId.Create(tenant));
+        using IDisposable tenantScope = (await services.GetRequiredService<IWorkerTenantScope>().BindAsync(tenant, null, ct))();
         NotificationsDbContext db = services.GetRequiredService<NotificationsDbContext>();
         (await db.ChannelPreferences.IgnoreQueryFilters()
             .Where(row => row.TenantId == TenantId.Create(preferenceTenant) && row.UserId == user &&

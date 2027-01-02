@@ -3,9 +3,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Enums;
-using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Shared.Contracts.Identity;
+using Wallow.Shared.Kernel.Identity;
 
 namespace Wallow.Identity.Infrastructure.Services;
 
@@ -104,11 +104,11 @@ public sealed partial class UserQueryService(
         Guid organizationId,
         CancellationToken ct)
     {
-        OrganizationId scope = OrganizationId.Create(organizationId);
+        TenantId scope = TenantId.Create(organizationId);
 
         // Limit membership lookup to the displayed users in this organization.
         List<Membership> memberships = await dbContext.Memberships
-            .Where(m => m.OrganizationId == scope
+            .Where(m => m.TenantId == scope
                 && m.Status == MembershipStatus.Active
                 && userIds.Contains(m.UserId))
             .ToListAsync(ct);

@@ -1,14 +1,14 @@
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Wallow.Identity.Domain.Entities;
-using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Identity.Infrastructure.Services;
+using Wallow.Shared.Kernel.Identity;
 
 namespace Wallow.Identity.Tests.Infrastructure;
 
 /// <summary>
-/// Checks that setup stays open until an active membership holds a role granting AdminAccess.
+/// A role assignment never changes the one-time installation gate.
 /// </summary>
 public sealed class SetupStatusCheckerTests : IDisposable
 {
@@ -44,7 +44,7 @@ public sealed class SetupStatusCheckerTests : IDisposable
     {
         Guid userId = Guid.NewGuid();
         Membership membership = Membership.Enroll(
-            userId, OrganizationId.New(), roleId, TimeProvider.System);
+            userId, TenantId.New(), roleId, TimeProvider.System);
 
         if (suspended)
         {
@@ -74,14 +74,24 @@ public sealed class SetupStatusCheckerTests : IDisposable
     }
 
     [Fact]
-    public async Task IsSetupRequiredAsync_WhenSeededAdminMembershipExists_ReturnsFalse()
+    public async Task IsSetupRequiredAsync_WhenSeededAdminMembershipExists_ReturnsTrue()
     {
         Guid adminRoleId = await SeedRoleAsync("admin");
         await SeedMembershipAsync(adminRoleId);
 
         bool required = await _sut.IsSetupRequiredAsync(TestContext.Current.CancellationToken);
 
-        required.Should().BeFalse();
+        required.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task IsSetupRequiredAsync_WhenNoMembershipRemainsAfterInstallation_ReturnsFalse()
+    {
+        Tenant tenant = Tenant.Create("Default", "default", Guid.NewGuid(), TimeProvider.System);
+        _dbContext.Tenants.Add(tenant);
+        _dbContext.Installations.Add(Installation.Complete(tenant, TimeProvider.System));
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        (await _sut.IsSetupRequiredAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
     }
 
     [Fact]

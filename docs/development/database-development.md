@@ -56,13 +56,33 @@ revoked keys and attempts to manage another tenant's keys.
 ## Tenant and transaction boundaries
 
 `TenantAwareDbContext.ApplyTenantQueryFilters` binds normal EF queries on
-`ITenantScoped` entities to the current context's tenant. For pooled contexts,
-check that each checkout sets the tenant. The `TenantSaveChangesInterceptor`
-sets tenant IDs on added entities and suppresses tracked changes to tenant IDs
-when a tenant is resolved. It cannot authorize a detached update, delete or
-raw SQL statement. Verify tenant predicates on bulk writes and review every
-filter bypass. Test with at least two tenants, including attempts to read
-or mutate the other tenant's records.
+`ITenantScoped` entities to the current context's tenant through the named Finbuckle filter.
+The [ownership decision](../adr/0002-tenant-ownership.md) explains the typed
+UUID, concurrency predicates and owner-qualified foreign keys. For pooled contexts,
+register each business context with `AddTenantDatabase`. A rental receives its
+owner from Finbuckle, including the product when applicable. Disposal clears
+the previous binding. Read replicas use the same verified scope. Queries
+without a tenant return no tenant rows.
+
+Identity can open a context while authentication is still running. A
+`TenantLease` captures the scoped verifier on checkout. The first verified
+owner stays fixed for that rental. Both disposal paths clear the verifier
+and owner. Read replicas use the same verifier and receive dependencies such
+as Identity's data protection provider through DI.
+
+Use a fresh context for directory operations that already verified an
+explicit tenant, including setup and invitation processing. Each organization
+seed entry resolves its settings writer in a separate scope. A failed write
+must never change the owner of the caller's context. `TenantWriteGuard`
+checks both current and original values before a save. The kernel has no
+ambient owner or mutable tenant setter.
+
+Use `IProductScoped` when a product is required or `ITenantOrProductScoped` when
+a row can be tenant-wide. A missing product matches only tenant-wide rows in
+the latter model. Both save APIs validate tenant and product IDs, including
+the original values used by EF for concurrency checks. Direct SQL, bulk
+writes and filter bypasses require a separate review and owner predicates.
+Check the generated SQL and test with at least two owners.
 
 A transaction opened on one context covers work enlisted in that transaction.
 Other module contexts do not join it automatically. Keep a unit of work in the

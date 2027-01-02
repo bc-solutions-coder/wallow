@@ -13,7 +13,7 @@ public static class EmailVerifiedInquiryLinkHandler
         TimeProvider timeProvider,
         CancellationToken ct)
     {
-        if (db.CurrentTenantId == default || (message.TenantId is { } tenant && tenant != db.CurrentTenantId.Value))
+        if (db.CurrentTenantId == default || message.TenantId != db.CurrentTenantId.Value)
         {
             return;
         }

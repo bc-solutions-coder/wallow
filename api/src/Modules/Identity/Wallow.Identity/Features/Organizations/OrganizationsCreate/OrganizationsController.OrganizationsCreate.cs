@@ -14,12 +14,13 @@ public partial class OrganizationsController
     /// Create an organization.
     /// </summary>
     /// <remarks>
-    /// Requires an authenticated user, without an existing organization or tenant permission. Creates a tenant and
-    /// enrolls the caller as an owner with the admin role, then returns the organization ID.
+    /// Requires the dedicated management client and a live platform operator assignment.
+    /// A new tenant has a default product and no memberships.
     /// </remarks>
     [HttpPost]
     [Authorize]
     [AllowWithoutOrganization]
+    [ManagementOnly]
     [EnableRateLimiting("registration")]
     public async Task<ActionResult<CreateOrganizationResponse>> Create(
         CreateOrganizationRequest request, CancellationToken ct)
@@ -44,9 +45,12 @@ public partial class OrganizationsController
             domain = domain.ToLowerInvariant();
         }
 
-        string? creatorEmail = User.GetEmail();
-        Guid creatorUserId = Guid.Parse(User.GetUserId()!);
-        Guid orgId = await orgService.CreateOrganizationAsync(request.Name, domain, creatorEmail, creatorUserId, ct);
+        if (!Guid.TryParse(User.GetUserId(), out Guid actor) || !await orgService.IsPlatformOperatorAsync(actor, ct))
+        {
+            return Forbid();
+        }
+
+        Guid orgId = await orgService.CreateOrganizationAsync(request.Name, domain, ct: ct);
         return CreatedAtAction(nameof(GetById), new { id = orgId },
             new CreateOrganizationResponse(orgId));
     }

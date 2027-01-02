@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
+using Wallow.Identity.Infrastructure.Authorization;
 using Wallow.Identity.Infrastructure.MultiTenancy;
 using Wallow.Shared.Kernel.Errors;
 using Wallow.Shared.Kernel.Extensions;
@@ -31,150 +32,103 @@ public class TenantResolutionMiddlewareTests
         tenantContext.IsResolved.Should().BeFalse();
     }
 
-    [Fact]
-    public async Task InvokeAsync_AuthenticatedUser_WithGuidOrgIdClaim_ResolvesTenant()
+    [Theory]
+    [InlineData("is_global_admin")]
+    [InlineData("is_operator")]
+    [InlineData("unprivileged")]
+    public async Task TenantHintsCannotReplaceAVerifiedOwner(string claim)
     {
-        TenantContext tenantContext = new TenantContext();
-        TenantResolutionMiddleware middleware = CreateMiddleware();
-        Guid orgId = Guid.NewGuid();
-        DefaultHttpContext context = CreateAuthenticatedContext(new Claim("org_id", orgId.ToString()));
+        Guid tenantId = Guid.NewGuid();
+        TenantContext tenant = new();
+        tenant.SetTenant(new Wallow.Shared.Kernel.Identity.TenantId(tenantId));
+        DefaultHttpContext context = CreateAuthenticatedContext(new Claim("org_id", tenantId.ToString()), new Claim(claim, "true"));
+        context.Request.Headers["X-Tenant-Id"] = Guid.NewGuid().ToString();
 
-        await middleware.InvokeAsync(context, tenantContext);
+        await CreateMiddleware().InvokeAsync(context, tenant);
+
+        _nextCalled.Should().BeFalse();
+        context.Response.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
+        tenant.TenantId.Value.Should().Be(tenantId);
+    }
+
+    [Fact]
+    public async Task VerifiedOwnerAndPrimaryRegionAreUnaffectedByRequestHints()
+    {
+        Guid tenantId = Guid.NewGuid();
+        TenantContext tenant = new();
+        tenant.SetTenant(new Wallow.Shared.Kernel.Identity.TenantId(tenantId));
+        DefaultHttpContext context = CreateAuthenticatedContext(new Claim("org_id", tenantId.ToString()));
+        context.Request.Headers["X-Tenant-Id"] = tenantId.ToString();
+        context.Request.Headers["X-Tenant-Region"] = "elsewhere";
+
+        await CreateMiddleware().InvokeAsync(context, tenant);
 
         _nextCalled.Should().BeTrue();
-        tenantContext.IsResolved.Should().BeTrue();
-        tenantContext.TenantId.Value.Should().Be(orgId);
+        context.Items["TenantId"].Should().Be(tenantId.ToString());
+        tenant.Region.Should().Be(RegionConfiguration.PrimaryRegion);
     }
 
-    [Fact]
-    public async Task InvokeAsync_AuthenticatedUser_WithInvalidOrgClaim_DoesNotResolveTenant()
+    [Theory]
+    [InlineData("management", "wallow-management", true, true)]
+    [InlineData("management", "wallow-api", true, false)]
+    [InlineData("management", "wallow-management", false, false)]
+    [InlineData("customer", "wallow-management", true, false)]
+    [InlineData("customer", "wallow-api", true, false)]
+    public async Task ManagementSessionsAreLimitedToTheirOwnAudience(
+        string clientId, string audience, bool managementEndpoint, bool allowed)
     {
-        TenantContext tenantContext = new TenantContext();
-        TenantResolutionMiddleware middleware = CreateMiddleware();
-        DefaultHttpContext context = CreateAuthenticatedContext(new Claim("org_id", "not-a-guid"));
+        DefaultHttpContext context = CreateAuthenticatedContext(new Claim("aud", audience), new Claim("client_id", clientId));
+        context.SetEndpoint(managementEndpoint ? EndpointWith(new ManagementOnlyAttribute()) : EndpointWith(new AllowAnonymousAttribute()));
+        await CreateMiddleware().InvokeAsync(context, new TenantContext());
 
-        await middleware.InvokeAsync(context, tenantContext);
-
-        _nextCalled.Should().BeTrue();
-        tenantContext.IsResolved.Should().BeFalse();
+        _nextCalled.Should().Be(allowed);
+        context.Response.StatusCode.Should().Be(allowed ? StatusCodes.Status200OK : StatusCodes.Status403Forbidden);
     }
 
-    [Fact]
-    public async Task InvokeAsync_GlobalAdmin_WithTenantIdHeader_OverridesTenant()
+    [Theory]
+    [InlineData("app-customer", "is_operator", "false")]
+    [InlineData("sa-billing", "is_operator", "true")]
+    [InlineData("sa-billing", "is_operator", "false")]
+    [InlineData("operator", "is_operator", "true")]
+    [InlineData("sa-billing", "is_global_admin", "true")]
+    [InlineData("management", "is_global_admin", "false")]
+    public async Task NeitherRoleNorClientNameCanChangeTheOwner(string client, string claim, string value)
     {
-        TenantContext tenantContext = new TenantContext();
-        TenantResolutionMiddleware middleware = CreateMiddleware();
-        Guid orgId = Guid.NewGuid();
-        Guid overrideId = Guid.NewGuid();
-
-        // Organization roles do not grant cross-tenant override authority.
+        Guid id = Guid.NewGuid();
         DefaultHttpContext context = CreateAuthenticatedContext(
-            new Claim("org_id", orgId.ToString()),
-            new Claim(ClaimsPrincipalExtensions.GlobalAdminClaimType, "true"));
-        context.Request.Headers["X-Tenant-Id"] = overrideId.ToString();
+            new Claim("azp", client), new Claim(claim, value), new Claim(ClaimTypes.Role, "admin"),
+            new Claim("org_id", id.ToString()));
+        TenantContext owner = new();
+        owner.SetTenant(new Wallow.Shared.Kernel.Identity.TenantId(id));
+        context.Request.Headers["X-Tenant-Id"] = Guid.NewGuid().ToString();
 
-        await middleware.InvokeAsync(context, tenantContext);
+        await CreateMiddleware().InvokeAsync(context, owner);
 
-        tenantContext.IsResolved.Should().BeTrue();
-        tenantContext.TenantId.Value.Should().Be(overrideId);
+        _nextCalled.Should().BeFalse();
+        context.Response.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
+        owner.TenantId.Value.Should().Be(id);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("invalid")]
+    public async Task InvalidHintsDoNotSelectATenant(string hint)
+    {
+        DefaultHttpContext context = CreateAuthenticatedContext(new Claim(ClaimTypes.Role, "admin"));
+        context.Request.Headers["X-Tenant-Id"] = hint;
+        await CreateMiddleware().InvokeAsync(context, new TenantContext());
+        context.Response.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
+        _nextCalled.Should().BeFalse();
     }
 
     [Fact]
-    public async Task InvokeAsync_NonAdminUser_WithTenantIdHeader_DoesNotOverrideTenant()
+    public async Task VerifiedUserIsTaggedOnTheCurrentActivity()
     {
-        TenantContext tenantContext = new TenantContext();
-        TenantResolutionMiddleware middleware = CreateMiddleware();
-        Guid orgId = Guid.NewGuid();
-        Guid overrideId = Guid.NewGuid();
-
-        DefaultHttpContext context = CreateAuthenticatedContext(
-            new Claim("org_id", orgId.ToString()),
-            new Claim(ClaimTypes.Role, "user"));
-        context.Request.Headers["X-Tenant-Id"] = overrideId.ToString();
-
-        await middleware.InvokeAsync(context, tenantContext);
-
-        tenantContext.IsResolved.Should().BeTrue();
-        tenantContext.TenantId.Value.Should().Be(orgId);
-    }
-
-    [Fact]
-    public async Task InvokeAsync_WithTenantRegionClaim_SetsRegion()
-    {
-        TenantContext tenantContext = new TenantContext();
-        TenantResolutionMiddleware middleware = CreateMiddleware();
-        Guid orgId = Guid.NewGuid();
-
-        DefaultHttpContext context = CreateAuthenticatedContext(
-            new Claim("org_id", orgId.ToString()),
-            new Claim("tenant_region", "eu-west-1"));
-
-        await middleware.InvokeAsync(context, tenantContext);
-
-        tenantContext.Region.Should().Be("eu-west-1");
-    }
-
-    [Fact]
-    public async Task InvokeAsync_WithRegionHeader_SetsRegion()
-    {
-        TenantContext tenantContext = new TenantContext();
-        TenantResolutionMiddleware middleware = CreateMiddleware();
-        Guid orgId = Guid.NewGuid();
-
-        DefaultHttpContext context = CreateAuthenticatedContext(
-            new Claim("org_id", orgId.ToString()));
-        context.Request.Headers["X-Tenant-Region"] = "us-east-1";
-
-        await middleware.InvokeAsync(context, tenantContext);
-
-        tenantContext.Region.Should().Be("us-east-1");
-    }
-
-    [Fact]
-    public async Task InvokeAsync_WithNoRegion_SetsPrimaryRegion()
-    {
-        TenantContext tenantContext = new TenantContext();
-        TenantResolutionMiddleware middleware = CreateMiddleware();
-        Guid orgId = Guid.NewGuid();
-
-        DefaultHttpContext context = CreateAuthenticatedContext(
-            new Claim("org_id", orgId.ToString()));
-
-        await middleware.InvokeAsync(context, tenantContext);
-
-        tenantContext.Region.Should().Be(RegionConfiguration.PrimaryRegion);
-    }
-
-    [Fact]
-    public async Task InvokeAsync_WithEmptyOrgClaim_DoesNotResolveTenant()
-    {
-        TenantContext tenantContext = new TenantContext();
-        TenantResolutionMiddleware middleware = CreateMiddleware();
-        DefaultHttpContext context = CreateAuthenticatedContext(new Claim("org_id", ""));
-
-        await middleware.InvokeAsync(context, tenantContext);
-
-        tenantContext.IsResolved.Should().BeFalse();
-    }
-
-    [Fact]
-    public async Task InvokeAsync_OperatorServiceAccount_WithTenantIdHeader_OverridesTenant()
-    {
-        TenantContext tenantContext = new TenantContext();
-        TenantResolutionMiddleware middleware = CreateMiddleware();
-        Guid orgId = Guid.NewGuid();
-        Guid overrideId = Guid.NewGuid();
-
-        DefaultHttpContext context = CreateAuthenticatedContext(
-            new Claim("org_id", orgId.ToString()),
-            new Claim("azp", "sa-test-service"),
-            new Claim("is_operator", "true"));
-        context.Request.Headers["X-Tenant-Id"] = overrideId.ToString();
-
-        await middleware.InvokeAsync(context, tenantContext);
-
-        tenantContext.IsResolved.Should().BeTrue();
-        tenantContext.TenantId.Value.Should().Be(overrideId);
+        using var activity = new System.Diagnostics.Activity("test").Start();
+        string id = Guid.NewGuid().ToString();
+        DefaultHttpContext context = CreateAuthenticatedContext(new Claim(ClaimTypes.NameIdentifier, id));
+        await CreateMiddleware().InvokeAsync(context, new TenantContext());
+        activity.GetTagItem("enduser.id").Should().Be(id);
     }
 
     #region Organization-less callers
@@ -236,7 +190,7 @@ public class TenantResolutionMiddlewareTests
     }
 
     [Fact]
-    public async Task InvokeAsync_TokenWithOrganization_OnATenantScopedEndpoint_CallsNext()
+    public async Task UnverifiedOrganizationClaimDoesNotGrantAccess()
     {
         TenantResolutionMiddleware middleware = CreateMiddleware();
         DefaultHttpContext context = CreateAuthenticatedContext(new Claim("org_id", Guid.NewGuid().ToString()));
@@ -244,11 +198,12 @@ public class TenantResolutionMiddlewareTests
 
         await middleware.InvokeAsync(context, new TenantContext());
 
-        _nextCalled.Should().BeTrue();
+        _nextCalled.Should().BeFalse();
+        context.Response.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
     }
 
     [Fact]
-    public async Task InvokeAsync_GlobalAdminOverridingTenant_WithoutAnOrganizationClaim_CallsNext()
+    public async Task GlobalAdminWithoutAnOrganizationCannotSelectDataWithAHeader()
     {
         TenantResolutionMiddleware middleware = CreateMiddleware();
         DefaultHttpContext context = CreateAuthenticatedContext(
@@ -258,7 +213,8 @@ public class TenantResolutionMiddlewareTests
 
         await middleware.InvokeAsync(context, new TenantContext());
 
-        _nextCalled.Should().BeTrue();
+        _nextCalled.Should().BeFalse();
+        context.Response.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
     }
 
     [Fact]

@@ -2,18 +2,20 @@ using Wallow.Identity.Domain.Enums;
 using Wallow.Identity.Domain.Errors;
 using Wallow.Identity.Domain.Identity;
 using Wallow.Shared.Kernel.Domain;
+using Wallow.Shared.Kernel.Identity;
 
 namespace Wallow.Identity.Domain.Entities;
 
 /// <summary>
-/// Organization-owned client identity, lifecycle, and provenance. OAuth configuration
+/// Product-owned client identity, lifecycle, and provenance. OAuth configuration
 /// lives on the OpenIddict application. No tenant filter is applied here; callers
-/// must enforce organization ownership and access policy.
+/// must enforce product ownership and access policy.
 /// </summary>
 public sealed class RegisteredClient : Entity<RegisteredClientId>
 {
     public string ClientId { get; private set; } = string.Empty;
-    public Guid OrganizationId { get; private set; }
+    public TenantId TenantId { get; private set; }
+    public ProductId ProductId { get; private set; }
 
     /// <summary>
     /// Immutable registration name, separate from the mutable OpenIddict display name.
@@ -42,7 +44,8 @@ public sealed class RegisteredClient : Entity<RegisteredClientId>
 
     public static RegisteredClient Create(
         string clientId,
-        Guid organizationId,
+        TenantId tenantId,
+        ProductId productId,
         string name,
         RegisteredClientKind kind,
         Guid createdByUserId,
@@ -60,7 +63,7 @@ public sealed class RegisteredClient : Entity<RegisteredClientId>
             throw new BusinessRuleException(IdentityErrors.ClientNameRequired);
         }
 
-        if (organizationId == Guid.Empty)
+        if (tenantId == default || productId == default || tenantId.Value == productId.Value)
         {
             throw new BusinessRuleException(IdentityErrors.ClientOrganizationRequired);
         }
@@ -69,7 +72,8 @@ public sealed class RegisteredClient : Entity<RegisteredClientId>
         {
             Id = RegisteredClientId.New(),
             ClientId = clientId,
-            OrganizationId = organizationId,
+            TenantId = tenantId,
+            ProductId = productId,
             Name = name.Trim(),
             Kind = kind,
             Status = RegisteredClientStatus.Active,

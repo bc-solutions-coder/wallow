@@ -13,6 +13,8 @@ using Wallow.Identity.Api.Controllers;
 using Wallow.Identity.Application.Helpers;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
+using Wallow.Identity.Domain.Enums;
+using Wallow.Shared.Kernel.Identity;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace Wallow.Identity.Tests.Api.Controllers;
@@ -36,6 +38,7 @@ public sealed class TokenControllerClientCredentialsTenantTests : IDisposable
     private readonly UserManager<WallowUser> _userManager;
     private readonly IOpenIddictApplicationManager _applicationManager;
     private readonly TokenController _controller;
+    private readonly IRegisteredClientRepository _clients = Substitute.For<IRegisteredClientRepository>();
 
     public TokenControllerClientCredentialsTenantTests()
     {
@@ -50,6 +53,7 @@ public sealed class TokenControllerClientCredentialsTenantTests : IDisposable
             _applicationManager,
             Substitute.For<IMembershipRepository>(),
             Substitute.For<IMembershipRoleResolver>(),
+            _clients,
             NullLogger<TokenController>.Instance);
     }
 
@@ -78,6 +82,9 @@ public sealed class TokenControllerClientCredentialsTenantTests : IDisposable
     public async Task Exchange_ClientCredentials_ShouldNotEmit_ATruncatedTenantId()
     {
         Guid tenantId = Guid.NewGuid();
+        RegisteredClient registration = RegisteredClient.Create("sa-acme-worker", TenantId.Create(tenantId), ProductId.New(),
+            "Machine", RegisteredClientKind.ServiceAccount, Guid.Empty, TimeProvider.System);
+        _clients.GetByClientIdAsync("sa-acme-worker", Arg.Any<CancellationToken>()).Returns(registration);
         ArrangeClientCredentials($"sa-{tenantId.ToString("D", CultureInfo.InvariantCulture)}-worker");
 
         IActionResult result = await _controller.Exchange();
@@ -99,6 +106,9 @@ public sealed class TokenControllerClientCredentialsTenantTests : IDisposable
     public async Task Exchange_ClientCredentials_ShouldEmit_TheTenantRecordedOnTheApplication()
     {
         Guid tenantId = Guid.NewGuid();
+        RegisteredClient registration = RegisteredClient.Create("sa-acme-worker", TenantId.Create(tenantId), ProductId.New(),
+            "Machine", RegisteredClientKind.ServiceAccount, Guid.Empty, TimeProvider.System);
+        _clients.GetByClientIdAsync("sa-acme-worker", Arg.Any<CancellationToken>()).Returns(registration);
         ArrangeClientCredentials(
             "sa-acme-worker",
             new Dictionary<string, JsonElement>(StringComparer.Ordinal)

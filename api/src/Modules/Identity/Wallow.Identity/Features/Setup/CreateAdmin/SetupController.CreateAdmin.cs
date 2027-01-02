@@ -10,13 +10,12 @@ namespace Wallow.Identity.Api.Controllers;
 public partial class SetupController
 {
     /// <summary>
-    /// Create the initial organization administrator.
+    /// Initialize the platform operator and default tenant.
     /// </summary>
     /// <remarks>
-    /// Available without authentication while setup is required. Creates the account and enrolls it as owner of an
-    /// organization with a matching name, or creates that organization. Returns no content on success and 409 if
-    /// setup is already complete or the bootstrap result fails. An existing account with the supplied email leaves
-    /// bootstrap unchanged.
+    /// Anonymous setup creates the operator and default tenant once without granting membership
+    /// or access to product data. Returns 409 when the installation has already been initialized
+    /// or the supplied account cannot be created.
     /// </remarks>
     [HttpPost("admin")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

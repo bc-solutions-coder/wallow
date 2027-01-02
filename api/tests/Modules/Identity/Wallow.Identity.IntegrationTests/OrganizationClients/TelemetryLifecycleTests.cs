@@ -1,3 +1,4 @@
+using Wallow.Shared.Kernel.Identity;
 using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -85,7 +86,7 @@ public sealed class TelemetryLifecycleTests(WallowApiFactory factory) : Organiza
         List<TelemetryRegistration> states = await db.TelemetryRegistrations.Where(e => e.OrganizationId == orgId).ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         states.Should().HaveCount(2);
         states.Should().OnlyContain(e => e.AccessState == TelemetryAccessState.Deleted && e.Revision == 2 && e.AcknowledgedRevision == 0);
-        (await db.RegisteredClients.AnyAsync(e => e.OrganizationId == orgId, cancellationToken: TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await db.RegisteredClients.AnyAsync(e => e.TenantId == TenantId.Create(orgId), cancellationToken: TestContext.Current.CancellationToken)).Should().BeFalse();
     }
 
     [Fact]
@@ -136,7 +137,7 @@ public sealed class TelemetryLifecycleTests(WallowApiFactory factory) : Organiza
         List<TelemetryRegistration> states = await observer.TelemetryRegistrations.Where(e => e.OrganizationId == orgId).ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         states.Should().HaveCount(2);
         states.Should().OnlyContain(e => e.AccessState == TelemetryAccessState.Deleted && e.Revision == 2 && e.AcknowledgedRevision == 0);
-        (await observer.RegisteredClients.AnyAsync(e => e.OrganizationId == orgId, cancellationToken: TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await observer.RegisteredClients.AnyAsync(e => e.TenantId == TenantId.Create(orgId), cancellationToken: TestContext.Current.CancellationToken)).Should().BeFalse();
     }
 
     private static async Task<HttpResponseMessage> DeleteOrganizationAsync(Func<HttpClient> createClient, Guid adminId, Guid organizationId, string name)
@@ -181,7 +182,7 @@ public sealed class TelemetryLifecycleTests(WallowApiFactory factory) : Organiza
         await using AsyncServiceScope scope = Factory.Services.CreateAsyncScope();
         IdentityDbContext db = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
         await using IDbContextTransaction gate = await db.Database.BeginTransactionAsync(TestContext.Current.CancellationToken);
-        await db.Database.ExecuteSqlAsync($"SELECT 1 FROM identity.organizations WHERE id = {orgId} FOR UPDATE", cancellationToken: TestContext.Current.CancellationToken);
+        await db.Database.ExecuteSqlAsync($"SELECT 1 FROM identity.tenants WHERE id = {orgId} FOR UPDATE", cancellationToken: TestContext.Current.CancellationToken);
         await using AsyncServiceScope watchScope = Factory.Services.CreateAsyncScope();
         IdentityDbContext observer = watchScope.ServiceProvider.GetRequiredService<IdentityDbContext>();
         Task<HttpResponseMessage> deleting = Client.DeleteAsync(path, TestContext.Current.CancellationToken);
@@ -202,7 +203,7 @@ public sealed class TelemetryLifecycleTests(WallowApiFactory factory) : Organiza
         int waiters;
         do
         {
-            waiters = await db.Database.SqlQueryRaw<int>("SELECT count(*)::integer AS \"Value\" FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE '%FROM identity.organizations%FOR UPDATE%'").SingleAsync();
+            waiters = await db.Database.SqlQueryRaw<int>("SELECT count(*)::integer AS \"Value\" FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE '%FROM identity.tenants%FOR UPDATE%'").SingleAsync();
             if (waiters >= expected) { return; }
             await Task.Delay(20);
         } while (DateTimeOffset.UtcNow < deadline);

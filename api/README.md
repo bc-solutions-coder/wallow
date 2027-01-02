@@ -53,7 +53,7 @@ references and namespace boundaries. The React apps in `../apps/` provide the UI
 | A-Frame Architecture | Handlers or services coordinate I/O around decisions made by domain code. See [inquiry status changes](src/Modules/Inquiries/README.md#change-a-rule-or-a-query). |
 | Domain-Driven Design | Entities, value objects, domain events, bounded contexts |
 | CQRS | Wolverine dispatches commands and queries. A slice can also call a module service directly. |
-| Multi-tenancy | Row-level isolation via `TenantId` global query filters, tenant resolved from JWT claims, global-admin or operator override via `X-Tenant-Id` |
+| Multi-tenancy | Finbuckle 11 verifies request ownership through Identity and applies typed EF filters. A header cannot switch owners. |
 | Events | Wolverine in-process delivery with PostgreSQL message storage |
 | Identity & RBAC | OpenIddict + ASP.NET Core Identity with roles granted per organization |
 | Real-time | SignalR presence and server-sent events for notifications |

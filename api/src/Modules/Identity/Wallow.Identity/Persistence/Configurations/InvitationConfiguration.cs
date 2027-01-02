@@ -26,6 +26,16 @@ public sealed class InvitationConfiguration : IEntityTypeConfiguration<Invitatio
             .HasColumnName("tenant_id")
             .IsRequired();
 
+        builder.Property(e => e.ProductId)
+            .HasConversion(id => id!.Value.Value, value => ProductId.Create(value))
+            .HasColumnName("product_id").IsConcurrencyToken();
+        builder.Property(e => e.Role).HasColumnName("role").HasMaxLength(64).HasDefaultValue("member").IsConcurrencyToken();
+        builder.HasOne<Tenant>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Product>().WithMany()
+            .HasForeignKey(e => new { e.TenantId, e.ProductId })
+            .HasPrincipalKey(e => new { e.TenantId, e.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+
         builder.Property(e => e.Email)
             .HasColumnName("email")
             .HasMaxLength(256)
@@ -37,7 +47,7 @@ public sealed class InvitationConfiguration : IEntityTypeConfiguration<Invitatio
             .IsRequired();
 
         builder.Property(e => e.Status)
-            .HasColumnName("status")
+            .HasColumnName("status").IsConcurrencyToken()
             .HasConversion<string>()
             .HasMaxLength(50)
             .IsRequired();

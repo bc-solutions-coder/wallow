@@ -1,90 +1,59 @@
-using Microsoft.Extensions.DependencyInjection;
+using Hangfire;
+using Hangfire.Common;
+using Hangfire.States;
+using NSubstitute;
 using Wallow.Shared.Infrastructure.BackgroundJobs;
 using Wallow.Shared.Kernel.BackgroundJobs;
+using Wallow.Shared.Kernel.Identity;
+using Wallow.Shared.Kernel.MultiTenancy;
 
 namespace Wallow.Shared.Infrastructure.Tests.BackgroundJobs;
 
 public class HangfireJobSchedulerTests
 {
     [Fact]
-    public void AddWallowBackgroundJobs_Registers_IJobScheduler_As_HangfireJobScheduler()
+    public void EnqueueSerializesOnlyTheVerifiedOwnerAndTheRegisteredJob()
     {
-        ServiceCollection services = new();
+        IBackgroundJobClient jobs = Substitute.For<IBackgroundJobClient>();
+        jobs.Create(Arg.Any<Job>(), Arg.Any<IState>()).Returns("scheduled");
+        ITenantContext current = Substitute.For<ITenantContext>();
+        Guid tenant = Guid.NewGuid();
+        Guid product = Guid.NewGuid();
+        Guid recipient = Guid.NewGuid();
+        current.TenantId.Returns(TenantId.Create(tenant));
+        current.ProductId.Returns(product);
+        current.UserId.Returns(recipient);
+        current.IsResolved.Returns(true);
 
-        services.AddWallowBackgroundJobs();
+        HangfireJobScheduler scheduler = new(jobs, current);
+        scheduler.Enqueue<SampleJob>().Should().Be("scheduled");
 
-        ServiceProvider provider = services.BuildServiceProvider();
-        IJobScheduler resolved = provider.GetRequiredService<IJobScheduler>();
-
-        resolved.Should().NotBeNull();
-        resolved.Should().BeOfType<HangfireJobScheduler>();
+        Job job = (Job)jobs.ReceivedCalls().Single().GetArguments()[0]!;
+        job.Type.Should().Be<TenantJobRunner<SampleJob>>();
+        job.Args.Should().Equal(tenant, product, recipient, CancellationToken.None);
     }
 
-    [Fact]
-    public void AddWallowBackgroundJobs_Registers_As_Singleton()
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, true)]
+    public void MissingAndPrivilegedScopesCannotEnqueue(bool resolved, bool management, bool maintenance)
     {
-        ServiceCollection services = new();
+        IBackgroundJobClient jobs = Substitute.For<IBackgroundJobClient>();
+        ITenantContext current = Substitute.For<ITenantContext>();
+        current.IsResolved.Returns(resolved);
+        current.IsManagement.Returns(management);
+        current.IsMaintenance.Returns(maintenance);
+        current.TenantId.Returns(TenantId.New());
+        HangfireJobScheduler scheduler = new(jobs, current);
 
-        services.AddWallowBackgroundJobs();
-
-        ServiceDescriptor descriptor = services.Should().ContainSingle(
-            sd => sd.ServiceType == typeof(IJobScheduler)).Subject;
-
-        descriptor.Lifetime.Should().Be(ServiceLifetime.Singleton);
-        descriptor.ImplementationType.Should().Be<HangfireJobScheduler>();
+        Action enqueue = () => scheduler.Enqueue<SampleJob>();
+        enqueue.Should().Throw<UnauthorizedAccessException>();
+        jobs.DidNotReceive().Create(Arg.Any<Job>(), Arg.Any<IState>());
     }
 
-    [Fact]
-    public void AddWallowBackgroundJobs_Returns_Same_Instance_Across_Scopes()
+    public sealed class SampleJob : ITenantJob
     {
-        ServiceCollection services = new();
-        services.AddWallowBackgroundJobs();
-        ServiceProvider provider = services.BuildServiceProvider();
-
-        IJobScheduler first = provider.GetRequiredService<IJobScheduler>();
-        IJobScheduler second = provider.GetRequiredService<IJobScheduler>();
-
-        first.Should().BeSameAs(second);
-    }
-
-    [Fact]
-    public void Enqueue_WithoutJobStorage_ThrowsInvalidOperationException()
-    {
-        HangfireJobScheduler scheduler = new();
-
-        Action act = () => scheduler.Enqueue(() => Task.CompletedTask);
-
-        act.Should().Throw<InvalidOperationException>();
-    }
-
-    [Fact]
-    public void Enqueue_Generic_WithoutJobStorage_ThrowsInvalidOperationException()
-    {
-        HangfireJobScheduler scheduler = new();
-
-        Action act = () => scheduler.Enqueue<IJobScheduler>(x => Task.CompletedTask);
-
-        act.Should().Throw<InvalidOperationException>();
-    }
-
-    [Fact]
-    public void AddRecurring_WithoutJobStorage_Throws()
-    {
-        HangfireJobScheduler scheduler = new();
-
-        Action act = () => scheduler.AddRecurring("test-job", "0 * * * *", () => Task.CompletedTask);
-
-        // This assertion allows either expression validation or unconfigured-storage failure.
-        act.Should().Throw<Exception>();
-    }
-
-    [Fact]
-    public void RemoveRecurring_WithoutJobStorage_ThrowsInvalidOperationException()
-    {
-        HangfireJobScheduler scheduler = new();
-
-        Action act = () => scheduler.RemoveRecurring("test-job");
-
-        act.Should().Throw<InvalidOperationException>();
+        public Task ExecuteAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
 }

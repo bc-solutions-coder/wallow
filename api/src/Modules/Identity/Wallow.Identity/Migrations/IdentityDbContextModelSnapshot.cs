@@ -16,7 +16,7 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230173609_AddIdentityApiKeys";
+    public override string LastMigrationId => "20270102195855_ProductEnrollment";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -441,6 +441,7 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("prefix");
 
                 b.Property<Guid>("TenantId")
+                    .IsConcurrencyToken()
                     .HasColumnType("uuid")
                     .HasColumnName("tenant_id");
 
@@ -467,6 +468,8 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("TenantId");
 
                 b.ToTable("api_keys", "identity");
+
+                b.HasAnnotation("Finbuckle:MultiTenant", true);
             });
 
         modelBuilder.Entity("Wallow.Identity.Domain.Entities.ApiScope", b =>
@@ -520,6 +523,36 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("api_scopes", "identity");
             });
 
+        modelBuilder.Entity("Wallow.Identity.Domain.Entities.Installation", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("DefaultTenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("default_tenant_id");
+
+                b.Property<DateTimeOffset>("InstalledAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("installed_at");
+
+                b.Property<string>("SeedName")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)")
+                    .HasColumnName("seed_name");
+
+                b.HasKey("Id");
+
+                b.HasIndex("DefaultTenantId");
+
+                b.ToTable("installation", "identity", t =>
+                    {
+                        t.HasCheckConstraint("ck_single_installation", "id = 1");
+                    });
+            });
+
         modelBuilder.Entity("Wallow.Identity.Domain.Entities.Invitation", b =>
             {
                 b.Property<Guid>("Id")
@@ -548,13 +581,29 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("expires_at");
 
+                b.Property<Guid?>("ProductId")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uuid")
+                    .HasColumnName("product_id");
+
+                b.Property<string>("Role")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasDefaultValue("member")
+                    .HasColumnName("role");
+
                 b.Property<string>("Status")
+                    .IsConcurrencyToken()
                     .IsRequired()
                     .HasMaxLength(50)
                     .HasColumnType("character varying(50)")
                     .HasColumnName("status");
 
                 b.Property<Guid>("TenantId")
+                    .IsConcurrencyToken()
                     .HasColumnType("uuid")
                     .HasColumnName("tenant_id");
 
@@ -581,7 +630,11 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("Token")
                     .IsUnique();
 
+                b.HasIndex("TenantId", "ProductId");
+
                 b.ToTable("invitations", "identity");
+
+                b.HasAnnotation("Finbuckle:MultiTenant", true);
             });
 
         modelBuilder.Entity("Wallow.Identity.Domain.Entities.Membership", b =>
@@ -606,10 +659,6 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("joined_at");
 
-                b.Property<Guid>("OrganizationId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("organization_id");
-
                 b.Property<DateTimeOffset?>("RequestedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("requested_at");
@@ -627,6 +676,10 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(50)
                     .HasColumnType("character varying(50)")
                     .HasColumnName("status");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
 
                 b.Property<DateTime?>("UpdatedAt")
                     .HasColumnType("timestamp with time zone")
@@ -648,151 +701,11 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("OrganizationId");
+                b.HasIndex("TenantId");
 
-                b.HasIndex("UserId", "OrganizationId")
-                    .IsUnique();
+                b.HasIndex("UserId");
 
                 b.ToTable("memberships", "identity");
-            });
-
-        modelBuilder.Entity("Wallow.Identity.Domain.Entities.Organization", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uuid")
-                    .HasColumnName("id");
-
-                b.Property<DateTimeOffset?>("ArchivedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("archived_at");
-
-                b.Property<Guid?>("ArchivedBy")
-                    .HasColumnType("uuid")
-                    .HasColumnName("archived_by");
-
-                b.Property<DateTime>("CreatedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("created_at");
-
-                b.Property<Guid?>("CreatedBy")
-                    .HasColumnType("uuid")
-                    .HasColumnName("created_by");
-
-                b.Property<string>("Domain")
-                    .HasMaxLength(253)
-                    .HasColumnType("character varying(253)")
-                    .HasColumnName("domain");
-
-                b.Property<bool>("IsActive")
-                    .HasColumnType("boolean")
-                    .HasColumnName("is_active");
-
-                b.Property<string>("Name")
-                    .IsRequired()
-                    .HasMaxLength(256)
-                    .HasColumnType("character varying(256)")
-                    .HasColumnName("name");
-
-                b.Property<DateTimeOffset?>("PlatformSuspendedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("platform_suspended_at");
-
-                b.Property<Guid?>("PlatformSuspendedBy")
-                    .HasColumnType("uuid")
-                    .HasColumnName("platform_suspended_by");
-
-                b.Property<string>("PlatformSuspensionReason")
-                    .HasMaxLength(1000)
-                    .HasColumnType("character varying(1000)")
-                    .HasColumnName("platform_suspension_reason");
-
-                b.Property<string>("Slug")
-                    .IsRequired()
-                    .HasMaxLength(256)
-                    .HasColumnType("character varying(256)")
-                    .HasColumnName("slug");
-
-                b.Property<Guid>("TenantId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("tenant_id");
-
-                b.Property<DateTime?>("UpdatedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("updated_at");
-
-                b.Property<Guid?>("UpdatedBy")
-                    .HasColumnType("uuid")
-                    .HasColumnName("updated_by");
-
-                b.Property<uint>("xmin")
-                    .IsConcurrencyToken()
-                    .ValueGeneratedOnAddOrUpdate()
-                    .HasColumnType("xid")
-                    .HasColumnName("xmin");
-
-                b.HasKey("Id");
-
-                b.HasIndex("Slug")
-                    .IsUnique();
-
-                b.HasIndex("TenantId");
-
-                b.ToTable("organizations", "identity");
-            });
-
-        modelBuilder.Entity("Wallow.Identity.Domain.Entities.OrganizationBranding", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uuid")
-                    .HasColumnName("id");
-
-                b.Property<string>("AccentColor")
-                    .HasMaxLength(50)
-                    .HasColumnType("character varying(50)")
-                    .HasColumnName("accent_color");
-
-                b.Property<DateTime>("CreatedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("created_at");
-
-                b.Property<Guid?>("CreatedBy")
-                    .HasColumnType("uuid")
-                    .HasColumnName("created_by");
-
-                b.Property<string>("LogoUrl")
-                    .HasMaxLength(2048)
-                    .HasColumnType("character varying(2048)")
-                    .HasColumnName("logo_url");
-
-                b.Property<Guid>("OrganizationId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("organization_id");
-
-                b.Property<string>("PrimaryColor")
-                    .HasMaxLength(50)
-                    .HasColumnType("character varying(50)")
-                    .HasColumnName("primary_color");
-
-                b.Property<Guid>("TenantId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("tenant_id");
-
-                b.Property<DateTime?>("UpdatedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("updated_at");
-
-                b.Property<Guid?>("UpdatedBy")
-                    .HasColumnType("uuid")
-                    .HasColumnName("updated_by");
-
-                b.HasKey("Id");
-
-                b.HasIndex("OrganizationId")
-                    .IsUnique();
-
-                b.HasIndex("TenantId");
-
-                b.ToTable("organization_branding", "identity");
             });
 
         modelBuilder.Entity("Wallow.Identity.Domain.Entities.OrganizationSettings", b =>
@@ -832,15 +745,12 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("mfa_grace_period_days");
 
-                b.Property<Guid>("OrganizationId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("organization_id");
-
                 b.Property<bool>("RequireMfa")
                     .HasColumnType("boolean")
                     .HasColumnName("require_mfa");
 
                 b.Property<Guid>("TenantId")
+                    .IsConcurrencyToken()
                     .HasColumnType("uuid")
                     .HasColumnName("tenant_id");
 
@@ -854,12 +764,141 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("OrganizationId")
+                b.HasIndex("TenantId")
                     .IsUnique();
 
-                b.HasIndex("TenantId");
-
                 b.ToTable("organization_settings", "identity");
+
+                b.HasAnnotation("Finbuckle:MultiTenant", true);
+            });
+
+        modelBuilder.Entity("Wallow.Identity.Domain.Entities.PlatformOperator", b =>
+            {
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<DateTimeOffset>("AppointedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("appointed_at");
+
+                b.HasKey("UserId");
+
+                b.ToTable("platform_operators", "identity");
+            });
+
+        modelBuilder.Entity("Wallow.Identity.Domain.Entities.Product", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Enrollment")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)")
+                    .HasDefaultValue("invite")
+                    .HasColumnName("enrollment");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_active");
+
+                b.Property<bool>("IsDefault")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_default");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)")
+                    .HasColumnName("name");
+
+                b.Property<string>("Slug")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)")
+                    .HasColumnName("slug");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TenantId")
+                    .IsUnique()
+                    .HasFilter("is_default");
+
+                b.HasIndex("TenantId", "Slug")
+                    .IsUnique();
+
+                b.ToTable("products", "identity", t =>
+                    {
+                        t.HasCheckConstraint("ck_product_distinct_id", "tenant_id <> id");
+                    });
+            });
+
+        modelBuilder.Entity("Wallow.Identity.Domain.Entities.ProductAdmission", b =>
+            {
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<Guid>("ProductId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("product_id");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<string>("Role")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("role");
+
+                b.Property<DateTimeOffset>("GrantedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("granted_at");
+
+                b.Property<Guid>("GrantedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("granted_by");
+
+                b.HasKey("TenantId", "ProductId", "UserId", "Role");
+
+                b.HasIndex("TenantId", "UserId");
+
+                b.ToTable("product_admissions", "identity");
+            });
+
+        modelBuilder.Entity("Wallow.Identity.Domain.Entities.ProductJoinRequest", b =>
+            {
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<Guid>("ProductId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("product_id");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<DateTimeOffset>("RequestedAt")
+                    .IsConcurrencyToken()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("requested_at");
+
+                b.HasKey("TenantId", "ProductId", "UserId");
+
+                b.HasIndex("UserId");
+
+                b.ToTable("product_join_requests", "identity");
             });
 
         modelBuilder.Entity("Wallow.Identity.Domain.Entities.RegisteredClient", b =>
@@ -906,10 +945,6 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(200)")
                     .HasColumnName("name");
 
-                b.Property<Guid>("OrganizationId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("organization_id");
-
                 b.Property<DateTimeOffset?>("PlatformSuspendedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("platform_suspended_at");
@@ -923,18 +958,26 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(1000)")
                     .HasColumnName("platform_suspension_reason");
 
+                b.Property<Guid>("ProductId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("product_id");
+
                 b.Property<string>("Status")
                     .IsRequired()
                     .HasMaxLength(20)
                     .HasColumnType("character varying(20)")
                     .HasColumnName("status");
 
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
                 b.HasKey("Id");
 
                 b.HasIndex("ClientId")
                     .IsUnique();
 
-                b.HasIndex("OrganizationId");
+                b.HasIndex("TenantId", "ProductId");
 
                 b.ToTable("registered_clients", "identity");
             });
@@ -973,6 +1016,58 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("sso_session_clients", "identity");
+            });
+
+        modelBuilder.Entity("Wallow.Identity.Domain.Entities.SupportRequest", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset?>("ApprovedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("approved_at");
+
+                b.Property<Guid?>("ApprovedBy")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uuid")
+                    .HasColumnName("approved_by");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.Property<Guid>("ProductId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("product_id");
+
+                b.Property<string>("Reason")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("reason");
+
+                b.Property<DateTimeOffset>("RequestedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("requested_at");
+
+                b.Property<Guid>("RequestedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("requested_by");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TenantId", "ProductId");
+
+                b.ToTable("support_requests", "identity", t =>
+                    {
+                        t.HasCheckConstraint("ck_support_review", "requested_at < expires_at AND btrim(reason) <> '' AND ((approved_at IS NULL AND approved_by IS NULL) OR (approved_by IS NOT NULL AND approved_at IS NOT NULL AND approved_by <> requested_by AND approved_at < expires_at))");
+                    });
             });
 
         modelBuilder.Entity("Wallow.Identity.Domain.Entities.TelemetryRegistration", b =>
@@ -1060,6 +1155,84 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("OrganizationId");
 
                 b.ToTable("telemetry_registrations", "identity");
+            });
+
+        modelBuilder.Entity("Wallow.Identity.Domain.Entities.Tenant", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset?>("ArchivedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("archived_at");
+
+                b.Property<Guid?>("ArchivedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("archived_by");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid?>("CreatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("created_by");
+
+                b.Property<string>("Domain")
+                    .HasMaxLength(253)
+                    .HasColumnType("character varying(253)")
+                    .HasColumnName("domain");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_active");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)")
+                    .HasColumnName("name");
+
+                b.Property<DateTimeOffset?>("PlatformSuspendedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("platform_suspended_at");
+
+                b.Property<Guid?>("PlatformSuspendedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("platform_suspended_by");
+
+                b.Property<string>("PlatformSuspensionReason")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("platform_suspension_reason");
+
+                b.Property<string>("Slug")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)")
+                    .HasColumnName("slug");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.Property<uint>("xmin")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Slug")
+                    .IsUnique();
+
+                b.ToTable("tenants", "identity");
             });
 
         modelBuilder.Entity("Wallow.Identity.Domain.Entities.WallowRole", b =>
@@ -1270,6 +1443,7 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("setting_key");
 
                 b.Property<Guid>("TenantId")
+                    .IsConcurrencyToken()
                     .HasColumnType("uuid")
                     .HasColumnName("tenant_id");
 
@@ -1292,6 +1466,8 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("tenant_settings", "identity");
+
+                b.HasAnnotation("Finbuckle:MultiTenant", true);
             });
 
         modelBuilder.Entity("Wallow.Shared.Infrastructure.Settings.UserSettingEntity", b =>
@@ -1321,6 +1497,7 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("setting_key");
 
                 b.Property<Guid>("TenantId")
+                    .IsConcurrencyToken()
                     .HasColumnType("uuid")
                     .HasColumnName("tenant_id");
 
@@ -1349,6 +1526,8 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("user_settings", "identity");
+
+                b.HasAnnotation("Finbuckle:MultiTenant", true);
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
@@ -1411,8 +1590,44 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Authorization");
             });
 
+        modelBuilder.Entity("Wallow.Identity.Domain.Entities.Installation", b =>
+            {
+                b.HasOne("Wallow.Identity.Domain.Entities.Tenant", null)
+                    .WithMany()
+                    .HasForeignKey("DefaultTenantId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Wallow.Identity.Domain.Entities.Invitation", b =>
+            {
+                b.HasOne("Wallow.Identity.Domain.Entities.Tenant", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Wallow.Identity.Domain.Entities.Product", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId", "ProductId")
+                    .HasPrincipalKey("TenantId", "Id")
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
         modelBuilder.Entity("Wallow.Identity.Domain.Entities.Membership", b =>
             {
+                b.HasOne("Wallow.Identity.Domain.Entities.Tenant", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Wallow.Identity.Domain.Entities.WallowUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
                 b.OwnsMany("Wallow.Identity.Domain.Entities.MembershipRole", "Roles", b1 =>
                     {
                         b1.Property<Guid>("MembershipId")
@@ -1442,20 +1657,82 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Roles");
             });
 
-        modelBuilder.Entity("Wallow.Identity.Domain.Entities.OrganizationBranding", b =>
+        modelBuilder.Entity("Wallow.Identity.Domain.Entities.OrganizationSettings", b =>
             {
-                b.HasOne("Wallow.Identity.Domain.Entities.Organization", null)
+                b.HasOne("Wallow.Identity.Domain.Entities.Tenant", null)
                     .WithOne()
-                    .HasForeignKey("Wallow.Identity.Domain.Entities.OrganizationBranding", "OrganizationId")
+                    .HasForeignKey("Wallow.Identity.Domain.Entities.OrganizationSettings", "TenantId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("Wallow.Identity.Domain.Entities.OrganizationSettings", b =>
+        modelBuilder.Entity("Wallow.Identity.Domain.Entities.PlatformOperator", b =>
             {
-                b.HasOne("Wallow.Identity.Domain.Entities.Organization", null)
-                    .WithOne()
-                    .HasForeignKey("Wallow.Identity.Domain.Entities.OrganizationSettings", "OrganizationId")
+                b.HasOne("Wallow.Identity.Domain.Entities.WallowUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Wallow.Identity.Domain.Entities.Product", b =>
+            {
+                b.HasOne("Wallow.Identity.Domain.Entities.Tenant", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Wallow.Identity.Domain.Entities.ProductAdmission", b =>
+            {
+                b.HasOne("Wallow.Identity.Domain.Entities.Product", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId", "ProductId")
+                    .HasPrincipalKey("TenantId", "Id")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Wallow.Identity.Domain.Entities.Membership", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId", "UserId")
+                    .HasPrincipalKey("TenantId", "UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Wallow.Identity.Domain.Entities.ProductJoinRequest", b =>
+            {
+                b.HasOne("Wallow.Identity.Domain.Entities.WallowUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Wallow.Identity.Domain.Entities.Product", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId", "ProductId")
+                    .HasPrincipalKey("TenantId", "Id")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Wallow.Identity.Domain.Entities.RegisteredClient", b =>
+            {
+                b.HasOne("Wallow.Identity.Domain.Entities.Product", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId", "ProductId")
+                    .HasPrincipalKey("TenantId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Wallow.Identity.Domain.Entities.SupportRequest", b =>
+            {
+                b.HasOne("Wallow.Identity.Domain.Entities.Product", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId", "ProductId")
+                    .HasPrincipalKey("TenantId", "Id")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });

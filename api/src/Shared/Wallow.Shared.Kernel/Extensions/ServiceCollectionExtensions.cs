@@ -11,11 +11,7 @@ public static class ServiceCollectionExtensions
     {
         services.AddSingleton(TimeProvider.System);
 
-        services.AddScoped<TenantContext>();
-        services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<TenantContext>());
-        services.AddScoped<ITenantContextSetter>(sp => sp.GetRequiredService<TenantContext>());
         services.AddSingleton(new TenantSaveChangesInterceptor());
-        services.AddScoped<ITenantContextFactory, TenantContextFactory>();
         services.TryAddScoped<ITenantConnectionResolver, DefaultTenantConnectionResolver>();
 
         services.AddOptions<ServiceUrlsOptions>()

@@ -12,6 +12,18 @@ namespace Wallow.Identity.Domain.Entities;
 public sealed class Invitation : AggregateRoot<InvitationId>, ITenantScoped
 {
     public TenantId TenantId { get; init; }
+    public ProductId? ProductId { get; private set; }
+    public string Role { get; private set; } = "member";
+
+    public static Invitation Issue(TenantId tenantId, ProductId? productId, string email, string role,
+        DateTimeOffset expiresAt, Guid issuer, TimeProvider time)
+    {
+        Invitation invitation = Create(tenantId, email, expiresAt, issuer, time);
+        invitation.ProductId = productId;
+        invitation.Role = role;
+        return invitation;
+    }
+
     public string Email { get; private set; } = string.Empty;
     public string Token { get; private set; } = string.Empty;
     public InvitationStatus Status { get; private set; }

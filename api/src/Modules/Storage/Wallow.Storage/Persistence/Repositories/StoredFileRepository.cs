@@ -1,4 +1,6 @@
+using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Wallow.Shared.Kernel.Pagination;
 using Wallow.Storage.Application.Interfaces;
 using Wallow.Storage.Domain.Entities;
@@ -8,14 +10,16 @@ namespace Wallow.Storage.Infrastructure.Persistence.Repositories;
 
 public sealed class StoredFileRepository(StorageDbContext context) : IStoredFileRepository
 {
-    private static readonly Func<StorageDbContext, StoredFileId, CancellationToken, Task<StoredFile?>> _getByIdQuery =
-        EF.CompileAsyncQuery(
-            (StorageDbContext ctx, StoredFileId id, CancellationToken _) =>
-                ctx.Files.AsTracking().FirstOrDefault(f => f.Id == id));
+    // A compiled delegate belongs to one EF model. Hosts with different context
+    // options (including pooled and non-pooled contexts) can build distinct models.
+    private static readonly ConditionalWeakTable<IModel, Func<StorageDbContext, StoredFileId, CancellationToken, Task<StoredFile?>>> _queries = new();
 
     public Task<StoredFile?> GetByIdAsync(StoredFileId id, CancellationToken cancellationToken = default)
     {
-        return _getByIdQuery(context, id, cancellationToken);
+        return _queries.GetValue(context.Model, static _ =>
+            EF.CompileAsyncQuery(
+                (StorageDbContext ctx, StoredFileId id, CancellationToken _) =>
+                    ctx.Files.AsTracking().FirstOrDefault(f => f.Id == id)))(context, id, cancellationToken);
     }
 
     public async Task<IReadOnlyList<StoredFile>> GetByBucketIdAsync(
@@ -33,6 +37,7 @@ public sealed class StoredFileRepository(StorageDbContext context) : IStoredFile
 
         return await query
             .OrderByDescending(f => f.UploadedAt)
+            .ThenBy(f => f.Id)
             .ToListAsync(cancellationToken);
     }
 
@@ -55,6 +60,7 @@ public sealed class StoredFileRepository(StorageDbContext context) : IStoredFile
 
         List<StoredFile> items = await query
             .OrderByDescending(f => f.UploadedAt)
+            .ThenBy(f => f.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(cancellationToken);
@@ -65,12 +71,22 @@ public sealed class StoredFileRepository(StorageDbContext context) : IStoredFile
     public Task<long> GetTotalSizeBytesAsync(CancellationToken cancellationToken = default)
     {
         // PendingValidation and Rejected rows reserve quota until their metadata is deleted.
-        return context.Files.SumAsync(f => f.SizeBytes, cancellationToken);
+        // Quota is tenant-wide. This aggregate intentionally includes sibling products
+        // and private folders without returning any file metadata to the caller.
+        if (context.CurrentTenantId == default)
+        {
+            throw new InvalidOperationException("Quota requires a verified tenant.");
+        }
+
+        return context.Files.IgnoreQueryFilters()
+            .Where(f => f.TenantId == context.CurrentTenantId)
+            .SumAsync(f => f.SizeBytes, cancellationToken);
     }
 
     public async Task<bool> TryAddWithinQuotaAsync(StoredFile file, long quotaBytes, CancellationToken cancellationToken)
     {
-        if (file.TenantId != context.CurrentTenantId)
+        if (file.TenantId != context.CurrentTenantId || file.ProductId != context.CurrentProductId
+            || (file.OwnerSubject.Length > 0 && file.OwnerSubject != context.CurrentSubject))
         {
             throw new InvalidOperationException("An upload must use the current tenant.");
         }

@@ -107,13 +107,14 @@ public sealed class EfCoreConfigurationTests : IDisposable
     }
 
     [Fact]
-    public void StorageBucket_HasUniqueTenantNameIndex()
+    public void StorageBucket_HasUniquePartitionNameIndex()
     {
         IEntityType? entityType = _model.FindEntityType(typeof(StorageBucket));
 
         IEnumerable<IIndex> indexes = entityType!.GetIndexes();
         IIndex? uniqueIndex = indexes.FirstOrDefault(i =>
-            i.Properties.Count == 2 &&
+            i.Properties.Count == 3 &&
+            i.Properties.Any(p => p.Name == "PartitionId") &&
             i.Properties.Any(p => p.Name == "TenantId") &&
             i.Properties.Any(p => p.Name == "Name") &&
             i.IsUnique);

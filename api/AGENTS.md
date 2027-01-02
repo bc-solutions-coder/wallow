@@ -2,7 +2,7 @@
 
 Run commands from the repository root. [Backend setup](../docs/getting-started/developer-guide.md#getting-started) covers Aspire,
 seeding and migrations. Build with `dotnet build api/Wallow.slnx` and format C# changes
-with `dotnet format api/Wallow.slnx`.
+with `dotnet format api/Wallow.slnx --exclude api/vendor/finbuckle/src`.
 
 ## Checks
 
@@ -58,8 +58,9 @@ In XML comments, avoid consecutive hyphens. They make project files invalid XML.
 ## Module-specific behavior
 
 - [Identity](src/Modules/Identity/README.md) uses services for organization clients.
-  `Organization.Create` derives the tenant ID from the organization ID. Tenant overrides
-  depend on global-admin or operator claims, independently of client ID prefixes.
+  The directory maps `Tenant.Id` to a stable `TenantId`. A registered client and
+  product admission must reference a product under that tenant. A header may
+  confirm a verified tenant but cannot change ownership, even for administrators.
   API keys use Identity persistence. The unique hash lookup can run before tenant
   resolution. Only that lookup and the owner-wide quota count bypass tenant filters.
   Preserve tenant and owner checks when listing or revoking keys.

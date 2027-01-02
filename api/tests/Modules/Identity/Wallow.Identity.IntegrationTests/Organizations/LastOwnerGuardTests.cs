@@ -3,9 +3,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Enums;
-using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Shared.Kernel.Domain;
+using Wallow.Shared.Kernel.Identity;
 using Wallow.Tests.Common.Factories;
 
 namespace Wallow.Identity.IntegrationTests.Organizations;
@@ -91,17 +91,17 @@ public class LastOwnerGuardTests(WallowApiFactory factory) : IdentityIntegration
     {
         IdentityDbContext dbContext = ScopedServices.GetRequiredService<IdentityDbContext>();
 
-        Organization organization = Organization.Create(
-            default, $"Owners {Guid.NewGuid():N}", $"owners-{Guid.NewGuid():N}", Guid.NewGuid(), TimeProvider.System);
-        dbContext.SetTenant(organization.TenantId);
-        dbContext.Organizations.Add(organization);
+        Tenant organization = Tenant.Create(
+            $"Owners {Guid.NewGuid():N}", $"owners-{Guid.NewGuid():N}", Guid.NewGuid(), TimeProvider.System);
+        dbContext.SetTenant(organization.Id);
+        dbContext.Tenants.Add(organization);
 
         Guid roleId = await dbContext.Roles.IgnoreQueryFilters()
             .Select(r => r.Id)
             .FirstAsync();
 
-        Guid firstOwner = Guid.NewGuid();
-        Guid secondOwner = Guid.NewGuid();
+        Guid firstOwner = AddTestPerson();
+        Guid secondOwner = AddTestPerson();
         foreach (Guid ownerId in new[] { firstOwner, secondOwner })
         {
             Membership membership = Membership.Enroll(
@@ -117,12 +117,12 @@ public class LastOwnerGuardTests(WallowApiFactory factory) : IdentityIntegration
     private static async Task RemoveMembershipAsync(
         IdentityDbContext dbContext, Guid orgId, Guid userId, CancellationToken ct)
     {
-        OrganizationId typedOrgId = OrganizationId.Create(orgId);
+        TenantId typedOrgId = TenantId.Create(orgId);
         Membership membership = await dbContext.Memberships
             .AsTracking()
             .IgnoreQueryFilters()
             .Include(m => m.Roles)
-            .FirstAsync(m => m.UserId == userId && m.OrganizationId == typedOrgId, ct);
+            .FirstAsync(m => m.UserId == userId && m.TenantId == typedOrgId, ct);
 
         dbContext.Memberships.Remove(membership);
         await dbContext.SaveChangesAsync(ct);
@@ -132,11 +132,11 @@ public class LastOwnerGuardTests(WallowApiFactory factory) : IdentityIntegration
     {
         using IServiceScope scope = Factory.Services.CreateScope();
         IdentityDbContext dbContext = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
-        OrganizationId typedOrgId = OrganizationId.Create(orgId);
+        TenantId typedOrgId = TenantId.Create(orgId);
 
         return await dbContext.Memberships
             .IgnoreQueryFilters()
-            .CountAsync(m => m.OrganizationId == typedOrgId
+            .CountAsync(m => m.TenantId == typedOrgId
                 && m.IsOwner
                 && m.Status == MembershipStatus.Active);
     }

@@ -20,6 +20,8 @@ public class CreateBucketHandlerTests
         _repository = Substitute.For<IStorageBucketRepository>();
         ITenantContext tenantContext = Substitute.For<ITenantContext>();
         tenantContext.TenantId.Returns(TenantId.New());
+        tenantContext.IsResolved.Returns(true);
+        tenantContext.Subject.Returns($"user:{Guid.NewGuid():D}");
         _handler = new CreateBucketHandler(_repository, tenantContext);
     }
 

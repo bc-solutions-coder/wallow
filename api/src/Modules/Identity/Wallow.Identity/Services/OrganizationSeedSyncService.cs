@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Wallow.Identity.Application.DTOs;
@@ -14,7 +15,7 @@ namespace Wallow.Identity.Infrastructure.Services;
 /// </summary>
 public sealed partial class OrganizationSeedSyncService(
     IOrganizationService organizationService,
-    IdentityDbContext dbContext,
+    IServiceScopeFactory scopeFactory,
     IOptions<SeedOrganizationOptions> options,
     ILogger<OrganizationSeedSyncService> logger)
 {
@@ -43,28 +44,22 @@ public sealed partial class OrganizationSeedSyncService(
             return;
         }
 
-        // Scope settings reads to this organization, then restore the previous tenant.
-        TenantId previousTenant = dbContext.CurrentTenantId;
-        dbContext.SetTenant(TenantId.Create(organizationId));
-
-        try
-        {
-            await ApplyEnrollmentAsync(definition, organizationId, policy, ct);
-        }
-        finally
-        {
-            dbContext.SetTenant(previousTenant);
-        }
+        // Resolve settings and their writer together. Each seed entry has its own rental.
+        await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<IdentityDbContext>().SetTenant(TenantId.Create(organizationId));
+        IOrganizationService writer = scope.ServiceProvider.GetRequiredService<IOrganizationService>();
+        await ApplyEnrollmentAsync(writer, definition, organizationId, policy, ct);
     }
 
     private async Task ApplyEnrollmentAsync(
+        IOrganizationService writer,
         SeedOrganizationDefinition definition,
         Guid organizationId,
         EnrollmentPolicy policy,
         CancellationToken ct)
     {
         // Preserve omitted settings because UpdateEnrollmentAsync writes all three fields.
-        OrganizationSettingsDto? current = await organizationService.GetSettingsAsync(organizationId, ct);
+        OrganizationSettingsDto? current = await writer.GetSettingsAsync(organizationId, ct);
         string? accessRequestEmail = definition.AccessRequestEmail ?? current?.AccessRequestEmail;
 
         if (current is not null
@@ -74,7 +69,7 @@ public sealed partial class OrganizationSeedSyncService(
             return;
         }
 
-        await organizationService.UpdateEnrollmentAsync(
+        await writer.UpdateEnrollmentAsync(
             organizationId,
             policy,
             accessRequestEmail,
@@ -87,6 +82,11 @@ public sealed partial class OrganizationSeedSyncService(
 
     private async Task<Guid> ResolveOrganizationIdAsync(string name, CancellationToken ct)
     {
+        if (await organizationService.FindDefaultSeedTenantAsync(name, ct) is Guid tenant)
+        {
+            return tenant;
+        }
+
         IReadOnlyList<OrganizationDto> matches = await organizationService.GetOrganizationsAsync(name, ct: ct);
         OrganizationDto? match = matches.FirstOrDefault(
             o => string.Equals(o.Name, name, StringComparison.OrdinalIgnoreCase));

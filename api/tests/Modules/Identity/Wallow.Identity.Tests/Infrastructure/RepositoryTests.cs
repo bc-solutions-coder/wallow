@@ -13,6 +13,8 @@ namespace Wallow.Identity.Tests.Infrastructure;
 public sealed class RepositoryTests : IDisposable
 {
     private readonly IdentityDbContext _dbContext;
+    private readonly DbContextOptions<IdentityDbContext> _options;
+    private readonly IDataProtectionProvider _provider;
     private readonly TenantContext _tenantContext;
     private readonly Guid _tenantId = Guid.NewGuid();
 
@@ -26,6 +28,8 @@ public sealed class RepositoryTests : IDisposable
             .Options;
 
         IDataProtectionProvider dataProtectionProvider = DataProtectionProvider.Create("Wallow.Identity.Tests");
+        _options = options;
+        _provider = dataProtectionProvider;
         _dbContext = new IdentityDbContext(options, dataProtectionProvider);
         _dbContext.SetTenant(new TenantId(_tenantId));
     }
@@ -172,9 +176,10 @@ public sealed class RepositoryTests : IDisposable
         _dbContext.Invitations.Add(invitation);
         await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        _dbContext.SetTenant(new TenantId(Guid.NewGuid()));
+        await using IdentityDbContext other = new(_options, _provider);
+        other.SetTenant(TenantId.New());
 
-        InvitationRepository repo = new(_dbContext);
+        InvitationRepository repo = new(other);
         Invitation? result = await repo.GetByTokenAsync(invitation.Token, TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
@@ -291,10 +296,9 @@ public sealed class RepositoryTests : IDisposable
 
     #region OrganizationRepository
 
-    private Organization CreateOrganization(string name = "Test Org", string slug = "test-org")
+    private Tenant CreateOrganization(string name = "Test Org", string slug = "test-org")
     {
-        return Organization.Create(
-            new TenantId(_tenantId),
+        return Tenant.Create(
             name,
             slug,
             Guid.NewGuid(),
@@ -304,14 +308,12 @@ public sealed class RepositoryTests : IDisposable
     [Fact]
     public async Task OrganizationRepository_GetByIdAsync_WhenExists_ReturnsOrganization()
     {
-        Organization org = CreateOrganization();
-        // Match the organization tenant so the query filter includes this row.
-        _dbContext.SetTenant(new TenantId(org.Id.Value));
-        _dbContext.Organizations.Add(org);
+        Tenant org = CreateOrganization();
+        _dbContext.Tenants.Add(org);
         await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         OrganizationRepository repo = new(_dbContext);
-        Organization? result = await repo.GetByIdAsync(org.Id, TestContext.Current.CancellationToken);
+        Tenant? result = await repo.GetByIdAsync(org.Id, TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         result!.Name.Should().Be("Test Org");
@@ -321,7 +323,7 @@ public sealed class RepositoryTests : IDisposable
     public async Task OrganizationRepository_GetByIdAsync_WhenNotExists_ReturnsNull()
     {
         OrganizationRepository repo = new(_dbContext);
-        Organization? result = await repo.GetByIdAsync(OrganizationId.New(), TestContext.Current.CancellationToken);
+        Tenant? result = await repo.GetByIdAsync(TenantId.New(), TestContext.Current.CancellationToken);
 
         result.Should().BeNull();
     }
@@ -329,12 +331,12 @@ public sealed class RepositoryTests : IDisposable
     [Fact]
     public async Task OrganizationRepository_GetAllAsync_ReturnsAll()
     {
-        _dbContext.Organizations.Add(CreateOrganization("Alpha", "alpha"));
-        _dbContext.Organizations.Add(CreateOrganization("Beta", "beta"));
+        _dbContext.Tenants.Add(CreateOrganization("Alpha", "alpha"));
+        _dbContext.Tenants.Add(CreateOrganization("Beta", "beta"));
         await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         OrganizationRepository repo = new(_dbContext);
-        List<Organization> result = await repo.GetAllAsync(ct: TestContext.Current.CancellationToken);
+        List<Tenant> result = await repo.GetAllAsync(ct: TestContext.Current.CancellationToken);
 
         result.Should().HaveCount(2);
     }
@@ -342,12 +344,12 @@ public sealed class RepositoryTests : IDisposable
     [Fact]
     public async Task OrganizationRepository_GetAllAsync_WithSearch_FiltersCorrectly()
     {
-        _dbContext.Organizations.Add(CreateOrganization("Alpha Corp", "alpha-corp"));
-        _dbContext.Organizations.Add(CreateOrganization("Beta Inc", "beta-inc"));
+        _dbContext.Tenants.Add(CreateOrganization("Alpha Corp", "alpha-corp"));
+        _dbContext.Tenants.Add(CreateOrganization("Beta Inc", "beta-inc"));
         await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         OrganizationRepository repo = new(_dbContext);
-        List<Organization> result = await repo.GetAllAsync(search: "Alpha", ct: TestContext.Current.CancellationToken);
+        List<Tenant> result = await repo.GetAllAsync(search: "Alpha", ct: TestContext.Current.CancellationToken);
 
         result.Should().HaveCount(1);
         result[0].Name.Should().Be("Alpha Corp");
@@ -358,12 +360,12 @@ public sealed class RepositoryTests : IDisposable
     {
         for (int i = 0; i < 5; i++)
         {
-            _dbContext.Organizations.Add(CreateOrganization($"Org {i}", $"org-{i}"));
+            _dbContext.Tenants.Add(CreateOrganization($"Org {i}", $"org-{i}"));
         }
         await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         OrganizationRepository repo = new(_dbContext);
-        List<Organization> result = await repo.GetAllAsync(skip: 2, take: 2, ct: TestContext.Current.CancellationToken);
+        List<Tenant> result = await repo.GetAllAsync(skip: 2, take: 2, ct: TestContext.Current.CancellationToken);
 
         result.Should().HaveCount(2);
     }
@@ -372,16 +374,14 @@ public sealed class RepositoryTests : IDisposable
     public async Task OrganizationRepository_GetByUserIdAsync_ReturnsOrgsForUser()
     {
         Guid userId = Guid.NewGuid();
-        Organization org1 = CreateOrganization("Org A", "org-a");
-        Organization org2 = CreateOrganization("Org B", "org-b");
-        // Select the tenant whose membership is queried.
-        _dbContext.SetTenant(new TenantId(org1.Id.Value));
-        _dbContext.Organizations.AddRange(org1, org2);
+        Tenant org1 = CreateOrganization("Org A", "org-a");
+        Tenant org2 = CreateOrganization("Org B", "org-b");
+        _dbContext.Tenants.AddRange(org1, org2);
         _dbContext.Memberships.Add(Membership.Enroll(userId, org1.Id, Guid.NewGuid(), TimeProvider.System));
         await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         OrganizationRepository repo = new(_dbContext);
-        List<Organization> result = await repo.GetByUserIdAsync(userId, TestContext.Current.CancellationToken);
+        List<Tenant> result = await repo.GetByUserIdAsync(userId, TestContext.Current.CancellationToken);
 
         result.Should().HaveCount(1);
         result[0].Name.Should().Be("Org A");
@@ -390,15 +390,13 @@ public sealed class RepositoryTests : IDisposable
     [Fact]
     public async Task OrganizationRepository_Add_PersistsOrganization()
     {
-        Organization org = CreateOrganization("New Org", "new-org");
-        // Select the tenant before reading back the persisted organization.
-        _dbContext.SetTenant(new TenantId(org.Id.Value));
+        Tenant org = CreateOrganization("New Org", "new-org");
 
         OrganizationRepository repo = new(_dbContext);
         repo.Add(org);
         await repo.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        Organization? found = await repo.GetByIdAsync(org.Id, TestContext.Current.CancellationToken);
+        Tenant? found = await repo.GetByIdAsync(org.Id, TestContext.Current.CancellationToken);
         found.Should().NotBeNull();
         found!.Slug.Should().Be("new-org");
     }

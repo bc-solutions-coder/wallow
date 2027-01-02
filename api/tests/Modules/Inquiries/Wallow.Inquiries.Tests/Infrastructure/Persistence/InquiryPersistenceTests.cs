@@ -126,10 +126,10 @@ public sealed class InquiryPersistenceTests(PostgresContainerFixture fixture)
         };
         await EmailVerifiedInquiryLinkHandler.HandleAsync(message, other, TimeProvider.System, ct);
         other.ChangeTracker.HasChanges().Should().BeFalse();
+        await EmailVerifiedInquiryLinkHandler.HandleAsync(message with { TenantId = null }, DbContext, TimeProvider.System, ct);
+        DbContext.ChangeTracker.HasChanges().Should().BeFalse("a person-only event cannot claim a tenant inquiry");
         await EmailVerifiedInquiryLinkHandler.HandleAsync(message, DbContext, TimeProvider.System, ct);
         await DbContext.SaveChangesAsync(ct);
-        await EmailVerifiedInquiryLinkHandler.HandleAsync(message with { TenantId = null }, DbContext, TimeProvider.System, ct);
-        DbContext.ChangeTracker.HasChanges().Should().BeFalse();
         (await DbContext.Inquiries.SingleAsync(row => row.Id == unlinked.Id, ct)).SubmitterId.Should().Be(message.UserId.ToString());
         (await DbContext.Inquiries.SingleAsync(row => row.Id == linked.Id, ct)).SubmitterId.Should().Be("original");
         (await other.Inquiries.SingleAsync(ct)).SubmitterId.Should().BeNull();

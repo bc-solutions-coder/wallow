@@ -14,15 +14,15 @@ public class RetryFailedEmailsJobTests
     private readonly IEmailMessageRepository _emailMessageRepository = Substitute.For<IEmailMessageRepository>();
     private readonly IEmailService _emailService = Substitute.For<IEmailService>();
     private readonly TimeProvider _timeProvider = Substitute.For<TimeProvider>();
-    private readonly RetryFailedEmailsJob _sut;
+    private readonly RetryEmailBatch _sut;
 
 #pragma warning disable CA2000 // Test logger factory is not disposed.
     public RetryFailedEmailsJobTests()
     {
         _timeProvider.GetUtcNow().Returns(DateTimeOffset.UtcNow);
-        ILogger<RetryFailedEmailsJob> logger = LoggerFactory.Create(b => b.AddSimpleConsole().SetMinimumLevel(LogLevel.Trace))
-            .CreateLogger<RetryFailedEmailsJob>();
-        _sut = new RetryFailedEmailsJob(_emailMessageRepository, _emailService, _timeProvider, logger);
+        ILogger<RetryEmailBatch> logger = LoggerFactory.Create(b => b.AddSimpleConsole().SetMinimumLevel(LogLevel.Trace))
+            .CreateLogger<RetryEmailBatch>();
+        _sut = new RetryEmailBatch(_emailMessageRepository, _emailService, _timeProvider, logger);
     }
 #pragma warning restore CA2000
 
@@ -315,8 +315,8 @@ public class RetryFailedEmailsJobTests
     [Fact]
     public async Task ExecuteAsync_LogsStartAndCompletion()
     {
-        FakeLogger<RetryFailedEmailsJob> fakeLogger = new();
-        RetryFailedEmailsJob sut = new(_emailMessageRepository, _emailService, _timeProvider, fakeLogger);
+        FakeLogger<RetryEmailBatch> fakeLogger = new();
+        RetryEmailBatch sut = new(_emailMessageRepository, _emailService, _timeProvider, fakeLogger);
         IReadOnlyList<EmailMessage> emptyList = new List<EmailMessage>();
 
         _emailMessageRepository
@@ -335,8 +335,8 @@ public class RetryFailedEmailsJobTests
     [Fact]
     public async Task ExecuteAsync_SuccessfulRetry_LogsDebugMessage()
     {
-        FakeLogger<RetryFailedEmailsJob> fakeLogger = new();
-        RetryFailedEmailsJob sut = new(_emailMessageRepository, _emailService, _timeProvider, fakeLogger);
+        FakeLogger<RetryEmailBatch> fakeLogger = new();
+        RetryEmailBatch sut = new(_emailMessageRepository, _emailService, _timeProvider, fakeLogger);
         EmailMessage message = CreateFailedEmailMessage();
         IReadOnlyList<EmailMessage> failedMessages = new List<EmailMessage> { message };
 
@@ -352,8 +352,8 @@ public class RetryFailedEmailsJobTests
     [Fact]
     public async Task ExecuteAsync_FailedRetry_LogsWarning()
     {
-        FakeLogger<RetryFailedEmailsJob> fakeLogger = new();
-        RetryFailedEmailsJob sut = new(_emailMessageRepository, _emailService, _timeProvider, fakeLogger);
+        FakeLogger<RetryEmailBatch> fakeLogger = new();
+        RetryEmailBatch sut = new(_emailMessageRepository, _emailService, _timeProvider, fakeLogger);
         EmailMessage message = CreateFailedEmailMessage();
         IReadOnlyList<EmailMessage> failedMessages = new List<EmailMessage> { message };
 
@@ -373,8 +373,8 @@ public class RetryFailedEmailsJobTests
     [Fact]
     public async Task ExecuteAsync_RepositoryError_LogsError()
     {
-        FakeLogger<RetryFailedEmailsJob> fakeLogger = new();
-        RetryFailedEmailsJob sut = new(_emailMessageRepository, _emailService, _timeProvider, fakeLogger);
+        FakeLogger<RetryEmailBatch> fakeLogger = new();
+        RetryEmailBatch sut = new(_emailMessageRepository, _emailService, _timeProvider, fakeLogger);
 
         _emailMessageRepository
             .GetFailedRetryableAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())

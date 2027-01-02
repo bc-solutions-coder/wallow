@@ -7,7 +7,10 @@ using Wallow.Branding.Infrastructure.Persistence;
 using Wallow.Branding.Infrastructure.Repositories;
 using Wallow.Shared.Contracts.Branding.Events;
 using Wallow.Shared.Infrastructure.Core.Auditing;
+using Wallow.Shared.Infrastructure.Core.Messaging;
+using Wallow.Shared.Kernel.MultiTenancy;
 using Wallow.Tests.Common.Factories;
+using Wallow.Tests.Common.Helpers;
 using Wolverine;
 using Wolverine.EntityFrameworkCore;
 using Wolverine.Runtime;
@@ -30,6 +33,8 @@ public sealed class BrandingDeliveryTests(WallowApiFactory factory)
         using (IServiceScope scope = factory.Services.CreateScope())
         {
             IServiceProvider services = scope.ServiceProvider;
+            using IDisposable binding = (await services.GetRequiredService<IWorkerTenantScope>()
+                .BindAsync(TestConstants.TestTenantId, null, ct))();
             IOpenIddictApplicationManager applications = services.GetRequiredService<IOpenIddictApplicationManager>();
             await applications.CreateAsync(new OpenIddictApplicationDescriptor
             {
@@ -62,6 +67,8 @@ public sealed class BrandingDeliveryTests(WallowApiFactory factory)
             .Where(item => !prior.Contains(item.Id) && item.MessageType == typeof(ClientBrandingUpdatedEvent).FullName)
             .ToArray();
         recovered.Should().HaveCount(2);
+        string tenant = TestConstants.TestTenantId.ToString("D");
+        recovered.Should().OnlyContain(item => item.TenantId == tenant && item.Headers[TenantDelivery.TenantHeader] == tenant);
         recovered.Select(item => item.Destination).Should().OnlyHaveUniqueItems();
         await runtime.EnqueueDirectlyAsync(recovered);
         using CancellationTokenSource deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -76,6 +83,8 @@ public sealed class BrandingDeliveryTests(WallowApiFactory factory)
         }
 
         using IServiceScope read = factory.Services.CreateScope();
+        using IDisposable owner = (await read.ServiceProvider.GetRequiredService<IWorkerTenantScope>()
+            .BindAsync(TestConstants.TestTenantId, null, ct))();
         BrandingDbContext committed = read.ServiceProvider.GetRequiredService<BrandingDbContext>();
         (await committed.ClientBrandings.SingleAsync(row => row.ClientId == clientId, ct))
             .LogoStorageKey.Should().Be("client-logos/current.png");

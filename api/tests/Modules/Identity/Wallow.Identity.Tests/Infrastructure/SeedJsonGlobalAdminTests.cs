@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace Wallow.Identity.Tests.Infrastructure;
 
 /// <summary>
-/// Checks that the seed admin explicitly declares global-admin status,
+/// Checks that the seed admin has no global privilege,
 /// and that seeded assignable roles do not include a global-admin role.
 /// </summary>
 public sealed class SeedJsonGlobalAdminTests
@@ -11,17 +11,13 @@ public sealed class SeedJsonGlobalAdminTests
     private const string GlobalAdminKey = "isGlobalAdmin";
 
     [Fact]
-    public void SeedJson_BootstrapAdmin_DeclaresGlobalAdminExplicitly()
+    public void SeedJson_BootstrapAdmin_DoesNotClaimGlobalAdministration()
     {
         using JsonDocument document = JsonDocument.Parse(File.ReadAllText(SeedPath()));
 
         JsonElement admin = document.RootElement.GetProperty("admin");
 
-        admin.TryGetProperty(GlobalAdminKey, out JsonElement flag).Should().BeTrue(
-            $"the seeded bootstrap admin must declare \"{GlobalAdminKey}\" so global admin is provisioned, not inferred");
-        flag.ValueKind.Should().Be(
-            JsonValueKind.True,
-            $"\"{GlobalAdminKey}\" must be a JSON boolean true, matching the seeded governance admin");
+        admin.TryGetProperty(GlobalAdminKey, out _).Should().BeFalse();
     }
 
     [Fact]

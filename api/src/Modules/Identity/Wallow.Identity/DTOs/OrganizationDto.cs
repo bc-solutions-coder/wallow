@@ -1,7 +1,7 @@
 namespace Wallow.Identity.Application.DTOs;
 
 /// <summary>
-/// Organization details, including the platform suspension reason visible to its admins.
+/// Tenant details, including the platform suspension reason visible to its admins.
 /// </summary>
 public record OrganizationDto(
     Guid Id,

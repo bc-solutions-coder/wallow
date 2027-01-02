@@ -7,7 +7,8 @@ public static class BackgroundJobsExtensions
 {
     public static IServiceCollection AddWallowBackgroundJobs(this IServiceCollection services)
     {
-        services.AddSingleton<IJobScheduler, HangfireJobScheduler>();
+        services.AddScoped<IJobScheduler, HangfireJobScheduler>();
+        services.AddScoped(typeof(TenantJobRunner<>));
         return services;
     }
 }

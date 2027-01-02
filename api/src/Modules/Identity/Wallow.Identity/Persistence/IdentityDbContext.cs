@@ -1,9 +1,10 @@
-using System.Linq.Expressions;
-using System.Reflection;
+using Finbuckle.MultiTenant.Abstractions;
+using Finbuckle.MultiTenant.EntityFrameworkCore;
+using Finbuckle.MultiTenant.EntityFrameworkCore.Extensions;
+using Wallow.Shared.Infrastructure.Core.Persistence;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata;
 using OpenIddict.EntityFrameworkCore.Models;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Infrastructure.Modules;
@@ -17,46 +18,106 @@ using AspNetIdentityDbContext = Microsoft.AspNetCore.Identity.EntityFrameworkCor
 
 namespace Wallow.Identity.Infrastructure.Persistence;
 
-public sealed class IdentityDbContext : AspNetIdentityDbContext, ITenantAwareContext
+public sealed class IdentityDbContext : AspNetIdentityDbContext, ITenantAwareContext, ITenantCheckout, IMultiTenantDbContext<TenantId>
 {
-    // Retained on the DI contract for forks that encrypt persisted columns; currently unread.
-#pragma warning disable IDE0052
+    private readonly DbContextOptions<IdentityDbContext> _options;
     private readonly IDataProtectionProvider _dataProtectionProvider;
-#pragma warning restore IDE0052
-
-    // ReSharper disable once InconsistentNaming — Field must be accessible for expression tree access in query filters
-#pragma warning disable SA1401, CA1051, IDE1006, IDE0052
-    private TenantId _tenantId;
-#pragma warning restore SA1401, CA1051, IDE1006, IDE0052
+    private readonly TenantLease _lease = new();
 
     public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
     public DbSet<ApiScope> ApiScopes => Set<ApiScope>();
     public DbSet<TenantSettingEntity> TenantSettings => Set<TenantSettingEntity>();
     public DbSet<UserSettingEntity> UserSettings => Set<UserSettingEntity>();
-    public DbSet<Organization> Organizations => Set<Organization>();
+    public DbSet<Installation> Installations => Set<Installation>();
+    public DbSet<PlatformOperator> PlatformOperators => Set<PlatformOperator>();
+    public DbSet<Tenant> Tenants => Set<Tenant>();
+    public DbSet<Product> Products => Set<Product>();
+    public DbSet<SupportRequest> SupportRequests => Set<SupportRequest>();
+    public DbSet<ProductJoinRequest> ProductJoinRequests => Set<ProductJoinRequest>();
+    public DbSet<ProductAdmission> ProductAdmissions => Set<ProductAdmission>();
     public DbSet<Membership> Memberships => Set<Membership>();
     public DbSet<Invitation> Invitations => Set<Invitation>();
     public DbSet<OrganizationSettings> OrganizationSettings => Set<OrganizationSettings>();
-    public DbSet<OrganizationBranding> OrganizationBrandings => Set<OrganizationBranding>();
     public DbSet<ActiveSession> ActiveSessions => Set<ActiveSession>();
     public DbSet<SsoSessionClient> SsoSessionClients => Set<SsoSessionClient>();
     public DbSet<TelemetryRegistration> TelemetryRegistrations => Set<TelemetryRegistration>();
     public DbSet<RegisteredClient> RegisteredClients => Set<RegisteredClient>();
 
-    public TenantId CurrentTenantId => _tenantId;
+    public TenantId CurrentTenantId => _lease.Owner?.Id ?? default;
+
+    ITenantInfo<TenantId>? IMultiTenantDbContext<TenantId>.TenantInfo
+    {
+        get => _lease.Owner;
+        set => _lease.Owner = value;
+    }
+
+    TenantMismatchMode IMultiTenantDbContext<TenantId>.TenantMismatchMode => TenantMismatchMode.Throw;
+    TenantNotSetMode IMultiTenantDbContext<TenantId>.TenantNotSetMode => TenantNotSetMode.Throw;
+
+    void ITenantCheckout.Bind(IServiceProvider provider) => _lease.Bind(provider);
 
     public IdentityDbContext(
         DbContextOptions<IdentityDbContext> options,
         IDataProtectionProvider dataProtectionProvider) : base(options)
     {
-        _tenantId = default;
+        this.EnforceMultiTenantOnTracking<IdentityDbContext, TenantId>();
+        _options = options;
         _dataProtectionProvider = dataProtectionProvider;
         ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTracking;
     }
 
-    public void SetTenant(TenantId tenantId)
+    public void SetTenant(TenantId tenantId) => _lease.SetDirectoryOwner(tenantId);
+
+    // Organization creation also runs outside a business session. Isolate the
+    // insert in its own context so no other tracked changes can inherit this owner.
+    internal async Task InitializeSettingsAsync(Tenant created, OrganizationSettings settings, CancellationToken ct)
     {
-        _tenantId = tenantId;
+        if (created.Id == default || created.Id != settings.TenantId)
+        {
+            throw new InvalidOperationException("Settings must belong to the new tenant.");
+        }
+
+        await using IdentityDbContext writer = new(_options, _dataProtectionProvider);
+        writer.SetTenant(created.Id);
+        writer.OrganizationSettings.Add(settings);
+        await writer.SaveChangesAsync(ct);
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        ValidateOwnership();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        ValidateOwnership();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    public override void Dispose()
+    {
+        _lease.Reset();
+        base.Dispose();
+    }
+
+    public override ValueTask DisposeAsync()
+    {
+        _lease.Reset();
+        return base.DisposeAsync();
+    }
+
+    private void ValidateOwnership()
+    {
+        this.EnforceMultiTenant<IdentityDbContext, TenantId>();
+        TenantWriteGuard.Validate(this, CurrentTenantId);
+    }
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        base.ConfigureConventions(configurationBuilder);
+        configurationBuilder.ValidateMultiTenantIdType<TenantId>();
     }
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -79,7 +140,7 @@ public sealed class IdentityDbContext : AspNetIdentityDbContext, ITenantAwareCon
             b.HasIndex("Status", "ExpirationDate");
         });
 
-        ApplyTenantQueryFilters(builder);
+        builder.ApplyTenantOwnership();
     }
 
     private static void ConfigureIdentityTables(ModelBuilder modelBuilder)
@@ -163,28 +224,5 @@ public sealed class IdentityDbContext : AspNetIdentityDbContext, ITenantAwareCon
             b.Property(rc => rc.ClaimType).HasColumnName("claim_type");
             b.Property(rc => rc.ClaimValue).HasColumnName("claim_value");
         });
-    }
-
-    private void ApplyTenantQueryFilters(ModelBuilder modelBuilder)
-    {
-        foreach (IMutableEntityType entityType in modelBuilder.Model.GetEntityTypes())
-        {
-            if (typeof(ITenantScoped).IsAssignableFrom(entityType.ClrType))
-            {
-                ParameterExpression parameter = Expression.Parameter(entityType.ClrType, "e");
-                MemberExpression property = Expression.Property(parameter, nameof(ITenantScoped.TenantId));
-
-                ConstantExpression contextExpression = Expression.Constant(this);
-                MemberExpression tenantIdField = Expression.Field(
-                    contextExpression,
-                    typeof(IdentityDbContext).GetField("_tenantId",
-                        BindingFlags.NonPublic | BindingFlags.Instance)!);
-
-                BinaryExpression equals = Expression.Equal(property, tenantIdField);
-                LambdaExpression lambda = Expression.Lambda(equals, parameter);
-
-                modelBuilder.Entity(entityType.ClrType).HasQueryFilter(lambda);
-            }
-        }
     }
 }

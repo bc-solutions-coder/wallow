@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Identity;
+using Wallow.Shared.Kernel.Identity;
 
 namespace Wallow.Identity.Infrastructure.Persistence.Configurations;
 
@@ -22,11 +23,11 @@ public sealed class MembershipConfiguration : IEntityTypeConfiguration<Membershi
             .HasColumnName("user_id")
             .IsRequired();
 
-        builder.Property(e => e.OrganizationId)
+        builder.Property(e => e.TenantId)
             .HasConversion(
                 id => id.Value,
-                value => OrganizationId.Create(value))
-            .HasColumnName("organization_id")
+                value => TenantId.Create(value))
+            .HasColumnName("tenant_id")
             .IsRequired();
 
         builder.Property(e => e.Status)
@@ -50,8 +51,10 @@ public sealed class MembershipConfiguration : IEntityTypeConfiguration<Membershi
         builder.Ignore(e => e.IsActive);
 
         // Keep one membership per user/organization alongside the surrogate entity key.
-        builder.HasIndex(e => new { e.UserId, e.OrganizationId }).IsUnique();
-        builder.HasIndex(e => e.OrganizationId);
+        builder.HasAlternateKey(e => new { e.TenantId, e.UserId });
+        builder.HasOne<Tenant>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<WallowUser>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(e => e.TenantId);
 
         builder.Property<uint>("xmin")
             .HasColumnName("xmin")

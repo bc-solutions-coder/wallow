@@ -11,7 +11,6 @@ using Wallow.Identity.Infrastructure.Repositories;
 using Wallow.Identity.Infrastructure.Services;
 using Wallow.Shared.Contracts.Identity.Events;
 using Wallow.Shared.Kernel.Domain;
-using Wallow.Shared.Kernel.Identity;
 using Wolverine;
 
 namespace Wallow.Identity.Tests.Infrastructure;
@@ -28,7 +27,7 @@ public sealed class DenialCooldownTests : IDisposable
     private readonly FakeTimeProvider _time = new(DateTimeOffset.Parse("2026-03-01T09:00:00Z", null));
     private readonly UserEnrollmentService _enrollment;
     private readonly MembershipReviewService _review;
-    private readonly Organization _organization;
+    private readonly Tenant _organization;
     private readonly Guid _orgId;
     private readonly Guid _actorId = Guid.NewGuid();
     private readonly Guid _defaultRoleId = Guid.NewGuid();
@@ -40,11 +39,11 @@ public sealed class DenialCooldownTests : IDisposable
             .Options;
         _dbContext = new IdentityDbContext(options, DataProtectionProvider.Create("test"));
 
-        _organization = Organization.Create(
-            TenantId.Create(Guid.NewGuid()), "Acme", "acme", Guid.NewGuid(), _time);
+        _organization = Tenant.Create(
+            "Acme", "acme", Guid.NewGuid(), _time);
         _orgId = _organization.Id.Value;
-        _dbContext.SetTenant(_organization.TenantId);
-        _dbContext.Organizations.Add(_organization);
+        _dbContext.SetTenant(_organization.Id);
+        _dbContext.Tenants.Add(_organization);
         _dbContext.SaveChanges();
 
         _roleResolver.ResolveAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_defaultRoleId);
@@ -177,7 +176,7 @@ public sealed class DenialCooldownTests : IDisposable
     private async Task GivenPolicyAsync(EnrollmentPolicy policy)
     {
         OrganizationSettings settings = OrganizationSettings.Create(
-            _organization.Id, _organization.TenantId, false, false, 0, _actorId, _time);
+            _organization.Id, false, false, 0, _actorId, _time);
         settings.UpdateEnrollment(policy, null, null, _actorId, _time);
         _dbContext.OrganizationSettings.Add(settings);
         await _dbContext.SaveChangesAsync();

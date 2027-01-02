@@ -13,9 +13,15 @@ namespace Wallow.Storage.Domain.Entities;
 /// <summary>
 /// Tenant-scoped logical grouping of files with shared settings.
 /// </summary>
-public sealed class StorageBucket : AggregateRoot<StorageBucketId>, ITenantScoped
+public sealed class StorageBucket : AggregateRoot<StorageBucketId>, ITenantOrProductScoped
 {
     public TenantId TenantId { get; init; }
+    public Guid? ProductId { get; private init; }
+    public string OwnerSubject { get; private init; } = string.Empty;
+
+    // PostgreSQL skips a composite FK when any member is null. Tenant-wide rows
+    // therefore use a non-null discriminator, checked against ProductId by the database.
+    internal Guid PartitionId { get; private init; }
     public string Name { get; private set; } = null!;
     public string? Description { get; private set; }
     public AccessLevel Access { get; private set; }
@@ -34,12 +40,17 @@ public sealed class StorageBucket : AggregateRoot<StorageBucketId>, ITenantScope
         long maxFileSizeBytes = 0,
         IEnumerable<string>? allowedContentTypes = null,
         RetentionPolicy? retention = null,
-        bool versioning = false)
+        bool versioning = false,
+        Guid? productId = null,
+        string ownerSubject = "")
     {
         StorageBucket bucket = new StorageBucket
         {
             Id = StorageBucketId.New(),
             TenantId = tenantId,
+            ProductId = productId,
+            PartitionId = productId.GetValueOrDefault(),
+            OwnerSubject = ownerSubject,
             Name = name,
             Description = description,
             Access = access,

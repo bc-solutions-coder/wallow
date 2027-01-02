@@ -70,4 +70,10 @@
   <Folder Name="/tests/Modules/Storage/">
     <Project Path="tests/Modules/Storage/Wallow.Storage.Tests/Wallow.Storage.Tests.csproj" />
   </Folder>
+  <Folder Name="/vendor/finbuckle/">
+    <Project Path="vendor/finbuckle/src/Finbuckle.MultiTenant/Finbuckle.MultiTenant.csproj" />
+    <Project Path="vendor/finbuckle/src/Finbuckle.MultiTenant.Abstractions/Finbuckle.MultiTenant.Abstractions.csproj" />
+    <Project Path="vendor/finbuckle/src/Finbuckle.MultiTenant.AspNetCore/Finbuckle.MultiTenant.AspNetCore.csproj" />
+    <Project Path="vendor/finbuckle/src/Finbuckle.MultiTenant.EntityFrameworkCore/Finbuckle.MultiTenant.EntityFrameworkCore.csproj" />
+  </Folder>
 </Solution>

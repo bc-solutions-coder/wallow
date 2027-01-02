@@ -12,7 +12,7 @@ Wallow uses role-based access control (RBAC) with permission expansion. ASP.NET 
    during authorization. Only active memberships supply tenant roles. A
    first-party sign-in can yield an organization-less token. Such a token can
    reach actions marked `[AllowWithoutOrganization]`, including the caller’s profile.
-2. `TenantResolutionMiddleware` resolves the tenant for the request.
+2. Finbuckle resolves the verified owner. `TenantResolutionMiddleware` enforces the endpoint boundary.
 3. `PermissionExpansionMiddleware` adds `permission` claims to the request identity
    using the [client and scope rules below](#service-account-permissions).
 4. `[HasPermission]` checks the required permission. Selecting a tenant alone
@@ -102,8 +102,7 @@ principal. It checks the client ID prefix case-sensitively.
 | `sa-` or `app-` client ID, or `api_key` authentication | Mapped scopes only, including when an `app-` client signed in a user |
 | Other user token | Membership roles plus mapped scopes |
 
-A missing token organization or an override to another organization suppresses
-both role and scope expansion. The `is_global_admin` claim adds the admin
+A missing token organization suppresses role and scope expansion. The `is_global_admin` claim adds the admin
 permission set independently. The `is_operator` claim alone adds no permissions.
 
 `ScopePermissionMapper.cs` maps each recognized scope to **one permission**.
@@ -148,41 +147,32 @@ their string values.
 
 ## Multi-Tenancy Authorization
 
-Wallow uses JWT claims for multi-tenancy. The `TenantResolutionMiddleware` extracts the tenant ID from Wallow’s organization claims (via `ClaimsPrincipalExtensions.GetTenantId()`) and populates `ITenantContext`.
+### Request ownership
 
-### How Tenant Resolution Works
+The API starts each HTTP request without a tenant. After authentication,
+`UseWallowTenancy` runs the Finbuckle 11 strategy and request store. Identity
+checks the current credential and the tenant and product it belongs to. A missing
+directory, a stale grant or a different product prevents resolution. A key is
+validated separately and carries no product grant. Business services read
+`ITenantContext` only after this step.
 
-```
-JWT with tenant claims
-        │
-        ▼
-┌─────────────────────────────────────┐
-│ TenantResolutionMiddleware          │
-│ - Reads tenant ID/name from claims  │
-│ - Sets ITenantContext via setter    │
-└─────────────────────────────────────┘
-        │
-        ▼
-┌─────────────────────────────────────┐
-│ EF Core Global Query Filters        │
-│ - Automatically filter by TenantId  │
-└─────────────────────────────────────┘
-```
+A tenant header may repeat the authorized tenant. A conflicting hint returns
+403 even for an operator or a global administrator. Region and query parameters
+cannot grant access. Choose a different product by starting an authorized session
+for that product.
 
-### Admin Tenant Override
+Management endpoints require the management client and the dedicated
+`wallow-management` audience, with no selected tenant or product. These routes
+must authorize the target through the directory on each operation. A management
+session cannot open a business data scope.
 
-Only callers whose token carries the non-assignable `is_global_admin` claim or the `is_operator` platform-operator claim (`ClaimsPrincipalExtensions.IsGlobalAdmin()` / `IsOperator()`) can switch tenant context using the `X-Tenant-Id` header:
+### Background work
 
-```bash
-curl -H "Authorization: Bearer $TOKEN" \
-     -H "X-Tenant-Id: 550e8400-e29b-41d4-a716-446655440000" \
-     http://localhost:5001/v1/inquiries
-```
-
-Only the two platform claims above enable the override. A tenant `admin` role
-or a client ID prefix is insufficient. The example selects a tenant, and
-`InquiriesRead` still applies. The global-admin grant can satisfy that check
-across tenants.
+Create a dependency injection scope for every attempt. Await the Identity
+directory check through `IWorkerTenantScope`, then enter the returned scope on
+the caller's execution context before resolving a handler or its database.
+Dispose it on failure, success or cancellation. See [delivery](messaging.md)
+and [jobs](background-jobs.md).
 
 ## MFA Lockout
 

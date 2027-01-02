@@ -1,8 +1,8 @@
 using Microsoft.Extensions.Time.Testing;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Enums;
-using Wallow.Identity.Domain.Identity;
 using Wallow.Shared.Kernel.Domain;
+using Wallow.Shared.Kernel.Identity;
 
 namespace Wallow.Identity.Tests.Domain;
 
@@ -12,7 +12,7 @@ namespace Wallow.Identity.Tests.Domain;
 public class MembershipTests
 {
     private static readonly Guid _userId = Guid.NewGuid();
-    private static readonly OrganizationId _orgId = OrganizationId.New();
+    private static readonly TenantId _orgId = TenantId.New();
     private static readonly Guid _actorId = Guid.NewGuid();
     private readonly FakeTimeProvider _timeProvider = new(new DateTimeOffset(2025, 6, 1, 12, 0, 0, TimeSpan.Zero));
 

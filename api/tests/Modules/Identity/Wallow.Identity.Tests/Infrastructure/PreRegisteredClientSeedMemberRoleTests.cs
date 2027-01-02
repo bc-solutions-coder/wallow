@@ -9,6 +9,7 @@ using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Infrastructure.Options;
 using Wallow.Identity.Infrastructure.Services;
+using Wallow.Shared.Kernel.Identity;
 
 namespace Wallow.Identity.Tests.Infrastructure;
 
@@ -42,8 +43,11 @@ public sealed class PreRegisteredClientSeedMemberRoleTests
         _userId = seedUser.Id;
         _userManager.FindByEmailAsync(SeedEmail).Returns(seedUser);
 
+        IRegisteredClientRepository clients = Substitute.For<IRegisteredClientRepository>();
+        clients.GetDefaultProductIdAsync(TenantId.Create(_orgId), Arg.Any<CancellationToken>()).Returns(ProductId.New());
+
         _sut = new PreRegisteredClientSyncService(
-            appManager, _orgService, Substitute.For<IRegisteredClientRepository>(), _userManager,
+            appManager, _orgService, clients, _userManager,
             Options.Create(_options), TimeProvider.System,
             NullLogger<PreRegisteredClientSyncService>.Instance);
     }

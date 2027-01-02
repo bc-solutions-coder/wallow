@@ -48,6 +48,27 @@ public sealed class SharedProjectBoundaryTests
         }
     }
 
+    [Theory]
+    [InlineData("Wallow.Shared.Kernel", "vendor/finbuckle/src/Finbuckle.MultiTenant.AspNetCore/Finbuckle.MultiTenant.AspNetCore.csproj", false)]
+    [InlineData("Wallow.Shared.Infrastructure.Core", "other/Finbuckle.MultiTenant.AspNetCore.csproj", false)]
+    [InlineData("Wallow.Shared.Infrastructure.Core", "vendor/finbuckle/src/Finbuckle.MultiTenant.AspNetCore/Finbuckle.MultiTenant.AspNetCore.csproj", true)]
+    public void OnlyInfrastructureCanUseThePinnedProviders(string project, string relative, bool expected)
+    {
+        string api = Path.GetTempPath();
+        string root = Path.Combine(api, "src", "Shared");
+        IsPinnedProvider(root, Path.Combine(root, project, project + ".csproj"), Path.Combine(api, relative))
+            .Should().Be(expected);
+    }
+
+    private static bool IsPinnedProvider(string root, string project, string target)
+    {
+        const string adapter = "Wallow.Shared.Infrastructure.Core";
+        string name = Path.GetFileNameWithoutExtension(target);
+        return name is "Finbuckle.MultiTenant.AspNetCore" or "Finbuckle.MultiTenant.EntityFrameworkCore"
+               && Path.GetFullPath(project) == Path.GetFullPath(Path.Combine(root, adapter, adapter + ".csproj"))
+               && Path.GetFullPath(target) == Path.GetFullPath(Path.Combine(root, "..", "..", "vendor", "finbuckle", "src", name, name + ".csproj"));
+    }
+
     private static IEnumerable<string> Violations(string root, Func<string, IEnumerable<string>> assemblyReferences)
     {
         Dictionary<string, string> projects = Directory.EnumerateFiles(root, "*.csproj", SearchOption.AllDirectories)
@@ -62,7 +83,7 @@ public sealed class SharedProjectBoundaryTests
             {
                 string include = reference.Attribute("Include")!.Value.Replace('\\', '/');
                 string target = Path.GetFullPath(include, Path.GetDirectoryName(path)!);
-                if (!projects.ContainsKey(target))
+                if (!projects.ContainsKey(target) && !IsPinnedProvider(root, path, target))
                 {
                     yield return $"{name} references project {Path.GetFileName(target)}";
                 }

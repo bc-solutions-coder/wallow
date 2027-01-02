@@ -10,11 +10,10 @@ using Wallow.Identity.Application.DTOs;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Enums;
-using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Identity.Infrastructure.Services;
-using Wallow.Shared.Contracts.Identity;
 using Wallow.Shared.Contracts.Identity.Events;
+using Wallow.Shared.Contracts.Identity;
 using Wallow.Shared.Kernel.Configuration;
 using Wallow.Shared.Kernel.Domain;
 using Wallow.Shared.Kernel.Identity;
@@ -49,19 +48,20 @@ public sealed class OrganizationClientServiceTests : IDisposable
         _applicationManager.FindByClientIdAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns((object?)null);
         _registeredClients = Substitute.For<IRegisteredClientRepository>();
+        _registeredClients.GetDefaultProductIdAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns(ProductId.New());
         _adminEmails = Substitute.For<IOrganizationAdminEmailResolver>();
         _adminEmails.ResolveAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns([]);
         _outbox = Substitute.For<IDbContextOutbox>();
 
         IOrganizationRepository organizations = Substitute.For<IOrganizationRepository>();
-        Organization organization = Organization.Create(
-            new TenantId(_organizationId), "Acme", "acme", _actorId, TimeProvider.System);
+        Tenant organization = Tenant.Create(
+            "Acme", "acme", _actorId, TimeProvider.System);
         _organizationId = organization.Id.Value;
         _dbContext.SetTenant(new TenantId(_organizationId));
-        _dbContext.Organizations.Add(organization);
+        _dbContext.Tenants.Add(organization);
         _dbContext.SaveChanges();
-        organizations.GetByIdAsync(Arg.Any<OrganizationId>(), Arg.Any<CancellationToken>())
+        organizations.GetByIdAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
             .Returns(organization);
 
         _sut = new OrganizationClientService(
@@ -102,7 +102,7 @@ public sealed class OrganizationClientServiceTests : IDisposable
     private RegisteredClient OwnedClient(string clientId = "acme-app-my-app")
     {
         RegisteredClient record = RegisteredClient.Create(
-            clientId, _organizationId, "My App", RegisteredClientKind.Application, _actorId, TimeProvider.System);
+            clientId, TenantId.Create(_organizationId), ProductId.New(), "My App", RegisteredClientKind.Application, _actorId, TimeProvider.System);
         _registeredClients.GetByClientIdAsync(clientId, Arg.Any<CancellationToken>()).Returns(record);
         return record;
     }
@@ -316,7 +316,7 @@ public sealed class OrganizationClientServiceTests : IDisposable
     public async Task DeleteAsync_ForAClientTheOrganizationDoesNotOwn_PublishesNothing()
     {
         RegisteredClient foreign = RegisteredClient.Create(
-            "other-org-app", Guid.NewGuid(), "Their App", RegisteredClientKind.Application,
+            "other-org-app", TenantId.Create(Guid.NewGuid()), ProductId.New(), "Their App", RegisteredClientKind.Application,
             _actorId, TimeProvider.System);
         _registeredClients.GetByClientIdAsync(foreign.ClientId, Arg.Any<CancellationToken>())
             .Returns(foreign);

@@ -6,6 +6,7 @@
   "semi": true,
   "trailingComma": "all",
   "ignorePatterns": [
+    "api/vendor/finbuckle/src/**",
     "**/dist/**",
     "**/generated/**",
     "**/routeTree.gen.ts",

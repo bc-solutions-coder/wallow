@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Wallow.Shared.Infrastructure.Core.MultiTenancy;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Wallow.Shared.Infrastructure.Core.Persistence;
@@ -19,13 +20,14 @@ public static class ReadDbContextExtensions
               ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.")
             : replicaConnection;
 
+        services.AddWallowTenancy();
         ReadDbContextFactory<TContext> factory = new(connectionString);
         services.AddSingleton(factory);
 
         services.AddScoped<IReadDbContext<TContext>>(sp =>
         {
             ReadDbContextFactory<TContext> f = sp.GetRequiredService<ReadDbContextFactory<TContext>>();
-            return f.CreateReadDbContext();
+            return f.CreateReadDbContext(sp);
         });
 
         return services;

@@ -6,6 +6,7 @@ using Wallow.Notifications.Domain.Channels.Sms.Enums;
 using Wallow.Notifications.Infrastructure.Persistence;
 using Wallow.Notifications.Infrastructure.Services;
 using Wallow.Shared.Contracts.Identity.Events;
+using Wallow.Shared.Kernel.MultiTenancy;
 using Wallow.Tests.Common.Factories;
 using Wallow.Tests.Common.Helpers;
 using Wolverine.Tracking;
@@ -38,6 +39,8 @@ public sealed class NotificationDeliveryTests(WallowApiFactory factory)
             .Timeout(TimeSpan.FromSeconds(60))
             .PublishMessageAndWaitAsync(message, null);
 
+        using IDisposable binding = (await scope.ServiceProvider.GetRequiredService<IWorkerTenantScope>()
+            .BindAsync(TestConstants.TestTenantId, null, TestContext.Current.CancellationToken))();
         NotificationsDbContext db = scope.ServiceProvider.GetRequiredService<NotificationsDbContext>();
         SmsMessage sms = await db.SmsMessages.SingleAsync(
             item => item.Body.Contains(message.FirstName), TestContext.Current.CancellationToken);

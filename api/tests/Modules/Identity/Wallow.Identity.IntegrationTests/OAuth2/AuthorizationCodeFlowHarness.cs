@@ -12,7 +12,9 @@ using OpenIddict.Abstractions;
 using Wallow.Identity.Api.Controllers;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
+using Wallow.Identity.Domain.Enums;
 using Wallow.Identity.Infrastructure.Extensions;
+using Wallow.Shared.Kernel.Identity;
 using Wallow.Tests.Common.Factories;
 
 namespace Wallow.Identity.IntegrationTests.OAuth2;
@@ -335,6 +337,20 @@ public sealed class AuthorizationCodeFlowHarness : IDisposable
         if (tenantId is { } boundTenantId)
         {
             descriptor.SetTenantId(boundTenantId.ToString());
+            IRegisteredClientRepository clients = services.GetRequiredService<IRegisteredClientRepository>();
+            TenantId owner = TenantId.Create(boundTenantId);
+            ProductId product = await clients.GetDefaultProductIdAsync(owner, ct);
+            RegisteredClient? registered = await clients.GetByClientIdAsync(clientId, ct);
+            if (registered is null)
+            {
+                clients.Add(RegisteredClient.Create(clientId, owner, product, clientId,
+                    RegisteredClientKind.Application, Guid.Empty, TimeProvider.System));
+                await clients.SaveChangesAsync(ct);
+            }
+            else if (registered.TenantId != owner || registered.ProductId != product)
+            {
+                throw new InvalidOperationException("Test registration already belongs to another product.");
+            }
         }
 
         if (frontchannelLogoutUri is not null)

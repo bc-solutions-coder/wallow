@@ -98,7 +98,9 @@ public sealed partial class UploadFileHandler(
             command.UserId,
             command.Path,
             command.IsPublic,
-            command.Metadata);
+            command.Metadata,
+            bucket.ProductId,
+            bucket.OwnerSubject);
 
         if (!await fileRepository.TryAddWithinQuotaAsync(storedFile, limits.QuotaBytes, cancellationToken))
         {

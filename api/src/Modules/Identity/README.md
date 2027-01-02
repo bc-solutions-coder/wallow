@@ -2,6 +2,8 @@
 
 ## Overview
 
+The [Branding module](../Branding/README.md) owns application themes and logos. Identity resolves registered clients for sign-in and consent.
+
 The Identity module owns authentication, authorization, multi-tenancy, and user/organization management. Authentication is handled by **OpenIddict** (embedded OAuth 2.0 / OpenID Connect server) backed by **ASP.NET Core Identity** for user/role storage.
 
 The module provides:
@@ -9,7 +11,7 @@ The module provides:
 - OpenIddict OIDC server with authorization code flow (PKCE), client credentials, and refresh tokens
 - ASP.NET Core Identity for user/role storage and password management
 - Permission-based RBAC via role expansion
-- Tenant resolution from JWT `org_id` claims
+- Live tenant and product verification through Identity and Finbuckle 11
 - Multi-tenancy support enabling tenant isolation across all modules
 - Service account lifecycle management (OpenIddict client credentials)
 - Developer app registration (OpenIddict authorization code applications)
@@ -37,8 +39,40 @@ the redirect allowlist for the requesting client before continuing.
 - **RolePermissionLookup**: Single source of truth for role-to-permission expansion
 
 ### Multi-Tenancy
-- **JWT-Based Resolution**: Tenant extracted from `org_id` claim in JWT
-- The `X-Tenant-Id` override requires the `is_global_admin` or `is_operator` claim.
+- Finbuckle resolves the signed `org_id` through the live Identity directory.
+- The `X-Tenant-Id` hint must agree with the verified owner. A conflicting value returns 403.
+
+### First-run setup
+
+A new installation accepts `POST /v1/identity/setup/admin` with a new operator
+email and the default tenant name in `organizationName`. The standalone
+seeder calls [the same operation](Wallow.Identity/Services/BootstrapAdminService.cs)
+for a configured `admin` block. The operation takes a PostgreSQL transaction lock
+and records a single installation marker, a default tenant and a platform operator.
+The operator receives no membership, role claim or product access. An email
+already used by another account cannot receive operator access during setup.
+A repeated or conflicting request returns HTTP 409. Running the seeder again
+leaves the installation marker intact.
+
+### Tenant and product directory
+
+Every installation uses the same tenant and product model. The HTTP organization
+routes address a tenant by its immutable UUID. Product IDs are independent UUIDs.
+The [directory migration](Wallow.Identity/Migrations/20270102192038_ProductDirectory.cs)
+requires a fresh installation and refuses a populated pre-release directory.
+Recreate the disposable database and run migrations before provisioning accounts.
+
+The [directory check](../../../../scripts/tenancy/ef/product-directory.sql) uses a
+transaction that rolls back. From the repository root, point PostgreSQL's
+connection variables at the migrated disposable database and run
+
+```sh
+psql -X -v ON_ERROR_STOP=1 -f scripts/tenancy/ef/product-directory.sql
+```
+
+The check requires rejection of missing or mismatched parents, duplicate slugs
+and attempts to move registrations. It removes one membership and checks the
+person and the other tenant's grants survive.
 
 ### Organization Clients
 - **Self-service registration**: an organization admin or manager registers a confidential
@@ -47,13 +81,15 @@ the redirect allowlist for the requesting client before continuing.
   / [OrganizationClientService](Wallow.Identity/Services/OrganizationClientService.cs)), gated by `OrganizationClientsManage`
 - **Client ID derivation**: `app-<org-slug>-<name-slug>` / `sa-<org-slug>-<name-slug>`; name and
   id are immutable
-- **Organization binding**: registration binds both kinds to the organization, so a service
-  account's client-credentials token carries `org_id`
+- **Product binding** — Both kinds register under the tenant's default product on
+  organization routes. The client registry supplies `org_id` and `product_id` for
+  product-bound tokens. The two claims identify a scope. Access requires a grant.
 - **Service accounts ignore every URI field** and can only use the `client_credentials` grant
 - **Last-Used Tracking**: `ServiceAccountTrackingMiddleware` records `sa-`/`app-` client activity
   on the registered-client ledger
-- **Registered-client ledger**: one `RegisteredClient` row per OpenIddict application (organization,
-  kind, status, created by/at, last used)
+- **Registered-client ledger** — One `RegisteredClient` row per product client
+  records tenant, product, kind, status, creator, creation time and last use.
+  Register a new client to change parentage. Seed synchronization refuses reparenting.
 - **Redirect URI rule**: absolute, fragment-free, HTTPS or loopback HTTP, enforced on the org
   surface, the admin surface, and seed sync (`ClientUriRules`)
 - **Platform-only scopes**: `ApiScope.PlatformOnly` marks scopes an organization's application
@@ -124,15 +160,16 @@ See [authentication](../../../../docs/architecture/authentication.md#api-keys).
 
 - **WallowUser** - ASP.NET Core Identity user entity
 - **WallowRole** - ASP.NET Core Identity role entity
-- **Organization** - `Organization.Create` derives the tenant ID from the organization ID.
-- **OrganizationBranding** - Per-organization branding overrides
+- **Tenant** owns products, membership and tenant settings.
+- **Product** has an immutable tenant parent and a unique slug within that tenant.
+- **ProductAdmission** links one role to a product and a membership in the same tenant.
 - **OrganizationSettings** - Per-organization policy and enrollment settings
 - **Membership** - A user's membership in an organization, with lifecycle state
 - **MembershipRole** - A role assigned within a membership
 - **Invitation** - A pending invitation to join an organization
 - **ActiveSession** - A tracked sign-in session
 - **ApiScope** - System-defined OAuth2 scopes grantable to registered clients
-- **RegisteredClient** - An organization's registered application or service account, bound to the OpenIddict application by client id
+- **RegisteredClient** links an application or service account to a single product and OpenIddict application.
 
 ## Integration Events Published
 
@@ -211,9 +248,6 @@ checks the verbs and routes of these exceptions to the feature layout.
 | POST | `/{id}/members/{userId}/suspend` | Suspend a member | OrganizationsManageMembers |
 | POST | `/{id}/members/{userId}/reinstate` | Reinstate a member | OrganizationsManageMembers |
 | PUT | `/{id}/enrollment` | Update enrollment policy | OrganizationsManageMembers |
-| GET | `/{id}/branding` | Get organization branding | OrganizationsRead |
-| PUT | `/{id}/branding` | Update organization branding | OrganizationsUpdate |
-| POST | `/{id}/branding/logo` | Return a proposed URL from the filename without storing the file or changing branding | OrganizationsUpdate |
 | GET | `/{id}/settings` | Get organization settings | OrganizationsRead |
 | PUT | `/{id}/settings` | Update organization settings | OrganizationsUpdate |
 
@@ -244,6 +278,38 @@ row below — including the service-account actions — requires `AdminAccess`.
 | PUT | `/{id}` | Update application | AdminAccess |
 | DELETE | `/{id}` | Delete application | AdminAccess |
 | POST | `/{id}/rotate-secret` | Rotate client secret | AdminAccess |
+
+### First-run setup
+
+A new installation accepts `POST /v1/identity/setup/admin` with a new operator
+email and the default tenant name in `organizationName`. The standalone
+seeder calls [the same operation](Wallow.Identity/Services/BootstrapAdminService.cs)
+for a configured `admin` block. The operation takes a PostgreSQL transaction lock
+and records a single installation marker, a default tenant and a platform operator.
+The operator receives no membership, role claim or product access. An email
+already used by another account cannot receive operator access during setup.
+A repeated or conflicting request returns HTTP 409. Running the seeder again
+leaves the installation marker intact.
+
+### Tenant and product directory
+
+Every installation uses the same tenant and product model. The HTTP organization
+routes address a tenant by its immutable UUID. Product IDs are independent UUIDs.
+The [directory migration](Wallow.Identity/Migrations/20270102192038_ProductDirectory.cs)
+requires a fresh installation and refuses a populated pre-release directory.
+Recreate the disposable database and run migrations before provisioning accounts.
+
+The [directory check](../../../../scripts/tenancy/ef/product-directory.sql) uses a
+transaction that rolls back. From the repository root, point PostgreSQL's
+connection variables at the migrated disposable database and run
+
+```sh
+psql -X -v ON_ERROR_STOP=1 -f scripts/tenancy/ef/product-directory.sql
+```
+
+The check requires rejection of missing or mismatched parents, duplicate slugs
+and attempts to move registrations. It removes one membership and checks the
+person and the other tenant's grants survive.
 
 ### Organization Clients (`/v1/identity/organizations/{orgId}/clients`)
 
@@ -397,3 +463,31 @@ dotnet ef migrations add MigrationName \
 
 - [Backend development and testing](../../../README.md)
 - Integration event catalogue: [`Wallow.Shared.Contracts/README.md`](../../Shared/Wallow.Shared.Contracts/README.md)
+
+### Management directory
+
+The confidential `management` client uses its own callback on port 3004 in
+development. Configure the redirect and logout URIs and supply the client
+secret through deployment configuration. A management token has audience
+`wallow-management` and carries no organization or product selection.
+
+Start with `GET /v1/identity/management/tenants`. The API checks the active
+account and current assignments before listing or changing tenants and their
+products. Creating a tenant requires a platform operator. A tenant administrator
+can manage that tenant's products. A product administrator can edit the assigned
+product. For temporary support, record a reason and expiry under the product's
+`support` endpoint and obtain separate approval. These administrative actions
+do not grant a session for reading business data.
+
+### Membership and enrollment
+
+Tenant membership and product roles are separate assignments. Start with
+invitation-only enrollment. The invitation service verifies the current
+issuer, recipient and product before accepting an invitation. A tenant admin
+can grant product administration. A product admin can delegate customer
+access to an existing member.
+
+Use the management directory to review members, pending invitations and
+requests for approval. A product can admit existing members, accept requests
+for review or permit public enrollment. Removing a membership ends the
+associated product access while preserving the person's other memberships.

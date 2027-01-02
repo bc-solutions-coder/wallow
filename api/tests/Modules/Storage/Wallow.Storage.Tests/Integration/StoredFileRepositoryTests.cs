@@ -1,6 +1,7 @@
 using Bogus;
 using Wallow.Shared.Kernel.Identity;
 using Wallow.Storage.Domain.Entities;
+using Wallow.Storage.Domain.Enums;
 using Wallow.Storage.Infrastructure.Persistence;
 using Wallow.Storage.Infrastructure.Persistence.Repositories;
 using Wallow.Tests.Common.Bases;
@@ -27,7 +28,7 @@ public sealed class StoredFileRepositoryTests(PostgresContainerFixture fixture) 
     [Fact]
     public async Task Add_PersistsStoredFile()
     {
-        StorageBucket bucket = StorageBucket.Create(TenantId.New(), $"test-bucket-{Guid.NewGuid()}");
+        StorageBucket bucket = StorageBucket.Create(TestTenantId, $"test-bucket-{Guid.NewGuid()}", access: AccessLevel.Public);
         DbContext.Buckets.Add(bucket);
         await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
@@ -57,8 +58,8 @@ public sealed class StoredFileRepositoryTests(PostgresContainerFixture fixture) 
     public async Task GetByBucketIdAsync_FiltersByBucket()
     {
         string suffix = Guid.NewGuid().ToString()[..8];
-        StorageBucket bucket1 = StorageBucket.Create(TenantId.New(), $"bucket1-{suffix}");
-        StorageBucket bucket2 = StorageBucket.Create(TenantId.New(), $"bucket2-{suffix}");
+        StorageBucket bucket1 = StorageBucket.Create(TestTenantId, $"bucket1-{suffix}", access: AccessLevel.Public);
+        StorageBucket bucket2 = StorageBucket.Create(TestTenantId, $"bucket2-{suffix}", access: AccessLevel.Public);
         DbContext.Buckets.Add(bucket1);
         DbContext.Buckets.Add(bucket2);
         await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -82,7 +83,7 @@ public sealed class StoredFileRepositoryTests(PostgresContainerFixture fixture) 
     [Fact]
     public async Task GetByBucketIdAsync_FiltersByPathPrefix()
     {
-        StorageBucket bucket = StorageBucket.Create(TenantId.New(), $"test-bucket-{Guid.NewGuid()}");
+        StorageBucket bucket = StorageBucket.Create(TestTenantId, $"test-bucket-{Guid.NewGuid()}", access: AccessLevel.Public);
         DbContext.Buckets.Add(bucket);
         await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
@@ -109,7 +110,7 @@ public sealed class StoredFileRepositoryTests(PostgresContainerFixture fixture) 
         long emptyTotal = await _repository.GetTotalSizeBytesAsync(TestContext.Current.CancellationToken);
         emptyTotal.Should().Be(0);
 
-        StorageBucket bucket = StorageBucket.Create(TenantId.New(), $"test-bucket-{Guid.NewGuid()}");
+        StorageBucket bucket = StorageBucket.Create(TestTenantId, $"test-bucket-{Guid.NewGuid()}", access: AccessLevel.Public);
         DbContext.Buckets.Add(bucket);
         await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
@@ -123,7 +124,9 @@ public sealed class StoredFileRepositoryTests(PostgresContainerFixture fixture) 
         // Seed through the other tenant's context so the save interceptor stamps its tenant ID.
         TenantId otherTenantId = TenantId.New();
         await using StorageDbContext otherDbContext = CreateDbContextForTenant(otherTenantId);
-        StoredFile otherTenantFile = StoredFile.Create(otherTenantId, bucket.Id, "c.txt", "text/plain", 999, Guid.NewGuid().ToString(), Guid.NewGuid());
+        StorageBucket otherBucket = StorageBucket.Create(otherTenantId, $"other-{Guid.NewGuid()}", access: AccessLevel.Public);
+        otherDbContext.Buckets.Add(otherBucket);
+        StoredFile otherTenantFile = StoredFile.Create(otherTenantId, otherBucket.Id, "c.txt", "text/plain", 999, Guid.NewGuid().ToString(), Guid.NewGuid());
         otherDbContext.Files.Add(otherTenantFile);
         await otherDbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
         otherDbContext.ChangeTracker.Clear();
@@ -136,7 +139,7 @@ public sealed class StoredFileRepositoryTests(PostgresContainerFixture fixture) 
     [Fact]
     public async Task Remove_DeletesFile()
     {
-        StorageBucket bucket = StorageBucket.Create(TenantId.New(), $"test-bucket-{Guid.NewGuid()}");
+        StorageBucket bucket = StorageBucket.Create(TestTenantId, $"test-bucket-{Guid.NewGuid()}", access: AccessLevel.Public);
         DbContext.Buckets.Add(bucket);
         await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
@@ -155,7 +158,7 @@ public sealed class StoredFileRepositoryTests(PostgresContainerFixture fixture) 
     public async Task RespectsTenantIsolation()
     {
         string suffix = Guid.NewGuid().ToString()[..8];
-        StorageBucket bucket1 = StorageBucket.Create(TenantId.New(), $"bucket1-{suffix}");
+        StorageBucket bucket1 = StorageBucket.Create(TestTenantId, $"bucket1-{suffix}", access: AccessLevel.Public);
         DbContext.Buckets.Add(bucket1);
         await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
@@ -167,7 +170,7 @@ public sealed class StoredFileRepositoryTests(PostgresContainerFixture fixture) 
         await using StorageDbContext otherDbContext = CreateDbContextForTenant(otherTenantId);
         StoredFileRepository otherRepository = new(otherDbContext);
 
-        StorageBucket bucket2 = StorageBucket.Create(TenantId.New(), $"bucket2-{suffix}");
+        StorageBucket bucket2 = StorageBucket.Create(otherTenantId, $"bucket2-{suffix}", access: AccessLevel.Public);
         otherDbContext.Buckets.Add(bucket2);
         await otherDbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 

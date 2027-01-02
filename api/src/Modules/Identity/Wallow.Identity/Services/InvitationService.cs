@@ -7,8 +7,10 @@ using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Shared.Contracts.Identity.Events;
 using Wallow.Shared.Kernel.Domain;
+using Wallow.Shared.Kernel.Identity;
 using Wallow.Shared.Kernel.MultiTenancy;
 using Wolverine;
+using Wolverine.EntityFrameworkCore;
 
 namespace Wallow.Identity.Infrastructure.Services;
 
@@ -19,7 +21,9 @@ public sealed class InvitationService(
     TimeProvider timeProvider,
     ITenantContext tenantContext,
     IDefaultMemberRoleResolver defaultRoleResolver,
-    IdentityDbContext dbContext) : IInvitationService
+    IdentityDbContext dbContext,
+    IDbContextFactory<IdentityDbContext> factory,
+    IDbContextOutbox outbox) : IInvitationService
 {
 
     /// <summary>
@@ -31,6 +35,12 @@ public sealed class InvitationService(
         Guid organizationId = tenantContext.TenantId.Value;
         DateTimeOffset expiresAt = timeProvider.GetUtcNow().AddDays(7);
 
+        if (!await AdmissionPolicy.CanDelegateAsync(dbContext, createdByUserId,
+            tenantContext.TenantId, null, "member", ct))
+        {
+            throw AdmissionPolicy.Denied();
+        }
+
         await GuardNotAlreadyAMemberAsync(organizationId, email, ct);
 
         Invitation? outstanding = await invitationRepository.GetPendingByEmailAsync(organizationId, email, ct);
@@ -38,6 +48,11 @@ public sealed class InvitationService(
 
         if (outstanding is not null)
         {
+            if (outstanding.ProductId is not null || outstanding.Role != "member" || outstanding.CreatedBy != createdByUserId)
+            {
+                throw AdmissionPolicy.Denied();
+            }
+
             outstanding.Renew(expiresAt, createdByUserId, timeProvider);
         }
         else
@@ -102,6 +117,12 @@ public sealed class InvitationService(
         Invitation invitation = await invitationRepository.GetByIdAsync(id, ct)
             ?? throw new EntityNotFoundException(IdentityErrors.InvitationNotFound, invitationId);
 
+        if (!await AdmissionPolicy.CanDelegateAsync(dbContext, actorId, invitation.TenantId,
+            invitation.ProductId, invitation.Role, ct))
+        {
+            throw AdmissionPolicy.Denied();
+        }
+
         invitation.Revoke(actorId, timeProvider);
         await invitationRepository.SaveChangesAsync(ct);
     }
@@ -121,64 +142,90 @@ public sealed class InvitationService(
 
         await GuardInvitedIdentityAsync(invitation, userId, ct);
 
+        if (invitation.CreatedBy is not Guid issuer || issuer == userId || !await AdmissionPolicy.CanDelegateAsync(
+            dbContext, issuer, invitation.TenantId, invitation.ProductId, invitation.Role, ct))
+        {
+            throw AdmissionPolicy.Denied();
+        }
+
+        // Acceptance starts from an account session. Resolve the tenant from the verified token and
+        // persist only on a fresh lease, leaving the request's tenant context unchanged.
+        await using IdentityDbContext? lease = dbContext.CurrentTenantId == invitation.TenantId
+            ? null : await factory.CreateDbContextAsync(ct);
+        IdentityDbContext writer = lease ?? dbContext;
+        if (lease is not null)
+        {
+            lease.SetTenant(invitation.TenantId);
+            invitation = await lease.Invitations.AsTracking().SingleOrDefaultAsync(i => i.Token == token
+                && i.TenantId == invitation.TenantId && i.Id == invitation.Id && i.CreatedBy == issuer
+                && i.ProductId == invitation.ProductId && i.Role == invitation.Role && i.Email == invitation.Email, ct)
+                ?? throw AdmissionPolicy.Denied();
+        }
+
+        if (lease is null && writer.Entry(invitation).State == EntityState.Detached)
+        {
+            writer.Invitations.Attach(invitation);
+        }
+
+        IMembershipRepository members = lease is null ? membershipRepository : new Repositories.MembershipRepository(writer);
+        TenantId tenant = invitation.TenantId;
+        Membership? membership = await members.GetAsync(userId, tenant.Value, ct);
+        bool joined = membership is null or { Status: MembershipStatus.Pending };
+        if (membership is { Status: MembershipStatus.Suspended or MembershipStatus.Denied })
+        {
+            throw new BusinessRuleException(IdentityErrors.MembershipNotReinstatable);
+        }
+
+        if (invitation.ProductId is not null && joined && !await AdmissionPolicy.IsTenantAdminAsync(writer, issuer, tenant, ct))
+        {
+            throw AdmissionPolicy.Denied();
+        }
+
         try
         {
             invitation.Accept(userId, timeProvider);
         }
         catch (BusinessRuleException)
         {
-            // Accept marks an expired invitation before throwing; persist that status change.
-            await invitationRepository.SaveChangesAsync(ct);
+            // An expired invitation has a terminal state, even when no membership was added.
+            await writer.SaveChangesAsync(ct);
             throw;
         }
 
-        Guid organizationId = invitation.TenantId.Value;
-        Membership? membership = await membershipRepository.GetAsync(userId, organizationId, ct);
-        bool joined = await ApplyMembershipAsync(membership, userId, organizationId, ct);
+        if (invitation.ProductId is ProductId product)
+        {
+            Product target = await writer.Products.SingleAsync(p => p.TenantId == tenant && p.Id == product && p.IsActive, ct);
+            Membership recipient = await AdmissionPolicy.ActiveMemberAsync(writer, tenant, userId, true, timeProvider, ct);
+            await AdmissionPolicy.AddRoleAsync(writer, target, recipient, invitation.Role, issuer, timeProvider, ct);
+        }
+        else
+        {
+            Guid role = invitation.Role == "admin"
+                ? await AdmissionPolicy.AdminRoleAsync(writer, ct) : await defaultRoleResolver.ResolveAsync(tenant.Value, ct);
+            if (membership is null)
+            {
+                members.Add(Membership.Enroll(userId, tenant, role, timeProvider));
+            }
+            else if (membership.Status == MembershipStatus.Pending)
+            {
+                membership.Approve(role, issuer, timeProvider);
+            }
+            else if (invitation.Role == "admin")
+            {
+                membership.AssignRole(role, issuer, timeProvider);
+            }
+        }
 
-        // Save invitation acceptance and membership together on their shared context.
-        // Separate saves could consume the token without granting membership.
-        await invitationRepository.SaveChangesAsync(ct);
-
+        await AdmissionPolicy.SaveRolesAsync(writer, outbox, ct);
         if (joined)
         {
             await messageBus.PublishAsync(new OrganizationMemberAddedEvent
             {
-                OrganizationId = organizationId,
-                TenantId = organizationId,
+                OrganizationId = tenant.Value,
+                TenantId = tenant.Value,
                 UserId = userId,
                 Email = invitation.Email
             });
-        }
-    }
-
-    /// <summary>
-    /// Returns whether acceptance added or approved membership; false for an active member.
-    /// </summary>
-    private async Task<bool> ApplyMembershipAsync(
-        Membership? membership, Guid userId, Guid organizationId, CancellationToken ct)
-    {
-        if (membership is null)
-        {
-            Guid roleId = await defaultRoleResolver.ResolveAsync(organizationId, ct);
-            membershipRepository.Add(Membership.Enroll(
-                userId, OrganizationId.Create(organizationId), roleId, timeProvider));
-            return true;
-        }
-
-        switch (membership.Status)
-        {
-            // Acceptance approves the existing pending request rather than leaving it outstanding.
-            case MembershipStatus.Pending:
-                membership.Approve(await defaultRoleResolver.ResolveAsync(organizationId, ct), userId, timeProvider);
-                return true;
-
-            case MembershipStatus.Active:
-                return false;
-
-            // An invitation cannot reverse suspension or denial; that requires an explicit review.
-            default:
-                throw new BusinessRuleException(IdentityErrors.MembershipNotReinstatable, $"Membership of this organization is '{membership.Status}' and cannot be resumed by invitation");
         }
     }
 
@@ -192,7 +239,7 @@ public sealed class InvitationService(
             .FirstOrDefaultAsync(u => u.Id == userId, ct)
             ?? throw new EntityNotFoundException(IdentityErrors.UserNotFound, userId);
 
-        if (!user.EmailConfirmed)
+        if (!user.EmailConfirmed || !user.IsActive)
         {
             throw new BusinessRuleException(IdentityErrors.InvitationEmailNotVerified);
         }
@@ -208,21 +255,22 @@ public sealed class InvitationService(
     {
         DateTimeOffset now = timeProvider.GetUtcNow();
 
-        // Background cleanup must consider expired invitations across every tenant.
-        List<Invitation> expiredInvitations = await dbContext.Invitations
-            .AsTracking()
-            .IgnoreQueryFilters()
+        List<TenantId> owners = await dbContext.Invitations.IgnoreQueryFilters()
             .Where(i => i.Status == InvitationStatus.Pending && i.ExpiresAt <= now)
-            .ToListAsync(ct);
-
-        foreach (Invitation invitation in expiredInvitations)
+            .Select(i => i.TenantId).Distinct().ToListAsync(ct);
+        foreach (TenantId tenant in owners)
         {
-            invitation.MarkExpired();
-        }
+            await using IdentityDbContext context = await factory.CreateDbContextAsync(ct);
+            context.SetTenant(tenant);
+            List<Invitation> expired = await context.Invitations.AsTracking()
+                .Where(i => i.TenantId == tenant && i.Status == InvitationStatus.Pending && i.ExpiresAt <= now)
+                .ToListAsync(ct);
+            foreach (Invitation invitation in expired)
+            {
+                invitation.MarkExpired();
+            }
 
-        if (expiredInvitations.Count > 0)
-        {
-            await dbContext.SaveChangesAsync(ct);
+            await context.SaveChangesAsync(ct);
         }
     }
 }

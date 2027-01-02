@@ -5,6 +5,7 @@
 
 // Protected paths that should never be reformatted
 const PROTECTED_PATTERNS = [
+  "**/api/vendor/finbuckle/src/**",
   "**/packages/sdk/openapi/**",
   "**/generated/**",
   "**/packages/sdk/src/generated/**",

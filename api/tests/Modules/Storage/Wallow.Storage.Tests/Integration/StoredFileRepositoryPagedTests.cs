@@ -1,6 +1,7 @@
 using Wallow.Shared.Kernel.Identity;
 using Wallow.Shared.Kernel.Pagination;
 using Wallow.Storage.Domain.Entities;
+using Wallow.Storage.Domain.Enums;
 using Wallow.Storage.Infrastructure.Persistence;
 using Wallow.Storage.Infrastructure.Persistence.Repositories;
 using Wallow.Tests.Common.Bases;
@@ -24,7 +25,7 @@ public sealed class StoredFileRepositoryPagedTests(PostgresContainerFixture fixt
     [Fact]
     public async Task GetByBucketIdPagedAsync_ReturnsAllFilesForTenant()
     {
-        StorageBucket bucket = StorageBucket.Create(TenantId.New(), $"paged-bucket-{Guid.NewGuid()}");
+        StorageBucket bucket = StorageBucket.Create(TestTenantId, $"paged-bucket-{Guid.NewGuid()}", access: AccessLevel.Public);
         DbContext.Buckets.Add(bucket);
         await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
@@ -46,7 +47,7 @@ public sealed class StoredFileRepositoryPagedTests(PostgresContainerFixture fixt
     [Fact]
     public async Task GetByBucketIdPagedAsync_WithPaging_ReturnsCorrectPage()
     {
-        StorageBucket bucket = StorageBucket.Create(TenantId.New(), $"paged-bucket-{Guid.NewGuid()}");
+        StorageBucket bucket = StorageBucket.Create(TestTenantId, $"paged-bucket-{Guid.NewGuid()}", access: AccessLevel.Public);
         DbContext.Buckets.Add(bucket);
         await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
@@ -70,7 +71,7 @@ public sealed class StoredFileRepositoryPagedTests(PostgresContainerFixture fixt
     [Fact]
     public async Task GetByBucketIdPagedAsync_WithPathPrefix_FiltersResults()
     {
-        StorageBucket bucket = StorageBucket.Create(TenantId.New(), $"prefix-bucket-{Guid.NewGuid()}");
+        StorageBucket bucket = StorageBucket.Create(TestTenantId, $"prefix-bucket-{Guid.NewGuid()}", access: AccessLevel.Public);
         DbContext.Buckets.Add(bucket);
         await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
@@ -94,7 +95,7 @@ public sealed class StoredFileRepositoryPagedTests(PostgresContainerFixture fixt
     public async Task GetByBucketIdPagedAsync_OnlyReturnsSameTenantFiles()
     {
         string suffix = Guid.NewGuid().ToString()[..8];
-        StorageBucket bucket = StorageBucket.Create(TenantId.New(), $"isolation-{suffix}");
+        StorageBucket bucket = StorageBucket.Create(TestTenantId, $"isolation-{suffix}", access: AccessLevel.Public);
         DbContext.Buckets.Add(bucket);
         await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
@@ -108,7 +109,9 @@ public sealed class StoredFileRepositoryPagedTests(PostgresContainerFixture fixt
         StoredFileRepository otherRepository = new(otherContext);
         StoredFile otherFile = StoredFile.Create(otherTenant, bucket.Id, "other.txt", "text/plain", 200, Guid.NewGuid().ToString(), Guid.NewGuid());
         otherRepository.Add(otherFile);
-        await otherContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        Func<Task> save = () => otherContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await save.Should().ThrowAsync<Microsoft.EntityFrameworkCore.DbUpdateException>(
+            "a file must belong to a bucket in the same tenant");
 
         DbContext.ChangeTracker.Clear();
 
@@ -122,7 +125,7 @@ public sealed class StoredFileRepositoryPagedTests(PostgresContainerFixture fixt
     [Fact]
     public async Task GetByBucketIdPagedAsync_WhenEmpty_ReturnsZeroCount()
     {
-        StorageBucket bucket = StorageBucket.Create(TenantId.New(), $"empty-bucket-{Guid.NewGuid()}");
+        StorageBucket bucket = StorageBucket.Create(TestTenantId, $"empty-bucket-{Guid.NewGuid()}", access: AccessLevel.Public);
         DbContext.Buckets.Add(bucket);
         await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
         DbContext.ChangeTracker.Clear();

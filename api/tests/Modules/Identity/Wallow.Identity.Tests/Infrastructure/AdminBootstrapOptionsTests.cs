@@ -57,7 +57,7 @@ public class AdminBootstrapOptionsTests
     }
 
     [Fact]
-    public void Defaults_AreEmptyAndNotGlobalAdmin()
+    public void Defaults_AreEmpty()
     {
         AdminBootstrapOptions options = new();
 
@@ -66,6 +66,5 @@ public class AdminBootstrapOptionsTests
         options.FirstName.Should().BeEmpty();
         options.LastName.Should().BeEmpty();
         options.OrganizationName.Should().BeEmpty();
-        options.IsGlobalAdmin.Should().BeFalse();
     }
 }

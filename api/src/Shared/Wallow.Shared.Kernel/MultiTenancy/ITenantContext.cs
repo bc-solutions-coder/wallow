@@ -8,4 +8,9 @@ public interface ITenantContext
     string TenantName { get; }
     string Region { get; }
     bool IsResolved { get; }
+    Guid? ProductId => null;
+    Guid? UserId => null;
+    string Subject => UserId is { } userId ? $"user:{userId:D}" : string.Empty;
+    bool IsMaintenance => false;
+    bool IsManagement => false;
 }

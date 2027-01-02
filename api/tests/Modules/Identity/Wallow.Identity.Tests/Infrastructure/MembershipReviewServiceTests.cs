@@ -6,7 +6,6 @@ using Wallow.Identity.Application.DTOs;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Enums;
-using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Identity.Infrastructure.Repositories;
 using Wallow.Identity.Infrastructure.Services;
@@ -29,7 +28,7 @@ public sealed class MembershipReviewServiceTests : IDisposable
     private readonly UnguardedLastOwnerGuard _lastOwnerGuard = new();
     private readonly FakeTimeProvider _time = new(DateTimeOffset.Parse("2026-03-01T09:00:00Z", null));
     private readonly MembershipReviewService _sut;
-    private readonly Organization _organization;
+    private readonly Tenant _organization;
     private readonly Guid _orgId;
     private readonly Guid _actorId = Guid.NewGuid();
     private readonly Guid _defaultRoleId = Guid.NewGuid();
@@ -42,11 +41,11 @@ public sealed class MembershipReviewServiceTests : IDisposable
         IDataProtectionProvider dataProtection = DataProtectionProvider.Create("test");
         _dbContext = new IdentityDbContext(options, dataProtection);
 
-        _organization = Organization.Create(
-            TenantId.Create(Guid.NewGuid()), "Acme", "acme", Guid.NewGuid(), _time);
+        _organization = Tenant.Create(
+            "Acme", "acme", Guid.NewGuid(), _time);
         _orgId = _organization.Id.Value;
-        _dbContext.SetTenant(_organization.TenantId);
-        _dbContext.Organizations.Add(_organization);
+        _dbContext.SetTenant(_organization.Id);
+        _dbContext.Tenants.Add(_organization);
         _dbContext.SaveChanges();
 
         _roleResolver.ResolveAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_defaultRoleId);
@@ -98,7 +97,7 @@ public sealed class MembershipReviewServiceTests : IDisposable
     {
         WallowUser requester = await GivenUserAsync("ada@acme.test");
         _dbContext.Memberships.Add(Membership.RequestAccess(
-            requester.Id, OrganizationId.Create(Guid.NewGuid()), _time));
+            requester.Id, TenantId.Create(Guid.NewGuid()), _time));
         await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         IReadOnlyList<PendingMembershipDto> pending = await _sut.GetPendingAsync(_orgId, TestContext.Current.CancellationToken);
@@ -502,7 +501,7 @@ public sealed class MembershipReviewServiceTests : IDisposable
     private async Task GivenSuspendedMembershipElsewhereAsync(Guid userId)
     {
         Membership membership = Membership.Enroll(
-            userId, OrganizationId.Create(Guid.NewGuid()), _defaultRoleId, _time);
+            userId, TenantId.Create(Guid.NewGuid()), _defaultRoleId, _time);
         membership.Suspend(_actorId, _time);
         _dbContext.Memberships.Add(membership);
         await _dbContext.SaveChangesAsync();
@@ -511,7 +510,7 @@ public sealed class MembershipReviewServiceTests : IDisposable
     private async Task GivenDeniedRequestElsewhereAsync(Guid userId)
     {
         Membership membership = Membership.RequestAccess(
-            userId, OrganizationId.Create(Guid.NewGuid()), _time);
+            userId, TenantId.Create(Guid.NewGuid()), _time);
         membership.Deny(_actorId, _time);
         _dbContext.Memberships.Add(membership);
         await _dbContext.SaveChangesAsync();

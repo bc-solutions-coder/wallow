@@ -74,10 +74,12 @@ jobs:
             nuget-${{ runner.os }}-
       - name: Restore dependencies
         run: dotnet restore api/Wallow.slnx
+      - name: Verify pinned Finbuckle sources and restored dependencies
+        run: python3 scripts/tenancy/verify-source.py
       - name: Build
         run: dotnet build api/Wallow.slnx --no-restore --configuration Release --graph
       - name: Check code formatting
-        run: dotnet format api/Wallow.slnx --verify-no-changes --no-restore
+        run: dotnet format api/Wallow.slnx --verify-no-changes --no-restore --exclude api/vendor/finbuckle/src
       - name: Archive exact build output
         run: |-
           mkdir -p .ci-artifacts/dotnet

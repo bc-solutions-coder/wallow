@@ -71,6 +71,7 @@ public static class PermissionType
     public const string ApiKeyManage = "ApiKeyManage";
 
     // Inquiries
+    public const string InquiriesOwn = "InquiriesOwn";
     public const string InquiriesRead = "InquiriesRead";
     public const string InquiriesWrite = "InquiriesWrite";
 

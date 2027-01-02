@@ -10,7 +10,17 @@ public sealed class StorageBucketConfiguration : IEntityTypeConfiguration<Storag
 {
     public void Configure(EntityTypeBuilder<StorageBucket> builder)
     {
-        builder.ToTable("buckets");
+        builder.ToTable("buckets", table =>
+        {
+            table.HasCheckConstraint("ck_buckets_partition",
+                "partition_id = COALESCE(product_id, '00000000-0000-0000-0000-000000000000') AND (product_id IS NULL OR product_id <> '00000000-0000-0000-0000-000000000000')");
+            table.HasCheckConstraint("ck_buckets_subject",
+                "(access = 'Public' AND owner_subject = '') OR (access = 'Private' AND (owner_subject LIKE 'user:%' OR owner_subject LIKE 'machine:%'))");
+        });
+
+        builder.Property(e => e.ProductId).HasColumnName("product_id").IsConcurrencyToken();
+        builder.Property(e => e.PartitionId).HasColumnName("partition_id").IsRequired();
+        builder.Property(e => e.OwnerSubject).HasColumnName("owner_subject").IsRequired().HasMaxLength(44).IsConcurrencyToken();
 
         builder.HasKey(b => b.Id);
         builder.Property(b => b.Id)
@@ -67,6 +77,6 @@ public sealed class StorageBucketConfiguration : IEntityTypeConfiguration<Storag
             .IsRequired();
 
         builder.HasIndex(b => b.TenantId);
-        builder.HasIndex(b => new { b.TenantId, b.Name }).IsUnique().HasDatabaseName("ix_storage_buckets_tenant_name");
+        builder.HasIndex(b => new { b.TenantId, b.PartitionId, b.Name }).IsUnique().HasDatabaseName("ix_storage_buckets_partition_name");
     }
 }

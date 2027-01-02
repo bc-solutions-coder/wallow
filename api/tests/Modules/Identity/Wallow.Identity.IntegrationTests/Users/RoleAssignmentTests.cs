@@ -2,8 +2,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
-using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Services;
+using Wallow.Shared.Kernel.Identity;
 using Wallow.Tests.Common.Factories;
 
 namespace Wallow.Identity.IntegrationTests.Users;
@@ -28,8 +28,8 @@ public class RoleAssignmentTests(WallowApiFactory factory) : IdentityIntegration
     public async Task AGrantInOneOrganization_ResolvesThereAndNowhereElse()
     {
         Guid userId = await UserAsync();
-        Guid orgA = Guid.NewGuid();
-        Guid orgB = Guid.NewGuid();
+        Guid orgA = AddTestTenant().Value;
+        Guid orgB = AddTestTenant().Value;
         await EnrollAsync(userId, orgA);
         await EnrollAsync(userId, orgB);
 
@@ -47,7 +47,7 @@ public class RoleAssignmentTests(WallowApiFactory factory) : IdentityIntegration
     public async Task ARevocation_RemovesTheRoleTheResolverReturns()
     {
         Guid userId = await UserAsync();
-        Guid organizationId = Guid.NewGuid();
+        Guid organizationId = AddTestTenant().Value;
         await EnrollAsync(userId, organizationId);
         await UserManagement.AssignRoleAsync(userId, organizationId, "admin", Guid.NewGuid(), CancellationToken.None);
 
@@ -63,8 +63,8 @@ public class RoleAssignmentTests(WallowApiFactory factory) : IdentityIntegration
     public async Task ARevocationInOneOrganization_LeavesTheSameRoleStandingInAnother()
     {
         Guid userId = await UserAsync();
-        Guid orgA = Guid.NewGuid();
-        Guid orgB = Guid.NewGuid();
+        Guid orgA = AddTestTenant().Value;
+        Guid orgB = AddTestTenant().Value;
         await EnrollAsync(userId, orgA);
         await EnrollAsync(userId, orgB);
         await UserManagement.AssignRoleAsync(userId, orgA, "admin", Guid.NewGuid(), CancellationToken.None);
@@ -122,7 +122,7 @@ public class RoleAssignmentTests(WallowApiFactory factory) : IdentityIntegration
         role.Should().NotBeNull();
 
         Repository.Add(Membership.Enroll(
-            userId, OrganizationId.Create(organizationId), role!.Id, TimeProvider.System));
+            userId, TenantId.Create(organizationId), role!.Id, TimeProvider.System));
 
         await Repository.SaveChangesAsync();
     }

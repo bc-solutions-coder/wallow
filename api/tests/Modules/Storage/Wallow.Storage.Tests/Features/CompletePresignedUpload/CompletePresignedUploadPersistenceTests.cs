@@ -21,7 +21,7 @@ public sealed class CompletePresignedUploadPersistenceTests(PostgresContainerFix
     public async Task ReopeningTheDatabaseKeepsTheScanDecisionAndQuota(FileStatus expected)
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
-        StorageBucket bucket = StorageBucket.Create(TestTenantId, $"upload-{Guid.NewGuid():N}");
+        StorageBucket bucket = StorageBucket.Create(TestTenantId, $"upload-{Guid.NewGuid():N}", access: AccessLevel.Public);
         StoredFile file = StoredFile.CreatePendingValidation(
             TestTenantId, bucket.Id, "report.txt", "text/plain", 4, $"{bucket.Id.Value}/report.txt", Guid.NewGuid());
         DbContext.Buckets.Add(bucket);

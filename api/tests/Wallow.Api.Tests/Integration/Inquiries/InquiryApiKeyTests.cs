@@ -30,12 +30,7 @@ public sealed class InquiryApiKeyTests(WallowApiFactory factory)
         Guid otherId = await SubmitAsync(other, ct);
         ApiKeyCreatedResponse key = await IssueAsync(owner, "inquiries.read", ct);
 
-        // A Wolverine handler scope must fall back to the authenticated ambient tenant.
-        // A synthetic test tenant would mask the key's organization in that scope.
-        using WebApplicationFactory<Program> host = factory.WithWebHostBuilder(builder =>
-            builder.ConfigureTestServices(services =>
-                services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<TenantContext>())));
-        using HttpClient consumer = host.CreateClient();
+        using HttpClient consumer = factory.CreateClient();
         consumer.DefaultRequestHeaders.Add("X-Api-Key", key.ApiKey);
         consumer.DefaultRequestHeaders.Add("X-Tenant-Id", otherTenant.ToString());
         InquiryResponse[]? rows = await consumer.GetFromJsonAsync<InquiryResponse[]>(Inquiries, ct);

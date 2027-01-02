@@ -9,7 +9,7 @@ FROM mcr.microsoft.com/dotnet/sdk:11.0-alpine AS build
 WORKDIR /build
 COPY api/global.json ./
 COPY --parents api/global.json api/Directory.Build.props api/Directory.Build.targets api/Directory.Packages.props \
-    api/Wallow.slnx tests/observability/ api/src/ api/tests/Directory.Build.props api/tests/**/*.csproj \
+    api/Wallow.slnx api/vendor/finbuckle/ tests/observability/ api/src/ api/tests/Directory.Build.props api/tests/**/*.csproj \
     .config/ .nvmrc package.json pnpm-lock.yaml apps/*/package.json packages/*/package.json \
     docker/docker-compose.yml scripts/docs-stack/*.cs scripts/docs-stack/*.csproj \
     scripts/docs-stack/*.props scripts/docs-stack/*.sh docs/ docfx.json docfx/ ./

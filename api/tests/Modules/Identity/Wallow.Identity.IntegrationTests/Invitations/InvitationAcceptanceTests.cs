@@ -39,7 +39,7 @@ public class InvitationAcceptanceTests(WallowApiFactory factory) : IdentityInteg
         Membership? membership = await Memberships.GetAsync(userId, invitingOrgId, TestContext.Current.CancellationToken);
         membership.Should().NotBeNull();
         membership!.Status.Should().Be(MembershipStatus.Active);
-        membership.OrganizationId.Value.Should().Be(invitingOrgId);
+        membership.TenantId.Value.Should().Be(invitingOrgId);
         membership.RoleIds.Should().ContainSingle().Which.Should().Be(await MemberRoleIdAsync());
 
         Invitation spent = await ReReadAsync(invitation.Token);

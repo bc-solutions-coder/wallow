@@ -80,16 +80,16 @@ public sealed class OrganizationMfaPolicyServiceTests : IDisposable
     [Fact]
     public async Task CheckAsync_OrgDoesNotRequireMfa_ReturnsNotRequired()
     {
-        Organization org = Organization.Create(
-            TenantId.Create(_tenantId), "Test Org", "test-org", Guid.NewGuid(), TimeProvider.System);
+        Tenant org = Tenant.Create(
+            "Test Org", "test-org", Guid.NewGuid(), TimeProvider.System);
 
         WallowUser user = WallowUser.Create("No", "Mfa", "nomfa@t.com", TimeProvider.System);
         _userManager.FindByIdAsync(user.Id.ToString()).Returns(user);
 
-        _dbContext.Organizations.Add(org);
+        _dbContext.Tenants.Add(org);
 
         OrganizationSettings settings = OrganizationSettings.Create(
-            org.Id, TenantId.Create(_tenantId), requireMfa: false,
+            org.Id, requireMfa: false,
             allowPasswordlessLogin: false, mfaGracePeriodDays: 0,
             user.Id, TimeProvider.System);
         _dbContext.OrganizationSettings.Add(settings);
@@ -106,16 +106,16 @@ public sealed class OrganizationMfaPolicyServiceTests : IDisposable
     [Fact]
     public async Task CheckAsync_OrgRequiresMfa_UserNoGrace_ReturnsRequiredNotInGrace()
     {
-        Organization org = Organization.Create(
-            TenantId.Create(_tenantId), "MFA Org", "mfa-org", Guid.NewGuid(), TimeProvider.System);
+        Tenant org = Tenant.Create(
+            "MFA Org", "mfa-org", Guid.NewGuid(), TimeProvider.System);
 
         WallowUser user = WallowUser.Create("Need", "Mfa", "needmfa@t.com", TimeProvider.System);
         _userManager.FindByIdAsync(user.Id.ToString()).Returns(user);
 
-        _dbContext.Organizations.Add(org);
+        _dbContext.Tenants.Add(org);
 
         OrganizationSettings settings = OrganizationSettings.Create(
-            org.Id, TenantId.Create(_tenantId), requireMfa: true,
+            org.Id, requireMfa: true,
             allowPasswordlessLogin: false, mfaGracePeriodDays: 0,
             user.Id, TimeProvider.System);
         _dbContext.OrganizationSettings.Add(settings);
@@ -132,17 +132,17 @@ public sealed class OrganizationMfaPolicyServiceTests : IDisposable
     [Fact]
     public async Task CheckAsync_OrgRequiresMfa_UserInGrace_ReturnsRequiredAndInGrace()
     {
-        Organization org = Organization.Create(
-            TenantId.Create(_tenantId), "Grace Org", "grace-org", Guid.NewGuid(), TimeProvider.System);
+        Tenant org = Tenant.Create(
+            "Grace Org", "grace-org", Guid.NewGuid(), TimeProvider.System);
 
         WallowUser user = WallowUser.Create("Grace", "Period", "grace@t.com", TimeProvider.System);
         user.SetMfaGraceDeadline(DateTimeOffset.UtcNow.AddDays(7));
         _userManager.FindByIdAsync(user.Id.ToString()).Returns(user);
 
-        _dbContext.Organizations.Add(org);
+        _dbContext.Tenants.Add(org);
 
         OrganizationSettings settings = OrganizationSettings.Create(
-            org.Id, TenantId.Create(_tenantId), requireMfa: true,
+            org.Id, requireMfa: true,
             allowPasswordlessLogin: false, mfaGracePeriodDays: 14,
             user.Id, TimeProvider.System);
         _dbContext.OrganizationSettings.Add(settings);
@@ -159,16 +159,16 @@ public sealed class OrganizationMfaPolicyServiceTests : IDisposable
     [Fact]
     public async Task CheckAsync_PendingMembership_ReturnsNotRequired()
     {
-        Organization org = Organization.Create(
-            TenantId.Create(_tenantId), "Pending Org", "pending-org", Guid.NewGuid(), TimeProvider.System);
+        Tenant org = Tenant.Create(
+            "Pending Org", "pending-org", Guid.NewGuid(), TimeProvider.System);
 
         WallowUser user = WallowUser.Create("Not", "Yet", "pending@t.com", TimeProvider.System);
         _userManager.FindByIdAsync(user.Id.ToString()).Returns(user);
 
-        _dbContext.Organizations.Add(org);
+        _dbContext.Tenants.Add(org);
 
         OrganizationSettings settings = OrganizationSettings.Create(
-            org.Id, TenantId.Create(_tenantId), requireMfa: true,
+            org.Id, requireMfa: true,
             allowPasswordlessLogin: false, mfaGracePeriodDays: 0,
             user.Id, TimeProvider.System);
         _dbContext.OrganizationSettings.Add(settings);
@@ -181,7 +181,7 @@ public sealed class OrganizationMfaPolicyServiceTests : IDisposable
         result.RequiresMfa.Should().BeFalse();
     }
 
-    private void Enroll(Organization org, Guid userId, MembershipStatus status)
+    private void Enroll(Tenant org, Guid userId, MembershipStatus status)
     {
         Membership membership = status == MembershipStatus.Active
             ? Membership.Enroll(userId, org.Id, Guid.NewGuid(), TimeProvider.System)

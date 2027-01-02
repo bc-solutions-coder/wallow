@@ -50,10 +50,11 @@ internal static class HangfireExtensions
     {
         string connectionString = configuration.GetConnectionString("DefaultConnection")!;
 
-        services.AddHangfire(config =>
+        services.AddHangfire((provider, config) =>
         {
             config
                 .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+                .UseActivator(new VerifiedJobActivator(provider.GetRequiredService<IServiceScopeFactory>()))
                 .UseTypeSerializer(SerializeJobType)
                 .UseTypeResolver(ResolveJobType)
                 .UseRecommendedSerializerSettings()

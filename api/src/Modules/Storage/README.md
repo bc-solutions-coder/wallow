@@ -8,7 +8,7 @@ The Storage module provides a unified file storage abstraction supporting multip
 
 - **Multi-Backend Support**: Switch between local filesystem (development) and S3-compatible services (production) via configuration
 - **Bucket Policies**: Per-bucket settings for access control, file size limits, allowed content types, and retention policies
-- **Tenant Isolation**: Files stored with tenant-prefixed keys ensuring complete data separation
+- **Ownership**: Verified tenant, product and private subject control access to metadata and bytes
 - **Presigned URLs**: Time-limited URLs for direct client access to storage without proxying through the API
 - **Virus Scanning**: Optional ClamAV integration for uploaded file scanning (falls back to `NoOpFileScanner` when disabled)
 
@@ -38,15 +38,30 @@ write paths.
 
 ### StorageBucket (Entity)
 
-Logical grouping of files with shared settings. Buckets define storage policies and are tenant-scoped (`ITenantScoped`), like the files inside them.
+The active tenant and optional product determine the bucket namespace. Two products
+can each have a bucket called `reports`. A tenant-wide bucket occupies a separate
+namespace. Product access requires the matching credential scope and live grant.
 
-Key properties: `TenantId`, `Name`, `Access` (Private/Public), `MaxFileSizeBytes`, `AllowedContentTypes`, `Retention` (RetentionPolicy), `Versioning`.
+A private bucket belongs to its creator. Human accounts and machine registrations
+use distinct subject types. A public bucket is shared within its authorized
+partition. The access flag never grants anonymous file access. A file inherits its
+bucket’s partition and private owner, even when the upload sets `isPublic`.
+Compiled lookups, paged lists and prefix searches apply the same filters before
+returning metadata. An inaccessible bucket or file returns 404.
+
+The `ProductStorage` migration targets a fresh pre-release installation. Export
+existing development files before reseeding. PostgreSQL checks the non-null
+partition key against `product_id`, with a zero key reserved for tenant-wide rows.
+A composite foreign key ties tenant, partition and owner to the parent bucket.
+Moving an existing row or changing an existing object key is prohibited.
+
+Key properties: `TenantId`, `ProductId`, `OwnerSubject`, `Name`, `Access` (Private/Public), `MaxFileSizeBytes`, `AllowedContentTypes`, `Retention` (RetentionPolicy), `Versioning`.
 
 ### StoredFile (Entity)
 
 Metadata for a stored file. Actual bytes live in the storage backend. Tenant-scoped for isolation.
 
-Key properties: `TenantId`, `BucketId`, `FileName`, `ContentType`, `SizeBytes`, `StorageKey`, `Path`, `IsPublic`, `UploadedBy`, `Status` (FileStatus).
+Key properties: `TenantId`, `ProductId`, `OwnerSubject`, `BucketId`, `FileName`, `ContentType`, `SizeBytes`, `StorageKey`, `Path`, `IsPublic`, `UploadedBy`, `Status` (FileStatus).
 
 ### FileStatus (Enum)
 
@@ -134,7 +149,8 @@ Multipart uploads validate the file bytes and sanitize the filename before stora
 For a presigned upload, PUT the bytes to the returned URL, then call
 `POST /v1/storage/files/{id}/complete`. Completion verifies the object exists and scans
 it. Repeated completion returns the final status. Unfinished uploads remain pending and
-cannot be downloaded. Pending and rejected rows both count toward the tenant quota.
+cannot be downloaded. The tenant quota counts available, pending and rejected bytes across all products
+and private folders. Only the aggregate participates in upload admission.
 
 The direct upload and presigned paths share `StoredFileRepository.TryAddWithinQuotaAsync`.
 A direct upload checks capacity before scanning, then stages a unique object. Both paths

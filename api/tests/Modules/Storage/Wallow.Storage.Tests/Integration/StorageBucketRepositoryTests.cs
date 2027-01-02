@@ -1,5 +1,6 @@
 using Wallow.Shared.Kernel.Identity;
 using Wallow.Storage.Domain.Entities;
+using Wallow.Storage.Domain.Enums;
 using Wallow.Storage.Infrastructure.Persistence;
 using Wallow.Storage.Infrastructure.Persistence.Repositories;
 using Wallow.Tests.Common.Bases;
@@ -24,7 +25,7 @@ public sealed class StorageBucketRepositoryTests : DbContextIntegrationTestBase<
     [Fact]
     public async Task Add_PersistsBucket()
     {
-        StorageBucket bucket = StorageBucket.Create(TenantId.New(), $"test-bucket-{Guid.NewGuid()}");
+        StorageBucket bucket = StorageBucket.Create(TestTenantId, $"test-bucket-{Guid.NewGuid()}", access: AccessLevel.Public);
 
         _repository.Add(bucket);
         await _repository.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -40,7 +41,7 @@ public sealed class StorageBucketRepositoryTests : DbContextIntegrationTestBase<
     public async Task GetByNameAsync_WhenExists_ReturnsBucket()
     {
         string bucketName = $"get-by-name-{Guid.NewGuid()}";
-        StorageBucket bucket = StorageBucket.Create(TenantId.New(), bucketName, "test description");
+        StorageBucket bucket = StorageBucket.Create(TestTenantId, bucketName, "test description", access: AccessLevel.Public);
 
         _repository.Add(bucket);
         await _repository.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -65,7 +66,7 @@ public sealed class StorageBucketRepositoryTests : DbContextIntegrationTestBase<
     public async Task ExistsByNameAsync_WhenExists_ReturnsTrue()
     {
         string bucketName = $"exists-check-{Guid.NewGuid()}";
-        StorageBucket bucket = StorageBucket.Create(TenantId.New(), bucketName);
+        StorageBucket bucket = StorageBucket.Create(TestTenantId, bucketName, access: AccessLevel.Public);
 
         _repository.Add(bucket);
         await _repository.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -87,7 +88,7 @@ public sealed class StorageBucketRepositoryTests : DbContextIntegrationTestBase<
     public async Task Remove_DeletesBucket()
     {
         string bucketName = $"remove-bucket-{Guid.NewGuid()}";
-        StorageBucket bucket = StorageBucket.Create(TenantId.New(), bucketName);
+        StorageBucket bucket = StorageBucket.Create(TestTenantId, bucketName, access: AccessLevel.Public);
 
         _repository.Add(bucket);
         await _repository.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -107,7 +108,7 @@ public sealed class StorageBucketRepositoryTests : DbContextIntegrationTestBase<
     public async Task GetByNameAsync_ReturnsTrackedEntity()
     {
         string bucketName = $"tracked-{Guid.NewGuid()}";
-        StorageBucket bucket = StorageBucket.Create(TenantId.New(), bucketName);
+        StorageBucket bucket = StorageBucket.Create(TestTenantId, bucketName, access: AccessLevel.Public);
 
         _repository.Add(bucket);
         await _repository.SaveChangesAsync(TestContext.Current.CancellationToken);

@@ -2,9 +2,9 @@ using Microsoft.EntityFrameworkCore;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Errors;
-using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Shared.Kernel.Domain;
+using Wallow.Shared.Kernel.Identity;
 
 namespace Wallow.Identity.Infrastructure.Services;
 
@@ -22,23 +22,23 @@ public sealed class DefaultMemberRoleResolver(IdentityDbContext dbContext) : IDe
 
     public async Task<Guid> ResolveAsync(Guid organizationId, CancellationToken ct = default)
     {
-        OrganizationId orgId = OrganizationId.Create(organizationId);
+        TenantId orgId = TenantId.Create(organizationId);
 
         // Enrollment may run without a tenant; select settings by organization explicitly.
         Guid? configured = await dbContext.OrganizationSettings
             .IgnoreQueryFilters()
-            .Where(s => s.OrganizationId == orgId)
+            .Where(s => s.TenantId == orgId)
             .Select(s => s.DefaultRoleId)
             .FirstOrDefaultAsync(ct);
 
-        if (configured is not null && await RoleExistsAsync(configured.Value, ct))
+        if (configured is not null && await RoleExistsAsync(configured.Value, organizationId, ct))
         {
             return configured.Value;
         }
 
         WallowRole? baseline = await dbContext.Roles
             .IgnoreQueryFilters()
-            .FirstOrDefaultAsync(r => r.NormalizedName == BaselineMemberRoleNormalizedName, ct);
+            .FirstOrDefaultAsync(r => r.TenantId == Guid.Empty && r.NormalizedName == BaselineMemberRoleNormalizedName, ct);
 
         if (baseline is null)
         {
@@ -51,6 +51,9 @@ public sealed class DefaultMemberRoleResolver(IdentityDbContext dbContext) : IDe
     /// <summary>
     /// A deleted configured role falls back to the baseline role.
     /// </summary>
-    private Task<bool> RoleExistsAsync(Guid roleId, CancellationToken ct) =>
-        dbContext.Roles.IgnoreQueryFilters().AnyAsync(r => r.Id == roleId, ct);
+    private Task<bool> RoleExistsAsync(Guid roleId, Guid tenant, CancellationToken ct) =>
+        dbContext.Roles.IgnoreQueryFilters().AnyAsync(r => r.Id == roleId && (r.TenantId == tenant || r.TenantId == Guid.Empty)
+            && (r.NormalizedName == "USER" || (r.NormalizedName == "READER" && r.TenantId == tenant))
+            && !dbContext.RoleClaims.Any(c => c.RoleId == roleId && c.ClaimType != null
+                && c.ClaimType == "permission" && c.ClaimValue != null && !c.ClaimValue.EndsWith(".read")), ct);
 }

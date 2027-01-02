@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Domain.Enums;
-using Wallow.Identity.Domain.Identity;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Identity.Infrastructure.Services;
 using Wallow.Shared.Kernel.Identity;
@@ -59,7 +58,7 @@ public sealed class AccessRequestRecipientResolverTests : IDisposable
         await GivenSettingsAsync(null);
         WallowUser owner = await GivenUserAsync("suspended-owner@acme.test");
         Membership membership = Membership.Enroll(
-            owner.Id, OrganizationId.Create(_orgId), Guid.NewGuid(), TimeProvider.System);
+            owner.Id, TenantId.Create(_orgId), Guid.NewGuid(), TimeProvider.System);
         membership.MarkOwner(true, Guid.NewGuid(), TimeProvider.System);
         membership.Suspend(Guid.NewGuid(), TimeProvider.System);
         _dbContext.Memberships.Add(membership);
@@ -81,7 +80,7 @@ public sealed class AccessRequestRecipientResolverTests : IDisposable
     private async Task GivenSettingsAsync(string? accessRequestEmail)
     {
         OrganizationSettings settings = OrganizationSettings.Create(
-            OrganizationId.Create(_orgId), new TenantId(_orgId), false, false, 0, Guid.NewGuid(), TimeProvider.System);
+            TenantId.Create(_orgId), false, false, 0, Guid.NewGuid(), TimeProvider.System);
         settings.UpdateEnrollment(
             EnrollmentPolicy.RequestApproval, accessRequestEmail, null, Guid.NewGuid(), TimeProvider.System);
         _dbContext.OrganizationSettings.Add(settings);
@@ -100,7 +99,7 @@ public sealed class AccessRequestRecipientResolverTests : IDisposable
     {
         WallowUser owner = await GivenUserAsync(email);
         Membership membership = Membership.Enroll(
-            owner.Id, OrganizationId.Create(_orgId), Guid.NewGuid(), TimeProvider.System);
+            owner.Id, TenantId.Create(_orgId), Guid.NewGuid(), TimeProvider.System);
         membership.MarkOwner(true, Guid.NewGuid(), TimeProvider.System);
         _dbContext.Memberships.Add(membership);
         await _dbContext.SaveChangesAsync();

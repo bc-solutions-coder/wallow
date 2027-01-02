@@ -22,6 +22,17 @@ public sealed class SmsDeliveryService(
     {
         await validator.ValidateAndThrowAsync(request, cancellationToken);
 
+        if (tenantContext.IsManagement && request.UserId is null && request.NotificationType is null)
+        {
+            SmsDeliveryResult sent = await smsProvider.SendAsync(request.To, request.Body, cancellationToken);
+            if (!sent.Success)
+            {
+                throw new InvalidOperationException("Account SMS could not be delivered.");
+            }
+
+            return;
+        }
+
         if (request.UserId is not null && request.NotificationType is not null)
         {
             bool isEnabled = await preferenceChecker.IsChannelEnabledAsync(

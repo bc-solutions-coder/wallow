@@ -10,9 +10,10 @@ public partial class OrganizationsControllerTests
     [Fact]
     public async Task Create_WithValidRequest_ReturnsCreatedAtAction()
     {
+        _orgService.IsPlatformOperatorAsync(_userId, Arg.Any<CancellationToken>()).Returns(true);
         Guid orgId = Guid.NewGuid();
         CreateOrganizationRequest request = new("Acme Corp", " ACME.com. ");
-        _orgService.CreateOrganizationAsync("Acme Corp", "acme.com", "creator@test.com", _userId, Arg.Any<CancellationToken>())
+        _orgService.CreateOrganizationAsync("Acme Corp", "acme.com", null, null, Arg.Any<CancellationToken>())
             .Returns(orgId);
 
         ActionResult<CreateOrganizationResponse> result = await _controller.Create(request, CancellationToken.None);
@@ -27,6 +28,7 @@ public partial class OrganizationsControllerTests
     [Fact]
     public async Task Create_WithNullDomain_PassesNullToService()
     {
+        _orgService.IsPlatformOperatorAsync(_userId, Arg.Any<CancellationToken>()).Returns(true);
         Guid orgId = Guid.NewGuid();
         CreateOrganizationRequest request = new("No Domain Org", null);
         _orgService.CreateOrganizationAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
@@ -34,7 +36,16 @@ public partial class OrganizationsControllerTests
 
         await _controller.Create(request, CancellationToken.None);
 
-        await _orgService.Received(1).CreateOrganizationAsync("No Domain Org", null, "creator@test.com", _userId, Arg.Any<CancellationToken>());
+        await _orgService.Received(1).CreateOrganizationAsync("No Domain Org", null, null, null, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Create_without_an_operator_assignment_does_not_grant_ownership()
+    {
+        ActionResult<CreateOrganizationResponse> result = await _controller.Create(
+            new CreateOrganizationRequest("Hidden", null), TestContext.Current.CancellationToken);
+        result.Result.Should().BeOfType<ForbidResult>();
+        await _orgService.DidNotReceiveWithAnyArgs().CreateOrganizationAsync(default!, default, default, default, default);
     }
 
     [Theory]

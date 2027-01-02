@@ -4,8 +4,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Wallow.Identity.Application.Interfaces;
 using Wallow.Identity.Domain.Errors;
-using Wallow.Shared.Kernel.Identity;
-using Wallow.Shared.Kernel.MultiTenancy;
 
 namespace Wallow.Identity.Infrastructure.Authorization;
 
@@ -19,8 +17,7 @@ public sealed partial class ApiKeyAuthenticationMiddleware(RequestDelegate next,
 
     public async Task InvokeAsync(
         HttpContext context,
-        IServiceScopeFactory scopeFactory,
-        TenantContext tenantContext)
+        IServiceScopeFactory scopeFactory)
     {
         string apiKey = context.Request.Headers[ApiKeyHeader].ToString();
         if (string.IsNullOrWhiteSpace(apiKey))
@@ -30,7 +27,8 @@ public sealed partial class ApiKeyAuthenticationMiddleware(RequestDelegate next,
         }
 
         // Never combine the key's tenant with a different authenticated principal.
-        if (context.User.Identity?.IsAuthenticated == true || context.Request.Headers.ContainsKey("Authorization"))
+        if (context.User.Identity?.IsAuthenticated == true || context.Request.Headers.ContainsKey("Authorization")
+            || context.Request.Headers[ApiKeyHeader].Count != 1)
         {
             await AuthProblemResponse.WriteAsync(context, StatusCodes.Status401Unauthorized, ApiKeysErrors.ApiKeyInvalid);
             return;
@@ -71,7 +69,7 @@ public sealed partial class ApiKeyAuthenticationMiddleware(RequestDelegate next,
         ClaimsIdentity identity = new(claims, "ApiKey");
         context.User = new ClaimsPrincipal(identity);
 
-        tenantContext.SetTenant(TenantId.Create(result.TenantId!.Value), $"api-key-{result.KeyId}");
+        context.Items[typeof(ApiKeyValidationResult)] = result;
 
         await next(context);
     }

@@ -282,26 +282,20 @@ tally. Tuning lives under `Identity:InvalidClientLockout`:
 
 The API validates all three settings on startup. Each must be greater than zero.
 
-### Identity: First-Run Setup and the Bootstrap Admin
+### First-run setup and the platform operator
 
-The seeder (`Wallow.SeederService`) can bootstrap the first administrator from the seed file's
-`admin` block, bound to `AdminBootstrapOptions` and env-overridable as `Admin__Email`,
-`Admin__Password`, `Admin__FirstName`, `Admin__LastName`, `Admin__OrganizationName`, and
-`Admin__IsGlobalAdmin`. `Email`, `Password`, and `OrganizationName` must all be non-blank for
-the options to count as configured — `OrganizationName` is required because roles are granted
-per organization — and `IsGlobalAdmin` is deliberately settable only from seeded configuration;
-no runtime endpoint grants it. The bootstrap runs through the same `BootstrapAdminCommand` the
-setup endpoint uses, so the admin arrives as user, organization, and owner membership in one
-step.
+The seeder can create the first operator from the seed file's `admin` block.
+Configure `Admin__Email`, `Admin__Password`, `Admin__FirstName`, `Admin__LastName`
+and `Admin__OrganizationName` through your deployment's secret and configuration
+providers. Email, password and the default tenant name must all be present.
+The historical `OrganizationName` field names the default tenant. Installing an
+operator does not grant membership or a product role.
 
-Leave the block absent (or `Admin__Email` blank) and **no admin is seeded**: the API stays in
-setup mode, answering `503` on most endpoints until `POST /v1/identity/setup/admin` succeeds,
-and the auth app's first-run `/setup` page walks a person through creating the account.
-`api/seed.json` ships an `admin` block so local development starts signed-in-able; the
-committed `docker/seed.production.json` is deliberately admin-less, so production always
-bootstraps its administrator through the setup page. See the
-[Deployment Guide](../operations/deployment.md#setup-mode--when-no-admin-exists) for the full
-setup-mode contract.
+The development seed configures an operator. The production example leaves
+setup to the Auth app. While the installation record is missing, restrict
+access and visit `/setup`. The seeder and `POST /v1/identity/setup/admin` use
+the same transaction, so only one can initialize the installation. See
+[setup mode](../operations/deployment.md#setup-mode--first-installation).
 
 ---
 

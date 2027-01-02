@@ -157,20 +157,27 @@ confidential client without a secret fails seeding. The reference seed has
 organization management. See [external applications](../integrations/external-app.md)
 and [service accounts](../api/service-accounts.md).
 
-### Setup mode — when no admin exists
+### Setup mode — first installation
 
 On an empty installation check `GET /v1/identity/setup/status` at your
 configured API URL. While `setupRequired` is true, most API requests return
 `503 Setup.Required`. Setup, health and selected protocol and documentation
 paths remain reachable. Keep **all** public entry points restricted, including
-the auth proxy. Open `/setup` under `AUTH_PUBLIC_URL` to create the first
-administrator, organization and owner membership.
+the auth proxy. Open `/setup` under `AUTH_PUBLIC_URL` to create the platform
+operator and establish the default tenant. Setup reuses a matching seeded
+tenant. It grants no membership or product data access. The platform operator
+must use the management client for administration. Invite people to a tenant
+and grant product access separately.
+
+The installation record closes setup. A concurrent second submission or an
+email already in use returns HTTP 409. Recheck setup status before retrying.
+Removing an operator must never reopen anonymous setup.
 
 Before opening access, verify setup is complete, API `/health/ready` succeeds,
 auth and web `/health` respond under their public URLs, discovery advertises
 the expected issuer, and dashboard login, an authenticated request and logout
 work. If setup reappears after an upgrade, close access and verify the database
-and memberships before creating anything.
+and installation record before creating anything.
 
 ## 4. Operating the deployment
 

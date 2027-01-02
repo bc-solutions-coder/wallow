@@ -1,3 +1,4 @@
+using Wallow.Shared.Infrastructure.Core.Persistence;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Microsoft.AspNetCore.Authentication;
@@ -23,6 +24,8 @@ using Wallow.Identity.Domain.Entities;
 using Wallow.Identity.Infrastructure.Authorization;
 using Wallow.Identity.Infrastructure.Data;
 using Wallow.Identity.Infrastructure.Modules;
+using Wallow.Identity.Infrastructure.MultiTenancy;
+using Wallow.Shared.Infrastructure.Core.MultiTenancy;
 using Wallow.Identity.Infrastructure.Options;
 using Wallow.Identity.Infrastructure.Persistence;
 using Wallow.Identity.Infrastructure.Repositories;
@@ -170,7 +173,7 @@ public static class IdentityInfrastructureExtensions
                 options.UseLocalServer();
 
                 // Accept access tokens addressed to this API.
-                options.AddAudiences("wallow-api");
+                options.AddAudiences("wallow-api", "wallow-management");
 
                 // Check token storage so revoked JWTs can be rejected before expiry.
                 options.EnableTokenEntryValidation();
@@ -202,7 +205,9 @@ public static class IdentityInfrastructureExtensions
         });
 
         services.AddIdentityAuthorization(configuration);
-        services.AddMultiTenancy();
+        services.AddWallowTenancy();
+        services.AddScoped<ITenantDirectory, TenantDirectory>();
+        services.AddScoped<Wallow.Shared.Contracts.Identity.IDeliveryDirectory, Wallow.Identity.Infrastructure.Services.DeliveryDirectory>();
         services.AddIdentityPersistence(configuration);
         services.AddReadDbContext<IdentityDbContext>(configuration);
         services.AddSettings<IdentityDbContext, IdentitySettingKeys>("identity");
@@ -248,14 +253,21 @@ public static class IdentityInfrastructureExtensions
                 w.Ignore(RelationalEventId.PendingModelChangesWarning));
         });
 
+        services.RemoveAll<IdentityDbContext>();
         services.AddScoped<IdentityDbContext>(sp =>
         {
             IDbContextFactory<IdentityDbContext> factory = sp.GetRequiredService<IDbContextFactory<IdentityDbContext>>();
             IdentityDbContext ctx = factory.CreateDbContext();
-            ITenantContext tenant = sp.GetRequiredService<ITenantContext>();
-            TenantId tenantId = tenant.IsResolved ? tenant.TenantId : AmbientTenant.Current;
-            ctx.SetTenant(tenantId);
-            return ctx;
+            try
+            {
+                ((ITenantCheckout)ctx).Bind(sp);
+                return ctx;
+            }
+            catch
+            {
+                ctx.Dispose();
+                throw;
+            }
         });
 
         services.AddScoped<IApiKeyRepository, ApiKeyRepository>();
@@ -357,19 +369,15 @@ public static class IdentityInfrastructureExtensions
         });
     }
 
-    private static void AddMultiTenancy(this IServiceCollection services)
-    {
-        services.AddScoped<TenantContext>();
-        services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<TenantContext>());
-        services.AddScoped<ITenantContextSetter>(sp => sp.GetRequiredService<TenantContext>());
-    }
-
     /// <summary>
     /// Registers access-revocation services for the API and seeder.
     /// </summary>
     public static IServiceCollection AddAccessRevocation(this IServiceCollection services)
     {
         services.AddScoped<IAccessRevoker, AccessRevoker>();
+        services.AddScoped<IManagementDirectory, ManagementDirectory>();
+        services.AddScoped<IAdmissionDirectory, AdmissionDirectory>();
+        services.AddScoped<IProductAdministration, ProductAdministration>();
         services.AddScoped<IClientAccessPolicy, ClientAccessPolicy>();
         services.AddScoped<IConnectedApplicationService, ConnectedApplicationService>();
 
