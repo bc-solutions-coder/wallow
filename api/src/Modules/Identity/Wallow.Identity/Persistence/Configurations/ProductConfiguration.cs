@@ -17,6 +17,7 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(e => e.TenantId).HasColumnName("tenant_id").HasConversion(id => id.Value, value => TenantId.Create(value));
         builder.Property(e => e.Name).HasColumnName("name").HasMaxLength(256);
         builder.Property(e => e.Slug).HasColumnName("slug").HasMaxLength(256);
+        builder.Property(e => e.Enrollment).HasColumnName("enrollment").HasMaxLength(16).HasDefaultValue("invite").IsConcurrencyToken();
         builder.Property(e => e.IsActive).HasColumnName("is_active");
         builder.Property(e => e.IsDefault).HasColumnName("is_default");
         builder.HasOne<Tenant>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Cascade);

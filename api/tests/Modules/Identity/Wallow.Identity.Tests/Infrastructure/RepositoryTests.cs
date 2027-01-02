@@ -13,6 +13,8 @@ namespace Wallow.Identity.Tests.Infrastructure;
 public sealed class RepositoryTests : IDisposable
 {
     private readonly IdentityDbContext _dbContext;
+    private readonly DbContextOptions<IdentityDbContext> _options;
+    private readonly IDataProtectionProvider _provider;
     private readonly TenantContext _tenantContext;
     private readonly Guid _tenantId = Guid.NewGuid();
 
@@ -26,6 +28,8 @@ public sealed class RepositoryTests : IDisposable
             .Options;
 
         IDataProtectionProvider dataProtectionProvider = DataProtectionProvider.Create("Wallow.Identity.Tests");
+        _options = options;
+        _provider = dataProtectionProvider;
         _dbContext = new IdentityDbContext(options, dataProtectionProvider);
         _dbContext.SetTenant(new TenantId(_tenantId));
     }
@@ -172,9 +176,10 @@ public sealed class RepositoryTests : IDisposable
         _dbContext.Invitations.Add(invitation);
         await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        _dbContext.SetTenant(new TenantId(Guid.NewGuid()));
+        await using IdentityDbContext other = new(_options, _provider);
+        other.SetTenant(TenantId.New());
 
-        InvitationRepository repo = new(_dbContext);
+        InvitationRepository repo = new(other);
         Invitation? result = await repo.GetByTokenAsync(invitation.Token, TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
@@ -304,8 +309,6 @@ public sealed class RepositoryTests : IDisposable
     public async Task OrganizationRepository_GetByIdAsync_WhenExists_ReturnsOrganization()
     {
         Tenant org = CreateOrganization();
-        // Match the organization tenant so the query filter includes this row.
-        _dbContext.SetTenant(new TenantId(org.Id.Value));
         _dbContext.Tenants.Add(org);
         await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
@@ -373,8 +376,6 @@ public sealed class RepositoryTests : IDisposable
         Guid userId = Guid.NewGuid();
         Tenant org1 = CreateOrganization("Org A", "org-a");
         Tenant org2 = CreateOrganization("Org B", "org-b");
-        // Select the tenant whose membership is queried.
-        _dbContext.SetTenant(new TenantId(org1.Id.Value));
         _dbContext.Tenants.AddRange(org1, org2);
         _dbContext.Memberships.Add(Membership.Enroll(userId, org1.Id, Guid.NewGuid(), TimeProvider.System));
         await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -390,8 +391,6 @@ public sealed class RepositoryTests : IDisposable
     public async Task OrganizationRepository_Add_PersistsOrganization()
     {
         Tenant org = CreateOrganization("New Org", "new-org");
-        // Select the tenant before reading back the persisted organization.
-        _dbContext.SetTenant(new TenantId(org.Id.Value));
 
         OrganizationRepository repo = new(_dbContext);
         repo.Add(org);

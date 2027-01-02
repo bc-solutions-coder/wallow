@@ -58,7 +58,8 @@ public sealed class ManagementDirectory(IdentityDbContext db, TimeProvider time)
             throw Hidden(tenantId);
         }
 
-        return products.Select(View).ToList();
+        bool administrator = await DirectoryAccess.ManagedTenants(db, actorId).AnyAsync(t => t.Id == parent, ct);
+        return products.Select(p => View(p, administrator)).ToList();
     }
 
     public async Task<ManagedProduct> CreateProductAsync(Guid actorId, Guid tenantId, DirectoryEntry entry, CancellationToken ct)
@@ -84,7 +85,7 @@ public sealed class ManagementDirectory(IdentityDbContext db, TimeProvider time)
             ?? throw Hidden(productId);
         product.Rename(new DirectoryName(entry.Name, entry.Slug));
         await SaveAsync(ct);
-        return View(product);
+        return View(product, await DirectoryAccess.ManagedTenants(db, actorId).AnyAsync(t => t.Id == product.TenantId, ct));
     }
 
     public async Task<IReadOnlyList<SupportReview>> RequestsAsync(Guid actorId, Guid tenantId, Guid productId, CancellationToken ct)
@@ -129,7 +130,8 @@ public sealed class ManagementDirectory(IdentityDbContext db, TimeProvider time)
 
     private sealed record TenantRow(TenantId Id, string Name, string Slug, bool CanManage);
 
-    private static ManagedProduct View(Product p) => new(p.Id.Value, p.TenantId.Value, p.Name, p.Slug, true, p.IsDefault);
+    private static ManagedProduct View(Product p, bool administrator = true) =>
+        new(p.Id.Value, p.TenantId.Value, p.Name, p.Slug, true, p.IsDefault, p.Enrollment, administrator);
     private static SupportReview View(SupportRequest r) =>
         new(r.Id, r.RequestedBy, r.Reason, r.RequestedAt, r.ExpiresAt, r.ApprovedBy, r.ApprovedAt);
 

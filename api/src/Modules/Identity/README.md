@@ -478,3 +478,16 @@ can manage that tenant's products. A product administrator can edit the assigned
 product. For temporary support, record a reason and expiry under the product's
 `support` endpoint and obtain separate approval. These administrative actions
 do not grant a session for reading business data.
+
+### Membership and enrollment
+
+Tenant membership and product roles are separate assignments. Start with
+invitation-only enrollment. The invitation service verifies the current
+issuer, recipient and product before accepting an invitation. A tenant admin
+can grant product administration. A product admin can delegate customer
+access to an existing member.
+
+Use the management directory to review members, pending invitations and
+requests for approval. A product can admit existing members, accept requests
+for review or permit public enrollment. Removing a membership ends the
+associated product access while preserving the person's other memberships.

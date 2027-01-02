@@ -18,6 +18,12 @@ public static class IdentityErrors
     public static readonly ErrorCatalogEntry DirectoryEntryNotFound = new(
         "Identity.DirectoryEntryNotFound", ErrorKind.NotFound, "The directory entry is unavailable.");
 
+    public static readonly ErrorCatalogEntry InvalidEnrollment = new(
+        "Identity.InvalidEnrollment", ErrorKind.Validation, "Select a supported enrollment policy.");
+
+    public static readonly ErrorCatalogEntry GrantDenied = new(
+        "Identity.GrantDenied", ErrorKind.Forbidden, "You cannot delegate this role or change this access.");
+
     public static readonly ErrorCatalogEntry OperatorRequired = new(
         "Identity.OperatorRequired", ErrorKind.Forbidden, "This operation requires a platform operator.");
 

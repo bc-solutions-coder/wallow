@@ -5,14 +5,14 @@ namespace Wallow.Identity.Tests.Infrastructure;
 public class RolePermissionMappingTests
 {
     [Fact]
-    public void GetPermissions_AdminRole_ReturnsAllPermissions()
+    public void GetPermissions_AdminRole_ExcludesCustomerOnlyAccess()
     {
         IEnumerable<string> roles = new[] { "admin" };
 
         IEnumerable<string> result = RolePermissionMapping.GetPermissions(roles);
 
-        string[] allExceptNone = PermissionType.All.Where(p => p != PermissionType.None).ToArray();
-        result.Should().BeEquivalentTo(allExceptNone);
+        string[] adminPermissions = PermissionType.All.Where(p => p is not (PermissionType.None or PermissionType.InquiriesOwn)).ToArray();
+        result.Should().BeEquivalentTo(adminPermissions);
     }
 
     [Fact]
@@ -90,14 +90,14 @@ public class RolePermissionMappingTests
     [InlineData("Admin")]
     [InlineData("ADMIN")]
     [InlineData("aDmIn")]
-    public void GetPermissions_AdminRoleCaseInsensitive_ReturnsAllPermissions(string role)
+    public void GetPermissions_AdminRoleCaseInsensitive_ExcludesCustomerOnlyAccess(string role)
     {
         IEnumerable<string> roles = new[] { role };
 
         IEnumerable<string> result = RolePermissionMapping.GetPermissions(roles);
 
-        string[] allExceptNone = PermissionType.All.Where(p => p != PermissionType.None).ToArray();
-        result.Should().BeEquivalentTo(allExceptNone);
+        string[] adminPermissions = PermissionType.All.Where(p => p is not (PermissionType.None or PermissionType.InquiriesOwn)).ToArray();
+        result.Should().BeEquivalentTo(adminPermissions);
     }
 
     [Theory]

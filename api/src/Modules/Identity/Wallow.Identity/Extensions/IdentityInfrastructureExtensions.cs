@@ -376,6 +376,7 @@ public static class IdentityInfrastructureExtensions
     {
         services.AddScoped<IAccessRevoker, AccessRevoker>();
         services.AddScoped<IManagementDirectory, ManagementDirectory>();
+        services.AddScoped<IAdmissionDirectory, AdmissionDirectory>();
         services.AddScoped<IProductAdministration, ProductAdministration>();
         services.AddScoped<IClientAccessPolicy, ClientAccessPolicy>();
         services.AddScoped<IConnectedApplicationService, ConnectedApplicationService>();

@@ -88,6 +88,16 @@ public sealed class Membership : AggregateRoot<MembershipId>
     /// <summary>
     /// Creates an Active membership directly, for Open enrollment or invitation acceptance.
     /// </summary>
+    public static Membership JoinAsCustomer(Guid userId, TenantId tenant, TimeProvider time)
+    {
+        ArgumentNullException.ThrowIfNull(time);
+        return new Membership(userId, tenant, time)
+        {
+            Status = MembershipStatus.Active,
+            JoinedAt = time.GetUtcNow()
+        };
+    }
+
     public static Membership Enroll(
         Guid userId,
         TenantId organizationId,

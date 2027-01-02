@@ -12,7 +12,19 @@ public sealed class Product : Entity<ProductId>
     public bool IsActive { get; private set; }
     public bool IsDefault { get; private set; }
 
+    public string Enrollment { get; private set; } = "invite";
+
     private Product() { }
+
+    public void ChangeEnrollment(string mode)
+    {
+        if (mode is not ("invite" or "public" or "members" or "approval"))
+        {
+            throw new BusinessRuleException(Errors.IdentityErrors.InvalidEnrollment);
+        }
+
+        Enrollment = mode;
+    }
 
     public void Rename(DirectoryName entry)
     {

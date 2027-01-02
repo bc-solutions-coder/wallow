@@ -24,7 +24,7 @@ public sealed class InvitationRepository(IdentityDbContext context) : IInvitatio
     public Task<Invitation?> GetByTokenAsync(string token, CancellationToken ct = default)
     {
         return context.Invitations
-            .AsTracking()
+            .AsNoTracking()
             .IgnoreQueryFilters()
             .FirstOrDefaultAsync(i => i.Token == token, ct);
     }

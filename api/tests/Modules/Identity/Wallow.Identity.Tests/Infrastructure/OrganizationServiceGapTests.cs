@@ -114,7 +114,7 @@ public sealed class OrganizationServiceGapTests : IDisposable
     [Fact]
     public async Task GetSettings_Exists_ReturnsDto()
     {
-        Guid oid = Guid.NewGuid();
+        Guid oid = _tenantId;
         OrganizationSettings s = OrganizationSettings.Create(TenantId.Create(oid), true, false, 14, Guid.Empty, TimeProvider.System);
         _dbContext.OrganizationSettings.Add(s); await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
         OrganizationSettingsDto? r = await _sut.GetSettingsAsync(oid, TestContext.Current.CancellationToken);
@@ -130,7 +130,7 @@ public sealed class OrganizationServiceGapTests : IDisposable
     [Fact]
     public async Task UpdateSettings_Updates()
     {
-        Guid oid = Guid.NewGuid();
+        Guid oid = _tenantId;
         OrganizationSettings s = OrganizationSettings.Create(TenantId.Create(oid), false, true, 7, Guid.Empty, TimeProvider.System);
         _dbContext.OrganizationSettings.Add(s); await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
         await _sut.UpdateSettingsAsync(oid, true, false, 30, Guid.NewGuid(), TestContext.Current.CancellationToken);
@@ -140,7 +140,7 @@ public sealed class OrganizationServiceGapTests : IDisposable
     [Fact]
     public async Task UpdateSettings_None_CreatesSettings()
     {
-        Guid oid = Guid.NewGuid();
+        Guid oid = _tenantId;
         Guid actorId = Guid.NewGuid();
         await _sut.UpdateSettingsAsync(oid, true, false, 7, actorId, TestContext.Current.CancellationToken);
         await _messageBus.Received(1).PublishAsync(Arg.Is<OrganizationSettingsUpdatedEvent>(e => e.RequireMfa && e.MfaGracePeriodDays == 7));
@@ -149,7 +149,7 @@ public sealed class OrganizationServiceGapTests : IDisposable
     [Fact]
     public async Task UpdateEnrollment_Updates()
     {
-        Guid oid = Guid.NewGuid();
+        Guid oid = _tenantId;
         OrganizationSettings s = OrganizationSettings.Create(TenantId.Create(oid), false, true, 7, Guid.Empty, TimeProvider.System);
         _dbContext.OrganizationSettings.Add(s); await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 

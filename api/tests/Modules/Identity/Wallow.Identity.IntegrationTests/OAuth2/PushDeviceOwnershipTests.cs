@@ -161,7 +161,7 @@ public sealed class PushDeviceOwnershipTests(WallowApiFactory factory) : Identit
         _push.Deliveries.Reader.TryRead(out RecordedPush? delivered).Should().BeTrue();
         delivered.Should().NotBeNull();
         delivered!.Recipient.Should().Be(senderDevice.UserId);
-        delivered.Organization.Should().Be(organization);
+        delivered.Tenant.Should().Be(organization);
         delivered.Token.Should().Be("sender-device");
         _push.Deliveries.Reader.TryRead(out _).Should().BeFalse();
     }

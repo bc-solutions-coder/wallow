@@ -16,7 +16,7 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270102194359_ManagementDirectory";
+    public override string LastMigrationId => "20270102195855_ProductEnrollment";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -441,6 +441,7 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("prefix");
 
                 b.Property<Guid>("TenantId")
+                    .IsConcurrencyToken()
                     .HasColumnType("uuid")
                     .HasColumnName("tenant_id");
 
@@ -467,6 +468,8 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("TenantId");
 
                 b.ToTable("api_keys", "identity");
+
+                b.HasAnnotation("Finbuckle:MultiTenant", true);
             });
 
         modelBuilder.Entity("Wallow.Identity.Domain.Entities.ApiScope", b =>
@@ -578,13 +581,29 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("expires_at");
 
+                b.Property<Guid?>("ProductId")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uuid")
+                    .HasColumnName("product_id");
+
+                b.Property<string>("Role")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasDefaultValue("member")
+                    .HasColumnName("role");
+
                 b.Property<string>("Status")
+                    .IsConcurrencyToken()
                     .IsRequired()
                     .HasMaxLength(50)
                     .HasColumnType("character varying(50)")
                     .HasColumnName("status");
 
                 b.Property<Guid>("TenantId")
+                    .IsConcurrencyToken()
                     .HasColumnType("uuid")
                     .HasColumnName("tenant_id");
 
@@ -611,7 +630,11 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("Token")
                     .IsUnique();
 
+                b.HasIndex("TenantId", "ProductId");
+
                 b.ToTable("invitations", "identity");
+
+                b.HasAnnotation("Finbuckle:MultiTenant", true);
             });
 
         modelBuilder.Entity("Wallow.Identity.Domain.Entities.Membership", b =>
@@ -745,6 +768,8 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("organization_settings", "identity");
+
+                b.HasAnnotation("Finbuckle:MultiTenant", true);
             });
 
         modelBuilder.Entity("Wallow.Identity.Domain.Entities.PlatformOperator", b =>
@@ -767,6 +792,15 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid")
                     .HasColumnName("id");
+
+                b.Property<string>("Enrollment")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)")
+                    .HasDefaultValue("invite")
+                    .HasColumnName("enrollment");
 
                 b.Property<bool>("IsActive")
                     .HasColumnType("boolean")
@@ -839,6 +873,32 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("TenantId", "UserId");
 
                 b.ToTable("product_admissions", "identity");
+            });
+
+        modelBuilder.Entity("Wallow.Identity.Domain.Entities.ProductJoinRequest", b =>
+            {
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<Guid>("ProductId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("product_id");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<DateTimeOffset>("RequestedAt")
+                    .IsConcurrencyToken()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("requested_at");
+
+                b.HasKey("TenantId", "ProductId", "UserId");
+
+                b.HasIndex("UserId");
+
+                b.ToTable("product_join_requests", "identity");
             });
 
         modelBuilder.Entity("Wallow.Identity.Domain.Entities.RegisteredClient", b =>
@@ -1383,6 +1443,7 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("setting_key");
 
                 b.Property<Guid>("TenantId")
+                    .IsConcurrencyToken()
                     .HasColumnType("uuid")
                     .HasColumnName("tenant_id");
 
@@ -1405,6 +1466,8 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("tenant_settings", "identity");
+
+                b.HasAnnotation("Finbuckle:MultiTenant", true);
             });
 
         modelBuilder.Entity("Wallow.Shared.Infrastructure.Settings.UserSettingEntity", b =>
@@ -1434,6 +1497,7 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("setting_key");
 
                 b.Property<Guid>("TenantId")
+                    .IsConcurrencyToken()
                     .HasColumnType("uuid")
                     .HasColumnName("tenant_id");
 
@@ -1462,6 +1526,8 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("user_settings", "identity");
+
+                b.HasAnnotation("Finbuckle:MultiTenant", true);
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
@@ -1531,6 +1597,21 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("DefaultTenantId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("Wallow.Identity.Domain.Entities.Invitation", b =>
+            {
+                b.HasOne("Wallow.Identity.Domain.Entities.Tenant", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Wallow.Identity.Domain.Entities.Product", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId", "ProductId")
+                    .HasPrincipalKey("TenantId", "Id")
+                    .OnDelete(DeleteBehavior.Cascade);
             });
 
         modelBuilder.Entity("Wallow.Identity.Domain.Entities.Membership", b =>
@@ -1616,6 +1697,22 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("TenantId", "UserId")
                     .HasPrincipalKey("TenantId", "UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Wallow.Identity.Domain.Entities.ProductJoinRequest", b =>
+            {
+                b.HasOne("Wallow.Identity.Domain.Entities.WallowUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Wallow.Identity.Domain.Entities.Product", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId", "ProductId")
+                    .HasPrincipalKey("TenantId", "Id")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });

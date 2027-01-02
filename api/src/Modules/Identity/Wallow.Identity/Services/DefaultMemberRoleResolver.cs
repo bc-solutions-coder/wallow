@@ -31,14 +31,14 @@ public sealed class DefaultMemberRoleResolver(IdentityDbContext dbContext) : IDe
             .Select(s => s.DefaultRoleId)
             .FirstOrDefaultAsync(ct);
 
-        if (configured is not null && await RoleExistsAsync(configured.Value, ct))
+        if (configured is not null && await RoleExistsAsync(configured.Value, organizationId, ct))
         {
             return configured.Value;
         }
 
         WallowRole? baseline = await dbContext.Roles
             .IgnoreQueryFilters()
-            .FirstOrDefaultAsync(r => r.NormalizedName == BaselineMemberRoleNormalizedName, ct);
+            .FirstOrDefaultAsync(r => r.TenantId == Guid.Empty && r.NormalizedName == BaselineMemberRoleNormalizedName, ct);
 
         if (baseline is null)
         {
@@ -51,6 +51,9 @@ public sealed class DefaultMemberRoleResolver(IdentityDbContext dbContext) : IDe
     /// <summary>
     /// A deleted configured role falls back to the baseline role.
     /// </summary>
-    private Task<bool> RoleExistsAsync(Guid roleId, CancellationToken ct) =>
-        dbContext.Roles.IgnoreQueryFilters().AnyAsync(r => r.Id == roleId, ct);
+    private Task<bool> RoleExistsAsync(Guid roleId, Guid tenant, CancellationToken ct) =>
+        dbContext.Roles.IgnoreQueryFilters().AnyAsync(r => r.Id == roleId && (r.TenantId == tenant || r.TenantId == Guid.Empty)
+            && (r.NormalizedName == "USER" || (r.NormalizedName == "READER" && r.TenantId == tenant))
+            && !dbContext.RoleClaims.Any(c => c.RoleId == roleId && c.ClaimType != null
+                && c.ClaimType == "permission" && c.ClaimValue != null && !c.ClaimValue.EndsWith(".read")), ct);
 }

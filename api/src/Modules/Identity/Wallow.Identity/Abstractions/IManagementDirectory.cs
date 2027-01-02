@@ -3,7 +3,7 @@ namespace Wallow.Identity.Application.Interfaces;
 public sealed record DirectoryEntry(string Name, string Slug);
 public sealed record ManagedTenant(Guid Id, string Name, string Slug, bool CanEdit, bool CanManageProducts);
 public sealed record TenantDirectoryView(bool IsOperator, IReadOnlyList<ManagedTenant> Tenants);
-public sealed record ManagedProduct(Guid Id, Guid TenantId, string Name, string Slug, bool CanEdit, bool IsDefault);
+public sealed record ManagedProduct(Guid Id, Guid TenantId, string Name, string Slug, bool CanEdit, bool IsDefault, string Enrollment, bool CanGrantAdministration);
 public sealed record SupportReason(string Reason, DateTimeOffset ExpiresAt);
 public sealed record SupportReview(Guid Id, Guid RequestedBy, string Reason, DateTimeOffset RequestedAt,
     DateTimeOffset ExpiresAt, Guid? ApprovedBy, DateTimeOffset? ApprovedAt);

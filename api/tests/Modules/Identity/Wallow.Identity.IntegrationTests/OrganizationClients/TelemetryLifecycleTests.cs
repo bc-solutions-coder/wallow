@@ -1,3 +1,4 @@
+using Wallow.Shared.Kernel.Identity;
 using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -85,7 +86,7 @@ public sealed class TelemetryLifecycleTests(WallowApiFactory factory) : Organiza
         List<TelemetryRegistration> states = await db.TelemetryRegistrations.Where(e => e.OrganizationId == orgId).ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         states.Should().HaveCount(2);
         states.Should().OnlyContain(e => e.AccessState == TelemetryAccessState.Deleted && e.Revision == 2 && e.AcknowledgedRevision == 0);
-        (await db.RegisteredClients.AnyAsync(e => e.OrganizationId == orgId, cancellationToken: TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await db.RegisteredClients.AnyAsync(e => e.TenantId == TenantId.Create(orgId), cancellationToken: TestContext.Current.CancellationToken)).Should().BeFalse();
     }
 
     [Fact]
@@ -136,7 +137,7 @@ public sealed class TelemetryLifecycleTests(WallowApiFactory factory) : Organiza
         List<TelemetryRegistration> states = await observer.TelemetryRegistrations.Where(e => e.OrganizationId == orgId).ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         states.Should().HaveCount(2);
         states.Should().OnlyContain(e => e.AccessState == TelemetryAccessState.Deleted && e.Revision == 2 && e.AcknowledgedRevision == 0);
-        (await observer.RegisteredClients.AnyAsync(e => e.OrganizationId == orgId, cancellationToken: TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await observer.RegisteredClients.AnyAsync(e => e.TenantId == TenantId.Create(orgId), cancellationToken: TestContext.Current.CancellationToken)).Should().BeFalse();
     }
 
     private static async Task<HttpResponseMessage> DeleteOrganizationAsync(Func<HttpClient> createClient, Guid adminId, Guid organizationId, string name)
