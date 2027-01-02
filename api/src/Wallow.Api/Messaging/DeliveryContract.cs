@@ -36,6 +36,7 @@ using Wallow.Shared.Contracts.Identity.Events;
 using Wallow.Shared.Contracts.Inquiries.Events;
 using Wallow.Shared.Contracts.Notifications.Events;
 using Wallow.Shared.Kernel.MultiTenancy;
+using Wallow.Shared.Kernel.Settings;
 using Wallow.Storage.Application.Commands.CompletePresignedUpload;
 using Wallow.Storage.Application.Commands.CreateBucket;
 using Wallow.Storage.Application.Commands.DeleteBucket;
@@ -103,6 +104,8 @@ internal readonly record struct DeliveryContract(DeliveryKind Kind, Guid? Tenant
         SetTenantPushEnabledCommand e => Inline(e.TenantId.Value),
         SmsSentEvent e => Business(e.TenantId),
         TelemetryDesiredChangedEvent => Management,
+        TenantSettingChangedEvent e => new(DeliveryKind.Settings, e.TenantId.Value),
+        UserSettingChangedEvent e => new(DeliveryKind.Settings, e.TenantId.Value),
         UpsertTenantPushConfigCommand e => Inline(e.TenantId.Value),
         UserAccountLockedOutEvent e => Optional(e.TenantId),
         UserEmailChangeRequestedEvent e => Optional(e.TenantId),
@@ -156,6 +159,7 @@ internal enum DeliveryKind
 {
     Other,
     Setup,
+    Settings,
     Management,
     Inline,
     Business

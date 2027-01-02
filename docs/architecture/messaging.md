@@ -128,8 +128,9 @@ Validate the service input before writes, preserve the tenant context and pass t
 token through. Keep each handler's dependencies within a single module database context.
 
 For example, `EmailVerificationNotificationHandler` renders the verification template and
-calls `IEmailDeliveryService.SendAsync`. The service validates the email, saves a pending
-record, calls the provider and saves the outcome. Other email consumers use the same service.
+calls `IEmailDeliveryService.SendAsync`. The service validates the email and calls the provider.
+Account-only links stay out of tenant storage. Business deliveries also save a pending
+record and the provider outcome for the scoped retry dispatcher.
 The architecture suite checks handler dependencies, direct calls and inline Wolverine
 invocations, including calls through helpers in the same assembly.
 
@@ -234,6 +235,9 @@ the contract list in `api/src/Wallow.Api/Messaging/DeliveryContract.cs` before a
 can rent a database context. Inline operations use the verified request. Durable local
 messages must come from the configured service. Remote deliveries are rejected.
 Wolverine retries transient failures and moves exhausted deliveries to the error queue.
+`DeliveryMetadataRule` sets the native tenant ID and transition header before
+persistence, including scheduled and child sends. It preserves the event identifier,
+timestamp and schedule. Conflicting child addresses stop the write.
 
 Use `TenantDelivery.For(tenantId, productId)` when a producer originates a business
 event from a scoped write. Readers compare the native tenant, transition header

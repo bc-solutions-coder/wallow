@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Wallow.Notifications.Application.Channels.Push.Interfaces;
 using Wallow.Notifications.Domain.Channels.Push;
 using Wallow.Notifications.Domain.Channels.Push.Entities;
+using Wallow.Shared.Contracts.Identity;
 using Wolverine;
 
 namespace Wallow.Notifications.Application.Channels.Push.Commands.DeliverPush;
@@ -12,7 +13,8 @@ public sealed partial class DeliverPushHandler(
     IDeviceRegistrationRepository deviceRegistrationRepository,
     TimeProvider timeProvider,
     ILogger<DeliverPushHandler> logger,
-    IMessageBus messageBus)
+    IMessageBus messageBus,
+    IDeliveryDirectory directory)
 {
     public async Task Handle(
         DeliverPushCommand command,
@@ -21,14 +23,15 @@ public sealed partial class DeliverPushHandler(
         PushMessage? pushMessage = await pushMessageRepository.GetByIdAsync(
             command.PushMessageId, cancellationToken);
 
-        if (pushMessage is null)
+        if (pushMessage is null || pushMessage.TenantId.Value != command.TenantId)
         {
             LogPushMessageNotFound(logger, command.PushMessageId.Value);
             return;
         }
 
         DeviceRegistration? device = await deviceRegistrationRepository.GetByIdAsync(command.DeviceRegistrationId, cancellationToken);
-        if (device is null || !device.IsActive || device.UserId != pushMessage.RecipientId)
+        if (device is null || !device.IsActive || device.TenantId != pushMessage.TenantId || device.UserId != pushMessage.RecipientId
+            || await directory.FindAsync(pushMessage.RecipientId.Value, null, cancellationToken) is null)
         {
             LogDeviceUnavailable(logger, command.DeviceRegistrationId.Value);
             return;

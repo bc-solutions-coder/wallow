@@ -5,6 +5,7 @@ using Wallow.Notifications.Domain.Channels.Push;
 using Wallow.Notifications.Domain.Channels.Push.Entities;
 using Wallow.Notifications.Domain.Channels.Push.Enums;
 using Wallow.Notifications.Domain.Channels.Push.Identity;
+using Wallow.Shared.Contracts.Identity;
 using Wallow.Shared.Kernel.Identity;
 
 namespace Wallow.Notifications.Tests.Application.Commands.Push;
@@ -16,6 +17,7 @@ public class DeliverPushHandlerTests
     private readonly IDeviceRegistrationRepository _devices = Substitute.For<IDeviceRegistrationRepository>();
     private readonly TimeProvider _timeProvider = Substitute.For<TimeProvider>();
     private readonly Wolverine.IMessageBus _bus = Substitute.For<Wolverine.IMessageBus>();
+    private readonly IDeliveryDirectory _directory = Substitute.For<IDeliveryDirectory>();
     private readonly DeliverPushHandler _handler;
 
 #pragma warning disable CA2000 // Test logger factory is not disposed.
@@ -28,7 +30,7 @@ public class DeliverPushHandlerTests
             _devices,
             _timeProvider,
             LoggerFactory.Create(b => b.AddSimpleConsole().SetMinimumLevel(LogLevel.Trace))
-                .CreateLogger<DeliverPushHandler>(), _bus);
+                .CreateLogger<DeliverPushHandler>(), _bus, _directory);
     }
 #pragma warning restore CA2000
 
@@ -152,10 +154,27 @@ public class DeliverPushHandlerTests
         await _pushMessageRepository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
+    [Fact]
+    public async Task DelayedDeliveryDoesNotReachProviderAfterRecipientRevocation()
+    {
+        PushMessage message = PushMessage.Create(TenantId.New(), UserId.New(), "Title", "Body", _timeProvider);
+        _pushMessageRepository.GetByIdAsync(message.Id, Arg.Any<CancellationToken>()).Returns(message);
+        DeviceRegistration device = RegisterDevice(message, PushPlatform.WebPush);
+        _directory.FindAsync(message.RecipientId.Value, null, Arg.Any<CancellationToken>()).Returns((DeliveryRecipient?)null);
+
+        await _handler.Handle(new DeliverPushCommand(message.Id, device.Id, message.TenantId.Value, 1),
+            TestContext.Current.CancellationToken);
+
+        await _pushProviderFactory.DidNotReceive().GetProviderAsync(Arg.Any<DeviceRegistration>());
+        _pushMessageRepository.DidNotReceive().Update(Arg.Any<PushMessage>());
+    }
+
     private DeviceRegistration RegisterDevice(PushMessage message, PushPlatform platform)
     {
         DeviceRegistration device = DeviceRegistration.Register(message.RecipientId, message.TenantId, platform, "device-token", DateTimeOffset.UtcNow);
         _devices.GetByIdAsync(device.Id, Arg.Any<CancellationToken>()).Returns(device);
+        _directory.FindAsync(message.RecipientId.Value, null, Arg.Any<CancellationToken>())
+            .Returns(new DeliveryRecipient(message.RecipientId.Value, null));
         return device;
     }
 

@@ -10,6 +10,7 @@ public static class HandlerTenant
     {
         options.ScopingFrameSources.Add(static () => new HandlerTenantFrame());
         options.Policies.AddMiddleware(typeof(HandlerTenant));
+        options.MetadataRules.Add(new DeliveryMetadataRule());
     }
 
     // Include the already service-located ITenantContext in every chain. This forces
@@ -21,6 +22,13 @@ public static class HandlerTenant
             && (!tenant.IsResolved || tenant.IsMaintenance || tenant.IsManagement))
         {
             throw new UnauthorizedAccessException("Handler scope was not verified.");
+        }
+
+        if (contract.Kind == DeliveryKind.Inline)
+        {
+            // InvokeAsync does not go through the outgoing metadata rules. Preserve the
+            // approved request owner for any child messages this command may publish.
+            DeliveryMetadataRule.Address(envelope, tenant.TenantId.Value, tenant.ProductId);
         }
 
         return Task.CompletedTask;
@@ -72,7 +80,7 @@ public static class HandlerTenant
 
     internal static DeliveryOwner Validate(Envelope envelope, DeliveryContract contract, string serviceName)
     {
-        bool inline = contract.Kind is DeliveryKind.Inline or DeliveryKind.Setup;
+        bool inline = contract.Kind is DeliveryKind.Inline or DeliveryKind.Setup or DeliveryKind.Settings;
         if (!string.Equals(envelope.Source, serviceName, StringComparison.Ordinal)
             || (inline ? envelope.Destination is not null : envelope.Destination?.Scheme != "local"))
         {
@@ -82,7 +90,7 @@ public static class HandlerTenant
         DeliveryOwner owner = DeliveryOwner.Read(envelope, contract.TenantId);
         if ((contract.Kind is DeliveryKind.Setup or DeliveryKind.Management && owner.TenantId is not null)
             || (contract.Kind == DeliveryKind.Business && owner.TenantId is null)
-            || (contract.State is not null && owner.ProductId is not null))
+            || ((contract.State is not null || contract.Kind == DeliveryKind.Settings) && owner.ProductId is not null))
         {
             throw new UnauthorizedAccessException("Unexpected delivery owner.");
         }
